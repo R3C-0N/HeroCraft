@@ -73,7 +73,21 @@ pub fn init_pipeline_cache(adapter_info: &wgpu::AdapterInfo, device: &wgpu::Devi
     }
     let Some(key) = wgpu::util::pipeline_cache_key(adapter_info) else { return };
     let path = PathBuf::from(CACHE_DIR).join(key);
+    // Témoin posé pendant la reprise du cache, retiré par `confirm_pipeline_cache` une fois les
+    // pipelines créés : s'il est encore là, le lancement précédent a planté (certains pilotes,
+    // Intel sous Vulkan notamment, plantent sur un cache qu'ils refusent au lieu de l'écarter).
+    // Le cache est alors jeté, et le jeu repart avec un cache neuf au lieu de replanter.
+    let marker = path.with_extension("ouverture");
+    if marker.exists() {
+        log::warn!("Le lancement précédent a planté en reprenant le cache des pipelines : cache jeté ({})", path.display());
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(&marker);
+    }
     let data = std::fs::read(&path).ok();
+    if data.is_some() {
+        let _ = std::fs::create_dir_all(CACHE_DIR).and_then(|_| std::fs::write(&marker, b""));
+    }
+    log::info!("Cache des pipelines : {} ({})", path.display(), if data.is_some() { "reprise" } else { "nouveau" });
     // SAFETY: les données viennent de `PipelineCache::get_data` (fichier écrit par
     // `save_pipeline_cache`) ; un fichier d'un autre pilote ou abîmé est écarté (`fallback`)
     let cache = unsafe {
@@ -83,8 +97,14 @@ pub fn init_pipeline_cache(adapter_info: &wgpu::AdapterInfo, device: &wgpu::Devi
             fallback: true,
         })
     };
-    log::info!("Cache des pipelines : {} ({})", path.display(), if data.is_some() { "repris" } else { "nouveau" });
     let _ = PIPELINE_CACHE.set((cache, path));
+}
+
+/// Les pipelines sont créés sans plantage : le cache repris est sain, son témoin est retiré
+pub fn confirm_pipeline_cache() {
+    if let Some((_, path)) = PIPELINE_CACHE.get() {
+        let _ = std::fs::remove_file(path.with_extension("ouverture"));
+    }
 }
 
 /// Le cache à passer à chaque création de pipeline (`None` sans cache)
