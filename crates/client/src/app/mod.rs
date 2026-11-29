@@ -203,6 +203,7 @@ impl App {
 
         // Initialisation du moteur WGPU
         let mut state = pollster::block_on(State::new(window.clone(), &ui_state));
+        crate::shaders::confirm_pipeline_cache();
         // Puce intégrée : ombres et rayons allégés, MSAA coupé (réglables dans les options)
         ui_state.adapt_to_gpu(state.integrated_gpu());
         state.set_creature_textures(&creature_textures);

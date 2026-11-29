@@ -404,10 +404,12 @@ impl State {
         crate::benchmark::set_meta("Résolution", format!("{} × {}", size.width, size.height));
 
         // 1. Instance WGPU
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::all(),
-            ..wgpu::InstanceDescriptor::new_without_display_handle()
-        });
+        // `WGPU_BACKEND` (vulkan, dx12, gl...) force une API graphique : utile quand le pilote
+        // Vulkan d'une puce plante et que celui de DirectX 12 tient
+        let instance = wgpu::Instance::new(
+            wgpu::InstanceDescriptor { backends: wgpu::Backends::all(), ..wgpu::InstanceDescriptor::new_without_display_handle() }
+                .with_env(),
+        );
 
         // 2. Surface
         let surface = instance.create_surface(window.clone()).expect("Échec de création de la surface WGPU");
@@ -423,8 +425,14 @@ impl State {
             .await
             .expect("Aucun adaptateur GPU compatible trouvé");
 
-        log::info!("Adaptateur WGPU sélectionné : {:?}", adapter.get_info().name);
         let adapter_info = adapter.get_info();
+        log::info!(
+            "Adaptateur WGPU sélectionné : {:?} ({:?}, pilote {} {})",
+            adapter_info.name,
+            adapter_info.backend,
+            adapter_info.driver,
+            adapter_info.driver_info
+        );
         herocraft_common::profiler::set_meta(
             "gpu",
             format!(
@@ -464,9 +472,12 @@ impl State {
             })
             .await
             .expect("Échec d'obtention du device WGPU");
+        // Étapes journalisées : un plantage du pilote (sans message) se situe d'après la dernière
+        log::info!("Device WGPU obtenu");
         crate::shaders::init_pipeline_cache(&adapter_info, &device);
         let terrain_pool = crate::terrain_pool::TerrainPool::new(&device);
         let gpu_timer = GpuTimer::new(&device, &queue);
+        log::info!("Tampons du relief prêts");
 
         // 5. Configuration de la surface
         let surface_caps = surface.get_capabilities(&adapter);

@@ -110,10 +110,13 @@ mod imp {
     /// Appelée seulement par Windows pour le crochet `WH_KEYBOARD_LL` : `lparam` pointe alors sur
     /// un `KBDLLHOOKSTRUCT` valide le temps de l'appel.
     unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-        if code == HC_ACTION as i32 && ACTIVE.load(Ordering::Relaxed) && intercept(wparam, lparam) {
+        // SAFETY: `code == HC_ACTION` garantit que `lparam` pointe sur le `KBDLLHOOKSTRUCT` de
+        // l'appel en cours (contrat de `WH_KEYBOARD_LL`), ce qu'exige `intercept`
+        if code == HC_ACTION as i32 && ACTIVE.load(Ordering::Relaxed) && unsafe { intercept(wparam, lparam) } {
             return 1;
         }
-        CallNextHookEx(0, code, wparam, lparam)
+        // SAFETY: rend la main au crochet suivant avec les arguments reçus de Windows, inchangés
+        unsafe { CallNextHookEx(0, code, wparam, lparam) }
     }
 
     /// Prend la touche pour le jeu si elle lui est attribuée et que sa fenêtre est au premier plan
@@ -121,9 +124,16 @@ mod imp {
     /// # Safety
     /// `lparam` doit pointer sur un `KBDLLHOOKSTRUCT` valide (celui que reçoit `hook_proc`).
     unsafe fn intercept(wparam: WPARAM, lparam: LPARAM) -> bool {
-        let info = &*(lparam as *const KBDLLHOOKSTRUCT);
+        if lparam == 0 {
+            return false;
+        }
+        // SAFETY: l'appelant garantit que `lparam` pointe sur un `KBDLLHOOKSTRUCT` valide, non nul
+        // (vérifié ci-dessus) et aligné, que Windows ne modifie pas pendant l'appel
+        let info = unsafe { &*(lparam as *const KBDLLHOOKSTRUCT) };
+        // SAFETY: `GetForegroundWindow` ne prend aucun argument et peut être appelée depuis n'importe quel fil
+        let foreground = unsafe { GetForegroundWindow() };
         // Les touches simulées (caractères envoyés par d'autres programmes) passent
-        if info.flags & LLKHF_INJECTED != 0 || GetForegroundWindow() != WINDOW.load(Ordering::Relaxed) {
+        if info.flags & LLKHF_INJECTED != 0 || foreground != WINDOW.load(Ordering::Relaxed) {
             return false;
         }
         let extended = if info.flags & LLKHF_EXTENDED != 0 { 0xE000 } else { 0 };

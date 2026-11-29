@@ -586,4 +586,6 @@ fn fs_cloud_shadow(in: VertexOutput, @builtin(front_facing) is_front: bool) -> @
         }
     }
     discard;
+    // Jamais atteint, mais FXC (DirectX 12) exige un `return` sur chaque chemin (X3507)
+    return vec4<f32>(0.0);
 }
