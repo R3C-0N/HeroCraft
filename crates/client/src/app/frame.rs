@@ -1007,6 +1007,8 @@ impl App {
         match state.render(&paint_jobs, &screen_descriptor, &full_output.textures_delta) {
             Ok(_) => {}
             Err(renderer::FrameError::Lost) => state.resize(state.size),
+            // Traité en fin d'image (`finish_frame`) : la partie est enregistrée et le jeu quitte
+            Err(renderer::FrameError::DeviceLost) => {}
             Err(e) => log::debug!("Image sautée : {:?}", e),
         }
         // Les textures d'egui ont été appliquées par le rendu : la liste est vidée, sinon egui 0.37
@@ -1042,6 +1044,10 @@ impl App {
     fn finish_frame(&mut self, now: Instant, dt: f32, creature_vertices: usize, event_loop: &EventLoopTarget) {
         // À-coup : signalé dans la console avec ses étapes les plus longues, et gardé
         // quelques secondes à l'écran sous le compteur FPS
+        if self.state.device_lost() && !event_loop.exiting() {
+            self.gpu_lost(event_loop);
+            return;
+        }
         let record = self.probe.finish(now);
         let total_ms = record.total().as_secs_f32() * 1000.0;
         if total_ms >= benchmark::HITCH_MS {

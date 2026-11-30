@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use winit::window::Window;
 
 use crate::atmosphere::Atmosphere;
@@ -214,7 +215,15 @@ pub(crate) struct State {
     /// Durées CPU des étapes du dernier `render` (à-coups et banc d'essai)
     pub render_timings: RenderTimings,
     view_mode: CameraViewMode,
+    /// Levé par le pilote quand le périphérique GPU est perdu (`set_device_lost_callback`)
+    device_lost: Arc<AtomicBool>,
+    /// Images d'affilée refusées par la surface : au-delà de `MAX_FAILED_ACQUIRES`, le
+    /// périphérique est tenu pour perdu même si le pilote ne l'a pas signalé
+    failed_acquires: u32,
 }
+
+/// Une seconde d'images refusées d'affilée (à 60 FPS) : la surface ne reviendra pas
+const MAX_FAILED_ACQUIRES: u32 = 60;
 
 #[cfg(test)]
 use herocraft_world::sky::SUN_PERIOD;
@@ -393,6 +402,8 @@ impl ScenePipelines {
 pub(crate) enum FrameError {
     /// Surface périmée ou perdue : la reconfigurer
     Lost,
+    /// Périphérique GPU perdu : plus aucune image ne s'affichera (`State::device_lost`)
+    DeviceLost,
     /// Fenêtre cachée, délai dépassé... : sauter la frame
     Skipped(#[allow(dead_code, reason = "lu seulement par le Debug du journal (main.rs)")] String),
 }
@@ -474,6 +485,16 @@ impl State {
             .expect("Échec d'obtention du device WGPU");
         // Étapes journalisées : un plantage du pilote (sans message) se situe d'après la dernière
         log::info!("Device WGPU obtenu");
+        // Sans ce rappel, wgpu tait la perte du périphérique : chaque image échoue ensuite en
+        // « Validation » et la fenêtre reste figée sur la dernière image
+        let device_lost = Arc::new(AtomicBool::new(false));
+        let lost_flag = device_lost.clone();
+        device.set_device_lost_callback(move |reason, message| {
+            if reason != wgpu::DeviceLostReason::Destroyed {
+                log::error!("Périphérique GPU perdu ({reason:?}) : {message}");
+            }
+            lost_flag.store(true, Ordering::Relaxed);
+        });
         crate::shaders::init_pipeline_cache(&adapter_info, &device);
         let terrain_pool = crate::terrain_pool::TerrainPool::new(&device);
         let gpu_timer = GpuTimer::new(&device, &queue);
@@ -704,7 +725,15 @@ impl State {
             gpu_timer,
             render_timings: RenderTimings::default(),
             view_mode: CameraViewMode::SatelliteOrbit,
+            device_lost,
+            failed_acquires: 0,
         }
+    }
+
+    /// Périphérique GPU perdu (pilote planté, carte réinitialisée…) : plus rien ne s'affichera,
+    /// il faut relancer le jeu
+    pub(crate) fn device_lost(&self) -> bool {
+        self.device_lost.load(Ordering::Relaxed)
     }
 
     fn create_depth_texture(
@@ -1149,9 +1178,23 @@ impl State {
             match self.surface.get_current_texture() {
                 wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
                 wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => return Err(FrameError::Lost),
+                // Sans gestionnaire d'erreurs, toute autre erreur de validation aurait déjà
+                // arrêté le jeu (wgpu panique) : seule la perte du périphérique arrive ici.
+                // Le rappel de perte n'est appelé qu'au prochain `poll` : on le force, et on
+                // tranche au bout d'une seconde d'échecs s'il ne vient pas
+                wgpu::CurrentSurfaceTexture::Validation => {
+                    self.failed_acquires += 1;
+                    let _ = self.device.poll(wgpu::PollType::Poll);
+                    if self.device_lost() || self.failed_acquires >= MAX_FAILED_ACQUIRES {
+                        self.device_lost.store(true, Ordering::Relaxed);
+                        return Err(FrameError::DeviceLost);
+                    }
+                    return Err(FrameError::Skipped("Validation".to_string()));
+                }
                 other => return Err(FrameError::Skipped(format!("{other:?}"))),
             }
         };
+        self.failed_acquires = 0;
         self.render_timings.acquire = acquire_start.elapsed();
         let swapchain_view = output.texture.create_view(&wgpu::TextureViewDescriptor::default());
 

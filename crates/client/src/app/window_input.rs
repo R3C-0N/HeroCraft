@@ -14,6 +14,17 @@ impl App {
         event_loop.exit();
     }
 
+    /// Périphérique GPU perdu (pilote planté, carte réinitialisée) : plus rien ne s'affichera.
+    /// Plutôt qu'une fenêtre figée, la partie est enregistrée, le joueur prévenu, et le jeu quitte
+    pub(super) fn gpu_lost(&mut self, event_loop: &EventLoopTarget) {
+        const MESSAGE: &str = "La carte graphique a cessé de répondre (périphérique GPU perdu).\n\n\
+            La partie a été enregistrée. Relancez le jeu ; si cela se reproduit, mettez à jour le pilote \
+            graphique et joignez la console (herocraft_client) au signalement.";
+        log::error!("{}", MESSAGE.replace('\n', " "));
+        self.close(event_loop);
+        show_error_box("HeroCraft : carte graphique perdue", MESSAGE);
+    }
+
     /// Fenêtre redimensionnée, ou passée sur un écran d'une autre densité de pixels
     pub(super) fn resize(&mut self, physical_size: PhysicalSize<u32>, scale_factor: f64) {
         self.state.resize(physical_size);
@@ -312,3 +323,18 @@ impl App {
         }
     }
 }
+
+/// Boîte d'erreur du système, bloquante (Windows) ; ailleurs, la console suffit
+#[cfg(windows)]
+fn show_error_box(title: &str, text: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW};
+    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let (title, text) = (wide(title), wide(text));
+    // SAFETY: deux chaînes UTF-16 terminées par un zéro, vivantes pendant tout l'appel
+    unsafe {
+        MessageBoxW(0, text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+    }
+}
+
+#[cfg(not(windows))]
+fn show_error_box(_title: &str, _text: &str) {}
