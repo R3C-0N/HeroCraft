@@ -19,6 +19,10 @@ use crate::skinned_model::Texture;
 
 /// Planches d'habitants gardées au plus avant d'oublier les plus anciennes
 const MAX_VILLAGER_SHEETS: usize = 96;
+/// Figures humanoïdes gardées au plus sur le GPU avant d'oublier les plus anciennes
+const MAX_GPU_FIGURES: usize = 128;
+/// Nombre d'images sans servir au bout duquel une figure inutilisée est oubliée si le cache dépasse `MAX_GPU_FIGURES`
+const FIGURE_TTL_FRAMES: u64 = 600;
 /// Fils par groupe du compute shader des os (`@workgroup_size` de `skinning.wgsl`)
 const SKINNING_GROUP: u32 = 64;
 
@@ -72,19 +76,83 @@ pub(crate) struct CreatureRenderer {
     skinning: Option<GpuSkinning>,
 }
 
+/// Table des modèles au repos partagés sur le GPU : espèces fixes du bestiaire en tête, puis
+/// figures humanoïdes ajoutées à la volée et compactées périodiquement
+struct ModelTable {
+    vertices: Vec<GpuModelVertex>,
+    starts: Vec<u32>,
+    reach: Vec<f32>,
+    base_models: usize,
+    base_vertices: usize,
+    figures: HashMap<String, (FigureGpuHandle, u64)>,
+}
+
+impl ModelTable {
+    fn new(vertices: Vec<GpuModelVertex>, starts: Vec<u32>, reach: Vec<f32>) -> Self {
+        Self { base_models: starts.len(), base_vertices: vertices.len(), vertices, starts, reach, figures: HashMap::new() }
+    }
+
+    fn get_or_insert(
+        &mut self,
+        key: &str,
+        frame_number: u64,
+        build: impl FnOnce() -> crate::hero_model::FigureMeshData,
+    ) -> (FigureGpuHandle, Option<u32>) {
+        if let Some((handle, used)) = self.figures.get_mut(key) {
+            *used = frame_number;
+            return (handle.clone(), None);
+        }
+        let mesh = build();
+        let slot = self.starts.len() as u32;
+        let start = self.vertices.len() as u32;
+        let vertex_count = mesh.vertices.len() as u32;
+        self.starts.push(start);
+        self.reach.push(mesh.reach);
+        self.vertices.extend_from_slice(&mesh.vertices);
+        let handle = FigureGpuHandle { slot, vertex_count, indices: Arc::from(mesh.indices) };
+        self.figures.insert(key.to_string(), (handle.clone(), frame_number));
+        (handle, Some(start))
+    }
+
+    /// Oublie les figures inutilisées depuis `ttl_frames` quand le cache dépasse `max_figures`, et
+    /// compacte leurs sommets derrière ceux des espèces fixes
+    fn prune(&mut self, now: u64, max_figures: usize, ttl_frames: u64) -> bool {
+        if self.figures.len() <= max_figures || !self.figures.values().any(|(_, used)| now.saturating_sub(*used) >= ttl_frames) {
+            return false;
+        }
+        let mut kept: Vec<(String, FigureGpuHandle, u64, f32, usize)> = Vec::with_capacity(self.figures.len());
+        for (key, (handle, used)) in self.figures.drain() {
+            if now.saturating_sub(used) < ttl_frames {
+                let slot = handle.slot as usize;
+                kept.push((key, handle, used, self.reach[slot], self.starts[slot] as usize));
+            }
+        }
+        let mut new_vertices = Vec::with_capacity(self.vertices.len());
+        new_vertices.extend_from_slice(&self.vertices[..self.base_vertices]);
+        self.starts.truncate(self.base_models);
+        self.reach.truncate(self.base_models);
+        for (key, mut handle, used, reach, old_start) in kept {
+            let new_slot = self.starts.len() as u32;
+            let new_start = new_vertices.len() as u32;
+            new_vertices.extend_from_slice(&self.vertices[old_start..old_start + handle.vertex_count as usize]);
+            self.starts.push(new_start);
+            self.reach.push(reach);
+            handle.slot = new_slot;
+            self.figures.insert(key, (handle, used));
+        }
+        self.vertices = new_vertices;
+        true
+    }
+}
+
 /// Ce que demande le compute shader des os : modèles de liaison, bêtes et matrices de l'image
 struct GpuSkinning {
     pipeline: wgpu::ComputePipeline,
     layout: wgpu::BindGroupLayout,
     model_vertices: wgpu::Buffer,
-    cpu_vertices: Vec<GpuModelVertex>,
     model_vertex_capacity: usize,
-    /// Premier sommet du modèle de chaque espèce ou figure dans `model_vertices`
-    model_starts: Vec<u32>,
-    /// Rayon de chaque modèle autour de ses pieds, en tailles d'instance (pour la sphère englobante)
-    model_reach: Vec<f32>,
-    /// Figures humanoïdes déjà envoyées dans `model_vertices`, par clé d'apparence
-    figure_handles: HashMap<String, FigureGpuHandle>,
+    models: ModelTable,
+    model_vertices_dirty: bool,
     instances: wgpu::Buffer,
     bones: wgpu::Buffer,
     params: wgpu::Buffer,
@@ -255,8 +323,8 @@ impl CreatureRenderer {
         self.hero = Some((key, bind_group));
     }
 
-    /// Début d'une image : les planches d'habitants inutilisées depuis longtemps sont oubliées (les
-    /// indices des autres changent, à demander de nouveau avec `villager_texture`)
+    /// Début d'une image : les planches et maillages GPU d'habitants inutilisés depuis longtemps
+    /// sont oubliés (les indices des autres changent, à demander de nouveau chaque image)
     pub(crate) fn begin_villagers(&mut self) {
         self.frame_number += 1;
         if self.villagers.len() > MAX_VILLAGER_SHEETS {
@@ -270,6 +338,9 @@ impl CreatureRenderer {
                 }
             }
         }
+        if let Some(skin) = self.skinning.as_mut() {
+            skin.prune_figures(self.frame_number);
+        }
     }
 
     /// Enregistre ou récupère le maillage au repos d'une figure humanoïde sur le GPU (`None` sans compute skinning)
@@ -280,7 +351,8 @@ impl CreatureRenderer {
         key: &str,
         figure: &Figure,
     ) -> Option<FigureGpuHandle> {
-        self.skinning.as_mut().map(|skin| skin.register_figure(device, queue, key, figure))
+        let frame_number = self.frame_number;
+        self.skinning.as_mut().map(|skin| skin.register_figure(device, queue, key, figure, frame_number))
     }
 
     /// Indice de texture de la planche d'un habitant (peinte la première fois qu'on la demande), ou
@@ -489,11 +561,11 @@ impl GpuSkinning {
         });
         use wgpu::util::DeviceExt;
         let placeholder = [GpuModelVertex { position: [0.0; 4], normal: [0.0; 4], weights: [0.0; 4], joints: [0; 4] }];
-        let cpu_vertices = vertices;
-        let model_vertex_capacity = cpu_vertices.len().max(1);
+        let models = ModelTable::new(vertices, model_starts, model_reach);
+        let model_vertex_capacity = models.vertices.len().max(1);
         let model_vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Creature Model Vertices"),
-            contents: bytemuck::cast_slice(if cpu_vertices.is_empty() { &placeholder[..] } else { &cpu_vertices[..] }),
+            contents: bytemuck::cast_slice(if models.vertices.is_empty() { &placeholder[..] } else { &models.vertices[..] }),
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
         });
         let params = device.create_buffer(&wgpu::BufferDescriptor {
@@ -507,11 +579,9 @@ impl GpuSkinning {
             pipeline,
             layout,
             model_vertices,
-            cpu_vertices,
             model_vertex_capacity,
-            model_starts,
-            model_reach,
-            figure_handles: HashMap::new(),
+            models,
+            model_vertices_dirty: false,
             instances,
             bones,
             params,
@@ -522,38 +592,42 @@ impl GpuSkinning {
         }
     }
 
+    /// Compacte périodiquement les figures inutilisées ; réenverra la table sur le GPU à `prepare`
+    fn prune_figures(&mut self, frame_number: u64) {
+        if self.models.prune(frame_number, MAX_GPU_FIGURES, FIGURE_TTL_FRAMES) {
+            self.model_vertices_dirty = true;
+        }
+    }
+
     /// Ajoute une `Figure` humanoïde au tampon de modèles GPU si elle n'y est pas déjà
-    fn register_figure(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, key: &str, figure: &Figure) -> FigureGpuHandle {
-        if let Some(handle) = self.figure_handles.get(key) {
-            return handle.clone();
+    fn register_figure(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        key: &str,
+        figure: &Figure,
+        frame_number: u64,
+    ) -> FigureGpuHandle {
+        let (handle, added_start) = self.models.get_or_insert(key, frame_number, || figure.gpu_mesh());
+        if let Some(start) = added_start {
+            if self.models.vertices.len() > self.model_vertex_capacity {
+                use wgpu::util::DeviceExt;
+                let new_cap = self.models.vertices.len().next_power_of_two();
+                let mut contents = self.models.vertices.clone();
+                contents.resize(new_cap, GpuModelVertex { position: [0.0; 4], normal: [0.0; 4], weights: [0.0; 4], joints: [0; 4] });
+                self.model_vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("Creature Model Vertices"),
+                    contents: bytemuck::cast_slice(&contents[..new_cap]),
+                    usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                });
+                self.model_vertex_capacity = new_cap;
+                self.bind_group = None;
+                self.model_vertices_dirty = false;
+            } else if !self.model_vertices_dirty && handle.vertex_count > 0 {
+                let byte_offset = (start as u64) * std::mem::size_of::<GpuModelVertex>() as u64;
+                queue.write_buffer(&self.model_vertices, byte_offset, bytemuck::cast_slice(&self.models.vertices[start as usize..]));
+            }
         }
-        let mesh = figure.gpu_mesh();
-        let slot = self.model_starts.len() as u32;
-        let start = self.cpu_vertices.len() as u32;
-        let vertex_count = mesh.vertices.len() as u32;
-        self.model_starts.push(start);
-        self.model_reach.push(mesh.reach);
-        self.cpu_vertices.extend_from_slice(&mesh.vertices);
-        if self.cpu_vertices.len() > self.model_vertex_capacity {
-            use wgpu::util::DeviceExt;
-            let new_cap = self.cpu_vertices.len().next_power_of_two();
-            let stride = std::mem::size_of::<GpuModelVertex>();
-            let mut contents = self.cpu_vertices.clone();
-            contents.resize(new_cap, GpuModelVertex { position: [0.0; 4], normal: [0.0; 4], weights: [0.0; 4], joints: [0; 4] });
-            self.model_vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("Creature Model Vertices"),
-                contents: bytemuck::cast_slice(&contents[..new_cap]),
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            });
-            let _ = stride;
-            self.model_vertex_capacity = new_cap;
-            self.bind_group = None;
-        } else if !mesh.vertices.is_empty() {
-            let byte_offset = (start as u64) * std::mem::size_of::<GpuModelVertex>() as u64;
-            queue.write_buffer(&self.model_vertices, byte_offset, bytemuck::cast_slice(&mesh.vertices));
-        }
-        let handle = FigureGpuHandle { slot, vertex_count, indices: Arc::from(mesh.indices) };
-        self.figure_handles.insert(key.to_string(), handle.clone());
         handle
     }
 
@@ -569,13 +643,24 @@ impl GpuSkinning {
         output_base: u32,
         rebind: bool,
     ) -> (Vec3, Vec3) {
+        if self.model_vertices_dirty {
+            if self.models.vertices.len() > self.models.base_vertices {
+                let byte_offset = (self.models.base_vertices as u64) * std::mem::size_of::<GpuModelVertex>() as u64;
+                queue.write_buffer(
+                    &self.model_vertices,
+                    byte_offset,
+                    bytemuck::cast_slice(&self.models.vertices[self.models.base_vertices..]),
+                );
+            }
+            self.model_vertices_dirty = false;
+        }
         let (mut min, mut max) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
         self.scratch_instances.clear();
         for inst in &frame.skinned {
             self.scratch_instances
-                .push(SkinnedInstance { species: self.model_starts.get(inst.species as usize).copied().unwrap_or(0), ..*inst });
+                .push(SkinnedInstance { species: self.models.starts.get(inst.species as usize).copied().unwrap_or(0), ..*inst });
             let size = Vec3::from_slice(&inst.up[..3]).length();
-            let reach = self.model_reach.get(inst.species as usize).copied().unwrap_or(2.0) * size;
+            let reach = self.models.reach.get(inst.species as usize).copied().unwrap_or(2.0) * size;
             let feet = Vec3::from_slice(&inst.feet[..3]);
             min = min.min(feet - Vec3::splat(reach));
             max = max.max(feet + Vec3::splat(reach));
@@ -774,5 +859,57 @@ mod tests {
             assert_eq!(cpu.uvs[k], uvs[k]);
         }
         assert!(worst < 1e-3, "écart de position {worst}");
+    }
+
+    #[test]
+    fn model_table_prunes_stale_figures_and_compacts_slots() {
+        let vertex =
+            |tag: f32| GpuModelVertex { position: [tag, 0.0, 0.0, 1.0], normal: [0.0; 4], weights: [1.0, 0.0, 0.0, 0.0], joints: [0; 4] };
+        let mesh = |tag: f32, count: usize, reach: f32| crate::hero_model::FigureMeshData {
+            vertices: (0..count).map(|i| vertex(tag + i as f32 * 0.01)).collect(),
+            indices: vec![0, 1, 2],
+            reach,
+        };
+        // Deux espèces de base intouchables : 3 puis 2 sommets
+        let mut table = ModelTable::new(vec![vertex(1.0), vertex(1.1), vertex(1.2), vertex(2.0), vertex(2.1)], vec![0, 3], vec![1.5, 2.5]);
+
+        let (h_a, start_a) = table.get_or_insert("alpha", 10, || mesh(10.0, 4, 3.0));
+        assert_eq!((h_a.slot, h_a.vertex_count, start_a), (2, 4, Some(5)));
+        let (h_b, start_b) = table.get_or_insert("beta", 20, || mesh(20.0, 5, 4.0));
+        assert_eq!((h_b.slot, h_b.vertex_count, start_b), (3, 5, Some(9)));
+        let (h_c, start_c) = table.get_or_insert("gamma", 12, || mesh(30.0, 3, 5.0));
+        assert_eq!((h_c.slot, h_c.vertex_count, start_c), (4, 3, Some(14)));
+
+        // Pas d'éviction sous ou au plafond
+        assert!(!table.prune(1000, 3, 100));
+        assert_eq!(table.figures.len(), 3);
+
+        // Pas d'éviction si toutes les figures sont encore récentes
+        assert!(!table.prune(25, 2, 100));
+
+        // À l'image 620 avec ttl=600 et plafond=2 : "alpha" (utilisée à 10) et "gamma" (12) expirent, "beta" (20) est rafraîchie à 30 avant
+        let (h_b_hit, start_b_hit) = table.get_or_insert("beta", 30, || unreachable!("déjà en cache"));
+        assert_eq!((h_b_hit.slot, start_b_hit), (3, None));
+
+        assert!(table.prune(620, 2, 600));
+        assert_eq!(table.figures.len(), 1);
+        assert!(!table.figures.contains_key("alpha"));
+        assert!(!table.figures.contains_key("gamma"));
+
+        // Espèces fixes conservées à l'identique, puis "beta" compactée en emplacement 2 à partir du sommet 5
+        assert_eq!(&table.vertices[..5].iter().map(|v| v.position[0]).collect::<Vec<_>>(), &[1.0, 1.1, 1.2, 2.0, 2.1]);
+        assert_eq!(table.starts, vec![0, 3, 5]);
+        assert_eq!(table.reach, vec![1.5, 2.5, 4.0]);
+        assert_eq!(table.vertices.len(), 10);
+        let (b_compacted, used) = &table.figures["beta"];
+        assert_eq!((b_compacted.slot, b_compacted.vertex_count, *used), (2, 5, 30));
+        assert_eq!(&table.vertices[5..10].iter().map(|v| v.position[0]).collect::<Vec<_>>(), &[20.0, 20.01, 20.02, 20.03, 20.04]);
+
+        // Une nouvelle figure ajoutée après compactage obtient l'emplacement contigu suivant
+        let (h_d, start_d) = table.get_or_insert("delta", 621, || mesh(40.0, 2, 6.0));
+        assert_eq!((h_d.slot, h_d.vertex_count, start_d), (3, 2, Some(10)));
+        assert_eq!(table.starts, vec![0, 3, 5, 10]);
+        assert_eq!(table.reach, vec![1.5, 2.5, 4.0, 6.0]);
+        assert_eq!(table.vertices.len(), 12);
     }
 }
