@@ -16,7 +16,7 @@ use herocraft_common::{CreatureAction, CreatureRegistry, VillagerCard};
 use crate::camera::{CameraViewMode, OrbitCamera};
 use crate::creature_render::SheetSource;
 use crate::creatures::{CreatureFrame, CreatureView};
-use crate::hero_model::{Figure, FigurePose, HeroGait, figure, push_figure};
+use crate::hero_model::{Figure, FigureGpuHandle, FigurePose, HeroGait, figure, push_figure, push_figure_skinned};
 
 /// Distance jusqu'où l'on lit le nom d'un habitant, en blocs
 pub(crate) const NAME_TAG_BLOCKS: f32 = 10.0;
@@ -48,7 +48,8 @@ pub(crate) struct VillagerAnimator {
 impl VillagerAnimator {
     /// Le corps taillé pour l'allure d'un héros (celui d'un autre joueur), gardé tant qu'il sert
     pub(crate) fn hero_figure(&mut self, appearance: &Appearance) -> &Figure {
-        self.figure(appearance)
+        let key = appearance.sheet_key();
+        self.figure_with_key(&key, appearance)
     }
 
     pub(crate) fn update(&mut self, views: &[CreatureView], registry: &CreatureRegistry, dt: f32, block: f32) {
@@ -62,9 +63,8 @@ impl VillagerAnimator {
     }
 
     /// Corps de l'apparence, taillé une fois pour toutes
-    fn figure(&mut self, appearance: &Appearance) -> &Figure {
-        let key = appearance.sheet_key();
-        if !self.figures.contains_key(&key) {
+    fn figure_with_key(&mut self, key: &str, appearance: &Appearance) -> &Figure {
+        if !self.figures.contains_key(key) {
             if self.figures.len() >= MAX_FIGURES {
                 // Oublie le corps resté le plus longtemps sans servir
                 if let Some(old) = self.figures.iter().min_by(|a, b| a.1.1.total_cmp(&b.1.1)).map(|(k, _)| k.clone()) {
@@ -72,9 +72,9 @@ impl VillagerAnimator {
                 }
             }
             let sheet = herocraft_common::hero::paint(appearance);
-            self.figures.insert(key.clone(), (figure(appearance, &sheet), self.time));
+            self.figures.insert(key.to_string(), (figure(appearance, &sheet), self.time));
         }
-        let entry = self.figures.get_mut(&key).expect("corps taillé juste au-dessus");
+        let entry = self.figures.get_mut(key).expect("corps taillé juste au-dessus");
         entry.1 = self.time;
         &entry.0
     }
@@ -119,7 +119,7 @@ pub(crate) fn push_villagers(
     card: impl Fn(herocraft_common::CreatureId) -> Option<Arc<VillagerCard>>,
     hero_of: &dyn Fn(herocraft_common::PlayerId) -> Option<Appearance>,
     animator: &mut VillagerAnimator,
-    mut texture: impl FnMut(SheetSource) -> usize,
+    mut target: impl FnMut(SheetSource, Option<(&str, &Figure)>) -> (usize, Option<FigureGpuHandle>),
     block: f32,
 ) {
     for view in views.iter().filter(|v| is_humanoid(v, registry)) {
@@ -130,10 +130,15 @@ pub(crate) fn push_villagers(
             if pose.bone_mut(crate::hero_model::Bone::RightArm).rotation == glam::Quat::IDENTITY {
                 pose.raise_right_arm(0.35);
             }
-            let slot = texture(SheetSource::Fixed(&look.id, &look.sheet));
-            push_figure(frame, &look.appearance, &look.figure, view.feet, view.yaw, &pose, slot, block);
+            let key = format!("fixe:{}", look.id);
+            let (slot, handle) = target(SheetSource::Fixed(&look.id, &look.sheet), Some((&key, &look.figure)));
+            if let Some(handle) = handle {
+                push_figure_skinned(frame, &look.appearance, &look.figure, &handle, view.feet, view.yaw, &pose, slot, block);
+            } else {
+                push_figure(frame, &look.appearance, &look.figure, view.feet, view.yaw, &pose, slot, block);
+            }
             if let Some(weapon) = &look.weapon {
-                let slot = texture(SheetSource::Fixed(&weapon.id, &weapon.texture));
+                let (slot, _) = target(SheetSource::Fixed(&weapon.id, &weapon.texture), None);
                 crate::skill_models::push_graft(
                     frame,
                     &weapon.model,
@@ -156,8 +161,14 @@ pub(crate) fn push_villagers(
         if let Some(tint) = view.tint.or_else(|| view.species.and_then(|s| registry.get(s)).and_then(|s| s.tint)) {
             pose.tint = [0, 1, 2].map(|i| pose.tint[i] * tint[i]);
         }
-        let slot = texture(SheetSource::Painted(appearance));
-        push_figure(frame, appearance, animator.figure(appearance), view.feet, view.yaw, &pose, slot, block);
+        let key = appearance.sheet_key();
+        let figure = animator.figure_with_key(&key, appearance);
+        let (slot, handle) = target(SheetSource::Painted(appearance), Some((&key, figure)));
+        if let Some(handle) = handle {
+            push_figure_skinned(frame, appearance, figure, &handle, view.feet, view.yaw, &pose, slot, block);
+        } else {
+            push_figure(frame, appearance, figure, view.feet, view.yaw, &pose, slot, block);
+        }
     }
 }
 
@@ -240,12 +251,12 @@ mod tests {
                 |_| None,
                 &|_| None,
                 &mut animator,
-                |source| {
+                |source, _| {
                     asked.push(match source {
                         SheetSource::Painted(_) => "peinte".to_string(),
                         SheetSource::Fixed(key, _) => key.to_string(),
                     });
-                    asked.len() - 1
+                    (asked.len() - 1, None)
                 },
                 1.0,
             );
@@ -282,7 +293,7 @@ mod tests {
         assert!(animator.pose(&view(pause("travaille")), &registry).arm_raise(Bone::RightArm) > 0.3);
         assert_eq!(animator.pose(&view(pause("sommeil")), &registry).lying, 1.0);
         let mut frame = CreatureFrame::default();
-        push_villagers(&mut frame, &[view(CreatureAction::Marche)], &registry, |_| None, &|_| None, &mut animator, |_| 7, 1.0);
+        push_villagers(&mut frame, &[view(CreatureAction::Marche)], &registry, |_| None, &|_| None, &mut animator, |_, _| (7, None), 1.0);
         assert_eq!(frame.draws.len(), 1);
         assert_eq!(frame.draws[0].0, Some(7));
     }

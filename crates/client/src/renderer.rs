@@ -1072,6 +1072,16 @@ impl State {
         self.creatures.villager_texture(&self.device, &self.queue, source)
     }
 
+    /// Descripteur GPU d'une figure humanoïde (téléversée une fois dans le tampon de skinning),
+    /// ou `None` si le GPU ne supporte pas le compute skinning.
+    pub(crate) fn villager_gpu_mesh(
+        &mut self,
+        key: &str,
+        figure: &crate::hero_model::Figure,
+    ) -> Option<crate::hero_model::FigureGpuHandle> {
+        self.creatures.register_figure(&self.device, &self.queue, key, figure)
+    }
+
     /// Maillage des créatures de l'image (`creatures::build_frame`)
     pub(crate) fn set_creature_frame(&mut self, frame: &crate::creatures::CreatureFrame) {
         self.creatures.upload(&self.device, &self.queue, frame);

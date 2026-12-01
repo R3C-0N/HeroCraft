@@ -21,11 +21,13 @@
 //! Une pièce dont la case est vide (pas de barbe, pas de queue…) ne donne aucun pavé : la figure
 //! se lit sur la planche peinte, et rien d'autre ne décide de ce qui se voit.
 
-use glam::{Quat, Vec3, vec3};
+use std::sync::Arc;
+
+use glam::{Mat4, Quat, Vec3, vec3};
 use herocraft_common::hero::{Appearance, SHEET_SIZE, Sheet, atlas, paint};
 use herocraft_common::tangent_frame;
 
-use crate::creatures::CreatureFrame;
+use crate::creatures::{CreatureFrame, GpuModelVertex, SKINNED_INDEX, SkinnedInstance};
 use crate::planet_mesh::PlanetVertex;
 
 /// Indice de texture réservé à la planche du héros dans les plages du maillage des créatures
@@ -327,34 +329,128 @@ impl Figure {
         let (frames, locals) = self.bone_frames_and_locals(pose);
         self.pieces.iter().flat_map(move |piece| {
             let frame = frames[piece.bone.index()];
+            let any_joint = piece.joints.iter().any(|j| locals[j.bone.index()] != (Quat::IDENTITY, Vec3::ZERO));
             piece.quads.iter().map(move |q| {
-                let corners = q.corners.map(|p| {
-                    // Chaque coin suit l'os du membre, puis une part de chaque articulation selon
-                    // sa hauteur au repos : le pavé se courbe au pli
-                    let mut f = frame;
-                    for joint in &piece.joints {
-                        let w = joint.weight(p.y);
-                        if w <= 0.0 {
-                            break;
+                let corners = if !any_joint {
+                    q.corners.map(|p| frame.apply(p) * scale + lift)
+                } else {
+                    q.corners.map(|p| {
+                        // Chaque coin suit l'os du membre, puis une part de chaque articulation selon
+                        // sa hauteur au repos : le pavé se courbe au pli
+                        let mut f = frame;
+                        for joint in &piece.joints {
+                            let local = locals[joint.bone.index()];
+                            if local == (Quat::IDENTITY, Vec3::ZERO) {
+                                continue;
+                            }
+                            let w = joint.weight(p.y);
+                            if w <= 0.0 {
+                                break;
+                            }
+                            let pivot = self.pivot(joint.bone);
+                            let rotation = Quat::IDENTITY.slerp(local.0, w);
+                            let partial = BoneFrame { rotation, translation: pivot + local.1 * w - rotation * pivot };
+                            f = f.then(&partial);
                         }
-                        let local = locals[joint.bone.index()];
-                        let pivot = self.pivot(joint.bone);
-                        let rotation = Quat::IDENTITY.slerp(local.0, w);
-                        let partial = BoneFrame { rotation, translation: pivot + local.1 * w - rotation * pivot };
-                        f = f.then(&partial);
-                    }
-                    f.apply(p) * scale + lift
-                });
+                        f.apply(p) * scale + lift
+                    })
+                };
                 (piece.bone, Quad { corners, uv: q.uv })
             })
         })
     }
 
     /// Nombre de faces
-    #[cfg(test)]
     pub(crate) fn quad_count(&self) -> usize {
         self.pieces.iter().map(|p| p.quads.len()).sum()
     }
+
+    /// Géométrie au repos prête pour le compute shader `skinning.wgsl` : 4 sommets + 6 indices
+    /// par quadrilatère, avec jusqu'à 3 os pondérés dans les plis.
+    pub(crate) fn gpu_mesh(&self) -> FigureMeshData {
+        let quads = self.quad_count();
+        let mut vertices = Vec::with_capacity(quads * 4);
+        let mut indices = Vec::with_capacity(quads * 6);
+        let mut max_r2 = 0.0_f32;
+        let sheet = SHEET_SIZE as f32;
+        let margin = 0.01_f32;
+
+        for piece in &self.pieces {
+            let root = piece.bone.index() as u32;
+            for q in &piece.quads {
+                let normal = (q.corners[1] - q.corners[0]).cross(q.corners[3] - q.corners[0]).normalize_or_zero();
+                let [u, v, w, h] = q.uv;
+                let (u0, v0, u1, v1) = ((u + margin) / sheet, (v + margin) / sheet, (u + w - margin) / sheet, (v + h - margin) / sheet);
+                let uvs = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
+                let base = vertices.len() as u32;
+                for (p, uv) in q.corners.iter().zip(uvs) {
+                    max_r2 = max_r2.max(p.length_squared());
+                    let (joints, weights) = corner_weights(root, &piece.joints, p.y);
+                    vertices.push(GpuModelVertex {
+                        position: [p.x, p.y, p.z, uv[0]],
+                        normal: [normal.x, normal.y, normal.z, uv[1]],
+                        weights,
+                        joints,
+                    });
+                }
+                indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+            }
+        }
+        let reach = max_r2.sqrt() + self.hover.abs() + 2.0;
+        FigureMeshData { vertices, indices, reach }
+    }
+
+    /// Les 13 matrices d'os (modèle au repos -> modèle posé et incliné s'il est couché) pour
+    /// le compute shader `skinning.wgsl`.
+    pub(crate) fn gpu_bone_matrices(&self, cfg: &Appearance, pose: &FigurePose) -> [[[f32; 4]; 4]; Bone::COUNT] {
+        let (frames, _) = self.bone_frames_and_locals(pose);
+        let width = cfg.width_scale();
+        let lying = pose.lying.clamp(0.0, 1.0);
+        let post = Mat4::from_translation(vec3(0.0, 2.0 * lying, 0.0))
+            * Mat4::from_quat(Quat::from_rotation_x(-lying * std::f32::consts::FRAC_PI_2))
+            * Mat4::from_translation(vec3(0.0, self.hover, 0.0))
+            * Mat4::from_scale(vec3(width, 1.0, width));
+        std::array::from_fn(|i| (post * Mat4::from_rotation_translation(frames[i].rotation, frames[i].translation)).to_cols_array_2d())
+    }
+}
+
+/// Géométrie de liaison d'une `Figure` pour le skinning GPU
+pub(crate) struct FigureMeshData {
+    pub vertices: Vec<GpuModelVertex>,
+    pub indices: Vec<u32>,
+    pub reach: f32,
+}
+
+/// Descripteur d'une `Figure` déjà envoyée dans le tampon de liaison GPU
+#[derive(Clone)]
+pub(crate) struct FigureGpuHandle {
+    pub slot: u32,
+    pub vertex_count: u32,
+    pub indices: Arc<[u32]>,
+}
+
+fn corner_weights(root: u32, joints: &[Joint], y: f32) -> ([u32; 4], [f32; 4]) {
+    let mut js = [root, 0, 0, 0];
+    let mut ws = [1.0_f32, 0.0, 0.0, 0.0];
+    let Some(j1) = joints.first() else { return (js, ws) };
+    let w1 = j1.weight(y);
+    if w1 <= 0.0 {
+        return (js, ws);
+    }
+    js[1] = j1.bone.index() as u32;
+    if let Some(j2) = joints.get(1) {
+        let w2 = j2.weight(y);
+        if w2 > 0.0 {
+            js[2] = j2.bone.index() as u32;
+            ws[0] = 1.0 - w1;
+            ws[1] = w1 * (1.0 - w2);
+            ws[2] = w1 * w2;
+            return (js, ws);
+        }
+    }
+    ws[0] = 1.0 - w1;
+    ws[1] = w1;
+    (js, ws)
 }
 
 /* -------------------------------------------------------------------- boîtes et pavés */
@@ -930,6 +1026,11 @@ pub(crate) fn push_figure(
     let margin = 0.01_f32;
     let color = [pose.tint[0], pose.tint[1], pose.tint[2], 1.0];
 
+    let quad_count = figure.quad_count();
+    frame.vertices.reserve(quad_count * 4);
+    frame.uvs.reserve(quad_count * 4);
+    frame.indices.reserve(quad_count * 6);
+
     let start = frame.indices.len() as u32;
     for quad in figure.posed_with(pose, cfg.width_scale()) {
         let c = quad.corners.map(|p| lie * p + lift);
@@ -951,6 +1052,50 @@ pub(crate) fn push_figure(
         frame.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
     frame.draws.push((Some(texture), start..frame.indices.len() as u32));
+}
+
+/// Ajoute une figure humanoïde au maillage des créatures en déléguant la transformation des
+/// sommets au compute shader `skinning.wgsl` (seules les 13 matrices d'os partent vers le GPU).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn push_figure_skinned(
+    frame: &mut CreatureFrame,
+    cfg: &Appearance,
+    figure: &Figure,
+    handle: &FigureGpuHandle,
+    feet: Vec3,
+    yaw: f32,
+    pose: &FigurePose,
+    texture: usize,
+    block: f32,
+) {
+    let up = feet.normalize_or_zero();
+    let (east, north) = tangent_frame(up);
+    let forward = north * yaw.cos() + east * yaw.sin();
+    let left = up.cross(forward);
+    let unit = cfg.taille as f32 / figure.body_height * block;
+    let first_output = frame.skinned_vertices;
+    let first_matrix = frame.bone_matrices.len() as u32;
+    frame.bone_matrices.extend(figure.gpu_bone_matrices(cfg, pose));
+    frame.skinned.push(SkinnedInstance {
+        left: (left * unit).extend(0.0).to_array(),
+        up: (up * unit).extend(0.0).to_array(),
+        forward: (forward * unit).extend(0.0).to_array(),
+        feet: feet.extend(0.0).to_array(),
+        tint: [pose.tint[0], pose.tint[1], pose.tint[2], 1.0],
+        species: handle.slot,
+        vertex_count: handle.vertex_count,
+        first_matrix,
+        first_output,
+    });
+    frame.skinned_vertices += handle.vertex_count;
+    let start = frame.indices.len() as u32;
+    frame.indices.reserve(handle.indices.len());
+    frame.indices.extend(handle.indices.iter().map(|i| SKINNED_INDEX | (first_output + i)));
+    let end = frame.indices.len() as u32;
+    match frame.draws.last_mut() {
+        Some((Some(last), range)) if *last == texture && range.end == start => range.end = end,
+        _ => frame.draws.push((Some(texture), start..end)),
+    }
 }
 
 #[cfg(test)]
@@ -1259,5 +1404,50 @@ mod tests {
             }
         }
         assert!(count >= 15, "{count} gestes");
+    }
+
+    #[test]
+    fn gpu_skinning_matches_cpu_posed_figure() {
+        let (cfg, f) = hero("humain", 0);
+        let mesh = f.gpu_mesh();
+        assert_eq!(mesh.vertices.len(), f.quad_count() * 4);
+        assert_eq!(mesh.indices.len(), f.quad_count() * 6);
+
+        let mut pose = FigurePose { swing: 0.55, lying: 0.0, ..FigurePose::default() };
+        pose.raise_right_arm(0.7);
+        pose.bone_mut(Bone::RightForearm).rotation = Quat::from_rotation_x(-0.6);
+
+        let matrices: [Mat4; Bone::COUNT] = f.gpu_bone_matrices(&cfg, &pose).map(|cols| Mat4::from_cols_array_2d(&cols));
+        let mut cpu_frame = CreatureFrame::default();
+        let feet = Vec3::new(0.0, 1000.0, 0.0);
+        push_figure(&mut cpu_frame, &cfg, &f, feet, 0.3, &pose, HERO_TEXTURE, 1.0);
+
+        let mut skinned_frame = CreatureFrame::default();
+        let handle = FigureGpuHandle { slot: 0, vertex_count: mesh.vertices.len() as u32, indices: Arc::from(mesh.indices.clone()) };
+        push_figure_skinned(&mut skinned_frame, &cfg, &f, &handle, feet, 0.3, &pose, HERO_TEXTURE, 1.0);
+        assert_eq!(skinned_frame.skinned.len(), 1);
+        assert_eq!(skinned_frame.bone_matrices.len(), Bone::COUNT);
+        assert_eq!(skinned_frame.indices.len(), cpu_frame.indices.len());
+
+        let inst = &skinned_frame.skinned[0];
+        let (left, up, forward) =
+            (Vec3::from_slice(&inst.left[..3]), Vec3::from_slice(&inst.up[..3]), Vec3::from_slice(&inst.forward[..3]));
+        let mut max_err = 0.0_f32;
+        for (i, mv) in mesh.vertices.iter().enumerate() {
+            let mut p = Vec3::ZERO;
+            let pos = Vec3::from_slice(&mv.position[..3]);
+            for j in 0..4 {
+                let w = mv.weights[j];
+                if w > 0.0 {
+                    p += matrices[mv.joints[j] as usize].transform_point3(pos) * w;
+                }
+            }
+            let gpu_world = feet + left * p.x + up * p.y + forward * p.z;
+            let cpu_world = Vec3::from(cpu_frame.vertices[i].position);
+            max_err = max_err.max(gpu_world.distance(cpu_world));
+        }
+        // Les parties rigides (tête, torse, avant-bras) coïncident au sub-millimètre, les plis LBS
+        // restent à moins de quelques centièmes de bloc du SLERP CPU.
+        assert!(max_err < 0.05, "écart GPU/CPU trop grand : {max_err}");
     }
 }

@@ -269,7 +269,11 @@ impl App {
             card_of,
             &hero_of,
             villager_animator,
-            |a| state.villager_texture(a),
+            |source, figure| {
+                let slot = state.villager_texture(source);
+                let handle = figure.and_then(|(key, fig)| state.villager_gpu_mesh(key, fig));
+                (slot, handle)
+            },
             block,
         );
         let mut tags = net.as_ref().map(|c| c.name_tags(camera, state.size.width as f32, state.size.height as f32)).unwrap_or_default();
@@ -321,7 +325,22 @@ impl App {
             state.set_hero_sheet(&legend.appearance);
             let figure = hero_figure.get(&legend.appearance);
             let pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
-            hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+            let key = legend.appearance.sheet_key();
+            if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
+                hero_model::push_figure_skinned(
+                    frame,
+                    &legend.appearance,
+                    figure,
+                    &handle,
+                    camera.player_pos,
+                    camera.player_yaw,
+                    &pose,
+                    hero_model::HERO_TEXTURE,
+                    block,
+                );
+            } else {
+                hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+            }
             // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
             for graft in skill_play.hero_grafts().iter().filter_map(|g| skill_models::graft(g)) {
                 let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
@@ -349,10 +368,15 @@ impl App {
                 }
                 let gait = remote_gaits.entry(id).or_default();
                 gait.update(feet, anim_dt, block);
+                let key = appearance.sheet_key();
                 let figure = villager_animator.hero_figure(appearance);
                 let pose = skill_play.pose_of(Some(id), gait.swing(), figure.units_per_block(appearance));
                 let slot = state.villager_texture(creature_render::SheetSource::Painted(appearance));
-                hero_model::push_figure(frame, appearance, figure, feet, yaw, &pose, slot, block);
+                if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
+                    hero_model::push_figure_skinned(frame, appearance, figure, &handle, feet, yaw, &pose, slot, block);
+                } else {
+                    hero_model::push_figure(frame, appearance, figure, feet, yaw, &pose, slot, block);
+                }
                 for graft in skill_play.grafts_of(Some(id)).iter().filter_map(|g| skill_models::graft(g)) {
                     let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
                     skill_models::push_graft(frame, &graft.model, appearance, figure, feet, yaw, &pose, slot, block);
