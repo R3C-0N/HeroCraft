@@ -46,6 +46,7 @@ mod network;
 mod paper_cards;
 mod player_stats;
 mod renderer;
+mod saves;
 mod skill_models;
 mod skill_play;
 mod ui;

@@ -204,6 +204,54 @@ fn test_pause_menu_fits_screen() {
     }
 }
 
+#[test]
+fn test_main_menu_navigation_and_escape() {
+    let mut ui = UiState::new(1);
+    ui.in_main_menu = true;
+
+    // Échap depuis l'accueil du menu principal ne le ferme jamais
+    assert!(ui.handle_escape());
+    assert!(ui.in_main_menu);
+    assert_eq!(ui.menu_page, MenuPage::Main);
+
+    // Depuis chaque sous-page (Singleplayer, Multiplayer, Options, Controls), Échap ramène à Main
+    for page in [MenuPage::Singleplayer, MenuPage::Multiplayer, MenuPage::Options, MenuPage::Controls] {
+        ui.menu_page = page;
+        assert!(ui.handle_escape());
+        assert!(ui.in_main_menu);
+        assert_eq!(ui.menu_page, MenuPage::Main);
+    }
+}
+
+#[test]
+fn test_main_menu_pages_render_and_fit() {
+    let pages = [MenuPage::Main, MenuPage::Singleplayer, MenuPage::Multiplayer, MenuPage::Options, MenuPage::Controls];
+    for page in pages {
+        let mut ui = UiState::new(2026);
+        ui.in_main_menu = true;
+        ui.menu_page = page;
+        ui.set_screen_size(1280.0, 720.0);
+        ui.singleplayer.worlds.push(crate::saves::SoloWorldInfo {
+            name: "Terre d'Aube".into(),
+            seed: 42,
+            hero_name: Some("Ael".into()),
+            hero_summary: Some("Humain · Guerrier".into()),
+            level: Some(3),
+            last_played: 100,
+            dir: std::path::PathBuf::from("saves/monde_42"),
+        });
+        ui.multiplayer.saved_servers.push(crate::saves::SavedServer { name: "Serveur".into(), addr: "127.0.0.1:7777".into() });
+        for _ in 0..4 {
+            let (output, action) = ui.test_frame(false);
+            assert!(action.is_none());
+            assert!(!output.shapes.is_empty());
+        }
+        let rect = ui.ctx.memory(|m| m.area_rect(egui::Id::unique(("pause_menu", page)))).expect("menu principal dessiné");
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0));
+        assert!(screen.expand(0.5).contains_rect(rect), "{:?} dépasse l'écran : {:?}", page, rect);
+    }
+}
+
 /// Échap referme d'abord l'inventaire, sans ouvrir le menu ; ouvrir le menu referme l'inventaire
 #[test]
 fn test_crafting_panel_lists_what_can_be_made_here() {

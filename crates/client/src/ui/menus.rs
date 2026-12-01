@@ -8,9 +8,9 @@ impl UiState {
         // Largeur du contenu ; le panneau de planches y ajoute ses bords
         let content_width = match page {
             MenuPage::Main => 304.0_f32,
+            MenuPage::Singleplayer | MenuPage::Multiplayer => 520.0_f32,
             MenuPage::Options => 644.0_f32,
             MenuPage::Controls => 504.0_f32,
-            MenuPage::Multiplayer => 484.0_f32,
         };
         // Sur une petite fenêtre, le cadre de planches rétrécit pour laisser la place au contenu
         let panel_scale = if screen.height() < 400.0_f32 || screen.width() < 400.0_f32 {
@@ -46,6 +46,7 @@ impl UiState {
 
                     match page {
                         MenuPage::Main => self.draw_main_page(ui, body_height, action),
+                        MenuPage::Singleplayer => self.draw_singleplayer_page(ui, body_height, action),
                         MenuPage::Options => self.draw_options_page(ui, inner_width, body_height, action),
                         MenuPage::Controls => self.draw_controls_page(ui, body_height),
                         MenuPage::Multiplayer => self.draw_multiplayer_page(ui, body_height, action),
@@ -66,17 +67,32 @@ impl UiState {
                 ui.vertical_centered(|ui| {
                     crate::ui_skin::plaque_title(ui, "HEROCRAFT", 28.0_f32);
                     ui.add_space(-4.0_f32);
-                    ui.label(egui::RichText::new("— PAUSE —").size(12.0_f32).color(TEXT_DIM));
+                    let subtitle = if self.in_main_menu { "— MENU PRINCIPAL —" } else { "— PAUSE —" };
+                    ui.label(egui::RichText::new(subtitle).size(12.0_f32).color(TEXT_DIM));
                 });
                 ui.add_space(2.0_f32);
                 ornament(ui, inner_width);
             }
             page => {
                 let title = match page {
-                    MenuPage::Options => "⚙  Options",
-                    MenuPage::Multiplayer => "🌍  Multijoueur",
+                    MenuPage::Singleplayer => "🗺  Single player",
+                    MenuPage::Options => {
+                        if self.in_main_menu {
+                            "⚙  Settings"
+                        } else {
+                            "⚙  Options"
+                        }
+                    }
+                    MenuPage::Multiplayer => {
+                        if self.in_main_menu {
+                            "🌍  Multiplayer"
+                        } else {
+                            "🌍  Multijoueur"
+                        }
+                    }
                     _ => "⌨  Commandes",
                 };
+                let root = if self.in_main_menu { "Menu  ›" } else { "Pause  ›" };
                 ui.horizontal(|ui| {
                     if ui
                         .add(SkinButton::new("⬅ Retour").kind(ButtonKind::Secondary).small())
@@ -86,7 +102,7 @@ impl UiState {
                         self.menu_page = MenuPage::Main;
                     }
                     ui.add_space(4.0_f32);
-                    ui.label(egui::RichText::new("Pause  ›").size(13.0_f32).color(TEXT_DIM));
+                    ui.label(egui::RichText::new(root).size(13.0_f32).color(TEXT_DIM));
                     ui.label(egui::RichText::new(title).font(crate::ui_skin::title_font(19.0_f32)).color(GOLD_BRIGHT));
                 });
                 ornament(ui, inner_width);
@@ -94,31 +110,48 @@ impl UiState {
         }
     }
 
-    /// Accueil du menu : grandes entrées de navigation
+    /// Accueil du menu : menu principal au lancement ou menu de pause en partie
     pub(in crate::ui) fn draw_main_page(&mut self, ui: &mut egui::Ui, body_height: f32, action: &mut Option<UiAction>) {
         egui::ScrollArea::vertical().id_salt("pause_main_scroll").max_height(body_height).auto_shrink([false, true]).show(ui, |ui| {
             let size = egui::vec2(ui.available_width(), 48.0_f32);
             ui.spacing_mut().item_spacing.y = 4.0_f32;
 
-            if menu_entry(ui, size, "▶   Reprendre la partie", None).clicked() {
-                self.set_settings_open(false);
-                *action = Some(UiAction::ResumeGame);
-            }
-            if menu_entry(ui, size, "🌍   Multijoueur", Some("Ouvrir sa partie au réseau local, rejoindre une partie")).clicked() {
-                self.menu_page = MenuPage::Multiplayer;
-            }
-            if menu_entry(ui, size, "⚙   Options", Some("Affichage, éclairage, nuages, rendu…")).clicked() {
-                self.menu_page = MenuPage::Options;
-            }
-            if menu_entry(ui, size, "⌨   Commandes", Some("Touches modifiables et sensibilité de la souris")).clicked() {
-                self.menu_page = MenuPage::Controls;
+            if self.in_main_menu {
+                if menu_entry(ui, size, "▶   Single player", Some("Choisir une partie existante ou créer un monde")).clicked() {
+                    self.singleplayer.refresh();
+                    self.menu_page = MenuPage::Singleplayer;
+                }
+                if menu_entry(ui, size, "🌍   Multiplayer", Some("Choisir un serveur ou créer votre serveur")).clicked() {
+                    self.singleplayer.refresh();
+                    self.menu_page = MenuPage::Multiplayer;
+                }
+                if menu_entry(ui, size, "⚙   Settings", Some("Affichage, éclairage, son et commandes")).clicked() {
+                    self.menu_page = MenuPage::Options;
+                }
+            } else {
+                if menu_entry(ui, size, "▶   Reprendre la partie", None).clicked() {
+                    self.set_settings_open(false);
+                    *action = Some(UiAction::ResumeGame);
+                }
+                if menu_entry(ui, size, "🌍   Multijoueur", Some("Ouvrir sa partie au réseau local, rejoindre une partie")).clicked() {
+                    self.menu_page = MenuPage::Multiplayer;
+                }
+                if menu_entry(ui, size, "⚙   Options", Some("Affichage, éclairage, nuages, rendu…")).clicked() {
+                    self.menu_page = MenuPage::Options;
+                }
+                if menu_entry(ui, size, "⌨   Commandes", Some("Touches modifiables et sensibilité de la souris")).clicked() {
+                    self.menu_page = MenuPage::Controls;
+                }
+                if menu_entry(ui, size, "🏠   Menu principal", Some("Enregistrer et revenir à l'accueil")).clicked() {
+                    *action = Some(UiAction::ReturnToMainMenu);
+                }
             }
 
             ui.add_space(2.0_f32);
             ui.separator();
             ui.add_space(2.0_f32);
 
-            // Quitter enregistre le monde et ferme le jeu, sans confirmation
+            // Quitter enregistre le monde (si en partie) et ferme le jeu
             if ui
                 .add(SkinButton::new(egui::RichText::new("🚪   Quitter le jeu").size(16.0_f32)).kind(ButtonKind::MenuDanger).min_size(size))
                 .clicked()
@@ -128,29 +161,138 @@ impl UiState {
         });
     }
 
-    /// Page Multijoueur : état de la partie, nom du joueur, ouverture au réseau local, parties
-    /// trouvées sur le réseau local et connexion par adresse
+    /// Page Single player : création d'un nouveau monde et sélection/suppression des parties sauvegardées
+    pub(in crate::ui) fn draw_singleplayer_page(&mut self, ui: &mut egui::Ui, body_height: f32, action: &mut Option<UiAction>) {
+        egui::ScrollArea::vertical().id_salt("singleplayer_scroll").max_height(body_height).auto_shrink([false, true]).show(ui, |ui| {
+            let sp = &mut self.singleplayer;
+            if let Some(notice) = &sp.notice {
+                ui.label(egui::RichText::new(notice).size(12.0_f32).color(DANGER));
+                ui.add_space(4.0_f32);
+            }
+
+            caption(ui, "NOUVELLE PARTIE");
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("Nom").color(TEXT_SOFT));
+                ui.add(egui::TextEdit::singleline(&mut sp.new_name).hint_text("Nouveau monde").char_limit(32).desired_width(170.0_f32));
+                ui.label(egui::RichText::new("Graine").color(TEXT_SOFT));
+                ui.add(egui::TextEdit::singleline(&mut sp.new_seed).hint_text("Aléatoire").char_limit(32).desired_width(130.0_f32));
+            });
+            ui.add_space(4.0_f32);
+            let create_btn = SkinButton::new(egui::RichText::new("▶   Créer et jouer").size(15.5_f32))
+                .kind(ButtonKind::Menu)
+                .min_size(egui::vec2(ui.available_width(), 42.0_f32));
+            if ui.add(create_btn).clicked() {
+                let seed = crate::saves::parse_seed_input(&sp.new_seed);
+                let name = (!sp.new_name.trim().is_empty()).then(|| sp.new_name.trim().to_string());
+                sp.selected_seed = seed;
+                sp.selected_name = name;
+                sp.notice = None;
+                *action = Some(UiAction::PlaySoloWorld);
+            }
+
+            ui.add_space(8.0_f32);
+            ui.horizontal(|ui| {
+                caption(ui, "PARTIES EXISTANTES");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.add(SkinButton::new("↻ Actualiser").kind(ButtonKind::Secondary).small()).clicked() {
+                        sp.refresh();
+                    }
+                });
+            });
+
+            if sp.worlds.is_empty() {
+                ui.label(egui::RichText::new("Aucune partie sauvegardée pour le moment.").size(12.0_f32).color(TEXT_DIM));
+                return;
+            }
+
+            let mut play: Option<(u64, String)> = None;
+            let mut delete: Option<u64> = None;
+            let mut arm_delete: Option<u64> = None;
+            for world in &sp.worlds {
+                let confirming = sp.confirm_delete == Some(world.seed);
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new(&world.name).strong().size(14.5_f32).color(TEXT_SOFT));
+                        let mut details = vec![format!("Graine #{}", world.seed)];
+                        if let Some(hero) = &world.hero_name {
+                            details.push(hero.clone());
+                        }
+                        if let Some(summary) = &world.hero_summary {
+                            details.push(summary.clone());
+                        }
+                        if let Some(lvl) = world.level {
+                            details.push(format!("Niv. {lvl}"));
+                        }
+                        ui.label(egui::RichText::new(details.join("  ·  ")).size(11.5_f32).color(TEXT_DIM));
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if confirming {
+                            if ui.add(SkinButton::new("Annuler").kind(ButtonKind::Secondary).small()).clicked() {
+                                arm_delete = Some(0);
+                            }
+                            if ui.add(SkinButton::new("Confirmer").kind(ButtonKind::MenuDanger).small()).clicked() {
+                                delete = Some(world.seed);
+                            }
+                        } else {
+                            if ui
+                                .add(SkinButton::new("🗑").kind(ButtonKind::Secondary).small())
+                                .on_hover_text("Supprimer cette partie")
+                                .clicked()
+                            {
+                                arm_delete = Some(world.seed);
+                            }
+                            if ui.add(SkinButton::new("▶ Jouer").small()).clicked() {
+                                play = Some((world.seed, world.name.clone()));
+                            }
+                        }
+                    });
+                });
+                ui.separator();
+            }
+
+            if let Some(arm) = arm_delete {
+                sp.confirm_delete = (arm != 0).then_some(arm);
+            }
+            if let Some((seed, name)) = play {
+                sp.selected_seed = seed;
+                sp.selected_name = Some(name);
+                sp.notice = None;
+                *action = Some(UiAction::PlaySoloWorld);
+            } else if let Some(seed) = delete {
+                sp.delete_seed = Some(seed);
+                sp.confirm_delete = None;
+                *action = Some(UiAction::DeleteSoloWorld);
+            }
+        });
+    }
+
+    /// Page Multijoueur : nom du joueur, serveurs enregistrés, parties du réseau local, adresse
+    /// saisie, et création/ouverture de serveur
     pub(in crate::ui) fn draw_multiplayer_page(&mut self, ui: &mut egui::Ui, body_height: f32, action: &mut Option<UiAction>) {
         egui::ScrollArea::vertical().id_salt("multiplayer_scroll").max_height(body_height).auto_shrink([false, true]).show(ui, |ui| {
+            let in_main = self.in_main_menu;
+            let saved_worlds = &self.singleplayer.worlds;
             let mp = &mut self.multiplayer;
-            let size = egui::vec2(ui.available_width(), 48.0_f32);
+            let size = egui::vec2(ui.available_width(), 44.0_f32);
 
             // État de la partie
             let (status, color) = match &mp.status {
-                NetStatus::Solo => ("Partie solo".to_string(), TEXT_SOFT),
+                NetStatus::Solo => {
+                    (if in_main { "Hors ligne — prêt à rejoindre ou héberger".to_string() } else { "Partie solo".to_string() }, TEXT_SOFT)
+                }
                 NetStatus::Connecting(addr) => (format!("Connexion à {addr}…"), GOLD_BRIGHT),
-                NetStatus::Hosting { port } => (format!("Partie ouverte au réseau local (port {port})"), GOLD_BRIGHT),
+                NetStatus::Hosting { port } => (format!("Serveur actif sur le port {port}"), GOLD_BRIGHT),
                 NetStatus::Online(addr) => (format!("En ligne sur {addr}"), GOLD_BRIGHT),
             };
             ui.horizontal(|ui| {
                 if matches!(mp.status, NetStatus::Connecting(_)) {
                     ui.spinner();
                 }
-                ui.label(egui::RichText::new(status).size(15.0_f32).strong().color(color));
+                ui.label(egui::RichText::new(status).size(14.5_f32).strong().color(color));
             });
             if let NetStatus::Hosting { .. } = mp.status {
                 ui.label(
-                    egui::RichText::new("Les joueurs du réseau local la voient dans leur page Multijoueur.").size(11.5_f32).color(TEXT_DIM),
+                    egui::RichText::new("Les joueurs du réseau local le voient dans leur page Multijoueur.").size(11.5_f32).color(TEXT_DIM),
                 );
             }
             if let Some(notice) = &mp.notice {
@@ -166,17 +308,74 @@ impl UiState {
                     });
                     ui.add_space(4.0_f32);
                     let can_play = !mp.pseudo.trim().is_empty();
-                    let open = ui
-                        .add_enabled(
-                            can_play,
-                            SkinButton::new(egui::RichText::new("🌍   Ouvrir au réseau local").size(16.0_f32))
-                                .kind(ButtonKind::Menu)
-                                .min_size(size),
-                        )
-                        .on_hover_text("Lance un serveur sur ce monde : les joueurs du réseau local peuvent vous rejoindre");
-                    if open.clicked() {
-                        *action = Some(UiAction::OpenToLan);
+                    if !in_main {
+                        let open = ui
+                            .add_enabled(
+                                can_play,
+                                SkinButton::new(egui::RichText::new("🌍   Ouvrir au réseau local").size(15.5_f32))
+                                    .kind(ButtonKind::Menu)
+                                    .min_size(size),
+                            )
+                            .on_hover_text("Lance un serveur sur ce monde : les joueurs du réseau local peuvent vous rejoindre");
+                        if open.clicked() {
+                            *action = Some(UiAction::OpenToLan);
+                        }
                     }
+
+                    ui.add_space(6.0_f32);
+                    caption(ui, "SERVEURS ENREGISTRÉS");
+                    if mp.saved_servers.is_empty() {
+                        ui.label(egui::RichText::new("Aucun serveur favori enregistré.").size(11.5_f32).color(TEXT_DIM));
+                    } else {
+                        let mut remove_idx: Option<usize> = None;
+                        for (idx, server) in mp.saved_servers.iter().enumerate() {
+                            ui.horizontal(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.label(egui::RichText::new(&server.name).strong().color(TEXT_SOFT));
+                                    ui.label(egui::RichText::new(&server.addr).monospace().size(11.0_f32).color(TEXT_DIM));
+                                });
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    if ui
+                                        .add(SkinButton::new("✖").kind(ButtonKind::Secondary).small())
+                                        .on_hover_text("Retirer des favoris")
+                                        .clicked()
+                                    {
+                                        remove_idx = Some(idx);
+                                    }
+                                    if ui.add_enabled(can_play, SkinButton::new("▶ Rejoindre").small()).clicked() {
+                                        mp.join_target = server.addr.clone();
+                                        *action = Some(UiAction::JoinServer);
+                                    }
+                                });
+                            });
+                            ui.separator();
+                        }
+                        if let Some(idx) = remove_idx {
+                            mp.saved_servers.remove(idx);
+                            crate::saves::save_saved_servers(&mp.saved_servers);
+                        }
+                    }
+                    ui.horizontal(|ui| {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut mp.new_server_name).hint_text("Nom").char_limit(24).desired_width(120.0_f32),
+                        );
+                        ui.add(
+                            egui::TextEdit::singleline(&mut mp.new_server_addr)
+                                .hint_text(format!("ip:{}", herocraft_common::DEFAULT_PORT))
+                                .char_limit(64)
+                                .desired_width(175.0_f32),
+                        );
+                        let can_add = !mp.new_server_addr.trim().is_empty();
+                        if ui.add_enabled(can_add, SkinButton::new("＋ Ajouter").kind(ButtonKind::Secondary).small()).clicked() {
+                            let addr = crate::network::server_address(&mp.new_server_addr);
+                            let name =
+                                if mp.new_server_name.trim().is_empty() { addr.clone() } else { mp.new_server_name.trim().to_string() };
+                            mp.saved_servers.push(crate::saves::SavedServer { name, addr });
+                            crate::saves::save_saved_servers(&mp.saved_servers);
+                            mp.new_server_name.clear();
+                            mp.new_server_addr.clear();
+                        }
+                    });
 
                     ui.add_space(6.0_f32);
                     caption(ui, "PARTIES SUR LE RÉSEAU LOCAL");
@@ -230,6 +429,62 @@ impl UiState {
                             *action = Some(UiAction::JoinServer);
                         }
                     });
+
+                    if in_main {
+                        ui.add_space(8.0_f32);
+                        caption(ui, "CRÉER SON SERVEUR");
+                        if !saved_worlds.is_empty() {
+                            ui.horizontal(|ui| {
+                                ui.label(egui::RichText::new("Monde existant").color(TEXT_SOFT));
+                                egui::ComboBox::from_id_salt("host_existing_world").selected_text("Choisir une partie…").show_ui(
+                                    ui,
+                                    |ui| {
+                                        for world in saved_worlds {
+                                            let label = format!("{} (#{})", world.name, world.seed);
+                                            if ui.selectable_label(false, label).clicked() {
+                                                mp.host_name = world.name.clone();
+                                                mp.host_seed = world.seed.to_string();
+                                            }
+                                        }
+                                    },
+                                );
+                            });
+                        }
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("Nom").color(TEXT_SOFT));
+                            ui.add(
+                                egui::TextEdit::singleline(&mut mp.host_name)
+                                    .hint_text("Monde de Héros")
+                                    .char_limit(32)
+                                    .desired_width(145.0_f32),
+                            );
+                            ui.label(egui::RichText::new("Graine").color(TEXT_SOFT));
+                            ui.add(
+                                egui::TextEdit::singleline(&mut mp.host_seed)
+                                    .hint_text("Aléatoire")
+                                    .char_limit(24)
+                                    .desired_width(100.0_f32),
+                            );
+                            ui.label(egui::RichText::new("Port").color(TEXT_SOFT));
+                            ui.add(
+                                egui::TextEdit::singleline(&mut mp.host_port)
+                                    .hint_text(herocraft_common::DEFAULT_PORT.to_string())
+                                    .char_limit(6)
+                                    .desired_width(58.0_f32),
+                            );
+                        });
+                        ui.add_space(4.0_f32);
+                        let host_btn = SkinButton::new(egui::RichText::new("🌍   Créer et lancer le serveur").size(15.0_f32))
+                            .kind(ButtonKind::Menu)
+                            .min_size(size);
+                        if ui
+                            .add_enabled(can_play, host_btn)
+                            .on_hover_text("Démarre un serveur sur cette machine, l'annonce sur le LAN et vous y connecte")
+                            .clicked()
+                        {
+                            *action = Some(UiAction::CreateServer);
+                        }
+                    }
                 }
                 NetStatus::Connecting(_) => {}
                 NetStatus::Hosting { .. } | NetStatus::Online(_) => {
@@ -240,7 +495,7 @@ impl UiState {
                     };
                     let leave = ui
                         .add(SkinButton::new(egui::RichText::new(label).size(16.0_f32)).kind(ButtonKind::MenuDanger).min_size(size))
-                        .on_hover_text("Revient à la partie solo");
+                        .on_hover_text(if in_main { "Arrête le serveur" } else { "Revient à la partie solo" });
                     if leave.clicked() {
                         *action = Some(UiAction::LeaveServer);
                     }
@@ -283,6 +538,20 @@ impl UiState {
                                         self.options_tab = tab;
                                     }
                                 }
+                                ui.add_space(4.0_f32);
+                                ui.separator();
+                                ui.add_space(4.0_f32);
+                                if ui
+                                    .add(
+                                        SkinButton::new(egui::RichText::new("⌨  Commandes").size(15.0_f32))
+                                            .kind(ButtonKind::ListItem)
+                                            .min_size(egui::vec2(ui.available_width(), 34.0_f32)),
+                                    )
+                                    .on_hover_text("Touches modifiables et sensibilité de la souris")
+                                    .clicked()
+                                {
+                                    self.menu_page = MenuPage::Controls;
+                                }
                             });
                     },
                 );
@@ -311,6 +580,9 @@ impl UiState {
                     {
                         self.options_tab = tab;
                     }
+                }
+                if ui.add(SkinButton::new("⌨").kind(ButtonKind::Secondary).small()).on_hover_text("Commandes").clicked() {
+                    self.menu_page = MenuPage::Controls;
                 }
             });
             ui.separator();
@@ -622,13 +894,30 @@ impl UiState {
         ui.add_space(2.0_f32);
         ui.separator();
         ui.horizontal(|ui| {
-            let hint = if page == MenuPage::Main { "reprendre" } else { "retour" };
-            keycap(ui, "Échap");
-            ui.label(egui::RichText::new(hint).size(11.0_f32).color(TEXT_DIM));
+            if !(self.in_main_menu && page == MenuPage::Main) {
+                let hint = if page == MenuPage::Main { "reprendre" } else { "retour" };
+                keycap(ui, "Échap");
+                ui.label(egui::RichText::new(hint).size(11.0_f32).color(TEXT_DIM));
+            }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| match page {
                 MenuPage::Main => {
-                    ui.label(egui::RichText::new(format!("Monde #{}", self.current_seed)).monospace().size(11.0_f32).color(TEXT_DIM));
+                    if self.in_main_menu {
+                        if ui
+                            .add(SkinButton::new("🎬 Revoir la Genèse").kind(ButtonKind::Secondary).small())
+                            .on_hover_text("Relancer la cinématique d'ouverture")
+                            .clicked()
+                        {
+                            *action = Some(UiAction::ReplayGenesis);
+                        }
+                    } else {
+                        ui.label(egui::RichText::new(format!("Monde #{}", self.current_seed)).monospace().size(11.0_f32).color(TEXT_DIM));
+                    }
+                }
+                MenuPage::Singleplayer => {
+                    let count = self.singleplayer.worlds.len();
+                    let text = if count == 1 { "1 partie".to_string() } else { format!("{count} parties") };
+                    ui.label(egui::RichText::new(text).size(11.0_f32).color(TEXT_DIM));
                 }
                 MenuPage::Options => {
                     if ui
@@ -644,10 +933,12 @@ impl UiState {
                     }
                 }
                 MenuPage::Multiplayer => {
-                    ui.label(egui::RichText::new(format!("Monde #{}", self.current_seed)).monospace().size(11.0_f32).color(TEXT_DIM));
+                    if !self.in_main_menu {
+                        ui.label(egui::RichText::new(format!("Monde #{}", self.current_seed)).monospace().size(11.0_f32).color(TEXT_DIM));
+                    }
                 }
                 MenuPage::Controls => {
-                    if ui.add(SkinButton::new("▶ Reprendre").small()).clicked() {
+                    if !self.in_main_menu && ui.add(SkinButton::new("▶ Reprendre").small()).clicked() {
                         self.set_settings_open(false);
                         *action = Some(UiAction::ResumeGame);
                     }

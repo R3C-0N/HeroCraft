@@ -128,19 +128,26 @@ pub(crate) struct HostedServer {
 
 impl HostedServer {
     pub(crate) fn start(seed: u64, save_dir: PathBuf, pseudo: &str) -> anyhow::Result<Self> {
+        Self::start_with(seed, save_dir, &format!("Monde de {pseudo}"), None)
+    }
+
+    pub(crate) fn start_with(seed: u64, save_dir: PathBuf, server_name: &str, port: Option<u16>) -> anyhow::Result<Self> {
         let config = |bind: String| ServerConfig { bind, seed, save_dir: Some(save_dir.clone()) };
-        // Port habituel s'il est libre, sinon un port choisi par le système
-        let mut server = Server::bind(config(format!("0.0.0.0:{}", herocraft_common::DEFAULT_PORT)))
-            .or_else(|_| Server::bind(config("0.0.0.0:0".into())))
-            .map_err(|e| anyhow::anyhow!("impossible d'ouvrir la partie : {e}"))?;
+        let mut server = match port {
+            Some(p) => Server::bind(config(format!("0.0.0.0:{p}")))
+                .map_err(|e| anyhow::anyhow!("impossible d'ouvrir le serveur sur le port {p} : {e}"))?,
+            None => Server::bind(config(format!("0.0.0.0:{}", herocraft_common::DEFAULT_PORT)))
+                .or_else(|_| Server::bind(config("0.0.0.0:0".into())))
+                .map_err(|e| anyhow::anyhow!("impossible d'ouvrir la partie : {e}"))?,
+        };
         let port = server.local_addr()?.port();
-        if let Err(e) = server.enable_lan(format!("Monde de {pseudo}")) {
+        if let Err(e) = server.enable_lan(server_name.to_string()) {
             warn!("Annonce de la partie sur le réseau local impossible : {e}");
         }
         let running = Arc::new(AtomicBool::new(true));
         let thread_running = running.clone();
         let thread = std::thread::Builder::new().name("serveur-integre".into()).spawn(move || server.run(&thread_running))?;
-        info!("Partie ouverte au réseau local sur le port {port}.");
+        info!("Serveur « {server_name} » ouvert sur le port {port}.");
         Ok(Self { port, running, thread: Some(thread) })
     }
 }

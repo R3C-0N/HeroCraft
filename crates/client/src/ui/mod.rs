@@ -32,6 +32,17 @@ pub(crate) enum UiAction {
     SetFpsLimit,
     ResumeGame,
     QuitGame,
+    // Actions du menu principal et de la sélection de partie
+    /// Lancer ou créer la partie solo `SingleplayerUi::selected_seed`
+    PlaySoloWorld,
+    /// Supprimer la partie solo `SingleplayerUi::delete_seed`
+    DeleteSoloWorld,
+    /// Créer et lancer un serveur hébergé avec une partie choisie ou nouvelle
+    CreateServer,
+    /// Quitter la partie en cours et revenir au menu principal
+    ReturnToMainMenu,
+    /// Revoir la cinématique de la Genèse depuis le menu principal
+    ReplayGenesis,
     // Actions de la page Multijoueur
     /// Ouvrir la partie solo au réseau local
     OpenToLan,
@@ -72,7 +83,28 @@ pub(crate) struct LanEntry {
     pub players: u32,
 }
 
-/// Page Multijoueur : nom du joueur, parties du réseau local, adresse saisie
+/// Sélection ou création de partie solo
+#[derive(Default)]
+pub(crate) struct SingleplayerUi {
+    pub worlds: Vec<crate::saves::SoloWorldInfo>,
+    pub new_name: String,
+    pub new_seed: String,
+    pub selected_seed: u64,
+    pub selected_name: Option<String>,
+    pub confirm_delete: Option<u64>,
+    pub delete_seed: Option<u64>,
+    pub notice: Option<String>,
+}
+
+impl SingleplayerUi {
+    pub(crate) fn refresh(&mut self) {
+        self.worlds = crate::saves::list_solo_worlds();
+        self.confirm_delete = None;
+    }
+}
+
+/// Page Multijoueur : nom du joueur, parties du réseau local, serveurs enregistrés, création de
+/// serveur et adresse saisie
 pub(crate) struct MultiplayerUi {
     pub pseudo: String,
     /// Adresse saisie à la main
@@ -81,6 +113,14 @@ pub(crate) struct MultiplayerUi {
     pub join_target: String,
     pub status: NetStatus,
     pub lan_servers: Vec<LanEntry>,
+    /// Serveurs favoris enregistrés dans `serveurs.json`
+    pub saved_servers: Vec<crate::saves::SavedServer>,
+    pub new_server_name: String,
+    pub new_server_addr: String,
+    /// Création d'un serveur hébergé depuis le menu principal
+    pub host_name: String,
+    pub host_seed: String,
+    pub host_port: String,
     /// La recherche sur le réseau local fonctionne (port d'écoute disponible)
     pub lan_search_ok: bool,
     /// Dernier message (erreur de connexion, déconnexion…)
@@ -95,6 +135,12 @@ impl Default for MultiplayerUi {
             join_target: String::new(),
             status: NetStatus::Solo,
             lan_servers: Vec::new(),
+            saved_servers: Vec::new(),
+            new_server_name: String::new(),
+            new_server_addr: String::new(),
+            host_name: String::new(),
+            host_seed: String::new(),
+            host_port: String::new(),
             lan_search_ok: true,
             notice: None,
         }
@@ -107,16 +153,18 @@ pub(crate) use herocraft_render::settings::*;
 /// Durée d'affichage du dernier à-coup sous le compteur FPS, en secondes
 const HITCH_DISPLAY_SECS: f32 = 5.0;
 
-/// Page affichée dans le menu de pause (Échap)
+/// Page affichée dans le menu principal ou le menu de pause (Échap)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum MenuPage {
-    /// Accueil : reprendre, options, commandes, quitter
+    /// Accueil : reprendre (ou modes de jeu sur le menu principal)
     Main,
+    /// Choix ou création d'une partie solo
+    Singleplayer,
     /// Sous-menu des réglages, rangés par onglets
     Options,
     /// Touches modifiables et réglages de la souris
     Controls,
-    /// Ouvrir sa partie au réseau local, rejoindre une partie
+    /// Ouvrir/créer un serveur, choisir un serveur LAN, favori ou par adresse
     Multiplayer,
 }
 
@@ -223,6 +271,8 @@ pub(crate) struct UiState {
     /// ne le montre pas
     hitch: Option<(f32, std::time::Instant)>,
     pub is_settings_open: bool,
+    /// Vrai tant que le joueur est sur l'écran titre / menu principal (avant d'entrer dans une partie)
+    pub in_main_menu: bool,
     pub menu_page: MenuPage,
     pub options_tab: OptionsTab,
     pub video_settings: VideoSettings,
@@ -245,6 +295,7 @@ pub(crate) struct UiState {
     pub screen_height: f32,
     /// Noms des autres joueurs (en ligne), avec leur position à l'écran en pixels physiques
     pub name_tags: Vec<(egui::Pos2, String)>,
+    pub singleplayer: SingleplayerUi,
     pub multiplayer: MultiplayerUi,
     /// Blocs et objets du joueur : barre d'objets en bas de l'écran, sac dans l'écran d'inventaire
     pub inventory: Inventory,
@@ -328,6 +379,7 @@ impl UiState {
             current_fps: 60,
             hitch: None,
             is_settings_open: false,
+            in_main_menu: false,
             menu_page: MenuPage::Main,
             options_tab: OptionsTab::Display,
             video_settings: VideoSettings::default(),
@@ -345,6 +397,7 @@ impl UiState {
             screen_width: 1280.0_f32,
             screen_height: 720.0_f32,
             name_tags: Vec::new(),
+            singleplayer: SingleplayerUi::default(),
             multiplayer: MultiplayerUi::default(),
             inventory: Inventory::default(),
             crafting: CraftingPanel::default(),
@@ -640,6 +693,14 @@ impl UiState {
     /// Touche Échap : ouvre le menu, remonte d'un sous-menu vers l'accueil, ou referme le menu
     /// depuis l'accueil. Renvoie l'état d'ouverture du menu.
     pub(crate) fn handle_escape(&mut self) -> bool {
+        if self.in_main_menu {
+            if self.rebinding.is_some() {
+                self.rebinding = None;
+            } else if self.menu_page != MenuPage::Main {
+                self.menu_page = MenuPage::Main;
+            }
+            return true;
+        }
         if self.trade.is_some() {
             self.trade = None;
         } else if self.inventory_open {
@@ -798,6 +859,16 @@ impl UiState {
             // Cinématique : ni réticule, ni HUD, ni chat, ni menu
             if let Some(overlay) = &self.cinematic {
                 crate::cinematic::draw(ctx, overlay);
+                return;
+            }
+            // Menu principal : voile léger devant la planète qui tourne, puis panneau centré
+            if self.in_main_menu {
+                ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("main_menu_backdrop"))).rect_filled(
+                    ctx.content_rect(),
+                    0.0_f32,
+                    egui::Color32::from_black_alpha(115),
+                );
+                self.draw_pause_menu(ctx, &mut action);
                 return;
             }
             // 1. Réticule de visée en mode FPS (quand le menu est fermé)

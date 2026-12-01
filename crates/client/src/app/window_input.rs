@@ -3,12 +3,14 @@
 use super::*;
 
 impl App {
-    /// Fermeture de la fenêtre : la partie est enregistrée, puis le jeu quitte
+    /// Fermeture de la fenêtre : la partie est enregistrée (hors menu principal), puis le jeu quitte
     pub(super) fn close(&mut self, event_loop: &EventLoopTarget) {
-        self.save_before_exit();
-        self.ui_state.set_inventory_open(false);
-        self.ui_state.inventory.save();
-        self.ui_state.player.save();
+        if !self.ui_state.in_main_menu {
+            self.save_before_exit();
+            self.ui_state.set_inventory_open(false);
+            self.ui_state.inventory.save();
+            self.ui_state.player.save();
+        }
         write_profile_report();
         crate::shaders::save_pipeline_cache();
         event_loop.exit();
@@ -63,7 +65,8 @@ impl App {
         }
         if !self.cursor_captured && matches!(button, MouseButton::Left | MouseButton::Right) {
             let ui_state = &self.ui_state;
-            let is_over_ui = ui_state.is_settings_open
+            let is_over_ui = ui_state.in_main_menu
+                || ui_state.is_settings_open
                 || ui_state.chat.open
                 || ui_state.ctx.is_pointer_over_egui()
                 || ui_state.ctx.egui_wants_pointer_input();
@@ -184,7 +187,12 @@ impl App {
 
     /// Déplacement curseur visible (survol des boutons UI et rotation de la planète)
     pub(super) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
-        if self.is_dragging && !self.cursor_captured && !self.ui_state.is_settings_open && !self.ui_state.screen_open() {
+        if self.is_dragging
+            && !self.cursor_captured
+            && !self.ui_state.in_main_menu
+            && !self.ui_state.is_settings_open
+            && !self.ui_state.screen_open()
+        {
             let dx = (position.x - self.last_mouse_pos.0) as f32;
             let dy = (position.y - self.last_mouse_pos.1) as f32;
             self.camera.orbit(dx, dy);
@@ -199,7 +207,8 @@ impl App {
         let wants_zoom = if self.cursor_captured {
             self.zoom_modifier_held
         } else {
-            !(ui_state.is_settings_open
+            !(ui_state.in_main_menu
+                || ui_state.is_settings_open
                 || ui_state.screen_open()
                 || ui_state.chat.open
                 || ui_state.ctx.is_pointer_over_egui()
@@ -262,6 +271,8 @@ impl App {
             }
         } else if key_code == KeyCode::F9 && is_pressed {
             write_profile_report();
+        } else if ui_state.in_main_menu {
+            // Menu principal : seules Échap et la saisie d'une touche agissent
         } else if ui_state.creator_open() {
             // Créateur de légende : le clavier ne sert qu'à écrire le nom
         } else if ui_state.chat.open {

@@ -132,26 +132,34 @@ impl App {
     /// Prépare la partie dans la fenêtre ouverte : planète, caméra, interface, son, créatures,
     /// moteur de rendu
     pub(crate) fn new(window: Arc<Window>) -> Self {
-        // Initialisation du générateur procédural planétaire : graine imposée au lancement, sinon une
-        // nouvelle planète à chaque partie
+        // Initialisation du générateur procédural planétaire : menu principal par défaut, ou entrée
+        // directe si une option de lancement (`--seed`, `--connect`, `--benchmark`,
+        // `HEROCRAFT_COMMANDES`) est passée.
         let launch = network::launch_options();
-        // Banc d'essai : toujours la même planète, sauf graine imposée
-        let current_seed =
-            launch.seed.or(benchmark::requested().then_some(benchmark::DEFAULT_SEED)).unwrap_or_else(herocraft_world::random_seed);
+        let bench_requested = benchmark::requested();
+        let command_file = std::env::var_os("HEROCRAFT_COMMANDES").map(std::path::PathBuf::from);
+        let direct_start = bench_requested || launch.server.is_some() || launch.seed.is_some() || command_file.is_some();
+        let saved_worlds = (!direct_start).then(saves::list_solo_worlds).unwrap_or_default();
+        let current_seed = launch
+            .seed
+            .or(bench_requested.then_some(benchmark::DEFAULT_SEED))
+            .or_else(|| saved_worlds.first().map(|w| w.seed))
+            .unwrap_or(benchmark::DEFAULT_SEED);
         info!("Planète de graine #{current_seed} (relancer avec --seed {current_seed} pour la retrouver).");
         let planet_desc = herocraft_world::PlanetDescriptor { seed: current_seed, ..Default::default() };
 
         info!("Initialisation de la planète et du gestionnaire QuadTree...");
         let generator = herocraft_world::PlanetWorldGenerator::new(planet_desc);
 
-        // Initialisation des blocs détruits ou posés par le joueur, enregistrés dans la même sauvegarde
-        let terrain_edits = solo_terrain(current_seed);
+        // Sur le menu principal, aucune sauvegarde n'est ouverte ni créée sur disque avant le choix du joueur
+        let terrain_edits = if direct_start { solo_terrain(current_seed) } else { Arc::new(herocraft_world::TerrainEdits::new(None)) };
 
         // Rayon de base de la planète déterminé par le descripteur (REFERENCE_BASE_RADIUS * scale)
         let base_radius = generator.base_radius() as f32;
 
         // Initialisation de la caméra multi-échelle unifiée (Sol FPS <-> TPS <-> Satellite)
         let mut camera = OrbitCamera::new(base_radius * 6.6, base_radius, &generator);
+        camera.auto_rotate = !direct_start;
         let size = window.inner_size();
         camera.aspect = size.width as f32 / size.height.max(1) as f32;
 
@@ -170,13 +178,18 @@ impl App {
 
         // Initialisation de l'interface graphique (HUD avec boutons interactifs et menu paramètres)
         let mut ui_state = UiState::new(current_seed);
+        ui_state.in_main_menu = !direct_start;
+        ui_state.singleplayer.worlds = saved_worlds;
+        ui_state.multiplayer.saved_servers = saves::load_saved_servers();
         ui_state.set_scale_factor(window.scale_factor() as f32);
         ui_state.set_screen_size(size.width as f32, size.height as f32);
         ui_state.controls = input::Controls::load_or_default(herocraft_common::paths::data_path(input::CONTROLS_FILE));
         ui_state.skill_bar = skill_bar::SkillBar::load_or_default(herocraft_common::paths::data_path(skill_bar::SKILL_BAR_FILE));
-        ui_state.inventory = inventory::Inventory::load_or_default(inventory_file(current_seed, false));
-        ui_state.player = player_stats::PlayerStats::load_or_default(Some(progress_file(current_seed)));
-        ui_state.set_legend(load_legend(&legend_file(current_seed, false)));
+        if direct_start {
+            ui_state.inventory = inventory::Inventory::load_or_default(inventory_file(current_seed, false));
+            ui_state.player = player_stats::PlayerStats::load_or_default(Some(progress_file(current_seed)));
+            ui_state.set_legend(load_legend(&legend_file(current_seed, false)));
+        }
         camera.hero_height = hero_height(&ui_state);
         ui_state.audio_settings = audio::AudioSettings::load_or_default(herocraft_common::paths::data_path(audio::AUDIO_FILE));
         let audio = audio::Audio::new();
@@ -188,8 +201,12 @@ impl App {
             PendingJoin::start(addr, launch.pseudo.clone())
         });
         let creature_registry = Arc::new(herocraft_common::CreatureRegistry::load_default());
-        let mut solo_creatures = solo_creature_world(base_radius as f64, current_seed, &creature_registry);
-        let solo_fields = solo_fields_of(current_seed);
+        let mut solo_creatures = if direct_start {
+            solo_creature_world(base_radius as f64, current_seed, &creature_registry)
+        } else {
+            herocraft_world::CreatureWorld::new(base_radius as f64, current_seed, creature_registry.clone())
+        };
+        let solo_fields = if direct_start { solo_fields_of(current_seed) } else { herocraft_world::Fields::new() };
         // Chat : Tab complète les blocs et objets (`/give`) et les créatures (`/summon`)
         ui_state.chat.items = commands_items();
         ui_state.chat.creatures = creature_registry.iter().map(|s| s.id.clone()).collect();
@@ -207,12 +224,14 @@ impl App {
         state.set_creature_models(&creature_models);
         state.sync_lod_meshes(&lod_manager);
 
-        let bench = benchmark::requested().then(|| benchmark::Benchmark::new(&camera, current_seed));
+        let bench = bench_requested.then(|| benchmark::Benchmark::new(&camera, current_seed));
         // Météo et saisons : l'horloge du ciel du monde solo reprend là où elle en était
         let mut client_weather = weather::ClientWeather::new(current_seed);
-        let clock = herocraft_world::SkyClock::load(solo_save_dir(current_seed));
-        state.simulated_time = clock.time as f32;
-        client_weather.model.forced = clock.forced;
+        if direct_start {
+            let clock = herocraft_world::SkyClock::load(solo_save_dir(current_seed));
+            state.simulated_time = clock.time as f32;
+            client_weather.model.forced = clock.forced;
+        }
         if bench.is_some() {
             // Banc d'essai : beau temps, pour des mesures comparables
             client_weather.model.forced = Some(herocraft_world::WeatherKind::Clear);
@@ -279,7 +298,7 @@ impl App {
             stone_events: herocraft_common::StoneEvents::new(),
             vision_stone: None,
             tutorial: None,
-            command_file: std::env::var_os("HEROCRAFT_COMMANDES").map(std::path::PathBuf::from),
+            command_file,
             void_sites: void_stones::VoidStoneSites::new(),
             game_start: Instant::now(),
             last_autosave: Instant::now(),

@@ -126,7 +126,11 @@ impl App {
     fn replay_hooked_keys(&mut self) {
         let Self { ui_state, cinematics, camera, pending_actions, jump_tap, zoom_modifier_held, .. } = self;
         for hooked in keyboard_hook::drain() {
-            let in_game = !ui_state.is_settings_open && !ui_state.screen_open() && !ui_state.chat.open && !cinematics.is_playing();
+            let in_game = !ui_state.in_main_menu
+                && !ui_state.is_settings_open
+                && !ui_state.screen_open()
+                && !ui_state.chat.open
+                && !cinematics.is_playing();
             if let (true, Some(action)) = (in_game, ui_state.controls.action_for(hooked.key)) {
                 let first_press = hooked.pressed && !hooked.repeat;
                 game_key(action, hooked.pressed, first_press, camera, ui_state, pending_actions, jump_tap, zoom_modifier_held);
@@ -137,7 +141,7 @@ impl App {
     /// Écrans fermés hors du sol, créateur de légende à la première arrivée, souris capturée ou
     /// libérée
     fn update_screens_and_cursor(&mut self) {
-        let Self { ui_state, camera, bench, window_focused, cursor_captured, window, is_dragging, .. } = self;
+        let Self { ui_state, camera, bench, window_focused, cursor_captured, window, is_dragging, cinematics, .. } = self;
         // Souris capturée en jeu (au sol ou en 3e personne) ; le menu, la vue satellite
         // et la perte du focus la libèrent
         // L'inventaire ne s'ouvre qu'au sol
@@ -149,6 +153,8 @@ impl App {
         }
         // Première arrivée au sol d'un héros sans légende : le créateur s'ouvre
         if bench.is_none()
+            && !ui_state.in_main_menu
+            && !cinematics.is_playing()
             && ui_state.legend.is_none()
             && !ui_state.creator_open()
             && camera.target_distance <= camera.base_radius
@@ -161,6 +167,8 @@ impl App {
         // être déplacée sur un autre écran pendant la mesure)
         let want_capture = *window_focused
             && bench.is_none()
+            && !ui_state.in_main_menu
+            && !cinematics.is_playing()
             && !ui_state.player.is_dead()
             && !ui_state.is_settings_open
             && !ui_state.screen_open()
@@ -195,12 +203,14 @@ impl App {
             block_interaction,
             ..
         } = self;
-        cinematics.set_world(std::path::PathBuf::from(solo_save_dir(*current_seed)));
+        if !ui_state.in_main_menu {
+            cinematics.set_world(std::path::PathBuf::from(solo_save_dir(*current_seed)));
+        }
         // Le lancement du jeu, une fois le monde chargé : la Genèse s'y joue (pas pendant
         // le banc d'essai)
         if !*launch_announced {
             *launch_announced = true;
-            // `--sans-genese` : directement dans le monde (scénarios de test)
+            // `--sans-genese` : directement dans le monde ou le menu (scénarios de test)
             if bench.is_none() && !std::env::args().any(|a| a == "--sans-genese") {
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::LAUNCH_EVENT));
             }
@@ -219,6 +229,10 @@ impl App {
                     None => pending_actions.push(UiAction::Vision(false)),
                 }
             }
+        }
+        if was_playing && !cinematics.is_playing() && ui_state.in_main_menu {
+            camera.reset();
+            camera.auto_rotate = true;
         }
         // Cartes de papier de la cinématique (aucune sinon), et l'atlas de ses découpes
         state.prepare_cards(cinematics.card_sets());
@@ -253,8 +267,15 @@ impl App {
             client_weather,
             ..
         } = self;
-        // Mise à jour de la caméra uniquement si le menu n'est pas ouvert
+        // Menu principal : seule l'orbite de présentation tourne en arrière-plan
         let section = Instant::now();
+        if ui_state.in_main_menu {
+            herocraft_common::prof_scope!("frame::camera_update");
+            camera.update(dt, generator);
+            probe.section("caméra et joueur", section);
+            return;
+        }
+        // Mise à jour de la caméra uniquement si le menu n'est pas ouvert
         if !ui_state.is_settings_open {
             herocraft_common::prof_scope!("frame::camera_update");
             camera.obstacles = creatures::obstacles(creature_views, creature_registry);
@@ -649,10 +670,15 @@ impl App {
                 }
                 let edits = Arc::new(herocraft_world::TerrainEdits::from_chunks(world.edited_chunks));
                 if let Some(host) = hosted.as_ref().filter(|_| world.seed == *current_seed) {
-                    // Notre propre partie : même planète et mêmes blocs, la vue et le
-                    // joueur restent en place, seuls les blocs passent par le serveur
-                    camera.set_terrain(edits.clone());
-                    lod_manager.set_terrain_edits(edits);
+                    // Notre propre partie : si l'on vient du menu principal, on entre sur la
+                    // planète du serveur ; en partie déjà chargée, le joueur reste en place
+                    if ui_state.in_main_menu {
+                        switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
+                        dropped_items.clear();
+                    } else {
+                        camera.set_terrain(edits.clone());
+                        lod_manager.set_terrain_edits(edits);
+                    }
                     ui_state.multiplayer.status = NetStatus::Hosting { port: host.port };
                     // Le serveur tient désormais la progression : celle du solo
                     // est mise de côté jusqu'au retour
@@ -674,6 +700,9 @@ impl App {
                     ui_state.multiplayer.status = NetStatus::Online(addr.clone());
                     window.set_title(&format!("HeroCraft — en ligne sur {}", addr));
                 }
+                ui_state.in_main_menu = false;
+                ui_state.set_settings_open(false);
+                camera.auto_rotate = false;
                 ui_state.multiplayer.notice = None;
                 block_interaction.invalidate();
                 let mut client = world.client;
@@ -698,8 +727,9 @@ impl App {
     /// Page Multijoueur ouverte en solo : écoute des parties annoncées sur le réseau local
     fn update_lan_browser(&mut self, now: Instant) {
         let Self { ui_state, lan_browser, lan_retry_at, .. } = self;
-        let browsing =
-            ui_state.is_settings_open && ui_state.menu_page == MenuPage::Multiplayer && ui_state.multiplayer.status == NetStatus::Solo;
+        let browsing = (ui_state.is_settings_open || ui_state.in_main_menu)
+            && ui_state.menu_page == MenuPage::Multiplayer
+            && ui_state.multiplayer.status == NetStatus::Solo;
         if browsing {
             if lan_browser.is_none() && now >= *lan_retry_at {
                 match LanBrowser::new() {
@@ -792,9 +822,9 @@ impl App {
         }
     }
 
-    /// Sauvegarde automatique toutes les 30 secondes (pas pendant le banc d'essai)
+    /// Sauvegarde automatique toutes les 30 secondes (pas pendant le banc d'essai ni sur le menu principal)
     fn autosave(&mut self) {
-        if self.last_autosave.elapsed().as_secs() >= 30 && self.bench.is_none() {
+        if self.last_autosave.elapsed().as_secs() >= 30 && self.bench.is_none() && !self.ui_state.in_main_menu {
             save_terrain_edits(&self.lod_manager);
             if self.net.is_none() && self.hosted.is_none() {
                 save_solo_creatures(&self.solo_creatures, &self.solo_fields);

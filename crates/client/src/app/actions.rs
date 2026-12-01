@@ -17,13 +17,23 @@ impl App {
                 info!("Bouton cliqué : Reprise de la partie.");
             }
             UiAction::QuitGame => {
-                self.save_before_exit();
-                self.ui_state.inventory.save();
-                self.ui_state.player.save();
-                info!("Bouton cliqué : Sauvegarde des chunks et fermeture du jeu.");
+                if !self.ui_state.in_main_menu {
+                    self.save_before_exit();
+                    self.ui_state.inventory.save();
+                    self.ui_state.player.save();
+                }
+                info!("Bouton cliqué : Fermeture du jeu.");
                 write_profile_report();
                 crate::shaders::save_pipeline_cache();
                 event_loop.exit();
+            }
+            UiAction::PlaySoloWorld => self.play_solo_world(),
+            UiAction::DeleteSoloWorld => self.delete_solo_world(),
+            UiAction::CreateServer if self.ui_state.multiplayer.status != NetStatus::Solo => {}
+            UiAction::CreateServer => self.create_server(),
+            UiAction::ReturnToMainMenu => self.return_to_main_menu(),
+            UiAction::ReplayGenesis => {
+                self.cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::LAUNCH_EVENT));
             }
             UiAction::ToggleVsync => {
                 let vsync = self.ui_state.video_settings.vsync;
@@ -258,8 +268,10 @@ impl App {
 
     /// Rejoint le serveur choisi sur la page Multijoueur (connexion menée en tâche de fond)
     fn join_server(&mut self) {
-        self.save_solo_world();
-        self.solo_seed = self.current_seed;
+        if !self.ui_state.in_main_menu {
+            self.save_solo_world();
+            self.solo_seed = self.current_seed;
+        }
         let addr = network::server_address(&self.ui_state.multiplayer.join_target);
         let pseudo = self.ui_state.multiplayer.pseudo.trim().to_string();
         info!("Connexion au serveur {} en tant que « {} »...", addr, pseudo);
@@ -346,5 +358,124 @@ impl App {
         switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
         dropped_items.clear();
         info!("Nouvelle planète générée ! (Graine: #{})", current_seed);
+    }
+
+    /// Charge ou crée la partie solo sélectionnée dans Single player et entre dans le monde
+    fn play_solo_world(&mut self) {
+        let seed = self.ui_state.singleplayer.selected_seed;
+        let name = self.ui_state.singleplayer.selected_name.take();
+        saves::touch_solo_world(seed, name.as_deref());
+        self.enter_solo_world(seed);
+        info!("Entrée dans la partie solo #{seed}.");
+    }
+
+    /// Entre dans un monde solo à partir de sa graine
+    fn enter_solo_world(&mut self, seed: u64) {
+        end_vision_tutorial(&mut self.tutorial, &mut self.ui_state, &mut self.solo_creatures);
+        self.vision = None;
+        self.current_seed = seed;
+        self.solo_seed = seed;
+        self.creatures_seed = seed;
+        let edits = solo_terrain(seed);
+        self.solo_creatures = solo_creature_world(self.camera.base_radius as f64, seed, &self.creature_registry);
+        self.solo_fields = solo_fields_of(seed);
+        let Self { current_seed, generator, lod_manager, camera, state, ui_state, client_weather, dropped_items, .. } = self;
+        switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
+        dropped_items.clear();
+        self.block_interaction.invalidate();
+        self.ui_state.in_main_menu = false;
+        self.ui_state.set_settings_open(false);
+        self.ui_state.multiplayer.status = NetStatus::Solo;
+        self.ui_state.multiplayer.notice = None;
+        self.camera.auto_rotate = false;
+        self.window.set_title(WINDOW_TITLE);
+    }
+
+    /// Supprime une sauvegarde solo demandée depuis la page Single player
+    fn delete_solo_world(&mut self) {
+        let Some(seed) = self.ui_state.singleplayer.delete_seed.take() else { return };
+        if let Err(e) = saves::delete_solo_world(seed) {
+            warn!("Suppression de la partie #{seed} impossible : {e}");
+            self.ui_state.singleplayer.notice = Some(format!("Suppression impossible : {e}"));
+        } else {
+            self.ui_state.singleplayer.notice = None;
+            info!("Partie solo #{seed} supprimée.");
+        }
+        self.ui_state.singleplayer.refresh();
+    }
+
+    /// Crée et démarre un serveur depuis la page Multiplayer du menu principal, puis s'y connecte
+    fn create_server(&mut self) {
+        let trimmed_port = self.ui_state.multiplayer.host_port.trim();
+        let port = if trimmed_port.is_empty() {
+            None
+        } else {
+            match trimmed_port.parse::<u16>().ok().filter(|&p| p > 0) {
+                Some(p) => Some(p),
+                None => {
+                    self.ui_state.multiplayer.notice = Some("Port invalide (1–65535).".into());
+                    return;
+                }
+            }
+        };
+        let pseudo = self.ui_state.multiplayer.pseudo.trim().to_string();
+        let seed = saves::parse_seed_input(&self.ui_state.multiplayer.host_seed);
+        let name_input = self.ui_state.multiplayer.host_name.trim();
+        let server_name = if name_input.is_empty() { format!("Monde de {pseudo}") } else { name_input.to_string() };
+        saves::touch_solo_world(seed, Some(&server_name));
+        self.solo_seed = seed;
+        self.current_seed = seed;
+        let save_dir = std::path::PathBuf::from(solo_save_dir(seed));
+        match HostedServer::start_with(seed, save_dir, &server_name, port) {
+            Ok(host) => {
+                let addr = format!("127.0.0.1:{}", host.port);
+                self.ui_state.multiplayer.status = NetStatus::Connecting(addr.clone());
+                self.ui_state.multiplayer.notice = None;
+                self.pending_join = Some(PendingJoin::start(addr, pseudo));
+                self.hosted = Some(host);
+            }
+            Err(e) => {
+                warn!("{e:#}");
+                self.ui_state.multiplayer.notice = Some(format!("{e:#}"));
+            }
+        }
+    }
+
+    /// Enregistre ou quitte le serveur et revient au menu principal
+    fn return_to_main_menu(&mut self) {
+        let was_online = self.net.is_some() || self.hosted.is_some() || self.ui_state.multiplayer.status != NetStatus::Solo;
+        if !was_online && self.vision.is_some() {
+            self.leave_vision();
+        }
+        end_vision_tutorial(&mut self.tutorial, &mut self.ui_state, &mut self.solo_creatures);
+        self.vision = None;
+        if let Some(mut client) = self.net.take() {
+            client.disconnect();
+        }
+        self.pending_join = None;
+        self.hosted = None;
+        if !was_online {
+            self.save_solo_world();
+            self.ui_state.inventory.save();
+            self.ui_state.player.save();
+        }
+        self.state.set_player_outlines(&[]);
+        self.ui_state.name_tags.clear();
+        self.ui_state.set_inventory_open(false);
+        self.ui_state.set_skills_open(false);
+        self.ui_state.set_map_open(false);
+        self.ui_state.trade = None;
+        self.ui_state.creator = None;
+        self.ui_state.chat.close();
+        self.ui_state.set_settings_open(false);
+        self.ui_state.in_main_menu = true;
+        self.ui_state.menu_page = MenuPage::Main;
+        self.ui_state.singleplayer.refresh();
+        self.ui_state.multiplayer.status = NetStatus::Solo;
+        self.ui_state.multiplayer.notice = None;
+        self.camera.reset();
+        self.camera.auto_rotate = true;
+        self.window.set_title(WINDOW_TITLE);
+        info!("Retour au menu principal.");
     }
 }
