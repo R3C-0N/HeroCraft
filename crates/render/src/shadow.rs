@@ -281,7 +281,7 @@ impl Shadows {
                 module: &terrain_shader,
                 entry_point: Some("vs_shadow"),
                 // Les positions seules : 12 octets lus par sommet
-                buffers: &[Some(crate::planet_mesh::PlanetVertex::position_layout())],
+                buffers: &[Some(crate::terrain_pool::position_layout())],
                 compilation_options: Default::default(),
             },
             fragment: None,

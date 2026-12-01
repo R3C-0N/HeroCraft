@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -127,12 +127,11 @@ impl CropRegistry {
     /// Les cultures de `assets/cultures/` : depuis le dossier de lancement, sinon celles livrées
     /// avec les sources. Un fichier illisible est signalé et ignoré.
     pub fn load_default() -> Self {
-        let candidates = [PathBuf::from(CROPS_DIR), Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(CROPS_DIR)];
-        let Some(dir) = candidates.iter().find(|dir| dir.is_dir()) else {
+        let Some(dir) = crate::paths::asset_dir(CROPS_DIR) else {
             log::warn!("Dossier {CROPS_DIR}/ introuvable : aucune culture.");
             return Self::from_sheets(Vec::new()).0;
         };
-        match Self::load_dir(dir) {
+        match Self::load_dir(&dir) {
             Ok((registry, errors)) => {
                 for error in errors {
                     log::warn!("{error}");

@@ -148,17 +148,18 @@ impl CardImages {
         Self::pack(Vec::new())
     }
 
-    /// Les découpes `names` de `dir` ; une image absente ou illisible est signalée et ignorée
+    /// Les découpes `names` de `dir` ; un fichier libre sur disque prime sur son archive `.hcpk`,
+    /// et une image absente ou illisible est signalée puis ignorée
     pub(crate) fn load<'a>(dir: &Path, names: impl IntoIterator<Item = &'a str>) -> Self {
         let mut images = Vec::new();
         let mut seen = std::collections::HashSet::new();
+        let mut packs: HashMap<String, Option<CardPack>> = HashMap::new();
         for name in names {
             if !seen.insert(name.to_string()) {
                 continue;
             }
-            let path = dir.join(name);
-            let Some((w, h, rgba)) = crate::effects::read_png(&path) else {
-                log::warn!("Découpe illisible : {}", path.display());
+            let Some((w, h, rgba)) = load_card_rgba(dir, name, &mut packs) else {
+                log::warn!("Découpe illisible : {}", dir.join(name).display());
                 continue;
             };
             let k = (MAX_IMAGE as f32 / w.max(h).max(1) as f32).min(1.0);
@@ -212,6 +213,83 @@ impl CardImages {
         let outlines = (0..pages).flat_map(|p| outline_field(&pixels[p * side * side * 4..(p + 1) * side * side * 4], side)).collect();
         Self { layers: CardLayers { sprites }, pages: pages as u32, pixels, outlines }
     }
+}
+
+const HCPK_MAGIC: &[u8; 4] = b"HCPK";
+const HCPK_VERSION: u32 = 1;
+
+/// Archive binaire indexée regroupant les découpes d'un sous-dossier (`<nom>.hcpk`).
+/// Format little-endian v1 : `b"HCPK"`, `version: u32`, `count: u32`, puis `count` entrées
+/// `[name_len: u16, utf8_name, offset: u64, length: u32]`, suivies des octets PNG bruts.
+struct CardPack {
+    file: std::fs::File,
+    entries: HashMap<String, (u64, u32)>,
+}
+
+impl CardPack {
+    fn open(path: &Path) -> Option<Self> {
+        use std::io::{BufReader, Read};
+
+        let file = std::fs::File::open(path).ok()?;
+        let file_len = file.metadata().ok()?.len();
+        let mut reader = BufReader::new(file);
+        let mut header = [0u8; 12];
+        reader.read_exact(&mut header).ok()?;
+        if &header[0..4] != HCPK_MAGIC || u32::from_le_bytes(header[4..8].try_into().ok()?) != HCPK_VERSION {
+            log::warn!("Archive .hcpk invalide ou version inconnue : {}", path.display());
+            return None;
+        }
+        let count = u32::from_le_bytes(header[8..12].try_into().ok()?) as usize;
+        if (count as u64).saturating_mul(14) > file_len.saturating_sub(12) {
+            log::warn!("Table d'archive .hcpk corrompue : {}", path.display());
+            return None;
+        }
+        let mut entries = HashMap::with_capacity(count);
+        for _ in 0..count {
+            let mut len_buf = [0u8; 2];
+            reader.read_exact(&mut len_buf).ok()?;
+            let name_len = u16::from_le_bytes(len_buf) as usize;
+            let mut name_buf = vec![0u8; name_len];
+            reader.read_exact(&mut name_buf).ok()?;
+            let name = String::from_utf8(name_buf).ok()?;
+            let mut meta = [0u8; 12];
+            reader.read_exact(&mut meta).ok()?;
+            let offset = u64::from_le_bytes(meta[0..8].try_into().ok()?);
+            let length = u32::from_le_bytes(meta[8..12].try_into().ok()?);
+            if offset.checked_add(u64::from(length)).is_none_or(|end| end > file_len) {
+                log::warn!("Entrée .hcpk hors limites ({name}) : {}", path.display());
+                return None;
+            }
+            entries.insert(name, (offset, length));
+        }
+        Some(Self { file: reader.into_inner(), entries })
+    }
+
+    #[cfg(test)]
+    fn contains(&self, name: &str) -> bool {
+        self.entries.contains_key(name)
+    }
+
+    fn read_rgba(&mut self, name: &str) -> Option<(usize, usize, Vec<u8>)> {
+        use std::io::{Read, Seek, SeekFrom};
+
+        let &(offset, length) = self.entries.get(name)?;
+        self.file.seek(SeekFrom::Start(offset)).ok()?;
+        let mut bytes = vec![0u8; length as usize];
+        self.file.read_exact(&mut bytes).ok()?;
+        let texture = herocraft_common::Texture::from_png_bytes(&bytes).ok()?;
+        Some((texture.width as usize, texture.height as usize, texture.rgba))
+    }
+}
+
+fn load_card_rgba(dir: &Path, name: &str, packs: &mut HashMap<String, Option<CardPack>>) -> Option<(usize, usize, Vec<u8>)> {
+    let path = dir.join(name);
+    if path.is_file() {
+        return crate::effects::read_png(&path);
+    }
+    let (pack_name, inner) = name.split_once('/')?;
+    let pack = packs.entry(pack_name.to_string()).or_insert_with(|| CardPack::open(&dir.join(format!("{pack_name}.hcpk")))).as_mut()?;
+    pack.read_rgba(inner)
 }
 
 /// Ramène une image à `nw` × `nh` : chaque pixel est la moyenne de la zone qu'il couvre, les
@@ -636,15 +714,120 @@ mod tests {
         assert_eq!(atlas.pixels[(page + (y + PAD as usize) * side + x + PAD as usize) * 4 + 3], 255);
     }
 
+    fn encode_png(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut enc = png::Encoder::new(&mut out, w, h);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        let mut writer = enc.write_header().unwrap();
+        writer.write_image_data(rgba).unwrap();
+        drop(writer);
+        out
+    }
+
+    fn build_hcpk(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut index = Vec::new();
+        let index_size: usize = entries.iter().map(|(n, _)| 2 + n.len() + 8 + 4).sum();
+        let mut offset = 12usize + index_size;
+        for (name, data) in entries {
+            index.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            index.extend_from_slice(name.as_bytes());
+            index.extend_from_slice(&(offset as u64).to_le_bytes());
+            index.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            offset += data.len();
+        }
+        let mut out = Vec::with_capacity(offset);
+        out.extend_from_slice(HCPK_MAGIC);
+        out.extend_from_slice(&HCPK_VERSION.to_le_bytes());
+        out.extend_from_slice(&(entries.len() as u32).to_le_bytes());
+        out.extend_from_slice(&index);
+        for (_, data) in entries {
+            out.extend_from_slice(data);
+        }
+        out
+    }
+
+    fn fresh_temp_dir(label: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("herocraft_hcpk_{label}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn test_hcpk_roundtrip() {
+        let dir = fresh_temp_dir("roundtrip");
+        let red = encode_png(2, 2, &[255, 0, 0, 255].repeat(4));
+        let green = encode_png(3, 1, &[0, 255, 0, 255].repeat(3));
+        std::fs::write(dir.join("scene.hcpk"), build_hcpk(&[("a.png", &red), ("sub/b.png", &green)])).unwrap();
+
+        let atlas = CardImages::load(&dir, ["scene/a.png", "scene/sub/b.png"]);
+        assert_eq!(atlas.layers.len(), 2);
+        assert_eq!(atlas.layers.get("scene/a.png").unwrap().size, [2.0, 2.0]);
+        assert_eq!(atlas.layers.get("scene/sub/b.png").unwrap().size, [3.0, 1.0]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_hcpk_loose_override() {
+        let dir = fresh_temp_dir("override");
+        let red = encode_png(2, 2, &[255, 0, 0, 255].repeat(4));
+        let blue = encode_png(2, 2, &[0, 0, 255, 255].repeat(4));
+        std::fs::write(dir.join("scene.hcpk"), build_hcpk(&[("hero.png", &red)])).unwrap();
+        std::fs::create_dir_all(dir.join("scene")).unwrap();
+        std::fs::write(dir.join("scene/hero.png"), &blue).unwrap();
+
+        let atlas = CardImages::load(&dir, ["scene/hero.png"]);
+        let sprite = atlas.layers.get("scene/hero.png").unwrap();
+        let side = PAGE_SIZE as usize;
+        let px = ((sprite.uv[0] * side as f32) as usize) + PAD as usize;
+        let py = ((sprite.uv[1] * side as f32) as usize) + PAD as usize;
+        let idx = (py * side + px) * 4;
+        assert_eq!(&atlas.pixels[idx..idx + 4], &[0, 0, 255, 255]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_hcpk_corrupt_graceful() {
+        let dir = fresh_temp_dir("corrupt");
+        std::fs::write(dir.join("bad_magic.hcpk"), b"NOPE\x01\0\0\0\0\0\0\0").unwrap();
+        std::fs::write(dir.join("truncated.hcpk"), b"HCPK\x01\0").unwrap();
+        let mut bad_oob = Vec::new();
+        bad_oob.extend_from_slice(HCPK_MAGIC);
+        bad_oob.extend_from_slice(&HCPK_VERSION.to_le_bytes());
+        bad_oob.extend_from_slice(&1u32.to_le_bytes());
+        bad_oob.extend_from_slice(&5u16.to_le_bytes());
+        bad_oob.extend_from_slice(b"a.png");
+        bad_oob.extend_from_slice(&9999u64.to_le_bytes());
+        bad_oob.extend_from_slice(&16u32.to_le_bytes());
+        std::fs::write(dir.join("bad_oob.hcpk"), bad_oob).unwrap();
+
+        assert!(CardPack::open(&dir.join("bad_magic.hcpk")).is_none());
+        assert!(CardPack::open(&dir.join("truncated.hcpk")).is_none());
+        assert!(CardPack::open(&dir.join("bad_oob.hcpk")).is_none());
+        let atlas = CardImages::load(&dir, ["bad_magic/a.png", "bad_oob/a.png"]);
+        assert_eq!(atlas.layers.len(), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn test_game_cards_load() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(CARDS_DIR);
-        // Chaque image citée par une cinématique existe
+        // Chaque image citée par une cinématique existe (fichier libre ou archive `.hcpk`)
         let (catalog, _) = herocraft_common::cinematics::CinematicCatalog::load_dir(&dir.join(".."));
+        let mut packs: HashMap<String, Option<CardPack>> = HashMap::new();
         for id in catalog.ids() {
             let cinematic = catalog.get(&id).unwrap();
             for image in cinematic.card_images() {
-                assert!(dir.join(image).is_file(), "{id} : découpe {image} absente de {CARDS_DIR}");
+                let found = dir.join(image).is_file()
+                    || image.split_once('/').is_some_and(|(pack, inner)| {
+                        packs
+                            .entry(pack.to_string())
+                            .or_insert_with(|| CardPack::open(&dir.join(format!("{pack}.hcpk"))))
+                            .as_ref()
+                            .is_some_and(|p| p.contains(inner))
+                    });
+                assert!(found, "{id} : découpe {image} absente de {CARDS_DIR}");
             }
             // Plan par plan : mémoire raisonnable, au plus 6 pages (120 Mo)
             let mut t = 0.0;

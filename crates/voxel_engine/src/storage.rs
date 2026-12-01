@@ -37,13 +37,8 @@ impl ChunkStorage {
     pub fn save_chunk(&self, coord: &PlanetChunkCoord, chunk: &ChunkData) -> io::Result<()> {
         herocraft_common::prof_scope!("voxel::storage::save_chunk");
         let path = self.chunk_path(coord);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
         let compressed_bytes = chunk.compress_rle();
-        fs::write(&path, compressed_bytes)?;
-        Ok(())
+        herocraft_common::fs_util::atomic_write(&path, compressed_bytes)
     }
 
     /// Charge et décompresse un chunk depuis le disque

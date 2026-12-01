@@ -105,8 +105,8 @@ fn create_pipeline(device: &wgpu::Device, layout: &wgpu::PipelineLayout, target:
             module: &shader,
             entry_point: Some("vs_creature"),
             buffers: &[
-                Some(PlanetVertex::position_layout()),
-                Some(PlanetVertex::attribute_layout()),
+                Some(crate::terrain_pool::position_layout()),
+                Some(crate::terrain_pool::attribute_layout()),
                 Some(wgpu::VertexBufferLayout {
                     array_stride: std::mem::size_of::<[f32; 2]>() as wgpu::BufferAddress,
                     step_mode: wgpu::VertexStepMode::Vertex,

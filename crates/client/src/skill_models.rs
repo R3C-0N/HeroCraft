@@ -44,7 +44,7 @@ struct Catalogue {
 }
 
 fn dir() -> PathBuf {
-    herocraft_common::skills::asset_dir("assets/skills/models")
+    herocraft_common::paths::asset_dir("assets/skills/models")
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skills/models"))
 }
 

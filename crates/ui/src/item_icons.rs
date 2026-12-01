@@ -6,9 +6,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use herocraft_common::{BlockId, ItemId, blocks, items};
-
-use herocraft_render::skinned_model::Texture;
+use herocraft_common::{BlockId, ItemId, Texture, blocks, items};
 
 /// Images déjà envoyées à egui, par fichier (aucune si le fichier est illisible)
 #[derive(Default)]

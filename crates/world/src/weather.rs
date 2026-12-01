@@ -299,9 +299,8 @@ impl SkyClock {
 
     pub fn save(&self, dir: impl AsRef<std::path::Path>) -> std::io::Result<()> {
         let dir = dir.as_ref();
-        std::fs::create_dir_all(dir)?;
         let text = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
-        std::fs::write(dir.join(CLOCK_FILE), text)
+        herocraft_common::fs_util::atomic_write(dir.join(CLOCK_FILE), text)
     }
 }
 

@@ -11,6 +11,7 @@ postcard = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 thiserror = { workspace = true }
+png = { workspace = true }
 # Sinus de fdlibm : le bruit du peintre de héros, au bit près celui de la maquette
 libm = "0.2"
 # Priorité basse des fils de travail (`threads`)
@@ -24,9 +25,6 @@ tracy-client = { version = "0.18", optional = true }
 profiling = []
 # En plus, envoie les portées, les valeurs et les images à Tracy (profileur en direct)
 tracy = ["profiling", "dep:tracy-client"]
-
-[dev-dependencies]
-png = "0.17"
 
 [lints]
 workspace = true

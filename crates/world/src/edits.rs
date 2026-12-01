@@ -9,7 +9,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rustc_hash::FxHashMap;
 use std::io;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use glam::DVec3;
 use herocraft_common::{BlockAddress, BlockId, PlanetChunkCoord, PlanetFace};
@@ -129,15 +129,23 @@ impl TerrainEdits {
         Self { inner: RwLock::new(inner), storage: None }
     }
 
+    fn read_inner(&self) -> RwLockReadGuard<'_, EditsInner> {
+        self.inner.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn write_inner(&self) -> RwLockWriteGuard<'_, EditsInner> {
+        self.inner.write().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Tous les chunks modifiés (pour les envoyer à un joueur qui se connecte)
     pub fn snapshot(&self) -> Vec<(PlanetChunkCoord, Arc<ChunkData>)> {
-        let inner = self.inner.read().unwrap();
+        let inner = self.read_inner();
         inner.chunks.iter().map(|(coord, chunk)| (*coord, chunk.clone())).collect()
     }
 
     /// Nombre de chunks modifiés
     pub fn len(&self) -> usize {
-        self.inner.read().unwrap().chunks.len()
+        self.read_inner().chunks.len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -146,12 +154,12 @@ impl TerrainEdits {
 
     /// Le chunk modifié à cette coordonnée, s'il y en a un
     pub fn chunk(&self, coord: &PlanetChunkCoord) -> Option<Arc<ChunkData>> {
-        self.inner.read().unwrap().chunks.get(coord).cloned()
+        self.read_inner().chunks.get(coord).cloned()
     }
 
     /// Couches modifiées d'une colonne de chunks, de bas en haut
     pub fn edited_layers(&self, face: PlanetFace, chunk_x: i32, chunk_y: i32) -> Vec<i32> {
-        self.inner.read().unwrap().layers.get(&(face, chunk_x, chunk_y)).map(|layers| layers.iter().copied().collect()).unwrap_or_default()
+        self.read_inner().layers.get(&(face, chunk_x, chunk_y)).map(|layers| layers.iter().copied().collect()).unwrap_or_default()
     }
 
     /// Le bloc à cette position : celui du joueur s'il l'a modifié, sinon celui du générateur
@@ -183,12 +191,12 @@ impl TerrainEdits {
         // Le chunk est généré hors du verrou : les fils de maillage continuent de lire pendant ce temps
         let generated = if self.chunk(&coord).is_none() { Some(generate(&coord)) } else { None };
 
-        let mut inner = self.inner.write().unwrap();
-        let chunk = match (inner.chunks.contains_key(&coord), generated) {
-            (true, _) => inner.chunks.get_mut(&coord).unwrap(),
-            (false, Some(chunk)) => inner.chunks.entry(coord).or_insert(Arc::new(chunk)),
+        let mut inner = self.write_inner();
+        let chunk = match (inner.chunks.get_mut(&coord), generated) {
+            (Some(chunk), _) => chunk,
+            (None, Some(chunk)) => inner.chunks.entry(coord).or_insert(Arc::new(chunk)),
             // Seul le fil principal modifie : un chunk présent à la lecture l'est encore ici
-            (false, None) => return false,
+            (None, None) => return false,
         };
         if chunk.get_voxel(x, y, z) == block {
             // Un chunk tout juste copié du générateur sans changement n'est pas gardé
@@ -209,14 +217,14 @@ impl TerrainEdits {
             return Ok(0);
         };
         let pending: Vec<(PlanetChunkCoord, Arc<ChunkData>)> = {
-            let mut inner = self.inner.write().unwrap();
+            let mut inner = self.write_inner();
             let dirty: Vec<PlanetChunkCoord> = inner.dirty.drain().collect();
             dirty.into_iter().filter_map(|c| inner.chunks.get(&c).map(|chunk| (c, chunk.clone()))).collect()
         };
         for (coord, chunk) in &pending {
             if let Err(e) = storage.save_chunk(coord, chunk) {
                 // Rien n'est perdu : le chunk sera retenté au prochain enregistrement
-                self.inner.write().unwrap().dirty.insert(*coord);
+                self.write_inner().dirty.insert(*coord);
                 return Err(e);
             }
         }

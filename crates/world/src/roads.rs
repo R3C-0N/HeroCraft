@@ -24,7 +24,7 @@ use herocraft_common::{BlockId, PlanetFace};
 
 use crate::edits::FACE_BLOCKS;
 use crate::generator::{BiomeType, PlanetWorldGenerator, SEA_LEVEL_BLOCKS};
-use crate::structures::{REGION_BLOCKS, REGIONS_PER_FACE, Rect, Settlement, block::GRAVEL, face_index, hash2, mix, unit};
+use crate::structures::{REGION_BLOCKS, REGIONS_PER_FACE, Rect, Settlement, block, face_index, hash2, mix, unit};
 
 /// Pas de la grille de recherche du tracé, en blocs
 const STEP: i32 = 16;
@@ -760,7 +760,7 @@ fn rasterize(points: &[(f64, f64)], area: &Rect, seed: u64) -> HashMap<(i32, i32
     distance
         .into_iter()
         .map(|((x, z), d)| {
-            let block = if d <= CORE_HALF || unit(hash2(seed ^ 0x40AD_E06E, x, z)) < 0.55 { GRAVEL } else { BlockId::DIRT };
+            let block = if d <= CORE_HALF || unit(hash2(seed ^ 0x40AD_E06E, x, z)) < 0.55 { block::get().gravel } else { BlockId::DIRT };
             ((x, z), block)
         })
         .collect()
@@ -1021,7 +1021,7 @@ mod tests {
                         let (gx, gy, gz) = (cx * 32 + x, layer * 32 + y, cz * 32 + z);
                         let block = generator.block_at(face, gx, gy, gz);
                         assert_eq!(chunk.get_voxel(x as u8, y as u8, z as u8), block, "({gx}, {gy}, {gz})");
-                        gravel += (block == GRAVEL) as i32;
+                        gravel += (block == block::get().gravel) as i32;
                     }
                 }
             }

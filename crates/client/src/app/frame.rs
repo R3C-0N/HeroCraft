@@ -517,7 +517,6 @@ impl App {
             ui_state,
             vision,
             generator,
-            chunk_cache,
             lod_manager,
             state,
             tutorial,
@@ -541,7 +540,7 @@ impl App {
         for event in client.poll() {
             match event {
                 NetEvent::Vision { holder, feet } => {
-                    switch_epoch(holder, feet, None, None, vision, generator, chunk_cache, lod_manager, camera, state);
+                    switch_epoch(holder, feet, None, vision, generator, lod_manager, camera, state);
                     if holder.is_some() {
                         if tutorial.is_none() {
                             *tutorial = begin_vision_tutorial(feet, camera, generator, lod_manager, ui_state, None);
@@ -633,7 +632,6 @@ impl App {
             current_seed,
             hosted,
             camera,
-            chunk_cache,
             window,
             state,
             client_weather,
@@ -655,7 +653,6 @@ impl App {
                     // joueur restent en place, seuls les blocs passent par le serveur
                     camera.set_terrain(edits.clone());
                     lod_manager.set_terrain_edits(edits);
-                    *chunk_cache = herocraft_voxel_engine::WorldChunkCache::new(None, 256);
                     ui_state.multiplayer.status = NetStatus::Hosting { port: host.port };
                     // Le serveur tient désormais la progression : celle du solo
                     // est mise de côté jusqu'au retour
@@ -667,19 +664,7 @@ impl App {
                     window.set_title(&format!("HeroCraft — partie ouverte au réseau local (port {})", host.port));
                 } else {
                     *current_seed = world.seed;
-                    switch_planet(
-                        *current_seed,
-                        true,
-                        edits,
-                        None,
-                        generator,
-                        chunk_cache,
-                        lod_manager,
-                        camera,
-                        state,
-                        ui_state,
-                        client_weather,
-                    );
+                    switch_planet(*current_seed, true, edits, generator, lod_manager, camera, state, ui_state, client_weather);
                     dropped_items.clear();
                     // De retour sur ce serveur : là où le joueur l'avait quitté
                     if let Some(spawn) = world.spawn_position {
@@ -825,7 +810,7 @@ impl App {
         let section = Instant::now();
         {
             herocraft_common::prof_scope!("frame::lod_and_upload");
-            if self.lod_manager.update(self.camera.lod_eye(), &self.generator, &mut self.chunk_cache, dt, None)
+            if self.lod_manager.update(self.camera.lod_eye(), &self.generator, dt, None)
                 || terrain_edited
                 || self.state.has_pending_lod_uploads()
             {

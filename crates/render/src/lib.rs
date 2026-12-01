@@ -9,6 +9,7 @@ use herocraft_meshing::planet_mesh;
 pub mod atmosphere;
 pub mod block_cracks;
 pub mod block_outline;
+pub mod block_textures;
 pub mod cloud_mesh;
 pub mod flattening;
 pub mod post;

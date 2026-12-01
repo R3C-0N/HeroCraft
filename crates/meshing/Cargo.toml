@@ -10,12 +10,11 @@ herocraft_voxel_engine = { path = "../voxel_engine" }
 herocraft_world = { path = "../world" }
 glam = { workspace = true }
 log = { workspace = true }
-wgpu = { version = "30", features = ["naga-ir"] }
-bytemuck = { version = "1.18", features = ["derive"] }
-png = "0.17"
+bytemuck = { workspace = true }
+png = { workspace = true }
 
 [dev-dependencies]
-criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+criterion = { workspace = true }
 
 [[bench]]
 name = "meshing"

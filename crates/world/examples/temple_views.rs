@@ -97,7 +97,7 @@ fn render(generator: &PlanetWorldGenerator, site: &TempleSite, epoch: Epoch, cut
                 let plain = BlockId(b.0 & !(0x7 << BlockId::ROTATION_SHIFT));
                 let id = blocks().get(plain).map(|s| s.id.clone()).unwrap_or_default();
                 let plant = ["Leaf", "tallGrass", "Flower", "Bush", "Mushroom"].iter().any(|k| id.contains(k))
-                    || [BlockId::WOOD, BlockId(14), BlockId(17)].contains(&plain);
+                    || ["oakTrunk", "birchTrunk", "pineTrunk"].contains(&id.as_str());
                 if plant && !site.rect().contains(bx, bz) {
                     b = BlockId::AIR;
                 }

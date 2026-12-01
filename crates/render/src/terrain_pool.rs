@@ -484,7 +484,7 @@ impl TerrainPool {
     /// Place un maillage dans les tampons (agrandis si besoin) et l'y copie
     pub fn insert(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, data: &GpuMeshData) -> PoolSlot {
         let vertex_count = data.positions.len() as u32;
-        let format = data.indices.format();
+        let format = if data.indices.is_u16() { wgpu::IndexFormat::Uint16 } else { wgpu::IndexFormat::Uint32 };
         // Indices courts par paires : chaque copie fait un multiple de 4 octets
         let index_count = match &data.indices {
             PackedIndices::U16(i) => (i.len() as u32).next_multiple_of(2),
@@ -636,6 +636,28 @@ impl PreparedDraws {
             Self::Cpu { groups, .. } => groups.iter().all(Vec::is_empty),
             Self::Gpu { counts, .. } => counts == &[0, 0],
         }
+    }
+}
+
+/// Premier tampon du relief et des créatures : la position seule (12 octets), la seule donnée
+/// que lisent les passes d'ombre.
+pub fn position_layout<'a>() -> wgpu::VertexBufferLayout<'a> {
+    const ATTRIBUTES: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![0 => Float32x3];
+    wgpu::VertexBufferLayout {
+        array_stride: std::mem::size_of::<[f32; 3]>() as wgpu::BufferAddress,
+        step_mode: wgpu::VertexStepMode::Vertex,
+        attributes: &ATTRIBUTES,
+    }
+}
+
+/// Second tampon : normale et opacité, couleur, texture, tassées en 12 octets (`PackedAttributes`).
+/// La texture est à l'emplacement 8, loin de ceux qu'ajoutent les créatures dans un troisième tampon.
+pub fn attribute_layout<'a>() -> wgpu::VertexBufferLayout<'a> {
+    const ATTRIBUTES: [wgpu::VertexAttribute; 3] = wgpu::vertex_attr_array![1 => Snorm8x4, 2 => Unorm8x4, 8 => Uint32];
+    wgpu::VertexBufferLayout {
+        array_stride: std::mem::size_of::<PackedAttributes>() as wgpu::BufferAddress,
+        step_mode: wgpu::VertexStepMode::Vertex,
+        attributes: &ATTRIBUTES,
     }
 }
 

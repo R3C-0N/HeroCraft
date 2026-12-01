@@ -93,14 +93,11 @@ impl Fields {
 
     pub fn save(&self) -> io::Result<()> {
         let Some(path) = &self.save_path else { return Ok(()) };
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
         let mut plants: Vec<Growing> = self.plants.iter().map(|(&pos, &progress)| Growing { block: pos.into(), progress }).collect();
         // Ordre fixe : le fichier ne change pas d'un enregistrement à l'autre sans raison
         plants.sort_by_key(|g| (g.block.face as u8, g.block.x, g.block.z, g.block.y));
         let text = serde_json::to_string(&FieldsSave { plants }).map_err(io::Error::other)?;
-        std::fs::write(path, text)
+        herocraft_common::fs_util::atomic_write(path, text)
     }
 
     /// Le bloc en `pos` vient de changer : un semis (ou une plante pas encore mûre) commence à

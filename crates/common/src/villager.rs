@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
@@ -210,12 +210,11 @@ impl ProfessionRegistry {
     /// Les métiers de `assets/metiers/`, depuis le dossier de lancement, sinon ceux livrés avec les
     /// sources. Un fichier illisible est signalé et ignoré.
     pub fn load_default() -> Self {
-        let candidates = [PathBuf::from(PROFESSIONS_DIR), Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(PROFESSIONS_DIR)];
-        let Some(dir) = candidates.iter().find(|dir| dir.is_dir()) else {
+        let Some(dir) = crate::paths::asset_dir(PROFESSIONS_DIR) else {
             log::warn!("Dossier {PROFESSIONS_DIR}/ introuvable : villages sans habitants.");
             return Self::default();
         };
-        match Self::load_dir(dir, &find_item) {
+        match Self::load_dir(&dir, &find_item) {
             Ok((registry, errors)) => {
                 for error in errors {
                     log::warn!("{error}");

@@ -25,18 +25,18 @@ log = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 env_logger = { workspace = true }
-wgpu = { version = "30", features = ["naga-ir"] }
+wgpu = { workspace = true }
 winit = { version = "0.30", features = ["serde"] }
-pollster = "0.3"
+pollster = { workspace = true }
 dotenvy = "0.15"
-bytemuck = { version = "1.18", features = ["derive"] }
-rayon = "1.10"
-egui = { version = "0.37", features = ["default_fonts", "monochrome_emoji_fonts"] }
-egui-wgpu = "0.37"
-naga = "30"
-naga_oil = { version = "0.23", default-features = false }
-png = "0.17"
-base64 = "0.22"
+bytemuck = { workspace = true }
+rayon = { workspace = true }
+egui = { workspace = true }
+egui-wgpu = { workspace = true }
+naga = { workspace = true }
+naga_oil = { workspace = true }
+png = { workspace = true }
+base64 = { workspace = true }
 
 # Crochet clavier : les touches du jeu passent avant PowerToys et les autres programmes
 [target.'cfg(windows)'.dependencies]
@@ -49,7 +49,7 @@ profiling = ["herocraft_common/profiling"]
 tracy = ["profiling", "herocraft_common/tracy"]
 
 [dev-dependencies]
-naga = { version = "30", features = ["wgsl-in"] }
+naga = { workspace = true, features = ["wgsl-in"] }
 herocraft_ui = { path = "../ui", features = ["snapshot"] }
 
 [lints]

@@ -229,12 +229,11 @@ impl ItemRegistry {
     /// Les objets de `assets/items/` : depuis le dossier de lancement, sinon ceux livrés avec les
     /// sources. Un fichier illisible est signalé et ignoré.
     pub fn load_default() -> Self {
-        let candidates = [PathBuf::from(ITEMS_DIR), Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(ITEMS_DIR)];
-        let Some(dir) = candidates.iter().find(|dir| dir.is_dir()) else {
+        let Some(dir) = crate::paths::asset_dir(ITEMS_DIR) else {
             log::warn!("Dossier {ITEMS_DIR}/ introuvable : aucun objet.");
             return Self::default();
         };
-        match Self::load_dir(dir) {
+        match Self::load_dir(&dir) {
             Ok((registry, errors)) => {
                 for error in errors {
                     log::warn!("{error}");

@@ -82,7 +82,7 @@ impl App {
             UiAction::ToggleTectonics | UiAction::ToggleOceanCurrents => {
                 let filter = self.ui_state.active_filter();
                 self.lod_manager.set_filter(filter);
-                self.lod_manager.update(self.camera.lod_eye(), &self.generator, &mut self.chunk_cache, 0.0, None);
+                self.lod_manager.update(self.camera.lod_eye(), &self.generator, 0.0, None);
                 self.state.sync_lod_meshes(&self.lod_manager);
                 info!("Filtre de visualisation sélectionné : {:?}", filter);
             }
@@ -94,7 +94,6 @@ impl App {
         let Self {
             camera,
             generator,
-            chunk_cache,
             lod_manager,
             vision,
             state,
@@ -107,9 +106,14 @@ impl App {
             ..
         } = self;
         let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+        let culture = ui_state
+            .legend
+            .as_ref()
+            .and_then(|l| herocraft_world::Culture::from_espece_id(&l.appearance.espece))
+            .unwrap_or(herocraft_world::Culture::Humains);
         let entry = geometry
             .block_at_point(camera.player_pos.as_dvec3())
-            .and_then(|at| generator.vision_entry(at.face, at.x, at.z, VISION_TEMPLE_BLOCKS, herocraft_world::Culture::Humains));
+            .and_then(|at| generator.vision_entry(at.face, at.x, at.z, VISION_TEMPLE_BLOCKS, culture));
         match entry {
             Some(entry) => {
                 info!(
@@ -120,12 +124,11 @@ impl App {
                     entry.holder.name()
                 );
                 // Les blocs du présent sont enregistrés avant de les mettre de côté
-                let _ = chunk_cache.flush_dirty();
                 save_terrain_edits(lod_manager);
                 let feet =
                     geometry.corner(entry.feet.face, entry.feet.x as f64 + 0.5, entry.feet.y as f64, entry.feet.z as f64 + 0.5).as_vec3();
                 let back = camera.player_pos;
-                switch_epoch(Some(entry.holder), feet, Some(back), None, vision, generator, chunk_cache, lod_manager, camera, state);
+                switch_epoch(Some(entry.holder), feet, Some(back), vision, generator, lod_manager, camera, state);
                 if tutorial.is_none() {
                     *tutorial =
                         begin_vision_tutorial(feet, camera, generator, lod_manager, ui_state, Some((solo_creatures, creature_registry)));
@@ -142,9 +145,7 @@ impl App {
     fn leave_vision(&mut self) {
         let Self {
             vision,
-            current_seed,
             generator,
-            chunk_cache,
             lod_manager,
             camera,
             state,
@@ -156,8 +157,7 @@ impl App {
             ..
         } = self;
         if let Some(back) = vision.as_ref().and_then(|v| v.back) {
-            let storage = solo_terrain(*current_seed).0;
-            switch_epoch(None, back, None, storage, vision, generator, chunk_cache, lod_manager, camera, state);
+            switch_epoch(None, back, None, vision, generator, lod_manager, camera, state);
             // Le souvenir achevé : il revient dans un nuage de fumée violette
             if end_vision_tutorial(tutorial, ui_state, solo_creatures) {
                 let feet = camera.player_pos;
@@ -287,7 +287,6 @@ impl App {
             creature_registry,
             solo_fields,
             creatures_seed,
-            chunk_cache,
             client_weather,
             dropped_items,
             block_interaction,
@@ -307,7 +306,7 @@ impl App {
         let was_hosting = hosted.take().is_some();
         state.set_player_outlines(&[]);
         ui_state.name_tags.clear();
-        let (storage, edits) = solo_terrain(*solo_seed);
+        let edits = solo_terrain(*solo_seed);
         // Le serveur ouvert ici a pu faire vivre (et tuer) les bêtes du monde
         // solo : elles sont reprises de la sauvegarde qu'il vient d'écrire
         *solo_creatures = solo_creature_world(camera.base_radius as f64, *solo_seed, creature_registry);
@@ -315,7 +314,6 @@ impl App {
         *creatures_seed = *solo_seed;
         if was_hosting && *current_seed == *solo_seed {
             // Même planète : le joueur reste où il est, avec les blocs des autres
-            *chunk_cache = herocraft_voxel_engine::WorldChunkCache::new(storage, 256);
             ui_state.player = player_stats::PlayerStats::load_or_default(Some(progress_file(*solo_seed)));
             // La voie vient de la légende, que la progression n'enregistre pas
             let legend = ui_state.legend.take();
@@ -328,19 +326,7 @@ impl App {
             client_weather.model.forced = clock.forced;
         } else {
             *current_seed = *solo_seed;
-            switch_planet(
-                *current_seed,
-                false,
-                edits,
-                storage,
-                generator,
-                chunk_cache,
-                lod_manager,
-                camera,
-                state,
-                ui_state,
-                client_weather,
-            );
+            switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
             dropped_items.clear();
         }
         block_interaction.invalidate();
@@ -355,9 +341,9 @@ impl App {
         self.vision = None;
         self.save_solo_world();
         self.current_seed = self.next_planet_seed.take().unwrap_or_else(herocraft_world::random_seed);
-        let (storage, edits) = solo_terrain(self.current_seed);
-        let Self { current_seed, generator, chunk_cache, lod_manager, camera, state, ui_state, client_weather, dropped_items, .. } = self;
-        switch_planet(*current_seed, false, edits, storage, generator, chunk_cache, lod_manager, camera, state, ui_state, client_weather);
+        let edits = solo_terrain(self.current_seed);
+        let Self { current_seed, generator, lod_manager, camera, state, ui_state, client_weather, dropped_items, .. } = self;
+        switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
         dropped_items.clear();
         info!("Nouvelle planète générée ! (Graine: #{})", current_seed);
     }

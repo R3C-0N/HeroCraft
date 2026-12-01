@@ -1339,7 +1339,6 @@ dependencies = [
  "herocraft_world",
  "log",
  "png",
- "wgpu",
 ]
 
 [[package]]
@@ -1385,7 +1384,6 @@ dependencies = [
  "egui",
  "glam",
  "herocraft_common",
- "herocraft_render",
  "herocraft_world",
  "log",
  "png",

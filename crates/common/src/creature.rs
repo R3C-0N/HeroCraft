@@ -783,12 +783,11 @@ impl CreatureRegistry {
     /// Les espèces de `assets/creatures/` : depuis le dossier de lancement, sinon celles livrées
     /// avec les sources. Un fichier illisible est signalé et ignoré.
     pub fn load_default() -> Self {
-        let candidates = [PathBuf::from(CREATURES_DIR), Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(CREATURES_DIR)];
-        let Some(dir) = candidates.iter().find(|dir| dir.is_dir()) else {
+        let Some(dir) = crate::paths::asset_dir(CREATURES_DIR) else {
             log::warn!("Dossier {CREATURES_DIR}/ introuvable : aucune créature.");
             return Self::default();
         };
-        match Self::load_dir(dir) {
+        match Self::load_dir(&dir) {
             Ok((registry, errors)) => {
                 for error in errors {
                     log::warn!("{error}");
@@ -805,11 +804,8 @@ impl CreatureRegistry {
 
     /// Comme `load_default`, sans rien écrire dans la console (une espèce invalide est ignorée)
     pub fn load_quiet() -> Self {
-        let candidates = [PathBuf::from(CREATURES_DIR), Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(CREATURES_DIR)];
-        candidates
-            .iter()
-            .find(|dir| dir.is_dir())
-            .and_then(|dir| Self::load_dir(dir).ok())
+        crate::paths::asset_dir(CREATURES_DIR)
+            .and_then(|dir| Self::load_dir(&dir).ok())
             .map_or_else(Self::default, |(registry, _)| registry)
     }
 

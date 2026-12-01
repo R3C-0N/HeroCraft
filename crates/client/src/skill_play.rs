@@ -890,7 +890,7 @@ impl SkillPlay {
         feet: Vec3,
         stats: &mut CharacterStats,
     ) {
-        let Some(at) = creatures.creatures().iter().find(|c| c.id == id).map(|c| c.position) else { return };
+        let Some(at) = creatures.get(id).map(|c| c.position) else { return };
         let mut player = SoloPlayer { id: SOLO_PLAYER, feet, stats };
         self.runner.ride(SOLO_PLAYER, &[at], creatures, &mut player);
     }
@@ -900,35 +900,33 @@ impl SkillPlay {
         self.runner.hit_factor(SOLO_PLAYER, id, creatures)
     }
 
-    /// Le coup `damage` de la créature `attacker` arrive sur le joueur solo, qui regarde vers
-    /// `facing` : sa garde le pare peut-être, et sa riposte se montre. Renvoie les dégâts qui
-    /// passent, et si le coup a été paré.
-    pub(crate) fn solo_parry(
+    /// Résout le coup `hit` porté par une créature au joueur solo (parade et riposte incluses) via
+    /// [`herocraft_world::resolve_creature_hit`].
+    pub(crate) fn solo_resolve_hit(
         &mut self,
         creatures: &mut CreatureWorld,
         feet: Vec3,
         facing: Vec3,
+        protection: f32,
+        can_afflict: bool,
+        hit: &herocraft_world::PlayerHit,
         stats: &mut CharacterStats,
-        attacker: herocraft_common::CreatureId,
-        damage: f32,
-        kind: herocraft_common::DamageKind,
-    ) -> (f32, bool) {
+    ) -> herocraft_world::HitOutcome {
         let mut player = SoloPlayer { id: SOLO_PLAYER, feet, stats };
-        let parry = self.runner.parry(SOLO_PLAYER, Some(facing), attacker, damage, kind.name(), creatures, &mut player);
-        if let Some(SkillImpact { skill, rank, center, creatures, players, parried, .. }) = parry.impact {
+        let mut outcome = herocraft_world::resolve_creature_hit(
+            SOLO_PLAYER,
+            Some(facing),
+            protection,
+            can_afflict,
+            hit,
+            creatures,
+            &mut self.runner,
+            &mut player,
+        );
+        if let Some(SkillImpact { skill, rank, center, creatures, players, parried, .. }) = outcome.parry_impact.take() {
             self.on_hit(Shown { caster: None, skill, rank, center, creatures, players, parried, contact: false });
         }
-        (parry.damage, parry.parried)
-    }
-
-    /// Ce que le joueur solo ignore en ce moment (immunités)
-    pub(crate) fn solo_immunities(&self) -> Vec<herocraft_common::skills::Status> {
-        self.runner.immunities(SOLO_PLAYER)
-    }
-
-    /// Facteur des dégâts qu'encaisse le joueur solo (renforcement de défense)
-    pub(crate) fn solo_damage_factor(&self, kind: herocraft_common::DamageKind) -> f32 {
-        self.runner.damage_taken_factor(SOLO_PLAYER, kind)
+        outcome
     }
 
     /// La pose du héros local : son geste en cours par-dessus la marche

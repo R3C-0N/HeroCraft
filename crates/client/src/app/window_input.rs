@@ -110,9 +110,8 @@ impl App {
             match net.as_mut() {
                 Some(client) => client.send_talk_to_villager(*id),
                 None => {
-                    let turn = solo_talks.entry(*id).or_insert(0);
-                    ui_state.chat.villager(&card.speaker(), &card.line(*turn, herocraft_common::professions().lines_of(card)));
-                    *turn += 1;
+                    let (speaker, line) = solo_talks.say(*id, card, solo_creatures);
+                    ui_state.chat.villager(&speaker, &line);
                 }
             }
         } else if let Some((id, card)) = villager {

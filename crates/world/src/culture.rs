@@ -110,6 +110,11 @@ impl Culture {
         }
     }
 
+    /// Culture portant l'identifiant d'espèce `id` dans l'atlas des héros
+    pub fn from_espece_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.espece_id() == id)
+    }
+
     /// Goût de la culture pour un climat : poids de tirage d'une ville de ce biome
     pub(crate) fn affinity(self, biome: BiomeType) -> f64 {
         use BiomeType::*;
@@ -290,5 +295,13 @@ mod tests {
             });
             assert!(favourite, "{c:?}");
         }
+    }
+
+    #[test]
+    fn from_espece_id_roundtrips_all_cultures() {
+        for c in Culture::ALL {
+            assert_eq!(Culture::from_espece_id(c.espece_id()), Some(c));
+        }
+        assert_eq!(Culture::from_espece_id("inconnue"), None);
     }
 }

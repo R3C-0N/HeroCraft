@@ -3,10 +3,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use winit::window::Window;
 
+use crate::BlockTextureBinding;
 use crate::atmosphere::Atmosphere;
 use crate::block_cracks::BlockCracks;
 use crate::block_outline::BlockOutline;
-use crate::block_textures::BlockTextureBinding;
 use crate::camera::{CameraViewMode, OrbitCamera};
 use crate::creature_render::CreatureRenderer;
 use crate::gpu_timer::{self, GpuTimer};
@@ -314,7 +314,7 @@ impl ScenePipelines {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[Some(PlanetVertex::position_layout()), Some(PlanetVertex::attribute_layout())],
+                buffers: &[Some(crate::terrain_pool::position_layout()), Some(crate::terrain_pool::attribute_layout())],
                 compilation_options: Default::default(),
             },
             fragment: Some(wgpu::FragmentState {
@@ -624,7 +624,7 @@ impl State {
         });
         let creatures = CreatureRenderer::new(&device, &queue, &atmosphere.scene_layout, &shadows.receiver_layout, scene_target);
         // Le terrain lit aussi les textures des blocs (groupe 2)
-        let block_textures = crate::block_textures::block_textures().upload(&device, &queue);
+        let block_textures = herocraft_render::block_textures::upload(crate::block_textures::block_textures(), &device, &queue);
         let terrain_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Terrain Pipeline Layout"),
             bind_group_layouts: &[Some(&atmosphere.scene_layout), Some(&shadows.receiver_layout), Some(&block_textures.layout)],

@@ -14,7 +14,8 @@ use winit::{
 use herocraft_meshing::{block_light, block_textures, planet_mesh, voxel_mesh};
 // Passes de rendu GPU et réglages graphiques : crate herocraft_render
 use herocraft_render::{
-    atmosphere, block_cracks, block_outline, cloud_mesh, post, precipitation, shaders, shadow, skinned_model, terrain_cull, terrain_pool,
+    atmosphere, block_cracks, block_outline, block_textures::BlockTextureBinding, cloud_mesh, post, precipitation, shaders, shadow,
+    skinned_model, terrain_cull, terrain_pool,
 };
 // Briques de l'interface egui : crate herocraft_ui
 #[cfg(test)]
@@ -204,14 +205,17 @@ fn save_sky_clock(seed: u64, state: &State, weather: &weather::ClientWeather) {
 
 /// Dossier de sauvegarde d'un monde solo (aussi celui du serveur qui l'ouvre au réseau local)
 fn solo_save_dir(seed: u64) -> String {
-    herocraft_world::save_dir_name("monde", seed)
+    herocraft_common::paths::data_path(herocraft_world::save_dir_name("monde", seed)).to_string_lossy().into_owned()
 }
 
 /// Inventaire du joueur sur une planète : celui du monde solo, ou un inventaire à part pour la
 /// planète d'un serveur rejoint
 fn inventory_file(seed: u64, online: bool) -> std::path::PathBuf {
-    let dir = if online { herocraft_world::save_dir_name("en_ligne", seed) } else { solo_save_dir(seed) };
-    std::path::Path::new(&dir).join("inventaire.json")
+    if online {
+        herocraft_common::paths::data_path(herocraft_world::save_dir_name("en_ligne", seed)).join("inventaire.json")
+    } else {
+        std::path::PathBuf::from(solo_save_dir(seed)).join("inventaire.json")
+    }
 }
 
 /// Progression du héros (niveau, expérience, points, compétences) d'un monde solo
@@ -245,11 +249,8 @@ fn load_legend(file: &std::path::Path) -> Option<herocraft_common::hero::Legend>
 }
 
 fn save_legend(file: &std::path::Path, legend: &herocraft_common::hero::Legend) -> std::io::Result<()> {
-    if let Some(dir) = file.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
     let text = serde_json::to_string_pretty(legend).map_err(std::io::Error::other)?;
-    std::fs::write(file, text)
+    herocraft_common::fs_util::atomic_write(file, text)
 }
 
 /// Taille du héros en mètres (celle d'un aventurier sans légende par défaut)
@@ -257,11 +258,10 @@ fn hero_height(ui_state: &UiState) -> f32 {
     ui_state.legend.as_ref().map_or(camera::PLAYER_HEIGHT, |l| l.appearance.taille as f32)
 }
 
-/// Stockage d'un monde solo et ses blocs modifiés, repris de la sauvegarde
-fn solo_terrain(seed: u64) -> (Option<herocraft_voxel_engine::ChunkStorage>, Arc<herocraft_world::TerrainEdits>) {
+/// Blocs modifiés d'un monde solo, repris de la sauvegarde
+fn solo_terrain(seed: u64) -> Arc<herocraft_world::TerrainEdits> {
     let storage = herocraft_voxel_engine::ChunkStorage::new(solo_save_dir(seed)).ok();
-    let edits = Arc::new(herocraft_world::TerrainEdits::new(storage.clone()));
-    (storage, edits)
+    Arc::new(herocraft_world::TerrainEdits::new(storage))
 }
 
 /// Le tutoriel de la vision commence aux pieds `feet` : le soldat revêt son paquetage, l'éclat
@@ -277,7 +277,12 @@ fn begin_vision_tutorial(
 ) -> Option<vision_tutorial::VisionTutorial> {
     let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
     let at = geometry.block_at_point(feet.as_dvec3())?;
-    let entry = generator.vision_entry(at.face, at.x, at.z, VISION_TEMPLE_BLOCKS, herocraft_world::Culture::Humains)?;
+    let culture = ui_state
+        .legend
+        .as_ref()
+        .and_then(|l| herocraft_world::Culture::from_espece_id(&l.appearance.espece))
+        .unwrap_or(herocraft_world::Culture::Humains);
+    let entry = generator.vision_entry(at.face, at.x, at.z, VISION_TEMPLE_BLOCKS, culture)?;
     let mut tutorial = vision_tutorial::VisionTutorial::begin(entry.shard, &geometry, &mut ui_state.inventory);
     if let Some((pos, rock)) = tutorial.shard_rock() {
         lod.set_block(generator, pos, rock);
@@ -488,16 +493,13 @@ const VISION_TEMPLE_BLOCKS: i32 = 2048;
 
 /// Entre dans la vision tenue par `holder` (`Some`), seul dans le passé avec des blocs modifiés
 /// vierges, ou en revient (`None`) avec les blocs du présent mis de côté ; le terrain est refait et
-/// le joueur posé en `feet`. `back` : en solo, là où revenir ; `storage` : sauvegarde des blocs du
-/// présent, au retour en solo.
+/// le joueur posé en `feet`. `back` : en solo, là où revenir.
 fn switch_epoch(
     holder: Option<herocraft_world::Culture>,
     feet: glam::Vec3,
     back: Option<glam::Vec3>,
-    storage: Option<herocraft_voxel_engine::ChunkStorage>,
     vision: &mut Option<PresentWorld>,
     generator: &mut herocraft_world::PlanetWorldGenerator,
-    chunk_cache: &mut herocraft_voxel_engine::WorldChunkCache,
     lod_manager: &mut PlanetLodManager,
     camera: &mut OrbitCamera,
     state: &mut State,
@@ -508,12 +510,10 @@ fn switch_epoch(
             let present = lod_manager.terrain_edits().clone();
             // Une vision dans une vision : on garde le vrai présent
             vision.get_or_insert(PresentWorld { edits: present, back });
-            *chunk_cache = herocraft_voxel_engine::WorldChunkCache::new(None, 256);
             Arc::new(herocraft_world::TerrainEdits::new(None))
         }
         None => {
             *generator = generator.with_epoch(herocraft_world::Epoch::Present);
-            *chunk_cache = herocraft_voxel_engine::WorldChunkCache::new(storage, 256);
             match vision.take() {
                 Some(present) => present.edits,
                 None => lod_manager.terrain_edits().clone(),
@@ -529,7 +529,7 @@ fn switch_epoch(
     lod_manager.set_terrain_edits(edits);
     camera.player_pos = feet;
     camera.sync_orbit_to_ground();
-    lod_manager.update(camera.eye_position(), generator, chunk_cache, 0.0, None);
+    lod_manager.update(camera.eye_position(), generator, 0.0, None);
     state.sync_lod_meshes(lod_manager);
 }
 
@@ -539,9 +539,7 @@ fn switch_planet(
     seed: u64,
     online: bool,
     edits: Arc<herocraft_world::TerrainEdits>,
-    storage: Option<herocraft_voxel_engine::ChunkStorage>,
     generator: &mut herocraft_world::PlanetWorldGenerator,
-    chunk_cache: &mut herocraft_voxel_engine::WorldChunkCache,
     lod_manager: &mut PlanetLodManager,
     camera: &mut OrbitCamera,
     state: &mut State,
@@ -557,7 +555,6 @@ fn switch_planet(
         weather.model.forced = clock.forced;
     }
     *generator = herocraft_world::PlanetWorldGenerator::new(desc);
-    *chunk_cache = herocraft_voxel_engine::WorldChunkCache::new(storage, 256);
     lod_manager.clear(seed);
     camera.set_terrain(edits.clone());
     lod_manager.set_terrain_edits(edits);
@@ -565,7 +562,7 @@ fn switch_planet(
     if ui_state.player.is_dead() {
         ui_state.player.respawn();
     }
-    lod_manager.update(camera.lod_eye(), generator, chunk_cache, 0.0, None);
+    lod_manager.update(camera.lod_eye(), generator, 0.0, None);
     state.sync_lod_meshes(lod_manager);
     state.update_cloud_mesh(camera.base_radius, seed);
     ui_state.set_seed(seed);

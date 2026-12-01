@@ -1,9 +1,11 @@
 name: Rust
 
-# La CI est longue (environ 15 minutes) : elle tourne seulement sur `rust`, après chaque fusion,
-# et à la demande depuis l'onglet Actions (« Run workflow »), pas sur chaque PR
+# La CI vérifie le formatage, Clippy (Linux + Windows) et les tests sur `rust`,
+# sur chaque PR ciblant `rust` et à la demande depuis l'onglet Actions (« Run workflow »).
 on:
   push:
+    branches: [rust]
+  pull_request:
     branches: [rust]
   workflow_dispatch:
 
@@ -33,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - name: Dépendances système (ALSA, udev)
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev pkg-config
       # La version de Rust vient de rust-toolchain.toml
@@ -51,3 +55,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: EmbarkStudios/cargo-deny-action@v2
+
+  windows-check:
+    name: Clippy Windows (code spécifique Win32)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy Windows
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings

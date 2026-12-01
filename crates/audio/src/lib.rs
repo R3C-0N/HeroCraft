@@ -72,11 +72,8 @@ impl AudioSettings {
     pub fn save(&self) {
         let Some(path) = &self.path else { return };
         let result = (|| -> std::io::Result<()> {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
             let text = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
-            std::fs::write(path, text)
+            herocraft_common::fs_util::atomic_write(path, text)
         })();
         if let Err(e) = result {
             warn!("Impossible d'enregistrer les réglages du son dans {} : {}", path.display(), e);

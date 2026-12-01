@@ -29,29 +29,6 @@ impl PlanetVertex {
         layer as u32 | (u as u32) << 16 | (v as u32) << 24
     }
 
-    /// Premier tampon envoyé au GPU : la position seule (12 octets), la seule donnée que lisent
-    /// les passes d'ombre
-    pub fn position_layout<'a>() -> wgpu::VertexBufferLayout<'a> {
-        const ATTRIBUTES: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![0 => Float32x3];
-        wgpu::VertexBufferLayout {
-            array_stride: std::mem::size_of::<[f32; 3]>() as wgpu::BufferAddress,
-            step_mode: wgpu::VertexStepMode::Vertex,
-            attributes: &ATTRIBUTES,
-        }
-    }
-
-    /// Second tampon : normale et opacité, couleur, texture, tassées en 12 octets
-    /// (`PackedAttributes`). La texture est à l'emplacement 8, loin de ceux qu'ajoutent les
-    /// créatures dans un troisième tampon.
-    pub fn attribute_layout<'a>() -> wgpu::VertexBufferLayout<'a> {
-        const ATTRIBUTES: [wgpu::VertexAttribute; 3] = wgpu::vertex_attr_array![1 => Snorm8x4, 2 => Unorm8x4, 8 => Uint32];
-        wgpu::VertexBufferLayout {
-            array_stride: std::mem::size_of::<PackedAttributes>() as wgpu::BufferAddress,
-            step_mode: wgpu::VertexStepMode::Vertex,
-            attributes: &ATTRIBUTES,
-        }
-    }
-
     /// Données du second tampon pour ce sommet. Arrondis faits à la main (`+ 0.5` puis
     /// troncature) : `f32::round` appelle une fonction de la libm, trois fois plus lent ici.
     pub fn packed_attributes(&self) -> PackedAttributes {
@@ -107,11 +84,8 @@ impl PackedIndices {
         }
     }
 
-    pub fn format(&self) -> wgpu::IndexFormat {
-        match self {
-            Self::U16(_) => wgpu::IndexFormat::Uint16,
-            Self::U32(_) => wgpu::IndexFormat::Uint32,
-        }
+    pub fn is_u16(&self) -> bool {
+        matches!(self, Self::U16(_))
     }
 }
 
@@ -951,10 +925,10 @@ mod tests {
     #[test]
     fn test_short_indices_when_possible() {
         let short = PackedIndices::new(&[0, 1, 65535], 65536);
-        assert_eq!((short.bytes().len(), short.format()), (6, wgpu::IndexFormat::Uint16));
+        assert_eq!((short.bytes().len(), short.is_u16()), (6, true));
         assert_eq!(bytemuck::cast_slice::<u8, u16>(short.bytes()), &[0, 1, 65535]);
         let long = PackedIndices::new(&[0, 70000], 70001);
-        assert_eq!((long.bytes().len(), long.format()), (8, wgpu::IndexFormat::Uint32));
+        assert_eq!((long.bytes().len(), long.is_u16()), (8, false));
         // La taille annoncée avant le tassage est celle envoyée
         let vertex = PlanetVertex { position: [0.0; 3], normal: [0.0, 1.0, 0.0], color: [1.0; 4], texture: 0, light: 0.0 };
         let mesh = PlanetMesh { vertices: vec![vertex; 4], indices: vec![0, 1, 2, 2, 3, 0] };

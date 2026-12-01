@@ -8,14 +8,13 @@ license.workspace = true
 [dependencies]
 herocraft_common = { path = "../common" }
 herocraft_world = { path = "../world" }
-herocraft_render = { path = "../render" }
 glam = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
-egui = { version = "0.37", features = ["default_fonts", "monochrome_emoji_fonts"] }
-rayon = "1.10"
-png = "0.17"
+egui = { workspace = true }
+rayon = { workspace = true }
+png = { workspace = true }
 
 [features]
 # Captures de l'interface sans carte graphique (`ui_snapshot`), pour les tests du client

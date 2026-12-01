@@ -9,9 +9,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use herocraft_common::{CharacterStats, skills};
-
-use herocraft_render::skinned_model::Texture;
+use herocraft_common::{CharacterStats, Texture, skills};
 
 /// Nombre de cases de la barre
 pub const SKILL_SLOTS: usize = 4;
@@ -44,10 +42,8 @@ impl SkillBar {
     pub fn save(&self) {
         let Some(path) = &self.path else { return };
         let result = (|| -> std::io::Result<()> {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
-            std::fs::write(path, serde_json::to_string_pretty(self).map_err(std::io::Error::other)?)
+            let text = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
+            herocraft_common::fs_util::atomic_write(path, text)
         })();
         if let Err(e) = result {
             log::warn!("Impossible d'enregistrer la barre de compétences dans {} : {}", path.display(), e);

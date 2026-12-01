@@ -11,7 +11,7 @@
 
 use std::fmt;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
 use serde::de::{MapAccess, Visitor};
@@ -170,10 +170,9 @@ impl CraftingBook {
     /// Les établis de `assets/stations/` (depuis le dossier de lancement, sinon ceux livrés avec les
     /// sources) et les recettes des fiches. Une fiche ou une recette invalide est signalée et ignorée.
     pub fn load_default() -> Self {
-        let candidates = [PathBuf::from(STATIONS_DIR), Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(STATIONS_DIR)];
         let mut errors = Vec::new();
-        let stations = match candidates.iter().find(|dir| dir.is_dir()) {
-            Some(dir) => match load_station_sheets(dir) {
+        let stations = match crate::paths::asset_dir(STATIONS_DIR) {
+            Some(dir) => match load_station_sheets(&dir) {
                 Ok((sheets, more)) => {
                     errors.extend(more);
                     sheets

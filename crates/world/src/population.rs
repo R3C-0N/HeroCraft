@@ -100,15 +100,10 @@ impl PopulationSave {
         }
     }
 
-    /// Écrit la sauvegarde d'un coup (fichier temporaire renommé) : une coupure ne la tronque pas
+    /// Écrit la sauvegarde d'un coup (`atomic_write`) : une coupure ne la tronque pas
     pub(crate) fn save(&self, path: &Path) -> io::Result<()> {
-        if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir)?;
-        }
         let bytes = serde_json::to_vec(self).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-        let tmp = path.with_extension("json.tmp");
-        fs::write(&tmp, bytes)?;
-        fs::rename(&tmp, path)
+        herocraft_common::fs_util::atomic_write(path, bytes)
     }
 
     pub(crate) fn into_map(self) -> HashMap<ZoneKey, Vec<SleepingCreature>> {

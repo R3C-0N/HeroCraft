@@ -674,12 +674,11 @@ impl BlockRegistry {
     /// Les blocs de `assets/blocks/` : depuis le dossier de lancement, sinon ceux livrés avec les
     /// sources. Un fichier illisible est signalé et ignoré.
     pub fn load_default() -> Self {
-        let candidates = [PathBuf::from(BLOCKS_DIR), Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(BLOCKS_DIR)];
-        let Some(dir) = candidates.iter().find(|dir| dir.is_dir()) else {
+        let Some(dir) = crate::paths::asset_dir(BLOCKS_DIR) else {
             log::warn!("Dossier {BLOCKS_DIR}/ introuvable : aucun bloc décrit.");
             return Self::default();
         };
-        match Self::load_dir(dir) {
+        match Self::load_dir(&dir) {
             Ok((registry, errors)) => {
                 for error in errors {
                     log::warn!("{error}");

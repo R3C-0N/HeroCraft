@@ -70,8 +70,8 @@ pub struct SkinnedModel {
     pub feet_height: f32,
 }
 
-/// Texture RGBA 8 bits, partagée avec les textures des blocs
-pub use herocraft_meshing::texture::Texture;
+/// Texture RGBA 8 bits, partagée avec `herocraft_common`
+pub use herocraft_common::Texture;
 
 impl SkinnedModel {
     pub fn load(path: &Path) -> anyhow::Result<Self> {

@@ -1,6 +1,5 @@
 use glam::{DVec3, Vec3};
 use herocraft_common::BlockId;
-use herocraft_voxel_engine::cache::WorldChunkCache;
 use herocraft_world::{BlockPos, FACE_CHUNKS, PlanetQuadTree, PlanetWorldGenerator, QuadLeaf, QuadLeafKind, QuadNodeKey, TerrainEdits};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -394,7 +393,6 @@ impl PlanetLodManager {
         &mut self,
         camera_pos: Vec3,
         generator: &PlanetWorldGenerator,
-        _chunk_cache: &mut WorldChunkCache,
         dt: f32,
         _frustum: Option<&herocraft_world::WorldFrustum>,
     ) -> bool {
@@ -690,14 +688,14 @@ mod tests {
     impl PlanetLodManager {
         /// Attend que les feuilles en attente basculent, en bloquant sur le canal des patchs au
         /// lieu d'un délai : le résultat ne dépend pas de la vitesse des fils de génération
-        fn wait_for_pending_leaves(&mut self, eye: Vec3, generator: &PlanetWorldGenerator, cache: &mut WorldChunkCache) {
+        fn wait_for_pending_leaves(&mut self, eye: Vec3, generator: &PlanetWorldGenerator) {
             // Filet de sécurité contre un blocage, pas une attente normale
             const STUCK: std::time::Duration = std::time::Duration::from_secs(600);
             while self.pending_leaves.is_some() {
                 assert!(!self.pending_patches.is_empty(), "des feuilles attendent un patch qui n'a pas été demandé");
                 let res = self.patch_rx.recv_timeout(STUCK).expect("aucun patch reçu depuis 10 minutes");
                 self.accept_patch(res);
-                self.update(eye, generator, cache, 0.016, None);
+                self.update(eye, generator, 0.016, None);
             }
         }
     }
@@ -706,13 +704,12 @@ mod tests {
     fn test_lod_update_performance_when_stationary() {
         let desc = herocraft_world::PlanetDescriptor { seed: 2026, ..Default::default() };
         let generator = PlanetWorldGenerator::new(desc);
-        let mut cache = herocraft_voxel_engine::WorldChunkCache::new(None, 64);
         let mut lod_manager = PlanetLodManager::new(crate::camera::DEFAULT_RADIUS, 2026);
 
         let cam_pos = Vec3::new(25.5, 0.0, 0.0);
 
         // Frame 0 (initialisation)
-        lod_manager.update(cam_pos, &generator, &mut cache, 0.0, None);
+        lod_manager.update(cam_pos, &generator, 0.0, None);
 
         let mut true_returns = 0;
         let start = Instant::now();
@@ -721,7 +718,7 @@ mod tests {
             let voxel_cache_count = lod_manager.voxel_cache.len();
             let leaves_count = lod_manager.current_leaves.len();
 
-            let updated = lod_manager.update(cam_pos, &generator, &mut cache, 0.016, None);
+            let updated = lod_manager.update(cam_pos, &generator, 0.016, None);
             if updated {
                 true_returns += 1;
             }
@@ -742,18 +739,17 @@ mod tests {
     fn test_lod_update_performance_when_moving() {
         let desc = herocraft_world::PlanetDescriptor { seed: 2026, ..Default::default() };
         let generator = PlanetWorldGenerator::new(desc);
-        let mut cache = herocraft_voxel_engine::WorldChunkCache::new(None, 64);
         let mut lod_manager = PlanetLodManager::new(crate::camera::DEFAULT_RADIUS, 2026);
 
         let mut cam_pos = Vec3::new(25.5, 0.0, 0.0);
-        lod_manager.update(cam_pos, &generator, &mut cache, 0.0, None);
+        lod_manager.update(cam_pos, &generator, 0.0, None);
 
         let start = Instant::now();
         let mut rebuild_count = 0;
         // Simule 60 frames de marche lente (0.01 unité par frame à 60 FPS)
         for _ in 0..60 {
             cam_pos.y += 0.01;
-            if lod_manager.update(cam_pos, &generator, &mut cache, 0.016, None) {
+            if lod_manager.update(cam_pos, &generator, 0.016, None) {
                 rebuild_count += 1;
             }
         }
@@ -768,13 +764,12 @@ mod tests {
         let desc = herocraft_world::PlanetDescriptor { seed: 2026, ..Default::default() };
         let generator = PlanetWorldGenerator::new(desc);
         let mut camera = crate::camera::OrbitCamera::new(6.6 * crate::camera::DEFAULT_RADIUS, crate::camera::DEFAULT_RADIUS, &generator);
-        let mut cache = herocraft_voxel_engine::WorldChunkCache::new(None, 64);
         let mut lod = PlanetLodManager::new(crate::camera::DEFAULT_RADIUS, 2026);
 
         println!("Spawn player_pos: {:?}", camera.player_pos);
         println!("Spawn eye: {:?}", camera.eye_position());
 
-        lod.update(camera.eye_position(), &generator, &mut cache, 0.0, None);
+        lod.update(camera.eye_position(), &generator, 0.0, None);
         println!("Leaves count at spawn: {}", lod.current_leaves.len());
 
         let mut face_levels = std::collections::HashMap::new();
@@ -788,7 +783,7 @@ mod tests {
         for _ in 0..100 {
             camera.update(0.016, &generator);
         }
-        lod.update(camera.eye_position(), &generator, &mut cache, 0.016, None);
+        lod.update(camera.eye_position(), &generator, 0.016, None);
         let mut face_levels_orbit = std::collections::HashMap::new();
         for l in &lod.current_leaves {
             *face_levels_orbit.entry((l.key.face, l.key.level)).or_insert(0) += 1;
@@ -799,7 +794,7 @@ mod tests {
         let start_wait = std::time::Instant::now();
         while !lod.pending_requests.is_empty() && start_wait.elapsed().as_secs() < 5 {
             std::thread::sleep(std::time::Duration::from_millis(10));
-            lod.update(camera.eye_position(), &generator, &mut cache, 0.016, None);
+            lod.update(camera.eye_position(), &generator, 0.016, None);
         }
         println!(
             "After processing: pending={}, cached_lod={}, cached_voxels={}",
@@ -1012,9 +1007,8 @@ mod tests {
         camera.target_distance = 0.0;
         camera.update_camera_bounds(&generator);
         let eye = camera.eye_position();
-        let mut cache = herocraft_voxel_engine::WorldChunkCache::new(None, 64);
         let mut lod = PlanetLodManager::new(crate::camera::DEFAULT_RADIUS, 42);
-        lod.update(eye, &generator, &mut cache, 0.0, None);
+        lod.update(eye, &generator, 0.0, None);
         let leaves = lod.current_leaves.len();
         let shown = lod.visible_meshes().len();
         assert!(leaves > 6);
@@ -1022,24 +1016,24 @@ mod tests {
         let start = Instant::now();
         while !lod.pending_details.is_empty() && start.elapsed().as_secs() < 120 {
             std::thread::sleep(std::time::Duration::from_millis(5));
-            lod.update(eye, &generator, &mut cache, 0.016, None);
+            lod.update(eye, &generator, 0.016, None);
         }
         let mid = lod.current_leaves.iter().find(|l| l.kind == QuadLeafKind::LodPatch && l.key.level == VOXEL_LEVEL - 2).unwrap().key;
         let before_mid = lod.lod_cache[&mid].vertices.len();
         lod.set_precision(P::Ultra);
-        lod.update(eye, &generator, &mut cache, 0.016, None);
+        lod.update(eye, &generator, 0.016, None);
         assert_eq!(lod.current_leaves.len(), leaves, "les feuilles détaillées restent affichées");
         assert!(lod.visible_meshes().len() >= shown, "chaque feuille garde un maillage pendant le calcul");
 
         let start = Instant::now();
         while lod.pending_leaves.is_some() && start.elapsed().as_secs() < 60 {
             std::thread::sleep(std::time::Duration::from_millis(5));
-            lod.update(eye, &generator, &mut cache, 0.016, None);
+            lod.update(eye, &generator, 0.016, None);
         }
         assert!(lod.pending_leaves.is_none(), "les patchs fins finissent par remplacer les anciens");
         while !lod.pending_details.is_empty() && start.elapsed().as_secs() < 120 {
             std::thread::sleep(std::time::Duration::from_millis(5));
-            lod.update(eye, &generator, &mut cache, 0.016, None);
+            lod.update(eye, &generator, 0.016, None);
         }
         assert!(lod.pending_details.is_empty(), "les patchs détaillés finissent par arriver");
         assert!(lod.stale_patches.is_empty());
@@ -1115,11 +1109,10 @@ mod tests {
         let desc = herocraft_world::PlanetDescriptor { seed: 2026, ..Default::default() };
         let generator = PlanetWorldGenerator::new(desc);
         let mut camera = crate::camera::OrbitCamera::new(6.6 * crate::camera::DEFAULT_RADIUS, crate::camera::DEFAULT_RADIUS, &generator);
-        let mut cache = herocraft_voxel_engine::WorldChunkCache::new(None, 64);
         let mut lod = PlanetLodManager::new(crate::camera::DEFAULT_RADIUS, 2026);
 
         // 1. En orbite (distance = 330.0), la planète entière est en patchs LOD
-        lod.update(camera.eye_position(), &generator, &mut cache, 0.0, None);
+        lod.update(camera.eye_position(), &generator, 0.0, None);
         let lod_patches = lod.current_leaves.iter().filter(|l| l.kind == herocraft_world::QuadLeafKind::LodPatch).count();
         assert!(lod_patches > 0, "Les patchs LOD doivent être actifs en vue satellite");
 
@@ -1127,10 +1120,10 @@ mod tests {
         camera.distance = 0.0;
         camera.target_distance = 0.0;
         camera.update_camera_bounds(&generator);
-        lod.update(camera.eye_position(), &generator, &mut cache, 0.16, None);
+        lod.update(camera.eye_position(), &generator, 0.16, None);
         // Les patchs des nouvelles feuilles sont générés en tâche de fond : on attend chacun d'eux
         // sur le canal des résultats, quelle que soit la charge de la machine
-        lod.wait_for_pending_leaves(camera.eye_position(), &generator, &mut cache);
+        lod.wait_for_pending_leaves(camera.eye_position(), &generator);
         assert!(lod.pending_leaves.is_none(), "les nouvelles feuilles remplacent les anciennes une fois leurs patchs prêts");
         let voxels_ground = lod.current_leaves.iter().filter(|l| l.kind == herocraft_world::QuadLeafKind::VoxelChunk).count();
         assert!(voxels_ground > 0, "Des voxels doivent être présents au sol sur la planète de taille doublée (50.0)");

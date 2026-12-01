@@ -4,6 +4,7 @@
 
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
@@ -20,11 +21,17 @@ pub const CLOUD_SHADER: &str = include_str!("cloud_shader.wgsl");
 
 /// Modules déjà assemblés, par fichier : l'assemblage par naga_oil coûte des dizaines de
 /// millisecondes, et les pipelines sont recréés quand la cible de la passe 3D change (MSAA)
-static COMPOSED: OnceLock<Mutex<HashMap<(String, usize), naga::Module>>> = OnceLock::new();
+static COMPOSED: OnceLock<Mutex<HashMap<(String, u64), naga::Module>>> = OnceLock::new();
+
+fn content_hash(source: &str) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    source.hash(&mut hasher);
+    hasher.finish()
+}
 
 /// Assemble un shader WGSL et ses imports en un module naga (message d'erreur lisible sinon)
 pub fn compose(source: &str, file_path: &str) -> anyhow::Result<naga::Module> {
-    let key = (file_path.to_string(), source.len());
+    let key = (file_path.to_string(), content_hash(source));
     let composed = COMPOSED.get_or_init(Default::default);
     if let Some(module) = composed.lock().unwrap_or_else(|e| e.into_inner()).get(&key) {
         return Ok(module.clone());
@@ -72,7 +79,8 @@ pub fn init_pipeline_cache(adapter_info: &wgpu::AdapterInfo, device: &wgpu::Devi
         return;
     }
     let Some(key) = wgpu::util::pipeline_cache_key(adapter_info) else { return };
-    let path = PathBuf::from(CACHE_DIR).join(key);
+    let cache_dir = herocraft_common::paths::data_path(CACHE_DIR);
+    let path = cache_dir.join(key);
     // Témoin posé pendant la reprise du cache, retiré par `confirm_pipeline_cache` une fois les
     // pipelines créés : s'il est encore là, le lancement précédent a planté (certains pilotes,
     // Intel sous Vulkan notamment, plantent sur un cache qu'ils refusent au lieu de l'écarter).
@@ -85,7 +93,7 @@ pub fn init_pipeline_cache(adapter_info: &wgpu::AdapterInfo, device: &wgpu::Devi
     }
     let data = std::fs::read(&path).ok();
     if data.is_some() {
-        let _ = std::fs::create_dir_all(CACHE_DIR).and_then(|_| std::fs::write(&marker, b""));
+        let _ = std::fs::create_dir_all(&cache_dir).and_then(|_| std::fs::write(&marker, b""));
     }
     log::info!("Cache des pipelines : {} ({})", path.display(), if data.is_some() { "reprise" } else { "nouveau" });
     // SAFETY: les données viennent de `PipelineCache::get_data` (fichier écrit par
@@ -116,9 +124,7 @@ pub fn pipeline_cache() -> Option<&'static wgpu::PipelineCache> {
 pub fn save_pipeline_cache() {
     let Some((cache, path)) = PIPELINE_CACHE.get() else { return };
     let Some(data) = cache.get_data() else { return };
-    let temp = path.with_extension("tmp");
-    let written = std::fs::create_dir_all(CACHE_DIR).and_then(|_| std::fs::write(&temp, &data)).and_then(|_| std::fs::rename(&temp, path));
-    if let Err(e) = written {
+    if let Err(e) = herocraft_common::fs_util::atomic_write(path, &data) {
         log::warn!("Cache des pipelines non enregistré ({}) : {e}", path.display());
     }
 }
@@ -137,8 +143,9 @@ mod tests {
             ("block_outline.wgsl", include_str!("block_outline.wgsl")),
             ("block_cracks.wgsl", include_str!("block_cracks.wgsl")),
             ("precipitation.wgsl", include_str!("precipitation.wgsl")),
+            ("terrain_cull.wgsl", include_str!("terrain_cull.wgsl")),
         ] {
-            let module = if matches!(name, "post_shader.wgsl" | "shadow_caster.wgsl") {
+            let module = if matches!(name, "post_shader.wgsl" | "shadow_caster.wgsl" | "terrain_cull.wgsl") {
                 naga::front::wgsl::parse_str(source).unwrap_or_else(|e| panic!("Failed to parse {name}:\n{e}"))
             } else {
                 super::compose(source, name).unwrap_or_else(|e| panic!("Failed to compose {name}:\n{e}"))

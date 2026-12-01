@@ -89,7 +89,11 @@ pub struct ServerConfig {
 
 impl ServerConfig {
     pub fn new(bind: impl Into<String>, seed: u64) -> Self {
-        Self { bind: bind.into(), seed, save_dir: Some(PathBuf::from(herocraft_world::save_dir_name("serveur_monde", seed))) }
+        Self {
+            bind: bind.into(),
+            seed,
+            save_dir: Some(herocraft_common::paths::data_path(herocraft_world::save_dir_name("serveur_monde", seed))),
+        }
     }
 }
 
@@ -113,6 +117,8 @@ pub struct ConnectedPlayer {
     pub appearance: Option<Box<herocraft_common::hero::Appearance>>,
     /// Créatures que son client affiche (celles qui lui ont été annoncées)
     known_creatures: HashSet<CreatureId>,
+    /// Tampon réutilisé par `send_creatures` pour éviter les allocations par tick
+    visible_scratch: HashSet<CreatureId>,
     /// Vision de temple qu'il vit en ce moment, seul dans le passé
     pub vision: Option<Box<Vision>>,
     connection: ClientConnection,
@@ -166,7 +172,7 @@ pub struct Server {
     /// Tirage du butin des bêtes tuées
     loot_rng: herocraft_common::LootRng,
     /// Combien de fois on a parlé à chaque habitant (il enchaîne ses répliques)
-    talks: HashMap<CreatureId, usize>,
+    talks: herocraft_world::VillagerTalks,
     next_player_id: u64,
     tick_counter: u64,
     /// Annonce de la partie sur le réseau local, avec son nom
@@ -224,7 +230,7 @@ impl Server {
             skill_wheel: SkillWheel::standard(),
             skill_runner: SkillRunner::new(),
             loot_rng: herocraft_common::LootRng::from_clock(),
-            talks: HashMap::new(),
+            talks: herocraft_world::VillagerTalks::new(),
             next_player_id: 1,
             tick_counter: 0,
             lan: None,
@@ -402,35 +408,30 @@ impl Server {
             .unzip();
         for hit in self.creatures.tick_players(dt, &self.generator, &self.edits, &presences, &ids) {
             let id = ids[hit.player];
-            // Une garde levée pare le coup qui arrive de face, et riposte
-            let facing = self.players.get(&id).and_then(|p| p.position.map(|feet| herocraft_common::yaw_direction(feet, p.yaw)));
-            let parry = self.skill_runner.parry(
+            let (facing, protection) = self
+                .players
+                .get(&id)
+                .map_or((None, 0.0), |p| (p.position.map(|feet| herocraft_common::yaw_direction(feet, p.yaw)), p.protection));
+            let outcome = herocraft_world::resolve_creature_hit(
                 id,
                 facing,
-                hit.creature_id,
-                hit.damage,
-                hit.kind.name(),
+                protection,
+                true,
+                &hit,
                 &mut self.creatures,
+                &mut self.skill_runner,
                 &mut PlayersView(&mut self.players),
             );
-            if let Some(impact) = parry.impact {
+            if let Some(impact) = outcome.parry_impact {
                 self.announce_impact(impact);
             }
-            if !parry.parried {
-                let ignores = self.skill_runner.immunities(id);
-                if let Some(player) = self.players.get_mut(&id) {
-                    self.creatures.afflict(&hit, &mut player.stats, &ignores);
-                    let push = player
-                        .position
-                        .and_then(|feet| self.creatures.knockback(&hit, feet))
-                        .filter(|_| !ignores.contains(&herocraft_common::skills::Status::Knockback));
-                    if let Some((direction, speed)) = push {
-                        player.connection.send(&ServerPacket::PlayerPushed { direction, speed });
-                    }
-                }
+            if let Some((direction, speed)) = outcome.push
+                && let Some(player) = self.players.get(&id)
+            {
+                player.connection.send(&ServerPacket::PlayerPushed { direction, speed });
             }
-            if parry.damage > 0.0 {
-                self.creature_attack(id, hit.species, parry.damage, hit.kind);
+            if outcome.damage > 0.0 {
+                self.creature_attack(id, hit.species, outcome.damage, hit.kind);
             } else if let Some(player) = self.players.get(&id) {
                 player.connection.send(&ServerPacket::StatsUpdate(player.stats.clone()));
             }
@@ -653,6 +654,7 @@ impl Server {
                 protection: 0.0,
                 appearance: None,
                 known_creatures: HashSet::new(),
+                visible_scratch: HashSet::new(),
                 vision: None,
                 connection,
             },
@@ -876,13 +878,11 @@ impl Server {
         }
     }
 
-    /// Coup d'une créature de l'espèce de rang `species` sur un joueur ; comme une chute, celui qu'il
-    /// tue revient à la vie et ses nouvelles jauges lui sont envoyées aussitôt
+    /// Coup d'une créature de l'espèce de rang `species` sur un joueur (dégâts déjà réduits par
+    /// l'armure et les défenses) ; comme une chute, celui qu'il tue revient à la vie et ses
+    /// nouvelles jauges lui sont envoyées aussitôt
     fn creature_attack(&mut self, id: PlayerId, species: usize, damage: f32, kind: DamageKind) {
-        let cause = self.creatures.registry().get(species).map_or_else(|| "Une créature".to_string(), |s| s.name.clone());
-        // L'armure portée, puis les renforcements de défense
-        let protection = self.players.get(&id).map_or(0.0, |p| p.protection);
-        let damage = herocraft_common::through_armor(damage, kind, protection) * self.skill_runner.damage_taken_factor(id, kind);
+        let cause = herocraft_world::creature_attack_cause(&self.creatures, species).to_string();
         // Lié par une Marque du Martyr : le chapelain encaisse sa part des dégâts
         let (damage, shared) = self.skill_runner.share_damage(id, damage);
         if let Some((martyr, part)) = shared.filter(|s| s.0 != id) {
@@ -965,7 +965,7 @@ impl Server {
         let Some(feet) = self.players.get(&id).and_then(|p| p.position) else { return };
         let held = self.skill_runner.arsenal().held(id);
         let reach = (MAX_REACH_BLOCKS as f32 + held.reach) * self.geometry.block_height as f32;
-        if self.creatures.creatures().iter().any(|c| c.id == creature_id && c.position.distance(feet) <= reach) {
+        if self.creatures.get(creature_id).is_some_and(|c| c.position.distance(feet) <= reach) {
             // Les dégâts de l'arme, à son rythme : un coup trop rapproché est ignoré
             let Ok(mut damage) = self.skill_runner.arsenal_mut().strike(id) else { return };
             // Frappé par un joueur invisible : il se dévoile, et le coup est critique
@@ -977,7 +977,7 @@ impl Server {
             damage *= self.skill_runner.hit_factor(id, creature_id, &self.creatures);
             self.creatures.wound(creature_id, feet, id, damage);
             // Un renforcement qui porte des effets (Marteau Consacré) les joue autour de la bête frappée
-            if let Some(at) = self.creatures.creatures().iter().find(|c| c.id == creature_id).map(|c| c.position) {
+            if let Some(at) = self.creatures.get(creature_id).map(|c| c.position) {
                 for changed in self.skill_runner.ride(id, &[at], &mut self.creatures, &mut PlayersView(&mut self.players)) {
                     if let Some(player) = self.players.get(&changed) {
                         player.connection.send(&ServerPacket::StatsUpdate(player.stats.clone()));
@@ -1037,21 +1037,15 @@ impl Server {
         let block = self.geometry.block_height as f32;
         let Some(at) = self
             .creatures
-            .creatures()
-            .iter()
-            .find(|c| c.id == creature_id && c.is_alive() && c.position.distance(feet) <= MAX_REACH_BLOCKS as f32 * block)
+            .get(creature_id)
+            .filter(|c| c.is_alive() && c.position.distance(feet) <= MAX_REACH_BLOCKS as f32 * block)
             .map(|c| c.position)
         else {
             return;
         };
         let Some(card) = self.creatures.villager_card(creature_id).cloned() else { return };
-        // Les habitants disparus sont oubliés
-        let alive: Vec<CreatureId> = self.creatures.creatures().iter().map(|c| c.id).collect();
-        self.talks.retain(|k, _| alive.contains(k));
-        let turn = self.talks.entry(creature_id).or_insert(0);
-        let line = card.line(*turn, herocraft_common::professions().lines_of(&card));
-        *turn += 1;
-        let packet = ServerPacket::VillagerSays { speaker: card.speaker(), line };
+        let (speaker, line) = self.talks.say(creature_id, &card, &self.creatures);
+        let packet = ServerPacket::VillagerSays { speaker, line };
         for player in self.players.values() {
             if player.position.is_some_and(|p| p.distance(at) <= herocraft_common::VILLAGER_HEARING_BLOCKS * block) {
                 player.connection.send(&packet);
@@ -1064,7 +1058,7 @@ impl Server {
     fn skin_creature(&mut self, id: PlayerId, creature_id: CreatureId) {
         let Some(feet) = self.players.get(&id).and_then(|p| p.position) else { return };
         let reach = MAX_REACH_BLOCKS as f32 * self.geometry.block_height as f32;
-        if !self.creatures.creatures().iter().any(|c| c.id == creature_id && !c.is_alive() && c.position.distance(feet) <= reach) {
+        if !self.creatures.get(creature_id).is_some_and(|c| !c.is_alive() && c.position.distance(feet) <= reach) {
             return;
         }
         let Some((species, position)) = self.creatures.skin(creature_id) else { return };
@@ -1079,7 +1073,7 @@ impl Server {
     fn feed_creature(&mut self, id: PlayerId, creature_id: CreatureId, item: ItemId) {
         let Some(feet) = self.players.get(&id).and_then(|p| p.position) else { return };
         let reach = MAX_REACH_BLOCKS as f32 * self.geometry.block_height as f32;
-        if !self.creatures.creatures().iter().any(|c| c.id == creature_id && c.position.distance(feet) <= reach) {
+        if !self.creatures.get(creature_id).is_some_and(|c| c.position.distance(feet) <= reach) {
             return;
         }
         let feeding = self.creatures.feed(creature_id, item);
@@ -1101,8 +1095,6 @@ impl Server {
         })
     }
 
-    /// Investit un point du joueur dans une compétence, si la roue l'accepte, puis lui renvoie
-    /// ses statistiques (inchangées en cas de refus, ce qui défait ce que son client a affiché)
     /// Le joueur lance une compétence : refusée (et il le sait), ou annoncée à tous ; elle frappera
     /// à l'impact de son geste (`tick_skills`)
     fn cast_skill(&mut self, id: PlayerId, skill: String, aim: Vec3, aimed: Option<Vec3>) {
@@ -1164,6 +1156,8 @@ impl Server {
         }
     }
 
+    /// Investit un point du joueur dans une compétence, si la roue l'accepte, puis lui renvoie
+    /// ses statistiques (inchangées en cas de refus, ce qui défait ce que son client a affiché)
     fn learn_skill(&mut self, id: PlayerId, skill: &str) {
         let Some(player) = self.players.get_mut(&id) else { return };
         if let Err(error) = self.skill_wheel.learn(&mut player.stats, skill) {
@@ -1199,9 +1193,8 @@ impl Server {
         }
         let back = player.position.ok_or(VisionError::UnknownPosition)?;
         let pos = self.geometry.block_at_point(back.as_dvec3()).ok_or(VisionError::OffPlanet)?;
-        // Le peuple du joueur viendra de sa légende ; d'ici là, la vision est celle d'un humain
-        let entry =
-            self.generator.vision_entry(pos.face, pos.x, pos.z, VISION_TEMPLE_BLOCKS, Culture::Humains).ok_or(VisionError::NoTemple)?;
+        let culture = player.appearance.as_deref().and_then(|a| Culture::from_espece_id(&a.espece)).unwrap_or(Culture::Humains);
+        let entry = self.generator.vision_entry(pos.face, pos.x, pos.z, VISION_TEMPLE_BLOCKS, culture).ok_or(VisionError::NoTemple)?;
         let (site, holder) = (entry.site, entry.holder);
         let generator = self.generator.with_epoch(Epoch::Past(holder));
         let feet = self.geometry.corner(site.face, entry.feet.x as f64 + 0.5, entry.feet.y as f64, entry.feet.z as f64 + 0.5).as_vec3();
@@ -1290,35 +1283,39 @@ impl Server {
     /// Montre à chaque joueur les créatures de son voisinage : celles qui y entrent sont annoncées,
     /// celles qui en sortent (ou ont disparu) retirées, les autres ont leur position à jour
     fn send_creatures(&mut self) {
-        let range = CREATURE_RANGE_BLOCKS * self.geometry.block_height as f32;
-        let (creatures, registry) = (self.creatures.creatures(), self.creatures.registry());
-        for player in self.players.values_mut() {
+        let Self { players, creatures, geometry, .. } = self;
+        let range = CREATURE_RANGE_BLOCKS * geometry.block_height as f32;
+        let registry = creatures.registry();
+        for player in players.values_mut() {
             let Some(feet) = player.position else { continue };
-            // Les bêtes du présent n'entrent pas dans une vision
-            let present = player.vision.is_none();
-            let mut visible = HashSet::new();
+            player.visible_scratch.clear();
             let mut states: Vec<CreatureState> = Vec::new();
-            for creature in creatures.iter().filter(|c| present && !c.is_hidden() && c.position.distance(feet) <= range) {
-                visible.insert(creature.id);
-                if player.known_creatures.contains(&creature.id) {
-                    states.push(creature.state());
-                } else {
-                    // Un habitant ou un voyageur : sa fiche d'abord, pour le dessiner
-                    if let Some(card) = self.creatures.villager_card(creature.id) {
-                        player.connection.send(&ServerPacket::VillagerCard { creature_id: creature.id, card: Box::new((**card).clone()) });
+            // Les bêtes du présent n'entrent pas dans une vision
+            if player.vision.is_none() {
+                for creature in creatures.iter_near(feet, range).filter(|c| !c.is_hidden()) {
+                    player.visible_scratch.insert(creature.id);
+                    if player.known_creatures.contains(&creature.id) {
+                        states.push(creature.state());
+                    } else {
+                        // Un habitant ou un voyageur : sa fiche d'abord, pour le dessiner
+                        if let Some(card) = creatures.villager_card(creature.id) {
+                            player
+                                .connection
+                                .send(&ServerPacket::VillagerCard { creature_id: creature.id, card: Box::new((**card).clone()) });
+                        }
+                        let species = registry.get(creature.species).map(|s| s.id.clone()).unwrap_or_default();
+                        player.connection.send(&ServerPacket::CreatureSpawned { species, state: creature.state() });
                     }
-                    let species = registry.get(creature.species).map(|s| s.id.clone()).unwrap_or_default();
-                    player.connection.send(&ServerPacket::CreatureSpawned { species, state: creature.state() });
                 }
             }
-            let gone: Vec<CreatureId> = player.known_creatures.difference(&visible).copied().collect();
+            let gone: Vec<CreatureId> = player.known_creatures.difference(&player.visible_scratch).copied().collect();
             if !gone.is_empty() {
                 player.connection.send(&ServerPacket::CreaturesDespawned(gone));
             }
             if !states.is_empty() {
                 player.connection.send(&ServerPacket::CreatureStates(states));
             }
-            player.known_creatures = visible;
+            std::mem::swap(&mut player.known_creatures, &mut player.visible_scratch);
         }
     }
 
@@ -1364,4 +1361,59 @@ fn random_instance() -> u64 {
     let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
     hasher.write_u128(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos()));
     hasher.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_server(seed: u64) -> Server {
+        Server::bind(ServerConfig { bind: "127.0.0.1:0".into(), seed, save_dir: None }).unwrap()
+    }
+
+    #[test]
+    fn console_commands_basic_responses() {
+        let mut server = test_server(2026);
+        assert_eq!(server.seed(), 2026);
+        assert_eq!(server.console_command("seed"), vec!["Seed: 2026"]);
+        assert_eq!(server.console_command("list"), vec!["0 player(s) online: "]);
+        assert!(server.console_command("help")[0].contains("Commands:"));
+        assert!(server.console_command("").is_empty());
+        assert!(server.console_command("unknown_cmd")[0].starts_with("Unknown command:"));
+    }
+
+    #[test]
+    fn console_weather_and_season_update_sky() {
+        let mut server = test_server(42);
+        let initial_time = server.sky_time();
+
+        let reply = server.console_command("weather rain");
+        assert_eq!(reply, vec!["Weather forced to rain"]);
+        assert_eq!(server.clock.forced, Some(herocraft_common::WeatherKind::Rain));
+
+        let reply = server.console_command("weather auto");
+        assert_eq!(reply, vec!["Natural weather is back"]);
+        assert_eq!(server.clock.forced, None);
+
+        let reply = server.console_command("season winter");
+        assert!(reply[0].contains("Winter"));
+        assert!(server.sky_time() >= initial_time);
+    }
+
+    #[test]
+    fn set_sky_ignores_invalid_time() {
+        let mut server = test_server(7);
+        let before = server.sky_time();
+        server.set_sky(Some(-10.0), None);
+        server.set_sky(Some(f64::NAN), None);
+        assert_eq!(server.sky_time(), before);
+        server.set_sky(Some(123.5), None);
+        assert_eq!(server.sky_time(), 123.5);
+    }
+
+    #[test]
+    fn enter_vision_unknown_player_returns_error() {
+        let mut server = test_server(7);
+        assert_eq!(server.enter_vision(PlayerId(999)), Err(VisionError::UnknownPlayer));
+    }
 }

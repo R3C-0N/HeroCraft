@@ -27,7 +27,6 @@ pub(crate) struct App {
     /// Graine de la planète affichée (en ligne, celle du serveur)
     current_seed: u64,
     generator: herocraft_world::PlanetWorldGenerator,
-    chunk_cache: herocraft_voxel_engine::WorldChunkCache,
     camera: OrbitCamera,
     lod_manager: PlanetLodManager,
     ui_state: UiState,
@@ -83,7 +82,7 @@ pub(crate) struct App {
     /// Humanoïde visé quand le clic gauche a été enfoncé : seul lui se frappe tant que le clic est tenu
     strike_lock: Option<herocraft_common::CreatureId>,
     /// En solo, combien de fois on a parlé à chaque habitant (il enchaîne ses répliques)
-    solo_talks: std::collections::HashMap<herocraft_common::CreatureId, usize>,
+    solo_talks: herocraft_world::VillagerTalks,
 
     /// Moteur WGPU
     state: State,
@@ -145,10 +144,8 @@ impl App {
         info!("Initialisation de la planète et du gestionnaire QuadTree...");
         let generator = herocraft_world::PlanetWorldGenerator::new(planet_desc);
 
-        // Initialisation du stockage et du cache de chunks voxels, et des blocs détruits ou posés par
-        // le joueur, enregistrés dans la même sauvegarde
-        let (storage, terrain_edits) = solo_terrain(current_seed);
-        let mut chunk_cache = herocraft_voxel_engine::WorldChunkCache::new(storage, 256);
+        // Initialisation des blocs détruits ou posés par le joueur, enregistrés dans la même sauvegarde
+        let terrain_edits = solo_terrain(current_seed);
 
         // Rayon de base de la planète déterminé par le descripteur (REFERENCE_BASE_RADIUS * scale)
         let base_radius = generator.base_radius() as f32;
@@ -162,7 +159,7 @@ impl App {
         let mut lod_manager = PlanetLodManager::new(base_radius, current_seed);
         camera.set_terrain(terrain_edits.clone());
         lod_manager.set_terrain_edits(terrain_edits);
-        lod_manager.update(camera.lod_eye(), &generator, &mut chunk_cache, 0.0, None);
+        lod_manager.update(camera.lod_eye(), &generator, 0.0, None);
         let visible_meshes = lod_manager.visible_meshes();
         info!(
             "QuadTree initialisé : {} sommets, {} polygones ({} feuilles actives).",
@@ -175,13 +172,13 @@ impl App {
         let mut ui_state = UiState::new(current_seed);
         ui_state.set_scale_factor(window.scale_factor() as f32);
         ui_state.set_screen_size(size.width as f32, size.height as f32);
-        ui_state.controls = input::Controls::load_or_default(input::CONTROLS_FILE);
-        ui_state.skill_bar = skill_bar::SkillBar::load_or_default(skill_bar::SKILL_BAR_FILE);
+        ui_state.controls = input::Controls::load_or_default(herocraft_common::paths::data_path(input::CONTROLS_FILE));
+        ui_state.skill_bar = skill_bar::SkillBar::load_or_default(herocraft_common::paths::data_path(skill_bar::SKILL_BAR_FILE));
         ui_state.inventory = inventory::Inventory::load_or_default(inventory_file(current_seed, false));
         ui_state.player = player_stats::PlayerStats::load_or_default(Some(progress_file(current_seed)));
         ui_state.set_legend(load_legend(&legend_file(current_seed, false)));
         camera.hero_height = hero_height(&ui_state);
-        ui_state.audio_settings = audio::AudioSettings::load_or_default(audio::AUDIO_FILE);
+        ui_state.audio_settings = audio::AudioSettings::load_or_default(herocraft_common::paths::data_path(audio::AUDIO_FILE));
         let audio = audio::Audio::new();
 
         ui_state.multiplayer.pseudo = launch.pseudo.clone();
@@ -230,7 +227,6 @@ impl App {
             window,
             current_seed,
             generator,
-            chunk_cache,
             camera,
             lod_manager,
             ui_state,
@@ -263,7 +259,7 @@ impl App {
             creature_models,
             creature_views: Vec::new(),
             strike_lock: None,
-            solo_talks: std::collections::HashMap::new(),
+            solo_talks: herocraft_world::VillagerTalks::new(),
             state,
             probe: benchmark::FrameProbe::default(),
             last_hitch_log: None,
@@ -335,13 +331,11 @@ impl App {
         }
         // Le serveur ouvert ici prévient ses joueurs et enregistre le monde
         self.hosted = None;
-        let _ = self.chunk_cache.flush_dirty();
         save_terrain_edits(&self.lod_manager);
     }
 
     /// Met à jour la sauvegarde du monde solo : blocs, créatures et plantes, horloge du ciel
     fn save_solo_world(&mut self) {
-        let _ = self.chunk_cache.flush_dirty();
         save_terrain_edits(&self.lod_manager);
         save_solo_creatures(&self.solo_creatures, &self.solo_fields);
         save_sky_clock(self.current_seed, &self.state, &self.client_weather);

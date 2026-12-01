@@ -108,10 +108,8 @@ impl PlayerStats {
             satiety: Some(self.stats.satiety),
         };
         let result = (|| -> std::io::Result<()> {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
-            std::fs::write(path, serde_json::to_string_pretty(&saved).map_err(std::io::Error::other)?)
+            let text = serde_json::to_string_pretty(&saved).map_err(std::io::Error::other)?;
+            herocraft_common::fs_util::atomic_write(path, text)
         })();
         if let Err(e) = result {
             log::warn!("Impossible d'enregistrer la progression dans {} : {}", path.display(), e);

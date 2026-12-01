@@ -1133,10 +1133,8 @@ impl CinematicPlayer {
     pub fn save_seen(&self, file: &Path) -> std::io::Result<()> {
         let mut seen: Vec<&String> = self.seen.iter().collect();
         seen.sort();
-        if let Some(dir) = file.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        std::fs::write(file, serde_json::to_string_pretty(&seen).unwrap_or_default())
+        let text = serde_json::to_string_pretty(&seen).unwrap_or_default();
+        crate::fs_util::atomic_write(file, text)
     }
 }
 

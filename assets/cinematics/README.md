@@ -104,7 +104,7 @@ Le dernier fondu commencé décide du voile ; une fois fini, il reste à son opa
 
 Le style des maquettes HTML, en vrai relief : chaque découpe est une feuille posée dans la scène 3D à sa profondeur. Quand la caméra passe ou tourne, les plans proches glissent plus vite que les lointains. Les feuilles sont un peu gondolées, ont le grain du papier, un liseré blanc autour de la découpe, une tranche plus sombre, et prennent la lumière de la scène. Elles sont opaques : elles se cachent les unes les autres, et cachent le monde, selon leur profondeur.
 
-Les découpes sont les PNG à transparence de `cards/` et de ses sous-dossiers (la partie opaque est la découpe ; `genese/x.png` pour une image rangée). Elles se chargent plan par plan : le jeu range celles que montre le plan en cours dans un atlas, et prépare dans un autre fil celui du plan suivant. Une image garde sa taille, au plus 1024 pixels de côté ; mieux vaut une découpe à peine plus fine que ce qu'elle couvre à l'écran. `tools/decoupes_essai_papier.py` dessine celles de la scène d'essai.
+Les découpes sont les PNG à transparence de `cards/` et de ses sous-dossiers (la partie opaque est la découpe ; `genese/x.png` pour une image rangée). Pour garder un dépôt léger, les sous-dossiers volumineux (`genese`, `chronique-du-roi`) sont empaquetés en archives `<nom>.hcpk` suivies par Git LFS (`python3 tools/empaqueter_decoupes.py`) ; un PNG libre posé au chemin d'origine prime sur son archive pour les retouches. Elles se chargent plan par plan : le jeu range celles que montre le plan en cours dans un atlas, et prépare dans un autre fil celui du plan suivant. Une image garde sa taille, au plus 1024 pixels de côté ; mieux vaut une découpe à peine plus fine que ce qu'elle couvre à l'écran. `tools/decoupes_essai_papier.py` dessine celles de la scène d'essai.
 
 ```json
 "anchor": "stage",
@@ -209,6 +209,7 @@ Les textes sont une première version, à reprendre avec l'écriture du scénari
 ```sh
 node tools/exporter_maquette.js genese /tmp/export-genese   # Playwright : chaque pièce de papier en PNG, sa place image par image
 python3 tools/maquette_vers_cinematique.py genese /tmp/export-genese
+python3 tools/empaqueter_decoupes.py genese              # empaquète cards/genese/ dans cards/genese.hcpk
 ```
 
 Chaque pièce que dessine une scène devient une carte, posée à une profondeur qui suit l'ordre de dessin et à la place qui la montre, vue de la caméra, là où la maquette la montre (rotation dans son plan comprise). La caméra glisse un peu à chaque plan. En plus :

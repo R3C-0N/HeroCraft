@@ -31,6 +31,17 @@ rustc-hash = "2"
 mimalloc = { version = "0.1", default-features = false }
 thiserror = "2"
 anyhow = "1"
+wgpu = { version = "30", features = ["naga-ir"] }
+bytemuck = { version = "1.18", features = ["derive"] }
+egui = { version = "0.37", features = ["default_fonts", "monochrome_emoji_fonts"] }
+egui-wgpu = "0.37"
+png = "0.17"
+rayon = "1.10"
+criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+naga = "30"
+naga_oil = { version = "0.23", default-features = false }
+base64 = "0.22"
+pollster = "0.3"
 
 # La compilation incrémentale reste active (défaut de Cargo). Pour compiler depuis
 # Windows sur un partage WSL (\\wsl.localhost\...), où elle provoque des erreurs de

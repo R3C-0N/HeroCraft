@@ -96,38 +96,26 @@ impl App {
                         solo_creatures.tick_with_presences(dt * state.time_scale(), generator, lod_manager.terrain_edits(), &[player]);
                     // Banc d'essai : les bêtes ne blessent pas le joueur
                     for hit in hits.into_iter().filter(|_| bench.is_none()) {
-                        // Une garde levée pare le coup qui arrive de face, et riposte
                         let (_, facing, _, _) = camera.look_vectors();
-                        let (damage, parried) = skill_play.solo_parry(
+                        let outcome = skill_play.solo_resolve_hit(
                             solo_creatures,
                             camera.player_pos,
                             facing,
+                            ui_state.inventory.protection() as f32,
+                            !ui_state.player.is_dead(),
+                            &hit,
                             &mut ui_state.player.stats,
-                            hit.creature_id,
-                            hit.damage,
-                            hit.kind,
                         );
-                        // Ralenti, étourdi, repoussé : le coup de certaines bêtes le laisse sonné
-                        if !ui_state.player.is_dead() && !parried {
-                            let ignores = skill_play.solo_immunities();
-                            solo_creatures.afflict(&hit, &mut ui_state.player.stats, &ignores);
-                            if let Some((direction, speed)) = solo_creatures
-                                .knockback(&hit, camera.player_pos)
-                                .filter(|_| !ignores.contains(&herocraft_common::skills::Status::Knockback))
-                            {
-                                camera.push(direction, speed);
-                            }
+                        if let Some((direction, speed)) = outcome.push {
+                            camera.push(direction, speed);
                         }
-                        let cause = creature_registry.get(hit.species).map_or("Une créature", |s| s.name.as_str());
-                        // L'armure portée, puis les renforcements de défense
-                        let damage = herocraft_common::through_armor(damage, hit.kind, ui_state.inventory.protection() as f32)
-                            * skill_play.solo_damage_factor(hit.kind);
-                        let hurt = ui_state.player.bitten(damage, Some(hit.kind), cause);
+                        let cause = herocraft_world::creature_attack_cause(solo_creatures, hit.species).to_string();
+                        let hurt = ui_state.player.bitten(outcome.damage, Some(hit.kind), &cause);
                         // Tombé sous un effet à la mort : la nova part, il se relève
                         if ui_state.player.is_dead() {
                             skill_play.solo_last_stand(solo_creatures, camera.player_pos, &mut ui_state.player.stats);
                         }
-                        show_wound(hurt, cause, camera, ui_state, audio);
+                        show_wound(hurt, &cause, camera, ui_state, audio);
                     }
                     // Tirs des tourelles, du bastion et de la liche
                     let shots = solo_creatures.take_shots();
