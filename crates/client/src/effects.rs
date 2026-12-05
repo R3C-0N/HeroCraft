@@ -600,6 +600,8 @@ const MAX_SPELL_LIGHTS: usize = 4;
 const SPELL_LIGHT_BLOCKS: f32 = 7.0;
 /// Force d'une lumière de sort à pleine puissance
 const SPELL_LIGHT_POWER: f32 = 1.3;
+/// Somme des forces des lumières de sorts au-delà de laquelle elles baissent toutes ensemble
+const SPELL_LIGHT_BUDGET: f32 = 1.5;
 
 impl Default for Effects {
     fn default() -> Self {
@@ -616,8 +618,13 @@ impl Effects {
         let weight = |l: &SpellLight| l.strength / (1.0 + l.pos.distance(eye) / (l.radius * 4.0).max(1e-3));
         lights.sort_by(|a, b| weight(b).total_cmp(&weight(a)));
         let mut uniform = [[0.0; 4]; 8];
+        // Plusieurs effets au même endroit (onde, sceau, éclat d'une métamorphose) ne s'ajoutent
+        // pas sans fin : au-delà d'un budget, toutes les lumières baissent ensemble, sinon le sol
+        // et les cibles virent à la couleur du sort
+        let total: f32 = lights.iter().take(MAX_SPELL_LIGHTS).map(|l| l.strength).sum();
+        let budget = if total > SPELL_LIGHT_BUDGET { SPELL_LIGHT_BUDGET / total } else { 1.0 };
         for (k, l) in lights.iter().take(MAX_SPELL_LIGHTS).enumerate() {
-            let power = l.strength * SPELL_LIGHT_POWER;
+            let power = l.strength * SPELL_LIGHT_POWER * budget;
             uniform[k * 2] = [l.pos.x, l.pos.y, l.pos.z, l.radius];
             uniform[k * 2 + 1] = [l.color[0] * power, l.color[1] * power, l.color[2] * power, 0.0];
         }
