@@ -1,0 +1,14 @@
+{
+  "description": "Onde mécanique (Ingénieur) : un grand engrenage qui s'ouvre au sol jusqu'au bord de la zone en tournant, un liseré orange, et des étincelles qui jaillissent du bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.55, "radius": [0.2, 1.05], "spin": 90,
+     "texture": "gear.png", "color": ["#FFE2C8E0", "#FF8A3D00"], "glow": 3},
+    {"shape": "ring", "on_ground": true, "duration": 0.4, "radius": [0.15, 1.0], "thickness": 0.05,
+     "color": ["#FFFFFF", "#FF8A3D00"], "glow": 4},
+    {"delay": 0.25, "particles": {"count": 40, "origin": "ring", "origin_radius": 1.0, "direction": "up", "spread": 40,
+     "speed": [0.4, 0.9], "gravity": 2, "drag": 0.8, "life": [0.3, 0.6], "size": [0.02, 0.0],
+     "color": ["#FFF4E0", "#FF6A1000"], "glow": 4, "texture": "spark.png"}}
+  ]
+}

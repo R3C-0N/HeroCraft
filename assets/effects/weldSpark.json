@@ -1,0 +1,16 @@
+{
+  "description": "Impact de l'Ingénieur : un éclair blanc de soudure, un petit engrenage qui éclate en tournant, une gerbe d'étincelles lourdes et des éclats de métal.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.1, "offset": [0, 1.0, 0], "size": [0.5, 1.2],
+     "texture": "soft.png", "color": ["#FFFFFFFF", "#FFF4E000"], "glow": 5},
+    {"shape": "sprite", "duration": 0.3, "offset": [0, 1.0, 0], "size": [0.4, 1.4], "spin": 400,
+     "texture": "gear.png", "color": ["#FFE2C8F0", "#FF8A3D00"], "glow": 3},
+    {"particles": {"count": 24, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [3, 6.5], "gravity": 14, "drag": 1.5, "life": [0.25, 0.5], "size": [0.06, 0.01],
+     "color": ["#FFF4E0", "#FF6A1000"], "glow": 4, "texture": "spark.png"}},
+    {"particles": {"count": 5, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [2, 4], "gravity": 14, "drag": 0.5, "life": [0.4, 0.6], "size": 0.06, "cube": true,
+     "color": ["#8C929A", "#8C929A"]}}
+  ]
+}

@@ -713,6 +713,56 @@ def arrow():
     return from_mask(m.transpose(Image.FLIP_TOP_BOTTOM), 1.5)
 
 
+def gear():
+    """Engrenage : couronne de douze dents carrées, moyeu percé, quatre rayons : Ingénieur"""
+    x, y = grid()
+    r = np.hypot(x, y)
+    a = np.arctan2(y, x)
+    teeth = (np.cos(a * 12) > 0.15).astype(np.float32)
+    outer = np.where(teeth > 0, 0.92, 0.76)
+    rim = (r < outer) & (r > 0.56)
+    spokes = (r < 0.58) & (r > 0.2) & ((np.abs(np.sin(a * 2)) < 0.17))
+    hub = (r < 0.24) & (r > 0.1)
+    m = Image.fromarray(((rim | spokes | hub) * 255).astype(np.uint8), "L")
+    return from_mask(m, 2.0)
+
+
+def hunt_mark():
+    """Marque du chasseur : un anneau épais, quatre crocs qui mordent vers le centre, un losange au cœur : Chasseur de monstres"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    d.ellipse([c - BIG * 0.44, c - BIG * 0.44, c + BIG * 0.44, c + BIG * 0.44], outline=255, width=34)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        w = math.radians(6)
+        r0, r1 = BIG * 0.43, BIG * 0.2
+        d.polygon([(c + math.cos(a - w) * r0, c + math.sin(a - w) * r0), (c + math.cos(a) * r1, c + math.sin(a) * r1), (c + math.cos(a + w) * r0, c + math.sin(a + w) * r0)], fill=255)
+    d.polygon([(c, c - 110), (c + 60, c), (c, c + 110), (c - 60, c)], fill=255)
+    return from_mask(m, 1.5)
+
+
+def cross_slash():
+    """Taille en croix : deux entailles effilées qui se croisent en X, la seconde un peu plus courte"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    for angle, length, width in ((math.radians(-40), 0.48, 64), (math.radians(40), 0.42, 52)):
+        ux, uy = math.cos(angle), math.sin(angle)
+        nx, ny = -uy, ux
+        pts = []
+        for k in range(21):
+            t = k / 20 * 2 - 1
+            w = width * (1 - abs(t)) ** 0.8
+            pts.append((c + ux * BIG * length * t + nx * w, c + uy * BIG * length * t + ny * w))
+        for k in range(20, -1, -1):
+            t = k / 20 * 2 - 1
+            w = width * (1 - abs(t)) ** 0.8
+            pts.append((c + ux * BIG * length * t - nx * w * 0.3, c + uy * BIG * length * t - ny * w * 0.3))
+        d.polygon(pts, fill=255)
+    return from_mask(m, 1.5)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -746,6 +796,9 @@ TEXTURES = {
     "sunburst": sunburst,
     "shieldCrest": shield_crest,
     "arrow": arrow,
+    "gear": gear,
+    "huntMark": hunt_mark,
+    "crossSlash": cross_slash,
 }
 
 

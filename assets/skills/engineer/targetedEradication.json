@@ -46,6 +46,11 @@
       "effect": "dustPuff",
       "anchor": "aimed",
       "from": "impact"
+    },
+    {
+      "effect": "orbitalStrike",
+      "anchor": "area",
+      "from": "impact"
     }
   ]
 }

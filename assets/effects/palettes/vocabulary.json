@@ -66,5 +66,27 @@
     "arrowTrail": "windArrowTrail",
     "impactSpark": "arrowImpact",
     "dustPuff": "windDust"
+  },
+  "engineer": {
+    "dustPuff": "deployPuff",
+    "impactSpark": "weldSpark",
+    "shockRing": "gearWave",
+    "runeCircle": "gearSeal",
+    "castCircle": "gearCircle"
+  },
+  "monsterHunter": {
+    "impactSpark": "hunterImpact",
+    "slashArc": "crimsonArc",
+    "arrowTrail": "boltTrail",
+    "thrustStreak": "huntStreak",
+    "shockRing": "huntWave",
+    "dustPuff": "hunterDust"
+  },
+  "windBlade": {
+    "slashArc": "galeArc",
+    "impactSpark": "galeCut",
+    "shockRing": "galeRing",
+    "thrustStreak": "galeStreak",
+    "dustPuff": "windDust"
   }
 }

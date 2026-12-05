@@ -132,6 +132,9 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `sunburst.png` | soleil à rayons pointus : Paladin |
 | `shieldCrest.png` | écu de chevalier à croix |
 | `arrow.png` | flèche, pointe en bas : flèche qui tombe |
+| `gear.png` | engrenage : Ingénieur |
+| `huntMark.png` | marque du chasseur, quatre crocs vers le centre : Chasseur de monstres |
+| `crossSlash.png` | deux entailles croisées en X |
 
 ## Liste des effets
 
@@ -277,6 +280,24 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `arrowImpact` | Archer : trait de choc, anneau d'air, échardes |
 | `windDust` | Archer : poussière balayée par un coup de vent |
 | `arrowStorm` | Archer : pluie de flèches sur toute la zone (Pluie de flèches, Déluge d'acier) |
+| `deployPuff` | Ingénieur : engrenage au sol, poussière, étincelles de soudure et boulons (pose d'une tourelle, d'un piège) |
+| `weldSpark` | Ingénieur : éclair de soudure, engrenage qui éclate, étincelles lourdes |
+| `gearWave` | Ingénieur : engrenage qui s'ouvre au sol jusqu'au bord de la zone |
+| `gearSeal` | Ingénieur : trois engrenages qui s'engrènent au sol (aussi la charge du Bastion d'Étherium) |
+| `gearCircle` | Ingénieur : cercle d'incantation à engrenages, étincelles qui crépitent |
+| `orbitalStrike` | Ingénieur : visée qui se verrouille, trait de feu du ciel, colonne brûlante (Éradication ciblée) |
+| `hunterImpact` | Chasseur de monstres : taille en croix, gouttes sombres |
+| `crimsonArc` | Chasseur de monstres : deux arcs parallèles rouges |
+| `boltTrail` | Chasseur de monstres : sillage lourd d'un carreau |
+| `huntStreak` | Chasseur de monstres : estoc rouge, choc de lignes au bout |
+| `huntWave` | Chasseur de monstres : marque du chasseur qui s'ouvre au sol |
+| `hunterDust` | Chasseur de monstres : poussière rasée d'une traînée rouge |
+| `preyMark` | Chasseur de monstres : marque de la proie barrée d'une croix (Mise à mort) |
+| `galeArc` | Lame du vent : arc net, arc d'air plus large, croissants qui filent |
+| `galeCut` | Lame du vent : deux croissants qui se croisent sur la cible |
+| `galeRing` | Lame du vent : anneau d'air au sol, filets de vent qui tournent |
+| `galeStreak` | Lame du vent : estoc d'air dans une gaine de vent |
+| `bladeCyclone` | Lame du vent : croissants qui tournent autour du corps (Tempête tranchante, Danse de l'ouragan) |
 | `tracerVolley` | Rafale : traçantes en éventail et éclairs de bouche (Ranger) |
 
 | `steamBurst` | jet de vapeur |

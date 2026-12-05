@@ -1,0 +1,10 @@
+{
+  "description": "Estoc de la Lame du vent : un trait d'air droit devant, une gaine de vent plus large qui tourne autour, et des filets qui filent vers l'avant.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "streak", "duration": 0.18, "length": [0.6, 3.0], "width": [0.16, 0.03], "color": ["#FFFFFFFF", "#7FFFE000"], "glow": 3.5},
+    {"shape": "streak", "duration": 0.26, "length": [0.6, 3.2], "width": [0.5, 0.1], "color": ["#C8FFF460", "#7FFFE000"], "glow": 1.6},
+    {"particles": {"count": 10, "origin": "point", "direction": "forward", "spread": 20, "orbit": 500,
+     "speed": [6, 10], "drag": 4, "life": [0.25, 0.4], "size": [0.4, 0.1], "color": ["#F0FFFAA0", "#7FFFE000"], "glow": 1.6, "texture": "wisp.png"}}
+  ]
+}
