@@ -1,0 +1,16 @@
+{
+  "description": "Rai de grâce (Chapelain) : une colonne de lumière douce qui descend, une auréole qui se pose au sol, et des plumes qui tombent en tournoyant.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "column", "duration": 0.7, "radius": [0.6, 0.15], "height": 10, "taper": 0.7,
+     "color": ["#FFFBEAD0", "#FFE7A000"], "glow": 3.5},
+    {"shape": "disc", "on_ground": true, "duration": 0.8, "radius": [0.4, 1.5], "spin": 30,
+     "texture": "halo.png", "color": ["#FFFFFFFF", "#FFE7A000"], "glow": 3.5},
+    {"particles": {"count": 14, "origin": "disc", "origin_radius": 0.9, "offset": [0, 4.5, 0], "direction": "none",
+     "gravity": 1.6, "drag": 1.5, "life": [1.0, 1.6], "size": [0.4, 0.3], "spin": [-160, 160],
+     "color": ["#FFFFFFF0", "#FFF2C800"], "glow": 1.8, "texture": "feather.png"}},
+    {"particles": {"count": 18, "origin": "cylinder", "origin_radius": 0.5, "origin_height": 3, "direction": "up",
+     "speed": [0.3, 0.9], "drag": 0.5, "life": [0.6, 1.1], "size": [0.08, 0.0],
+     "color": ["#FFFBEA", "#FFE7A000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

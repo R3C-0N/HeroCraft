@@ -1,0 +1,15 @@
+{
+  "description": "Écu de lumière (Paladin) : un grand écu à croix se dresse devant le héros, bat doucement, avec un soleil derrière lui ; à la fin il se brise en éclats.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "upright": true, "duration": 0.2, "offset": [0, 1.1, 0.9], "radius": [0.3, 1.0],
+     "texture": "shieldCrest.png", "color": ["#FFFFFFFF", "#FFFDF0F0"], "glow": 4},
+    {"shape": "disc", "upright": true, "loop": true, "delay": 0.2, "offset": [0, 1.1, 0.9], "radius": 1.0, "pulse": 1.0,
+     "texture": "shieldCrest.png", "color": ["#FFF6D8E0", "#FFF6D8E0"], "glow": 3, "fade_out": 0.3},
+    {"shape": "disc", "upright": true, "loop": true, "offset": [0, 1.1, 0.8], "radius": 1.5, "spin": 25,
+     "texture": "sunburst.png", "color": ["#FFE9A070", "#FFE9A070"], "glow": 2.5, "fade_in": 0.2, "fade_out": 0.3},
+    {"particles": {"count": 16, "origin": "sphere", "origin_radius": 0.6, "offset": [0, 1.1, 0.9], "direction": "outward",
+     "speed": [2, 4], "drag": 2, "gravity": 3, "life": [0.3, 0.6], "size": [0.1, 0.0],
+     "color": ["#FFFDF0", "#FFC94A00"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

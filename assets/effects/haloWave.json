@@ -1,0 +1,16 @@
+{
+  "description": "Onde d'auréole (Chapelain) : un anneau net et doux qui s'élargit au sol jusqu'au bord de la zone, un second qui le suit, et des plumes qui s'envolent du bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.6, "radius": [0.2, 1.1],
+     "texture": "halo.png", "color": ["#FFFFFFFF", "#FFE7A000"], "glow": 3.5},
+    {"shape": "disc", "on_ground": true, "delay": 0.15, "duration": 0.6, "radius": [0.1, 0.8],
+     "texture": "halo.png", "color": ["#FFF6D8C0", "#FFE7A000"], "glow": 2.5},
+    {"shape": "disc", "on_ground": true, "duration": 0.5, "radius": [0.3, 1.0], "spin": 25,
+     "texture": "lightRays.png", "color": ["#FFF6D880", "#FFE7A000"], "glow": 2},
+    {"delay": 0.3, "particles": {"count": 16, "origin": "ring", "origin_radius": 1.0, "direction": "up", "spread": 30,
+     "speed": [0.15, 0.4], "drag": 1.2, "gravity": -0.05, "life": [0.8, 1.3], "size": [0.07, 0.05], "spin": [-140, 140],
+     "color": ["#FFFFFFF0", "#FFF2C800"], "glow": 1.8, "texture": "feather.png"}}
+  ]
+}

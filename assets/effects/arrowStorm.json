@@ -1,0 +1,12 @@
+{
+  "description": "Pluie de flèches (Archer) : des dizaines de flèches tombent du ciel sur toute la zone, plantées une à une dans un éclat de poussière, sous un voile de vent.",
+  "unit": "area",
+  "layers": [
+    {"duration": 0.8, "particles": {"rate": 70, "origin": "disc", "origin_radius": 0.95, "offset": [0, 2.6, 0], "direction": "none", "gravity": 18,
+     "life": [0.5, 0.55], "size": [0.22, 0.22], "color": ["#F4F8FFFF", "#DCE8F5FF"], "glow": 1.4, "texture": "arrow.png"}},
+    {"delay": 0.5, "duration": 0.8, "particles": {"rate": 50, "origin": "disc", "origin_radius": 0.95, "offset": [0, 0.05, 0], "direction": "up", "spread": 40,
+     "speed": [0.1, 0.3], "drag": 3, "life": [0.25, 0.45], "size": [0.05, 0.1], "color": ["#B8A68AB0", "#B8A68A00"], "texture": "smoke.png", "block_color": true}},
+    {"shape": "disc", "on_ground": true, "duration": 1.4, "radius": [0.9, 1.05], "spin": 40,
+     "texture": "lightRays.png", "color": ["#DCE8F540", "#DCE8F500"], "glow": 1.5}
+  ]
+}

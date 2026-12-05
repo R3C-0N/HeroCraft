@@ -1,0 +1,13 @@
+{
+  "description": "Taille solaire (Paladin) : un arc épais et doré qui se dessine dans le sens du coup, un liseré blanc, et des braises lâchées le long de la lame.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "arc", "duration": 0.3, "radius": [1.4, 2.0], "angle": 150, "thickness": [0.6, 0.2], "sweep": true,
+     "color": ["#FFE9A0E0", "#FFC94A00"], "glow": 3.5},
+    {"shape": "arc", "duration": 0.22, "radius": [1.6, 2.1], "angle": 150, "thickness": [0.12, 0.02], "sweep": true,
+     "color": ["#FFFFFFFF", "#FFFDF000"], "glow": 5},
+    {"particles": {"count": 18, "origin": "line", "origin_length": 1.6, "direction": "outward", "spread": 40,
+     "speed": [2, 4], "gravity": 6, "drag": 2, "life": [0.3, 0.6], "size": [0.08, 0.0],
+     "color": ["#FFFDF0", "#FFA02000"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

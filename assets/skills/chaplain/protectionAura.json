@@ -40,6 +40,12 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "angelWings",
+      "anchor": "body",
+      "from": "start",
+      "to": "end"
     }
   ]
 }

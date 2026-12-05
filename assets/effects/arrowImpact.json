@@ -1,0 +1,14 @@
+{
+  "description": "Impact de flèche (Archer) : un trait de choc net à l'entrée, un petit anneau d'air qui claque, et des échardes qui volent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.14, "offset": [0, 1.0, 0], "size": [0.5, 1.4],
+     "texture": "shockLines.png", "color": ["#FFFFFFFF", "#DCE8F500"], "glow": 3.5},
+    {"shape": "ring", "upright": true, "duration": 0.22, "offset": [0, 1.0, 0], "radius": [0.15, 0.8], "thickness": [0.12, 0.02],
+     "color": ["#FFFFFFE0", "#DCE8F500"], "glow": 3},
+    {"particles": {"count": 10, "offset": [0, 1.0, 0], "origin": "point", "direction": "random", "speed": [2, 4.5], "gravity": 12, "drag": 1.5,
+     "life": [0.3, 0.55], "size": [0.06, 0.04], "cube": true, "color": ["#8A6A48", "#6A4E3400"]}},
+    {"particles": {"count": 8, "offset": [0, 1.0, 0], "origin": "point", "direction": "random", "speed": [2, 5], "drag": 3,
+     "life": [0.15, 0.3], "size": [0.07, 0.0], "color": ["#FFFFFF", "#DCE8F500"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

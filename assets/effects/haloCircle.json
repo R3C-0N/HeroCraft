@@ -1,0 +1,20 @@
+{
+  "description": "Cercle d'incantation du Chapelain : trois auréoles qui montent l'une après l'autre autour du corps, des rayons doux au sol, et des plumes qui tombent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.6, "spin": 20,
+     "texture": "lightRays.png", "color": ["#FFF6D870", "#FFF6D870"], "glow": 2, "fade_in": 0.2, "fade_out": 0.25},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.2,
+     "texture": "halo.png", "color": ["#FFFBEAE0", "#FFFBEAE0"], "glow": 3, "fade_in": 0.15, "fade_out": 0.25},
+    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 0.8, 0], "radius": 0.9,
+     "texture": "halo.png", "color": ["#FFFBEAA0", "#FFFBEAA0"], "glow": 2.6, "pulse": 1.2, "fade_in": 0.25, "fade_out": 0.25},
+    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 1.6, 0], "radius": 0.6,
+     "texture": "halo.png", "color": ["#FFFBEA80", "#FFFBEA80"], "glow": 2.4, "pulse": 1.2, "fade_in": 0.35, "fade_out": 0.25},
+    {"loop": true, "particles": {"rate": 8, "origin": "disc", "origin_radius": 1.2, "offset": [0, 2.6, 0], "direction": "none",
+     "gravity": 1.2, "drag": 1.5, "life": [1.0, 1.5], "size": [0.26, 0.2], "spin": [-160, 160],
+     "color": ["#FFFFFFE0", "#FFF2C800"], "glow": 1.6, "texture": "feather.png"}},
+    {"loop": true, "particles": {"rate": 35, "origin": "disc", "origin_radius": 1.2, "direction": "up",
+     "speed": [0.5, 1.4], "drag": 0.3, "life": [0.4, 0.9], "size": [0.06, 0.0],
+     "color": ["#FFFBEA", "#FFE7A000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

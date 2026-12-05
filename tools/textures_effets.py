@@ -621,6 +621,98 @@ def reticle():
     return from_mask(m, 1.2)
 
 
+
+def wings():
+    """Paire d'ailes d'ange déployées de part et d'autre du centre : un éventail de rémiges qui s'allongent vers le bout, des couvertures arrondies près des épaules"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+
+    def plume(x, y, angle, length, width):
+        ux, uy = math.cos(angle), math.sin(angle)
+        nx, ny = -uy, ux
+        side = []
+        for k in range(25):
+            t = k / 24
+            w = width * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.6
+            side.append((ux * length * t, uy * length * t, nx * w, ny * w))
+        pts = [(x + a + c, y + b + e) for a, b, c, e in side] + [(x + a - c, y + b - e) for a, b, c, e in reversed(side)]
+        d.polygon(pts, fill=255, outline=0, width=6)
+
+    for mirror in (-1, 1):
+        rx, ry = BIG * (0.5 + 0.07 * mirror), BIG * 0.70
+
+        def at(deg):
+            # Angle mesuré vers la gauche pour l'aile gauche, reflété pour la droite
+            a = math.radians(deg)
+            return math.atan2(math.sin(a), math.cos(a) * -mirror)
+
+        for k in range(10):
+            t = k / 9
+            plume(rx, ry, at(178 + 70 * t), BIG * (0.36 + 0.16 * t), BIG * 0.035)
+        for k in range(7):
+            t = k / 6
+            plume(rx, ry, at(182 + 64 * t), BIG * (0.2 + 0.06 * t), BIG * 0.045)
+    return from_mask(m, 2.0)
+
+
+def halo():
+    """Auréole : un anneau fin très net dans un halo doux"""
+    x, y = grid()
+    r = np.hypot(x, y)
+    ring = np.exp(-(((r - 0.78) / 0.035) ** 2))
+    glow = np.exp(-(((r - 0.78) / 0.16) ** 2)) * 0.45
+    return white(np.maximum(ring, glow))
+
+
+def sunburst():
+    """Soleil : un disque plein et des rayons triangulaires, longs et courts en alternance"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    for i in range(16):
+        a = i * math.tau / 16
+        L = BIG * (0.49 if i % 2 == 0 else 0.36)
+        w = math.tau / 16 * 0.32
+        r0 = BIG * 0.2
+        d.polygon([(c + math.cos(a - w) * r0, c + math.sin(a - w) * r0), (c + math.cos(a) * L, c + math.sin(a) * L), (c + math.cos(a + w) * r0, c + math.sin(a + w) * r0)], fill=255)
+    d.ellipse([c - BIG * 0.21, c - BIG * 0.21, c + BIG * 0.21, c + BIG * 0.21], fill=255)
+    d.ellipse([c - BIG * 0.16, c - BIG * 0.16, c + BIG * 0.16, c + BIG * 0.16], outline=120, width=10)
+    return from_mask(m, 1.5)
+
+
+def shield_crest():
+    """Écu de chevalier : bord épais, croix au centre"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    def shape(inset):
+        pts = [(BIG * 0.14 + inset, BIG * 0.08 + inset), (BIG * 0.86 - inset, BIG * 0.08 + inset)]
+        for i in range(21):
+            t = i / 20
+            x = BIG * 0.86 - inset - (BIG * 0.36 - inset) * t
+            y = BIG * 0.45 + (BIG * 0.48 - inset * 1.4) * math.sin(t * math.pi / 2)
+            pts.append((x, y))
+        pts += [(2 * c - x, y) for (x, y) in reversed(pts[2:])]
+        return pts
+    d.polygon(shape(0), fill=255)
+    d.polygon(shape(55), fill=90)
+    d.rectangle([c - 34, BIG * 0.18, c + 34, BIG * 0.80], fill=255)
+    d.rectangle([BIG * 0.28, BIG * 0.34, BIG * 0.72, BIG * 0.42], fill=255)
+    return from_mask(m, 1.5)
+
+
+def arrow():
+    """Flèche, pointe en bas (une flèche qui tombe) : pointe en losange, hampe, empennage"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    d.polygon([(c, BIG * 0.02), (c + 60, BIG * 0.16), (c + 18, BIG * 0.18), (c - 18, BIG * 0.18), (c - 60, BIG * 0.16)], fill=255)
+    d.rectangle([c - 12, BIG * 0.16, c + 12, BIG * 0.94], fill=255)
+    for side in (-1, 1):
+        d.polygon([(c, BIG * 0.70), (c + side * 70, BIG * 0.80), (c + side * 70, BIG * 0.96), (c, BIG * 0.88)], fill=200)
+    return from_mask(m.transpose(Image.FLIP_TOP_BOTTOM), 1.5)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -649,6 +741,11 @@ TEXTURES = {
     "kunai": kunai,
     "muzzleFlash": muzzle_flash,
     "reticle": reticle,
+    "wings": wings,
+    "halo": halo,
+    "sunburst": sunburst,
+    "shieldCrest": shield_crest,
+    "arrow": arrow,
 }
 
 

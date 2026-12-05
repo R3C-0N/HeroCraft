@@ -65,6 +65,12 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "sunSeal",
+      "anchor": "feet",
+      "from": "start",
+      "to": "impact"
     }
   ]
 }

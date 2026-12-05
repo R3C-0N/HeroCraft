@@ -127,6 +127,11 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `kunai.png` | kunai, pointe en haut |
 | `muzzleFlash.png` | éclair de bouche d'une arme |
 | `reticle.png` | viseur hexagonal |
+| `wings.png` | paire d'ailes d'ange déployées : Chapelain |
+| `halo.png` | auréole : anneau net dans un halo doux |
+| `sunburst.png` | soleil à rayons pointus : Paladin |
+| `shieldCrest.png` | écu de chevalier à croix |
+| `arrow.png` | flèche, pointe en bas : flèche qui tombe |
 
 ## Liste des effets
 
@@ -253,6 +258,25 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `pulseRing` | onde hexagonale nette (Ranger) |
 | `bulletRing` | Danse des balles : couronne de traçantes |
 | `bulletRain` | Déluge du Néant : pluie de traçantes et viseurs au sol |
+| `graceBeam` | Chapelain : rai de lumière douce, auréole au sol, plumes qui tombent |
+| `haloWave` | Chapelain : auréoles qui s'élargissent jusqu'au bord de la zone, plumes du bord |
+| `graceMotes` | Chapelain : auréole au-dessus de l'allié soigné, plumes et grains de lumière |
+| `haloCircle` | Chapelain : cercle d'incantation, trois auréoles étagées et plumes |
+| `graceImpact` | Chapelain : éclat en croix, auréole, plumes arrachées |
+| `graceDome` | Chapelain : dôme doux ourlé d'une auréole, plumes qui tombent |
+| `angelWings` | Chapelain : ailes de lumière dans le dos et auréole (Intervention suprême, Égide divine, Nova sanctifiée, Aura de protection) |
+| `solarBeam` | Paladin : soleil au-dessus de la cible, colonne drue, soleil au sol |
+| `sunWave` | Paladin : soleil qui s'ouvre au sol jusqu'au bord de la zone, mur de braises |
+| `sunImpact` | Paladin : soleil qui éclate sur la cible en tournant |
+| `sunCircle` | Paladin : cercle d'incantation solaire, petit soleil au-dessus de la tête |
+| `sunSeal` | Paladin : sceau solaire au sol (aussi la charge de l'Onde solaire) |
+| `solarArc` | Paladin : taille dorée épaisse, liseré blanc, braises |
+| `crestWard` | Paladin : écu de lumière dressé devant le héros (Éclat de bouclier, Garde scintillante, Forteresse du Néant) |
+| `dawnCorona` | Paladin : soleil dans le dos du héros (Arme de l'aube, Forteresse du Néant) |
+| `windArrowTrail` | Archer : trait vif dans une traînée d'air et filets de vent |
+| `arrowImpact` | Archer : trait de choc, anneau d'air, échardes |
+| `windDust` | Archer : poussière balayée par un coup de vent |
+| `arrowStorm` | Archer : pluie de flèches sur toute la zone (Pluie de flèches, Déluge d'acier) |
 | `tracerVolley` | Rafale : traçantes en éventail et éclairs de bouche (Ranger) |
 
 | `steamBurst` | jet de vapeur |

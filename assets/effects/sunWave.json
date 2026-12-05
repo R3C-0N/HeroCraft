@@ -1,0 +1,16 @@
+{
+  "description": "Onde solaire (Paladin) : un soleil à rayons pointus s'ouvre au sol jusqu'au bord de la zone en tournant, un liseré éclatant, et un mur de braises qui monte du bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.55, "radius": [0.25, 1.1], "spin": 70,
+     "texture": "sunburst.png", "color": ["#FFFDF0FF", "#FFB03000"], "glow": 4},
+    {"shape": "ring", "on_ground": true, "duration": 0.4, "radius": [0.15, 1.0], "thickness": 0.07,
+     "color": ["#FFFFFF", "#FFC94A00"], "glow": 4.5},
+    {"shape": "disc", "on_ground": true, "duration": 0.35, "radius": [0.2, 0.6],
+     "texture": "soft.png", "color": ["#FFFDF0E0", "#FFC94A00"], "glow": 3},
+    {"delay": 0.25, "particles": {"count": 45, "origin": "ring", "origin_radius": 1.0, "direction": "up", "spread": 15,
+     "speed": [0.6, 1.0], "drag": 1.0, "life": [0.35, 0.6], "size": [0.03, 0.0],
+     "color": ["#FFFDF0", "#FFA02000"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

@@ -44,5 +44,27 @@
     "castCircle": "reticleCircle",
     "chargeGather": "rangerGather",
     "shockRing": "pulseRing"
+  },
+  "chaplain": {
+    "holyBeam": "graceBeam",
+    "shockRing": "haloWave",
+    "healSparkles": "graceMotes",
+    "castCircle": "haloCircle",
+    "impactSpark": "graceImpact",
+    "shieldDome": "graceDome"
+  },
+  "paladin": {
+    "holyBeam": "solarBeam",
+    "shockRing": "sunWave",
+    "impactSpark": "sunImpact",
+    "castCircle": "sunCircle",
+    "runeCircle": "sunSeal",
+    "slashArc": "solarArc",
+    "dustPuff": "holyDust"
+  },
+  "archer": {
+    "arrowTrail": "windArrowTrail",
+    "impactSpark": "arrowImpact",
+    "dustPuff": "windDust"
   }
 }

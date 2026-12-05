@@ -79,6 +79,12 @@
       "effect": "holyBeam",
       "anchor": "feet",
       "from": "impact"
+    },
+    {
+      "effect": "angelWings",
+      "anchor": "body",
+      "from": "start",
+      "to": "end"
     }
   ]
 }
