@@ -352,6 +352,7 @@ fn apply_charge_events(
         travel: None,
         delay: 0.0,
         projectile: None,
+        style: Default::default(),
     };
     let mut remesh = false;
     for event in events {
@@ -459,6 +460,7 @@ fn apply_assault_events(
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: Default::default(),
             }]),
             AssaultEvent::Notify(name, at) => {
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(name).at(at));

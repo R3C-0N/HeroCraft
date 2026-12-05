@@ -1,5 +1,6 @@
 {
   "description": "Onde d'un cri : anneaux qui partent du corps à hauteur de tête.",
+  "class_tint": true,
   "unit": "area",
   "layers": [
     {

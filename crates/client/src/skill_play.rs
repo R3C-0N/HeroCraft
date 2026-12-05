@@ -108,6 +108,41 @@ pub(crate) struct VisualCue {
     pub delay: f32,
     /// Projectile suivi (ancre `projectile`)
     pub projectile: Option<herocraft_common::ProjectileId>,
+    /// Teinte, taille et lueur propres à la compétence
+    pub style: VisualStyle,
+}
+
+/// Ce qu'une compétence change à l'allure d'un effet : sa teinte (celle du visuel, sinon celle
+/// de la classe pour un effet qui la prend), sa taille et sa lueur
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct VisualStyle {
+    /// Teinte imposée, en couleur linéaire
+    pub tint: Option<[f32; 3]>,
+    /// Teinte de la classe, prise par les effets marqués `class_tint`
+    pub class_tint: Option<[f32; 3]>,
+    pub scale: f32,
+    pub glow: f32,
+}
+
+impl Default for VisualStyle {
+    fn default() -> Self {
+        Self { tint: None, class_tint: None, scale: 1.0, glow: 1.0 }
+    }
+}
+
+impl VisualStyle {
+    /// L'allure du visuel `visual` de la compétence `def`
+    pub(crate) fn of(def: &herocraft_common::skills::SkillDef, visual: &herocraft_common::skills::Visual) -> Self {
+        let none = visual.color.as_deref().is_some_and(|c| c.eq_ignore_ascii_case("none"));
+        let tint = visual.color.as_deref().filter(|_| !none).map(crate::effects::linear_rgb);
+        let class_tint = (!none).then(|| crate::effects::class_tint(&def.class)).flatten();
+        Self {
+            tint,
+            class_tint,
+            scale: visual.scale.filter(|s| s.is_finite() && *s > 0.0).unwrap_or(1.0),
+            glow: visual.glow.filter(|g| g.is_finite() && *g >= 0.0).unwrap_or(1.0),
+        }
+    }
 }
 
 /// Un déplacement de compétence que la caméra du joueur local joue
@@ -405,6 +440,7 @@ impl SkillPlay {
             area_blocks: 1.0,
             travel: Some((to, flight)),
             delay: 0.0,
+            style: VisualStyle::default(),
         };
         self.cues.push(base.clone());
         let Some(id) = target else { return };
@@ -429,6 +465,7 @@ impl SkillPlay {
                 anchor: visual.anchor,
                 point: to,
                 creature: (visual.anchor == Anchor::Target).then_some(id),
+                style: VisualStyle::of(def, visual),
                 area_blocks: radius.unwrap_or(1.0),
                 travel: None,
                 hold: None,
@@ -573,6 +610,7 @@ impl SkillPlay {
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: VisualStyle::of(def, visual),
             });
         }
     }
@@ -627,6 +665,7 @@ impl SkillPlay {
                         travel: None,
                         delay: 0.0,
                         projectile: None,
+                        style: VisualStyle::default(),
                     });
                 }
                 continue;
@@ -644,6 +683,7 @@ impl SkillPlay {
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: VisualStyle::default(),
             };
             if let Some(effect) = &shot.muzzle {
                 self.cues.push(VisualCue { effect: effect.clone(), hold: Some(0.5), ..base.clone() });
@@ -672,6 +712,7 @@ impl SkillPlay {
                         travel: None,
                         delay: 0.0,
                         projectile: Some(*id),
+                        style: VisualStyle::default(),
                     };
                     match shooter {
                         Shooter::Creature { species, .. } => {
@@ -688,7 +729,12 @@ impl SkillPlay {
                             let caster = (*player != self.me).then_some(*player);
                             let Some(def) = skills().get(skill) else { continue };
                             for visual in def.visuals.iter().filter(|v| v.anchor == Anchor::Projectile && v.from == Moment::Impact) {
-                                self.cues.push(VisualCue { effect: visual.effect.clone(), caster, ..base.clone() });
+                                self.cues.push(VisualCue {
+                                    effect: visual.effect.clone(),
+                                    caster,
+                                    style: VisualStyle::of(def, visual),
+                                    ..base.clone()
+                                });
                             }
                         }
                     }
@@ -711,6 +757,7 @@ impl SkillPlay {
                         travel: None,
                         delay: 0.0,
                         projectile: None,
+                        style: VisualStyle::default(),
                     };
                     // Ce qui a tiré : on le retrouve par le départ, gardé dans les visuels
                     let shooter = events.iter().find_map(|e| match e {
@@ -732,7 +779,11 @@ impl SkillPlay {
                         Some((Shooter::Player(_), skill)) if matches!(reason, ProjectileEnd::Blocked | ProjectileEnd::Terrain) => {
                             if let Some(def) = skills().get(&skill) {
                                 for visual in def.visuals.iter().filter(|v| v.from == Moment::Blocked) {
-                                    self.cues.push(VisualCue { effect: visual.effect.clone(), ..fixed.clone() });
+                                    self.cues.push(VisualCue {
+                                        effect: visual.effect.clone(),
+                                        style: VisualStyle::of(def, visual),
+                                        ..fixed.clone()
+                                    });
                                 }
                             }
                         }
@@ -782,6 +833,7 @@ impl SkillPlay {
                     travel: None,
                     delay: 0.0,
                     projectile: None,
+                    style: VisualStyle::of(def, visual),
                 };
                 if visual.anchor == Anchor::Target {
                     for &id in &shown.creatures {
@@ -843,6 +895,7 @@ impl SkillPlay {
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: VisualStyle::of(def, visual),
             };
             match visual.from {
                 // Ceux du projectile partent avec lui (`on_projectiles`)

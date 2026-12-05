@@ -1,5 +1,6 @@
 {
   "description": "Gerbe d'étincelles au contact d'un coup.",
+  "class_tint": true,
   "layers": [
     {
       "shape": "sprite",

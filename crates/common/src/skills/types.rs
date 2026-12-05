@@ -890,6 +890,16 @@ pub struct Visual {
     /// Fin du visuel ; sans elle, il dure le temps de ses couches
     #[serde(default)]
     pub to: Option<Moment>,
+    /// Teinte (`#RRGGBB`) qui remplace la couleur de l'effet en gardant sa lumière ; `"none"`
+    /// garde les couleurs de l'effet même s'il prend d'habitude celle de la classe
+    #[serde(default)]
+    pub color: Option<String>,
+    /// Taille de l'effet, multipliée (1 par défaut)
+    #[serde(default)]
+    pub scale: Option<f32>,
+    /// Lueur de l'effet, multipliée (1 par défaut)
+    #[serde(default)]
+    pub glow: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

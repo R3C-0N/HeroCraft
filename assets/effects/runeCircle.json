@@ -1,5 +1,6 @@
 {
   "description": "Sceau magique qui tourne au sol.",
+  "class_tint": true,
   "unit": "area",
   "layers": [
     {

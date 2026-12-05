@@ -1,5 +1,6 @@
 {
   "description": "Dôme protecteur translucide autour du héros ou de la zone.",
+  "class_tint": true,
   "unit": "area",
   "layers": [
     {

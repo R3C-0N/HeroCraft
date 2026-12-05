@@ -1,5 +1,6 @@
 {
   "description": "Trait d'air vif dans l'axe d'un estoc.",
+  "class_tint": true,
   "layers": [
     {
       "shape": "streak",

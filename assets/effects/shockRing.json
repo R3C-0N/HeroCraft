@@ -1,5 +1,6 @@
 {
   "description": "Onde lumineuse qui court au sol jusqu'au bord de la zone.",
+  "class_tint": true,
   "unit": "area",
   "layers": [
     {

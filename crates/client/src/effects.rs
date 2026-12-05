@@ -82,6 +82,49 @@ fn color(text: &str) -> [f32; 4] {
     [linear(byte(0)), linear(byte(2)), linear(byte(4)), alpha]
 }
 
+/// Couleur `#RRGGBB` en rouge, vert, bleu linéaires
+pub(crate) fn linear_rgb(text: &str) -> [f32; 3] {
+    let [r, g, b, _] = color(text);
+    [r, g, b]
+}
+
+fn luminance(c: [f32; 3]) -> f32 {
+    0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+}
+
+/// La couleur `c` passée dans la teinte `tint` : sa lumière est gardée, et sa part de blanc (le
+/// cœur pâle d'une lueur) aussi, à moitié
+pub(crate) fn recolor(c: [f32; 4], tint: [f32; 3]) -> [f32; 4] {
+    let l = luminance([c[0], c[1], c[2]]);
+    let max = c[0].max(c[1]).max(c[2]);
+    let whiteness = if max > 1e-4 { c[0].min(c[1]).min(c[2]) / max } else { 0.0 };
+    let gain = l / luminance(tint).max(1e-3);
+    let mut out = [0.0; 4];
+    for i in 0..3 {
+        let tinted = tint[i] * gain;
+        out[i] = tinted + (l - tinted) * whiteness * 0.5;
+    }
+    out[3] = c[3];
+    out
+}
+
+/// Teinte des effets de la classe `class` (identifiant des compétences), lue dans
+/// `assets/effects/palettes/classes.json` ; `None` pour une classe sans teinte (le Sorcier élémentaire, qui
+/// prend celle de chaque élément)
+pub(crate) fn class_tint(class: &str) -> Option<[f32; 3]> {
+    static PALETTES: std::sync::OnceLock<HashMap<String, [f32; 3]>> = std::sync::OnceLock::new();
+    let palettes = PALETTES.get_or_init(|| {
+        let Some(path) = herocraft_common::paths::asset_path("assets/effects/palettes/classes.json") else { return HashMap::new() };
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let map: HashMap<String, Value> = serde_json::from_str(&text).unwrap_or_else(|e| {
+            log::warn!("{} : {e}", path.display());
+            HashMap::new()
+        });
+        map.into_iter().filter_map(|(k, v)| v.as_str().filter(|s| s.starts_with('#')).map(|s| (k, linear_rgb(s)))).collect()
+    });
+    palettes.get(class).copied()
+}
+
 fn colors(v: Option<&Value>) -> [[f32; 4]; 2] {
     match v.and_then(Value::as_array) {
         Some(a) if a.len() == 2 => [color(a[0].as_str().unwrap_or("#FFFFFF")), color(a[1].as_str().unwrap_or("#FFFFFF"))],
@@ -194,6 +237,8 @@ struct Layer {
 #[derive(Debug, Clone)]
 pub(crate) struct EffectDef {
     area_unit: bool,
+    /// L'effet prend la teinte de la classe de la compétence (`class_tint`)
+    class_tint: bool,
     layers: Vec<Layer>,
 }
 
@@ -203,6 +248,8 @@ impl EffectDef {
         struct File {
             #[serde(default)]
             unit: Option<String>,
+            #[serde(default)]
+            class_tint: bool,
             layers: Vec<serde_json::Map<String, Value>>,
         }
         let file: File = serde_json::from_str(json)?;
@@ -294,7 +341,7 @@ impl EffectDef {
                 offset,
             });
         }
-        Ok(Self { area_unit: file.unit.as_deref() == Some("area"), layers })
+        Ok(Self { area_unit: file.unit.as_deref() == Some("area"), class_tint: file.class_tint, layers })
     }
 
     /// Durée de l'effet joué seul (sans durée imposée)
@@ -566,7 +613,16 @@ fn anchor_of(cue: &VisualCue, world: &AnchorWorld, t: f32) -> Option<(Option<Vec
 fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, scale: f32, world: &AnchorWorld, out: &mut Vec<EffectQuad>) {
     let up = anchor.normalize_or_zero();
     let right = forward.cross(up).normalize_or_zero();
-    let block = world.block;
+    let style = run.cue.style;
+    let block = world.block * style.scale;
+    let scale = scale * style.scale;
+    // Teinte imposée par la compétence, sinon celle de la classe pour un effet qui la prend
+    let tint = style.tint.or(style.class_tint.filter(|_| run.def.class_tint));
+    let paint = |c: [f32; 4], glow: f32| {
+        let c = tint.map_or(c, |t| recolor(c, t));
+        let glow = glow * style.glow;
+        [c[0] * glow, c[1] * glow, c[2] * glow, c[3]]
+    };
     let total = run.seconds;
     for (i, layer) in run.def.layers.iter().enumerate() {
         let local = t - layer.delay;
@@ -594,7 +650,8 @@ fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, sca
                     c = layer.color[0];
                 }
                 let pulse = if shape.pulse > 0.0 { 0.85 + 0.15 * (local * shape.pulse * std::f32::consts::TAU).sin() } else { 1.0 };
-                let rgb = [c[0] * layer.glow, c[1] * layer.glow, c[2] * layer.glow, c[3] * fade];
+                let painted = paint(c, layer.glow);
+                let rgb = [painted[0], painted[1], painted[2], painted[3] * fade];
                 // Le bout d'un sillage : là où était l'ancre il y a `life` secondes
                 let offset = origin - anchor;
                 let tail = run.history.iter().find(|h| h.0 >= t - shape.life).map_or(origin, |h| h.1 + offset);
@@ -648,14 +705,14 @@ fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, sca
                         return;
                     }
                     let s = q.age / q.life.max(1e-3);
-                    let c = mix4(layer.color[0], layer.color[1], s);
+                    let c = paint(mix4(layer.color[0], layer.color[1], s), layer.glow);
                     let size = p.size.at(s) * block * 0.5;
                     let (u, v) = billboard(q.pos, world.eye, up, size);
                     out.push(EffectQuad {
                         center: [q.pos.x, q.pos.y, q.pos.z, KIND_SPRITE as f32],
                         axis_u: [u.x, u.y, u.z, 0.0],
                         axis_v: [v.x, v.y, v.z, 0.0],
-                        color: [c[0] * layer.glow, c[1] * layer.glow, c[2] * layer.glow, c[3] * fade],
+                        color: [c[0], c[1], c[2], c[3] * fade],
                         extra: [p.texture as f32, additive, q.angle, 0.0],
                     });
                 }
@@ -1042,6 +1099,7 @@ mod tests {
             travel: None,
             delay: 0.0,
             projectile: None,
+            style: Default::default(),
         };
         effects.start(vec![cue]);
         let no_player = |_: PlayerId| None;
@@ -1089,6 +1147,7 @@ mod tests {
             travel: None,
             delay: 0.0,
             projectile: Some(ProjectileId(3)),
+            style: Default::default(),
         };
         effects.start(vec![cue]);
         let no_player = |_: PlayerId| None;
@@ -1128,5 +1187,18 @@ mod tests {
         };
         effects.update(0.05, &world, &mut out);
         assert!(effects.is_empty());
+    }
+
+    #[test]
+    fn a_tint_keeps_the_light_and_takes_the_hue() {
+        let gold = color("#FFE9A8");
+        let red = linear_rgb("#FF3B2F");
+        let out = recolor(gold, red);
+        let l = |c: [f32; 4]| luminance([c[0], c[1], c[2]]);
+        assert!((l(out) - l(gold)).abs() < 0.05 * l(gold), "{out:?}");
+        assert!(out[0] > out[1] && out[0] > out[2], "rouge : {out:?}");
+        // Les classes de la roue, sauf le Sorcier élémentaire, ont une teinte
+        assert!(class_tint("berserker").is_some());
+        assert!(class_tint("elementalist").is_none());
     }
 }

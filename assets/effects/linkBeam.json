@@ -1,5 +1,6 @@
 {
   "description": "Lien lumineux et ténu tendu vers l'allié ou la cible liée.",
+  "class_tint": true,
   "layers": [
     {
       "loop": true,

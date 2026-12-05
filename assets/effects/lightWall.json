@@ -1,5 +1,6 @@
 {
   "description": "Mur de lumière vertical et translucide qui bat doucement.",
+  "class_tint": true,
   "unit": "area",
   "layers": [
     {

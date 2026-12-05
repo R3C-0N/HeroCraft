@@ -1,5 +1,6 @@
 {
   "description": "Tourbillon de vent clair autour du corps.",
+  "class_tint": true,
   "layers": [
     {
       "loop": true,

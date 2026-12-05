@@ -814,6 +814,7 @@ impl App {
                     travel: None,
                     delay: 0.0,
                     projectile: None,
+                    style: Default::default(),
                 }]);
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::VISION_AWAKENED).at(camera.player_pos));
             }

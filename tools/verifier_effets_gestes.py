@@ -87,7 +87,7 @@ def verifier_valeurs(lieu, champs, erreurs):
 def verifier_effet(chemin, effet, erreurs):
     nom = chemin.name
     for cle in effet:
-        if cle not in ("description", "unit", "layers"):
+        if cle not in ("description", "unit", "class_tint", "layers"):
             erreurs.append(f"{nom} : champ inconnu {cle}")
     if effet.get("unit", "blocks") not in ("blocks", "area"):
         erreurs.append(f"{nom} : unit vaut blocks ou area")
