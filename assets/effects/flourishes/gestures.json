@@ -1,11 +1,12 @@
 {
-  "_comment": "Effets joués par chaque geste, en plus des visuels de la compétence, avec la teinte de sa classe : l'énergie qui se rassemble avant le coup (chargeGather), l'aura du corps (bodyAura), le cercle d'incantation (castCircle), les yeux qui s'allument (eyeGlow), la traînée de l'arme (bladeTrail). Mêmes champs qu'un visuel de compétence. Une compétence s'en passe avec \"flourish\": false.",
+  "_comment": "Effets joués par chaque geste, en plus des visuels de la compétence, avec la teinte de sa classe : l'énergie qui se rassemble avant le coup (chargeGather), l'aura du corps (bodyAura), le cercle d'incantation (castCircle), les yeux qui s'allument (eyeGlow), la traînée de l'arme (bladeTrail), le sol qui se fend (groundCrack). Mêmes champs qu'un visuel de compétence. Une compétence s'en passe avec \"flourish\": false.",
   "overheadStrike": [
     {"effect": "bladeTrail", "anchor": "weapon", "from": "start", "to": "end"},
     {"effect": "chargeGather", "anchor": "weapon", "from": "start", "to": "impact"},
     {"effect": "bodyAura", "anchor": "feet", "from": "start", "to": "end", "scale": 0.8}
   ],
   "groundSlam": [
+    {"effect": "groundCrack", "anchor": "feet", "from": "impact"},
     {"effect": "chargeGather", "anchor": "weapon", "from": "start", "to": "impact", "scale": 1.3},
     {"effect": "bodyAura", "anchor": "feet", "from": "start", "to": "end"}
   ],

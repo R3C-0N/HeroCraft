@@ -102,6 +102,8 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 |---|---|
 | `soft.png` | tache ronde et floue : lueurs, cœurs de sorts |
 | `spark.png` | point brillant à quatre rayons : étincelles |
+| `crack.png` | fissures qui partent du centre : sol fendu |
+| `scorch.png` | tache irrégulière au bord fondu : brûlure au sol |
 | `flame.png` | goutte de flamme |
 | `smoke.png` | volute de fumée |
 | `shard.png` | éclat en losange : terre, roche, glace |
@@ -163,6 +165,8 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `lightningStrike` | éclair ramifié qui tombe du ciel |
 | `energyPillar` | monolithe d'énergie qui jaillit du sol, avec débris en cubes |
 | `singularityCore` | sphère qui se resserre en aspirant la lumière |
+| `groundCrack` | sol fendu sous un coup puissant, qui reste quelques secondes |
+| `scorchMark` | brûlure laissée au sol par le feu ou la foudre |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |

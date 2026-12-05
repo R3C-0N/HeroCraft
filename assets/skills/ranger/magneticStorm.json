@@ -65,6 +65,11 @@
       "from": "impact"
     },
     {
+      "effect": "scorchMark",
+      "anchor": "target",
+      "from": "hit"
+    },
+    {
       "effect": "lightningStrike",
       "anchor": "target",
       "from": "hit"

@@ -69,6 +69,11 @@
   },
   "visuals": [
     {
+      "effect": "scorchMark",
+      "anchor": "area",
+      "from": "impact"
+    },
+    {
       "effect": "lightningStrike",
       "anchor": "area",
       "from": "impact"

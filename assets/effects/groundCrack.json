@@ -1,0 +1,41 @@
+{
+  "description": "Le sol se fend sous un coup puissant : des fissures sombres qui restent quelques secondes, un instant rougeoyantes au cœur, avec des cailloux en cubes.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "duration": 6,
+      "radius": 0.55,
+      "spin": 0,
+      "texture": "crack.png",
+      "color": ["#1A1410E0", "#1A141000"]
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "duration": 0.9,
+      "radius": 0.55,
+      "texture": "crack.png",
+      "color": ["#FFE0A0FF", "#FF804000"],
+      "glow": 4
+    },
+    {
+      "particles": {
+        "count": 10,
+        "cube": true,
+        "origin": "disc",
+        "origin_radius": 0.3,
+        "direction": "up",
+        "spread": 60,
+        "speed": [2, 5],
+        "gravity": 20,
+        "life": [0.5, 0.8],
+        "size": [0.16, 0.12],
+        "spin": [-400, 400],
+        "color": ["#5A4A3C", "#5A4A3C"]
+      }
+    }
+  ]
+}

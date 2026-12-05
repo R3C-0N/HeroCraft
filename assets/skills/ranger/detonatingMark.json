@@ -49,6 +49,11 @@
       "from": "start"
     },
     {
+      "effect": "scorchMark",
+      "anchor": "area",
+      "from": "impact"
+    },
+    {
       "effect": "fireExplosion",
       "anchor": "area",
       "from": "impact"
