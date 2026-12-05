@@ -135,7 +135,7 @@ def verifier_effet(chemin, effet, erreurs):
 def verifier_geste(chemin, geste, erreurs):
     nom = chemin.name
     for cle in geste:
-        if cle not in ("description", "duration", "legs", "impact", "loop", "keys"):
+        if cle not in ("description", "duration", "legs", "impact", "loop", "feel", "keys"):
             erreurs.append(f"{nom} : champ inconnu {cle}")
     if not (nombre(geste.get("duration")) and geste["duration"] > 0):
         erreurs.append(f"{nom} : duration doit être un nombre positif")

@@ -6,6 +6,8 @@ Un effet ne dit que **à quoi il ressemble**. **Où** et **quand** il se joue (m
 
 Le client seul lit ces fichiers : le serveur n'en a pas besoin. Le moteur qui les joue n'est pas encore écrit ; `tools/verifier_effets_gestes.py` vérifie déjà les fichiers.
 
+Dans la compétence, un visuel peut aussi changer l'allure de son effet : `color` (`#RRGGBB`, la teinte qui remplace celle de l'effet ; `"none"` garde les couleurs d'origine même pour un effet `class_tint`), `scale` (taille multipliée) et `glow` (lueur multipliée). Le banc d'essai (`herocraft_client --banc-competences <compétence>`) rejoue une compétence en boucle et relit ces fichiers dès qu'ils changent.
+
 ## Exemple
 
 ```json
@@ -29,6 +31,7 @@ Le client seul lit ces fichiers : le serveur n'en a pas besoin. Le moteur qui le
 | Champ | Rôle |
 |---|---|
 | `description` | Ce que l'effet montre, pour s'y retrouver. |
+| `class_tint` | `true` : l'effet prend la teinte de la classe de la compétence (`palettes/classes.json`), pour qu'une même onde soit dorée chez le Prêtre-guerrier et rouge chez le Berserker. La teinte garde la lumière de chaque couleur et la moitié de son blanc. |
 | `unit` | `blocks` (par défaut) : les longueurs sont en blocs. `area` : elles sont des fractions de la taille de la zone de la compétence (son rayon, sa portée ou sa longueur) ; `radius: 1.0` finit alors exactement au bord de la zone, quel que soit le rang. |
 | `layers` | Les couches, dessinées ensemble. Chacune est soit une **forme** (`shape`), soit des **particules** (`particles`). |
 

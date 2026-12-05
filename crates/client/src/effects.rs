@@ -481,6 +481,14 @@ impl Default for Effects {
 }
 
 impl Effects {
+    /// Arrêt sur image : les effets en cours ne passent pas ces `dt` secondes
+    pub(crate) fn hold_still(&mut self, dt: f32) {
+        let pause = std::time::Duration::from_secs_f32(dt.max(0.0));
+        for run in &mut self.running {
+            run.started += pause;
+        }
+    }
+
     /// Relit `assets/effects/` (banc d'essai des compétences) : les effets lancés ensuite prennent
     /// les fichiers modifiés. Renvoie les erreurs de lecture.
     pub(crate) fn reload(&mut self) -> Vec<String> {

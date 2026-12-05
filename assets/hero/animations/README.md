@@ -36,6 +36,7 @@ Le client seul lit ces fichiers. Les os et leurs sens de rotation sont ceux de `
 | `duration` | Durée du geste entier, en secondes. Une compétence peut l'accélérer ou le ralentir. |
 | `legs` | `free` : les jambes continuent de marcher sous le geste, on peut frapper en avançant ; les os des jambes cités par une clé l'emportent sur la marche. `locked` : la marche s'arrête le temps du geste (incantation, frappe au sol, bond). |
 | `impact` | Instant (de 0 à 1) où le coup porte, si la compétence n'en donne pas un autre. |
+| `feel` | Poids des coups du geste à l'écran, quand il frappe : `hitstop` (arrêt sur image en secondes, quand une cible est touchée), `shake` (secousse de la caméra, de 0 à 1 ; à moitié si rien n'est touché), `flash` (éclat de l'écran, de 0 à 1). Une compétence peut donner son propre `feel`, qui l'emporte champ par champ. |
 | `loop` | Intervalle `[début, fin]` (de 0 à 1) rejoué tant qu'une canalisation ou une garde dure ; le geste finit ensuite normalement. |
 | `keys` | Les poses clés, par `t` croissant, de 0 à 1. |
 

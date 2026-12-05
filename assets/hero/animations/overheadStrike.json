@@ -3,6 +3,7 @@
   "duration": 0.7,
   "legs": "free",
   "impact": 0.45,
+  "feel": {"hitstop": 0.07, "shake": 0.35},
   "keys": [
     {"t": 0.0},
     {

@@ -15,7 +15,8 @@ impl OrbitCamera {
     /// Matrice View-Projection avec FOV adaptatif selon le mode (FPS immersif -> Satellite téléobjectif)
     pub(crate) fn build_view_projection_matrix(&self) -> Mat4 {
         if let Some(c) = self.cinematic {
-            let view = Mat4::look_at_rh(c.eye, c.target, c.up);
+            let shake = self.impact_offset((c.target - c.eye).normalize_or_zero(), c.up);
+            let view = Mat4::look_at_rh(c.eye + shake, c.target + shake * 0.5, c.up);
             return Mat4::perspective_rh(c.fov, self.aspect, 0.01, self.z_far) * view;
         }
         let eye = self.effective_eye;
@@ -45,7 +46,9 @@ impl OrbitCamera {
             (target, cam_up, fov, 0.1_f32)
         };
 
-        let view = Mat4::look_at_rh(eye, target, cam_up);
+        // Secousse d'un coup porté : l'œil tremble plus que le point visé
+        let shake = if self.effective_distance <= self.base_radius { self.impact_offset(look_dir, up) } else { Vec3::ZERO };
+        let view = Mat4::look_at_rh(eye + shake, target + shake * 0.5, cam_up);
         let proj = Mat4::perspective_rh(fov, self.aspect, z_near, self.z_far);
         proj * view
     }

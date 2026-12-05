@@ -4,6 +4,9 @@
 use super::frame::announce_solo_crimes;
 use super::*;
 
+/// Arrêt sur image le plus long, en secondes
+const MAX_HITSTOP: f32 = 0.15;
+
 /// Une bête dessinée à la place d'un héros changé en bête (formes du Druide) : identifiant de
 /// dessin, espèce, pieds, cap et attaque en cours
 type BeastShape = (herocraft_common::CreatureId, String, glam::Vec3, f32, bool);
@@ -15,12 +18,19 @@ impl App {
     pub(super) fn update_creatures(&mut self, dt: f32, looked_at: Option<herocraft_common::CreatureId>) -> (bool, usize) {
         herocraft_common::prof_scope!("creatures");
         let section = Instant::now();
-        let terrain_edited = self.simulate_creatures(dt);
+        // Arrêt sur image après un coup porté : créatures, gestes et effets se figent un instant
+        let frozen = self.hitstop > 0.0;
+        self.hitstop = (self.hitstop - dt).max(0.0);
+        if frozen {
+            self.skill_play.hold_still(dt);
+            self.skill_effects.hold_still(dt);
+        }
+        let terrain_edited = self.simulate_creatures(if frozen && self.net.is_none() { 0.0 } else { dt });
         self.probe.section("créatures : simulation", section);
 
         let section = Instant::now();
         let block = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64).block_height as f32;
-        let anim_dt = if self.ui_state.is_settings_open { 0.0 } else { dt };
+        let anim_dt = if self.ui_state.is_settings_open || frozen { 0.0 } else { dt };
         let (mut frame, local_form) = self.build_beasts(dt, anim_dt, block);
         self.push_villagers(&mut frame, anim_dt, block, looked_at);
         self.tick_skills(anim_dt);
@@ -290,10 +300,16 @@ impl App {
 
     /// Compétences : en solo les règles tournent ici, sur nos créatures
     fn tick_skills(&mut self, anim_dt: f32) {
-        let Self { net, ui_state, solo_creatures, camera, skill_effects, skill_play, .. } = self;
+        let Self { net, ui_state, solo_creatures, camera, skill_effects, skill_play, hitstop, screen_flash, .. } = self;
         let solo_skills =
             (net.is_none() && !ui_state.is_settings_open).then_some((&mut *solo_creatures, camera.player_pos, &mut ui_state.player.stats));
         skill_effects.start(skill_play.tick(anim_dt, solo_skills));
+        // Le poids de nos coups : arrêt sur image, secousse de la vue
+        if let Some(feel) = skill_play.take_feel() {
+            *hitstop = hitstop.max(feel.hitstop.unwrap_or(0.0).clamp(0.0, MAX_HITSTOP));
+            camera.impact_shake(feel.shake.unwrap_or(0.0));
+            *screen_flash = screen_flash.max(feel.flash.unwrap_or(0.0).clamp(0.0, 1.0));
+        }
         for id in skill_play.take_ended_projectiles() {
             skill_effects.end_projectile(id);
         }

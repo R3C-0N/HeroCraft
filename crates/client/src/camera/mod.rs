@@ -32,6 +32,10 @@ const PUSH_HOP: f32 = 0.3;
 const TERMINAL_FALL_SPEED: f32 = 40.0;
 /// Coup reçu : la vue penche de côté puis se redresse, en tant de secondes
 const HURT_SHAKE_SECS: f32 = 0.4;
+/// Demi-vie de la secousse d'un coup porté, en secondes
+const IMPACT_SHAKE_HALF_LIFE: f32 = 0.1;
+/// Écart de la vue au plus fort de la secousse d'un coup, en blocs
+const IMPACT_SHAKE_BLOCKS: f32 = 0.35;
 /// Inclinaison de la vue au plus fort d'une blessure maximale, en radians (~9°)
 const HURT_ROLL: f32 = 0.16;
 /// Mort : la vue s'effondre au sol en tant de secondes, couchée sur le côté
@@ -162,6 +166,10 @@ pub(crate) struct OrbitCamera {
 
     /// Secondes restantes de la secousse de la dernière blessure, et sa force (0 à 1)
     hurt_shake: f32,
+    /// Secousse d'un coup porté (compétences) : force restante, de 0 à 1, et temps qui la fait
+    /// vibrer
+    impact_shake: f32,
+    impact_clock: f32,
     hurt_strength: f32,
     /// Joueur mort : plus aucune entrée de déplacement, la vue s'effondre au sol
     pub is_dead: bool,
@@ -242,6 +250,8 @@ impl Default for OrbitCamera {
             landed_fall: None,
 
             hurt_shake: 0.0,
+            impact_shake: 0.0,
+            impact_clock: 0.0,
             hurt_strength: 0.0,
             is_dead: false,
             death_fall: 0.0,
@@ -503,6 +513,35 @@ impl OrbitCamera {
     pub(crate) fn hurt(&mut self, strength: f32) {
         self.hurt_shake = HURT_SHAKE_SECS;
         self.hurt_strength = strength.clamp(0.0, 1.0);
+    }
+
+    /// Un coup porté secoue la vue, de `strength` (0 à 1) ; une secousse plus forte en cours reste
+    pub(crate) fn impact_shake(&mut self, strength: f32) {
+        self.impact_shake = self.impact_shake.max(strength.clamp(0.0, 1.0));
+    }
+
+    /// La secousse d'un coup s'apaise (demi-vie de 0,1 s) et vibre
+    pub(crate) fn tick_impact_shake(&mut self, dt: f32) {
+        self.impact_clock += dt;
+        self.impact_shake *= 0.5f32.powf(dt / IMPACT_SHAKE_HALF_LIFE);
+        if self.impact_shake < 0.01 {
+            self.impact_shake = 0.0;
+        }
+    }
+
+    /// Décalage de l'œil et du point visé par la secousse d'un coup, dans le repère monde
+    pub(crate) fn impact_offset(&self, look: Vec3, up: Vec3) -> Vec3 {
+        if self.impact_shake <= 0.0 {
+            return Vec3::ZERO;
+        }
+        let right = look.cross(up).normalize_or_zero();
+        let up = right.cross(look).normalize_or_zero();
+        let t = self.impact_clock;
+        // Deux vibrations rapides et sans rapport, pour un tremblement qui ne se répète pas
+        let x = (t * 71.0).sin() * 0.6 + (t * 113.0 + 1.3).sin() * 0.4;
+        let y = (t * 89.0 + 0.7).sin() * 0.6 + (t * 131.0 + 2.1).sin() * 0.4;
+        let amplitude = IMPACT_SHAKE_BLOCKS * self.block_height() * self.impact_shake * self.impact_shake;
+        (right * x + up * y) * amplitude
     }
 
     /// Inclinaison de la vue autour du regard : secousse d'une blessure, joueur mort couché

@@ -196,6 +196,9 @@ pub(crate) struct SkillPlay {
     pub last_refusal: Option<(String, Instant)>,
     /// Projectiles en vol, que le client fait voler entre deux nouvelles du serveur
     live: HashMap<herocraft_common::ProjectileId, LiveShot>,
+    /// Coups du joueur local montrés depuis le dernier appel à `take_feel` : leur poids à
+    /// l'écran, et s'ils ont touché quelqu'un
+    feels: Vec<(herocraft_common::skills::Feel, bool)>,
     /// Projectiles arrêtés dont les visuels doivent s'achever (`take_ended_projectiles`)
     ended: Vec<herocraft_common::ProjectileId>,
     /// Qui a tiré chaque projectile en vol, et par quelle compétence
@@ -222,6 +225,7 @@ impl Default for SkillPlay {
             last_refusal: None,
             live: HashMap::new(),
             ended: Vec::new(),
+            feels: Vec::new(),
             shooters: HashMap::new(),
         }
     }
@@ -340,6 +344,36 @@ impl SkillPlay {
                 ),
                 _ => {}
             }
+        }
+    }
+
+    /// Le poids des coups du joueur local depuis l'appel précédent : arrêt sur image (s'ils ont
+    /// touché), secousse (à moitié s'ils n'ont rien touché) et éclat, les plus forts
+    pub(crate) fn take_feel(&mut self) -> Option<herocraft_common::skills::Feel> {
+        if self.feels.is_empty() {
+            return None;
+        }
+        let mut out = herocraft_common::skills::Feel::default();
+        let max = |a: Option<f32>, b: f32| Some(a.unwrap_or(0.0).max(b));
+        for (feel, touched) in std::mem::take(&mut self.feels) {
+            let weight = if touched { 1.0 } else { 0.5 };
+            if touched {
+                out.hitstop = max(out.hitstop, feel.hitstop.unwrap_or(0.0));
+            }
+            out.shake = max(out.shake, feel.shake.unwrap_or(0.0) * weight);
+            out.flash = max(out.flash, feel.flash.unwrap_or(0.0) * weight);
+        }
+        Some(out)
+    }
+
+    /// Arrêt sur image : les gestes en cours ne passent pas ces `dt` secondes
+    pub(crate) fn hold_still(&mut self, dt: f32) {
+        let pause = std::time::Duration::from_secs_f32(dt.max(0.0));
+        for play in &mut self.plays {
+            play.started += pause;
+        }
+        for m in &mut self.moves {
+            m.0 += pause;
         }
     }
 
@@ -816,6 +850,11 @@ impl SkillPlay {
         let catalog = skills();
         let Some(def) = catalog.get(&shown.skill) else { return };
         let Some(cast) = &def.cast else { return };
+        // Le poids du coup à l'écran, pour nos coups seulement
+        if shown.caster.is_none_or(|c| c == self.me) {
+            let touched = !shown.creatures.is_empty() || !shown.players.is_empty();
+            self.feels.push((catalog.feel(def), touched));
+        }
         // La touche d'un projectile en vol : ses visuels « hit » seuls, sur la cible touchée
         if shown.contact {
             let effect_end = effect_seconds(&cast.effects, shown.rank);

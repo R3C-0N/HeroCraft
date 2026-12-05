@@ -95,6 +95,10 @@ pub(crate) struct App {
     bench: Option<benchmark::Benchmark>,
     /// Banc d'essai des compétences (`--banc-competences`) : une compétence rejouée en boucle
     skill_bench: Option<skill_bench::SkillBench>,
+    /// Arrêt sur image en cours après un coup porté, en secondes restantes
+    hitstop: f32,
+    /// Éclat de l'écran après un gros coup, de 1 à 0
+    screen_flash: f32,
     /// Météo et saisons
     client_weather: weather::ClientWeather,
     column_tops: weather::ColumnTops,
@@ -309,6 +313,8 @@ impl App {
             last_hitch_log: None,
             bench,
             skill_bench,
+            hitstop: 0.0,
+            screen_flash: 0.0,
             client_weather,
             column_tops: weather::ColumnTops::default(),
             cursor_captured: false,
