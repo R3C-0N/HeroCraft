@@ -1,15 +1,15 @@
 {
-  "description": "Jugement, pendant que le coup se prépare : un grand sceau s'ouvre dans le ciel au-dessus du Prêtre-guerrier, ses rayons tournent, et un fil de lumière le relie au sol.",
+  "description": "Jugement, pendant que le coup se prépare : un grand sceau s'ouvre au-dessus du Prêtre-guerrier, face au regard, entouré de rayons qui tournent ; la lumière y est aspirée, et un fil de lumière le relie au sol.",
   "class_tint": true,
   "layers": [
-    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 4.5, 0], "radius": 3.2, "spin": 70,
-     "texture": "holySigil.png", "color": ["#FFF6D8E0", "#FFF6D8E0"], "glow": 3.5, "fade_in": 0.35, "fade_out": 0.08},
-    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 4.55, 0], "radius": 4.5, "spin": -25,
-     "texture": "lightRays.png", "color": ["#FFE9A870", "#FFE9A870"], "glow": 2.5, "fade_in": 0.4, "fade_out": 0.08},
-    {"shape": "column", "loop": true, "radius": 0.08, "height": 4.5, "taper": 1.0,
+    {"shape": "sprite", "loop": true, "offset": [0, 3.4, 0], "size": 3.4, "spin": 70,
+     "texture": "holySigil.png", "color": ["#FFF6D8F0", "#FFF6D8F0"], "glow": 3.5, "fade_in": 0.3, "fade_out": 0.08},
+    {"shape": "sprite", "loop": true, "offset": [0, 3.4, 0], "size": 5.2, "spin": -25,
+     "texture": "lightRays.png", "color": ["#FFE9A880", "#FFE9A880"], "glow": 2.5, "fade_in": 0.35, "fade_out": 0.08},
+    {"shape": "column", "loop": true, "radius": 0.07, "height": 3.4, "taper": 1.0,
      "color": ["#FFFFFFC0", "#FFFFFFC0"], "glow": 4, "fade_in": 0.3, "fade_out": 0.05},
-    {"loop": true, "particles": {"rate": 60, "offset": [0, 4.5, 0], "origin": "ring", "origin_radius": 3.0,
-     "direction": "inward", "speed": [1.5, 2.5], "life": [0.4, 0.7], "size": [0.1, 0.0],
+    {"loop": true, "particles": {"rate": 70, "offset": [0, 3.4, 0], "origin": "sphere", "origin_radius": 2.6,
+     "direction": "inward", "speed": [2.0, 3.0], "life": [0.4, 0.7], "size": [0.12, 0.0],
      "color": ["#FFF8E0", "#FFD06000"], "glow": 3, "texture": "spark.png"}}
   ]
 }

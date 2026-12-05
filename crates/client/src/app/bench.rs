@@ -100,7 +100,10 @@ impl App {
         state.capture_requests.extend(orders.captures);
 
         // Caméra fixe de trois quarts, jamais sous le relief
-        let (mut eye, target) = bench.camera_view(camera.player_pos, forward, up, block);
+        // Elle suit le héros à mi-chemin de sa place : une ruée ou un bond ne sort pas du cadre les
+        // mannequins qu'il vise
+        let feet = bench.home.map_or(camera.player_pos, |home| home.lerp(camera.player_pos, 0.5));
+        let (mut eye, target) = bench.camera_view(feet, forward, up, block);
         let ground = camera.ground_radius_at(eye.normalize_or_zero(), generator) + 0.5 * block;
         if eye.length() < ground {
             eye = eye.normalize_or_zero() * ground;

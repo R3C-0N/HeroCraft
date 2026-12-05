@@ -1,10 +1,15 @@
 {
-  "description": "Aura de Dévotion : un sceau sacré tourne lentement sous les pieds tant que dure l'aura, avec ses rayons.",
+  "description": "Aura de Dévotion : tant que dure l'aura, un sceau sacré tourne sous les pieds avec ses rayons, un voile de lumière monte autour du Prêtre-guerrier et des grains s'en élèvent.",
   "class_tint": true,
   "layers": [
-    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.6, "spin": 18,
-     "texture": "holySigil.png", "color": ["#FFF2C8A0", "#FFF2C8A0"], "glow": 2.4, "fade_in": 0.4, "fade_out": 0.6},
-    {"shape": "disc", "on_ground": true, "loop": true, "radius": 2.4, "spin": -6,
-     "texture": "lightRays.png", "color": ["#FFE9A840", "#FFE9A840"], "glow": 2, "fade_in": 0.5, "fade_out": 0.6}
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 2.0, "spin": 18,
+     "texture": "holySigil.png", "color": ["#FFF2C8D0", "#FFF2C8D0"], "glow": 2.8, "fade_in": 0.4, "fade_out": 0.6},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 3.0, "spin": -6,
+     "texture": "lightRays.png", "color": ["#FFE9A860", "#FFE9A860"], "glow": 2, "fade_in": 0.5, "fade_out": 0.6},
+    {"shape": "column", "loop": true, "radius": 1.3, "height": 2.6, "taper": 0.8, "pulse": 1.2,
+     "color": ["#FFE9A848", "#FFE9A848"], "glow": 2, "fade_in": 0.5, "fade_out": 0.6},
+    {"loop": true, "particles": {"rate": 35, "origin": "disc", "origin_radius": 1.8, "direction": "up",
+     "speed": [0.8, 1.6], "drag": 0.3, "life": [0.8, 1.3], "size": [0.09, 0.0],
+     "color": ["#FFF8E0", "#FFD06000"], "glow": 3, "texture": "spark.png"}}
   ]
 }
