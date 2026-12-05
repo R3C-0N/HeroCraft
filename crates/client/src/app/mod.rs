@@ -254,7 +254,13 @@ impl App {
         state.sync_lod_meshes(&lod_manager);
 
         let bench = bench_requested.then(|| benchmark::Benchmark::new(&camera, current_seed));
-        let skill_bench = skill_bench_requested.map(|start| skill_bench::SkillBench::new(start.as_deref()));
+        let skill_bench = skill_bench_requested.map(|start| {
+            let mut bench = skill_bench::SkillBench::new(start.as_deref());
+            if skill_bench::tour_requested() {
+                bench.set_tour(true);
+            }
+            bench
+        });
         if skill_bench.is_some() {
             // Banc d'essai des compétences : un héros jetable, qui ne touche pas à la sauvegarde
             ui_state.player = player_stats::PlayerStats::load_or_default(None);

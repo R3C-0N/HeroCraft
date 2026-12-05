@@ -59,6 +59,15 @@ impl Play {
     }
 }
 
+/// Son d'un geste du joueur local
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum SkillSound {
+    /// Le geste part ; son poids, de 0 à 1
+    Swing(f32),
+    /// Une ultime se charge
+    Charge,
+}
+
 /// Une frappe arrivée, à montrer : où, et qui elle a touché
 #[derive(Debug, Clone)]
 pub(crate) struct Shown {
@@ -227,6 +236,8 @@ pub(crate) struct SkillPlay {
     /// Coups du joueur local montrés depuis le dernier appel à `take_feel` : leur poids à
     /// l'écran, et s'ils ont touché quelqu'un
     feels: Vec<(herocraft_common::skills::Feel, bool, Vec3)>,
+    /// Sons des gestes du joueur local depuis le dernier appel à `take_sounds`
+    sounds: Vec<SkillSound>,
     /// Ultime du joueur local en cours : quand elle a commencé, jusqu'à quand elle dure
     ultimate: Option<(Instant, Instant)>,
     /// Gros sort du joueur local : quand il a commencé, son impact, sa force (le monde s'assombrit
@@ -263,6 +274,7 @@ impl Default for SkillPlay {
             live: HashMap::new(),
             ended: Vec::new(),
             feels: Vec::new(),
+            sounds: Vec::new(),
             ultimate: None,
             drama: None,
             shooters: HashMap::new(),
@@ -386,6 +398,11 @@ impl SkillPlay {
         }
     }
 
+    /// Sons des gestes du joueur local depuis l'appel précédent
+    pub(crate) fn take_sounds(&mut self) -> Vec<SkillSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
     /// Le poids des coups du joueur local depuis l'appel précédent : arrêt sur image (s'ils ont
     /// touché), secousse (à moitié s'ils n'ont rien touché) et éclat, les plus forts, et le centre
     /// du coup qui secoue le plus
@@ -470,6 +487,7 @@ impl SkillPlay {
         self.ready_at.clear();
         self.cooldown_of.clear();
         self.plays.retain(|p| p.player.is_some());
+        self.sounds.clear();
         self.grafts.retain(|g| g.0.is_some());
         self.forms.retain(|f| f.0.is_some());
         self.amplified.retain(|a| a.0.is_some());
@@ -676,6 +694,14 @@ impl SkillPlay {
         let impact = catalog.impact_delay(cast);
         // Gros sort du joueur local : le monde s'assombrit jusqu'à l'impact
         let tier = def.wheel.as_ref().map_or(0, |w| w.tier);
+        // Le geste du joueur local s'entend : un souffle, plus ample pour les gros sorts ; une
+        // ultime se charge d'abord
+        if player.is_none() {
+            self.sounds.push(SkillSound::Swing(tier as f32 / ULTIMATE_TIER as f32));
+            if tier >= ULTIMATE_TIER {
+                self.sounds.push(SkillSound::Charge);
+            }
+        }
         if player.is_none() && tier >= DRAMA_TIER {
             let strength = if tier >= ULTIMATE_TIER { 1.0 } else { 0.55 };
             self.drama = Some((now, now + std::time::Duration::from_secs_f32(impact.max(0.25)), strength));

@@ -127,6 +127,9 @@ struct SoundBank {
     birds: Vec<SamplesBuffer>,
     crickets: Vec<SamplesBuffer>,
     thunders: Vec<SamplesBuffer>,
+    swings: Vec<SamplesBuffer>,
+    impacts: Vec<SamplesBuffer>,
+    charges: Vec<SamplesBuffer>,
 }
 
 fn buffer(samples: Vec<f32>) -> SamplesBuffer {
@@ -154,6 +157,9 @@ impl SoundBank {
             birds: (0..8).map(|seed| buffer(synth::bird_song(seed))).collect(),
             crickets: variants(synth::cricket_chirps),
             thunders: variants(synth::thunder),
+            swings: variants(synth::skill_swing),
+            impacts: variants(synth::skill_impact),
+            charges: variants(synth::skill_charge),
         }
     }
 }
@@ -308,6 +314,22 @@ impl Audio {
     /// Coup de tonnerre d'un éclair, de force 0 à 1 (lointain : faible)
     pub fn thunder(&mut self, loudness: f32, settings: &AudioSettings) {
         self.play(|b| &b.thunders, settings.ambience_gain() * 0.9 * loudness.clamp(0.0, 1.0), 0.12);
+    }
+
+    /// Une compétence part : l'air siffle, plus fort pour un coup lourd (`weight` de 0 à 1)
+    pub fn skill_swing(&mut self, weight: f32, settings: &AudioSettings) {
+        self.play(|b| &b.swings, settings.effects_gain() * (0.35 + 0.4 * weight.clamp(0.0, 1.0)), 0.12);
+    }
+
+    /// Un coup porte : claquement et boum grave, de force `weight` (0 à 1)
+    pub fn skill_impact(&mut self, weight: f32, settings: &AudioSettings) {
+        let w = weight.clamp(0.0, 1.0);
+        self.play(|b| &b.impacts, settings.effects_gain() * (0.3 + 0.7 * w), 0.08 - 0.05 * w);
+    }
+
+    /// Une ultime se prépare : souffle aspiré et note qui monte, puis un silence
+    pub fn skill_charge(&mut self, settings: &AudioSettings) {
+        self.play(|b| &b.charges, settings.effects_gain() * 0.8, 0.03);
     }
 
     /// Volume du murmure de l'éclat, de 0 (muet) à 1 (tout près)

@@ -494,6 +494,77 @@ pub(crate) fn cricket_chirps(seed: u32) -> Vec<f32> {
     normalize(out, 0.35)
 }
 
+/// Coup d'arme ou de sort qui fend l'air : un souffle qui monte vite dans les aigus
+pub(crate) fn skill_swing(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0x5E1A);
+    let length = 0.28 + 0.06 * rng.unit();
+    let n = samples(length);
+    let mut out = vec![0.0; n];
+    let mut band = BandPass::new();
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let x = t / length;
+        let env = (x * std::f32::consts::PI).sin().powf(2.0);
+        *s = band.process(rng.next(), 350.0 + 2600.0 * x * x, 1.6) * env;
+    }
+    fade_tail(&mut out, 0.03);
+    normalize(out, 0.55)
+}
+
+/// Impact d'un coup puissant : un claquement sec, un boum grave qui plonge, puis un grondement
+pub(crate) fn skill_impact(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0x1B0D);
+    let length = 1.1;
+    let n = samples(length);
+    let mut out = vec![0.0; n];
+    let mut low = OnePole::new();
+    let mut low2 = OnePole::new();
+    let mut crack = BandPass::new();
+    let f0 = 72.0 * (0.9 + 0.2 * rng.unit());
+    let mut phase = 0.0_f32;
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let f = f0 * (0.5 + 1.5 * (-t / 0.06).exp());
+        phase += TAU * f / SAMPLE_RATE as f32;
+        let boom = phase.sin() * envelope(t, 0.002, 0.28);
+        let noise = rng.next();
+        let snap = crack.process(noise, 2000.0, 0.8) * envelope(t, 0.001, 0.05) * 1.4;
+        let rumble = low2.low(low.low(noise, 160.0), 90.0) * 6.0 * envelope(t, 0.03, 0.45);
+        *s = boom + snap + rumble;
+    }
+    fade_tail(&mut out, 0.2);
+    normalize(out, 0.95)
+}
+
+/// Une ultime se prépare : un souffle aspiré et une note qui monte, coupés net à la fin (le
+/// silence juste avant l'impact)
+pub(crate) fn skill_charge(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0xC4A6);
+    let length = 1.0;
+    let n = samples(length);
+    let mut out = vec![0.0; n];
+    let mut band = BandPass::new();
+    let mut phase = 0.0_f32;
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let x = t / length;
+        let f = 110.0 * 2f32.powf(2.0 * x);
+        phase += TAU * f / SAMPLE_RATE as f32;
+        let tone = (phase.sin() + 0.4 * (2.0 * phase).sin()) * (0.85 + 0.15 * (TAU * (6.0 + 14.0 * x) * t).sin());
+        let breath = band.process(rng.next(), 300.0 + 2500.0 * x, 1.0);
+        *s = (0.5 * tone + 0.8 * breath) * x * x;
+    }
+    // Coupé net, puis un instant de silence avant le coup
+    let cut = samples(0.12);
+    let len = out.len();
+    out[len - cut..].iter_mut().for_each(|s| *s = 0.0);
+    let fade = samples(0.01);
+    for i in 0..fade {
+        out[len - cut - fade + i] *= 1.0 - i as f32 / fade as f32;
+    }
+    normalize(out, 0.6)
+}
+
 /// Fondu de sortie sur les derniers `seconds` : pas de clic en fin de son
 fn fade_tail(buf: &mut [f32], seconds: f32) {
     let n = samples(seconds).min(buf.len());
@@ -524,6 +595,9 @@ mod tests {
             }
         }
         check(&jump_whoosh(1), "saut");
+        check(&skill_swing(1), "coup qui fend l'air");
+        check(&skill_impact(1), "impact");
+        check(&skill_charge(1), "montée d'une ultime");
         check(&landing_thud(1), "réception");
         check(&bird_song(1), "oiseau");
         check(&cricket_chirps(1), "grillons");

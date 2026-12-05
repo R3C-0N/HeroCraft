@@ -330,11 +330,18 @@ impl App {
             slowmo,
             impact_frame,
             aberration,
+            audio,
             ..
         } = self;
         let solo_skills =
             (net.is_none() && !ui_state.is_settings_open).then_some((&mut *solo_creatures, camera.player_pos, &mut ui_state.player.stats));
         skill_effects.start(skill_play.tick(anim_dt, solo_skills));
+        for sound in skill_play.take_sounds() {
+            match sound {
+                crate::skill_play::SkillSound::Swing(weight) => audio.skill_swing(weight, &ui_state.audio_settings),
+                crate::skill_play::SkillSound::Charge => audio.skill_charge(&ui_state.audio_settings),
+            }
+        }
         // Le poids de nos coups : arrêt sur image, secousse de la vue
         if let Some((feel, at)) = skill_play.take_feel() {
             // Les gros coups déforment l'air : une onde part de leur centre
@@ -343,6 +350,8 @@ impl App {
                 *shockwave = Some((at, 0.0, wave));
             }
             *hitstop = hitstop.max(feel.hitstop.unwrap_or(0.0).clamp(0.0, MAX_HITSTOP));
+            // Le coup s'entend : un claquement, et un grondement pour les plus lourds
+            audio.skill_impact(wave.max(feel.shake.unwrap_or(0.0)), &ui_state.audio_settings);
             // Un gros coup : ralenti, coup de zoom, couleurs séparées ; le plus gros, une image d'impact
             if wave >= 0.5 {
                 *slowmo = slowmo.max(SLOWMO_SECS);

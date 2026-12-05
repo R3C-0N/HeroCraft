@@ -6,12 +6,16 @@
 //! et des gestes sont relus dès qu'ils changent : on règle un effet dans son éditeur et on voit le
 //! résultat au tour suivant.
 //!
+//! Avec `--tour` (`herocraft_client --banc-competences --tour`), le banc passe tout seul d'une
+//! compétence à la suivante après chaque lancer, jusqu'à la dernière ; `/bench tour` le lance en
+//! cours de partie, `/bench tour off` l'arrête.
+//!
 //! Touches : F5 rejoue, F6 et F7 passent à la compétence précédente ou suivante, F8 met la boucle
 //! en pause, F11 prend une planche (une suite d'images du geste mises côte à côte), F12 une
 //! capture (Maj+F12 : avec l'interface). Les mêmes ordres passent par le chat, donc aussi par le
 //! fichier `HEROCRAFT_COMMANDES` :
 //!
-//! - `/bench <compétence>|next|prev|replay|pause|play|class <classe>` ;
+//! - `/bench <compétence>|next|prev|replay|pause|play|tour [off]|class <classe>` ;
 //! - `/bench cam <distance> <angle> <hauteur>` (blocs, degrés depuis l'avant du héros, blocs) ;
 //! - `/capture [nom] [ui]` ;
 //! - `/sheet [images] [intervalle_ms] [colonnes] [recadrage] [nom]` : planche de la compétence en
@@ -46,6 +50,11 @@ pub(crate) fn requested() -> Option<Option<String>> {
     let args: Vec<String> = std::env::args().collect();
     let at = args.iter().position(|a| a == "--banc-competences" || a == "--skill-bench")?;
     Some(args.get(at + 1).filter(|a| !a.starts_with("--")).cloned())
+}
+
+/// Le tour complet est demandé sur la ligne de commande (`--tour`)
+pub(crate) fn tour_requested() -> bool {
+    std::env::args().any(|a| a == "--tour")
 }
 
 /// Voie du personnage qui porte les compétences de la classe `class` (identifiant des fichiers)
@@ -146,6 +155,10 @@ pub(crate) struct SkillBench {
     skills: Vec<String>,
     index: usize,
     paused: bool,
+    /// Tour complet : chaque compétence une fois, puis la suivante
+    tour: bool,
+    /// La compétence en cours a été lancée au moins une fois (le tour peut passer à la suivante)
+    cast_done: bool,
     stage: Stage,
     /// Secondes avant le prochain tour
     wait: f32,
@@ -178,6 +191,8 @@ impl SkillBench {
             skills,
             index,
             paused: false,
+            tour: false,
+            cast_done: false,
             stage: Stage::Idle,
             wait: 2.0,
             camera: BenchCamera::default(),
@@ -197,6 +212,16 @@ impl SkillBench {
             bench.note(format!("!Compétence inconnue : {id}"));
         }
         bench
+    }
+
+    /// Lance (ou arrête) le tour complet, depuis la compétence en cours
+    pub(crate) fn set_tour(&mut self, on: bool) {
+        self.tour = on;
+        if on {
+            self.note(format!("Tour complet : {} compétences, depuis la n° {}", self.skills.len(), self.index + 1));
+        } else {
+            self.note("Tour complet arrêté".into());
+        }
     }
 
     /// La compétence en cours
@@ -246,6 +271,7 @@ impl SkillBench {
             return;
         }
         self.index = index % self.skills.len();
+        self.cast_done = false;
         self.replay_now();
     }
 
@@ -303,6 +329,7 @@ impl SkillBench {
                 self.paused = false;
                 self.replay_now();
             }
+            "tour" => self.set_tour(!args.get(1).is_some_and(|a| a.eq_ignore_ascii_case("off"))),
             "cam" | "camera" => {
                 let num = |i: usize| args.get(i).and_then(|a| a.replace(',', ".").parse::<f32>().ok());
                 match (num(1), num(2), num(3)) {
@@ -392,6 +419,16 @@ impl SkillBench {
                 if !self.paused || self.wait <= 0.0 {
                     self.wait -= dt;
                 }
+                // Tour complet : la compétence a été vue, on passe à la suivante
+                if self.wait <= 0.0 && self.tour && self.cast_done && self.sheet.is_none() {
+                    if self.index + 1 >= self.skills.len() {
+                        self.tour = false;
+                        self.note("Tour complet terminé".into());
+                    } else {
+                        self.index += 1;
+                        self.cast_done = false;
+                    }
+                }
                 if self.wait <= 0.0 {
                     orders.reset = true;
                     self.stage = Stage::Equip { frames: 3 };
@@ -419,6 +456,7 @@ impl SkillBench {
             Stage::Cast => {
                 orders.cast = Some(skill.clone());
                 self.cast_at = Some(Instant::now());
+                self.cast_done = true;
                 if let Some(sheet) = self.sheet.as_mut().filter(|s| s.skill == skill && s.elapsed.is_none()) {
                     sheet.elapsed = Some(0.0);
                 }
@@ -458,7 +496,13 @@ impl SkillBench {
                     self.index + 1,
                     total,
                     cast.map_or("-", |c| c.animation.as_str()),
-                    if self.paused { " · en pause" } else { "" }
+                    if self.paused {
+                        " · en pause"
+                    } else if self.tour {
+                        " · tour complet"
+                    } else {
+                        ""
+                    }
                 ));
                 let visuals: Vec<&str> = def.visuals.iter().map(|v| v.effect.as_str()).collect();
                 lines.push(format!("Effets : {}", if visuals.is_empty() { "aucun".to_string() } else { visuals.join(", ") }));
@@ -649,6 +693,24 @@ mod tests {
         }
         assert!(resets >= 2 && casts.len() >= 2, "{resets} remises, {} lancers", casts.len());
         assert!(casts.iter().all(|c| *c == id));
+    }
+
+    #[test]
+    fn the_tour_walks_every_skill_once_then_stops() {
+        let list = bench_skills();
+        let start = list.len() - 2;
+        let mut bench = SkillBench::new(Some(&list[start]));
+        bench.set_tour(true);
+        let mut cast = Vec::new();
+        for _ in 0..4000 {
+            if let Some(skill) = bench.step(0.05, |_| None).cast {
+                cast.push(skill);
+            }
+        }
+        let mut seen: Vec<String> = cast.clone();
+        seen.dedup();
+        assert_eq!(seen, list[start..].to_vec(), "chaque compétence passe, dans l'ordre");
+        assert!(!bench.tour, "le tour s'arrête à la dernière");
     }
 
     #[test]
