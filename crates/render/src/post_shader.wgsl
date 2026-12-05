@@ -362,10 +362,20 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
     if post.frozen.x > 0.0 {
         mapped = time_frozen(mapped, in.uv, in.clip_pos.xy);
     }
-    // Image d'impact façon anime : tout se fige en silhouettes noires sur fond blanc
+    // Image d'impact façon anime : un dessin à l'encre sur fond blanc. Les contours viennent des
+    // écarts de luminance (en échelle logarithmique, pour qu'un corps dans l'ombre garde les
+    // siens) ; seules les ombres profondes restent pleines
     if post.drama.y > 0.0 {
         let l = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
-        let ink = mix(vec3<f32>(0.02, 0.01, 0.03), vec3<f32>(1.0, 0.98, 0.94), smoothstep(0.36, 0.44, l));
+        let px = 1.5 / vec2<f32>(textureDimensions(src_tex));
+        let lum = vec3<f32>(0.2126, 0.7152, 0.0722);
+        let lx0 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv - vec2<f32>(px.x, 0.0), 0.0).rgb), lum) + 0.01);
+        let lx1 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv + vec2<f32>(px.x, 0.0), 0.0).rgb), lum) + 0.01);
+        let ly0 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv - vec2<f32>(0.0, px.y), 0.0).rgb), lum) + 0.01);
+        let ly1 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv + vec2<f32>(0.0, px.y), 0.0).rgb), lum) + 0.01);
+        let edge = smoothstep(0.45, 0.9, length(vec2<f32>(lx1 - lx0, ly1 - ly0)));
+        let paper = smoothstep(0.03, 0.07, l) * (1.0 - edge);
+        let ink = mix(vec3<f32>(0.02, 0.01, 0.03), vec3<f32>(1.0, 0.98, 0.94), paper);
         mapped = mix(mapped, ink, post.drama.y);
     }
     mapped = skill_screen_fx(mapped, in.uv);
