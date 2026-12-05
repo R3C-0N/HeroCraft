@@ -1,0 +1,11 @@
+{
+  "description": "Siphon d'âme : un flot de feux follets et de petits crânes revient de devant le Nécromancien jusque dans sa main, tant qu'il aspire.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.15, "fade_out": 0.2, "particles": {"rate": 40, "origin": "sphere", "origin_radius": 0.4, "offset": [0, 1.2, 5.5], "direction": "forward", "spread": 4,
+     "speed": [-9, -11], "life": [0.5, 0.55], "size": [0.6, 0.25], "color": ["#E8FFF0", "#8CFFB480"], "glow": 3, "texture": "wisp.png"}},
+    {"loop": true, "fade_in": 0.15, "fade_out": 0.2, "particles": {"rate": 4, "origin": "point", "offset": [0, 1.2, 5.5], "direction": "forward", "spread": 2,
+     "speed": [-9, -9], "life": [0.55, 0.55], "size": [0.6, 0.3], "color": ["#E8FFF0E0", "#8CFFB480"], "glow": 3, "texture": "skull.png"}},
+    {"loop": true, "fade_in": 0.15, "fade_out": 0.2, "shape": "sprite", "offset": [0, 1.2, 0.4], "size": 0.8, "pulse": 4, "texture": "soft.png", "color": ["#8CFFB490", "#8CFFB490"], "glow": 3}
+  ]
+}

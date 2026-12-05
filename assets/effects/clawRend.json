@@ -2,9 +2,80 @@
   "description": "Coup de griffes du Druide : trois grandes griffures en biais qui s'ouvrent sur la cible et restent un instant, avec des feuilles arrachées.",
   "class_tint": true,
   "layers": [
-    {"shape": "sprite", "duration": 0.35, "offset": [0, 1.1, 0], "size": [1.4, 2.4], "texture": "clawMarks.png", "color": ["#FFFFFFFF", "#86E05A00"], "glow": 4},
-    {"shape": "sprite", "duration": 0.12, "offset": [0, 1.1, 0], "size": [1.0, 2.6], "texture": "soft.png", "color": ["#E0FFC0C0", "#86E05A00"], "glow": 3},
-    {"particles": {"count": 10, "offset": [0, 1.1, 0], "origin": "sphere", "origin_radius": 0.3, "direction": "random", "speed": [2, 4], "drag": 2.5, "gravity": 2,
-     "life": [0.5, 0.9], "size": [0.22, 0.12], "spin": [-400, 400], "color": ["#C8F0A0", "#86E05A00"], "glow": 1.6, "texture": "leaf.png"}}
+    {
+      "shape": "sprite",
+      "duration": 0.45,
+      "offset": [
+        0,
+        1.1,
+        0
+      ],
+      "size": [
+        2.0,
+        3.0
+      ],
+      "texture": "clawMarks.png",
+      "color": [
+        "#FFFFFFFF",
+        "#86E05A00"
+      ],
+      "glow": 4
+    },
+    {
+      "shape": "sprite",
+      "duration": 0.12,
+      "offset": [
+        0,
+        1.1,
+        0
+      ],
+      "size": [
+        1.0,
+        2.6
+      ],
+      "texture": "soft.png",
+      "color": [
+        "#E0FFC0C0",
+        "#86E05A00"
+      ],
+      "glow": 3
+    },
+    {
+      "particles": {
+        "count": 10,
+        "offset": [
+          0,
+          1.1,
+          0
+        ],
+        "origin": "sphere",
+        "origin_radius": 0.3,
+        "direction": "random",
+        "speed": [
+          2,
+          4
+        ],
+        "drag": 2.5,
+        "gravity": 2,
+        "life": [
+          0.5,
+          0.9
+        ],
+        "size": [
+          0.22,
+          0.12
+        ],
+        "spin": [
+          -400,
+          400
+        ],
+        "color": [
+          "#C8F0A0",
+          "#86E05A00"
+        ],
+        "glow": 1.6,
+        "texture": "leaf.png"
+      }
+    }
   ]
 }

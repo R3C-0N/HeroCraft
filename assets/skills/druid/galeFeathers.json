@@ -57,6 +57,11 @@
       "effect": "windBlades",
       "anchor": "body",
       "from": "impact"
+    },
+    {
+      "effect": "featherGale",
+      "anchor": "feet",
+      "from": "impact"
     }
   ],
   "graft": "galeFeathers"

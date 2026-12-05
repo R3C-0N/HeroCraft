@@ -122,6 +122,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `leaf.png` | feuille, nervures creusées : Druide |
 | `clawMarks.png` | trois griffures en biais |
 | `rootSigil.png` | sceau de racines tressées, triskèle au centre : Druide |
+| `feather.png` | plume effilochée |
 
 ## Liste des effets
 
@@ -226,6 +227,8 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `leafDust` | poussière et feuilles aux pieds (Druide) |
 | `bearRunes` | Ours runique : sceau de racines qui bat, sol fendu |
 | `stagBloom` | Grand Cerf : fleurs de lumière et feuilles sur son passage |
+| `soulStream` | Siphon d'âme : flot de feux follets et de crânes qui revient vers le lanceur |
+| `featherGale` | Plumes de bourrasque : ailes déployées et mur de plumes vers l'avant |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |

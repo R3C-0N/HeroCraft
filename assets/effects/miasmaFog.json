@@ -30,11 +30,16 @@
           20
         ],
         "color": [
-          "#2E4A34B0",
+          "#3A5A40C8",
           "#1E302400"
         ],
         "glow": 1.0,
-        "texture": "smoke.png"
+        "texture": "smoke.png",
+        "offset": [
+          0,
+          0.9,
+          0
+        ]
       }
     },
     {
@@ -66,7 +71,12 @@
           "#141A16A0",
           "#141A1600"
         ],
-        "texture": "smoke.png"
+        "texture": "smoke.png",
+        "offset": [
+          0,
+          0.9,
+          0
+        ]
       }
     },
     {
@@ -108,7 +118,12 @@
           "#8CFFB400"
         ],
         "glow": 3,
-        "texture": "spark.png"
+        "texture": "spark.png",
+        "offset": [
+          0,
+          0.9,
+          0
+        ]
       }
     }
   ]

@@ -12,6 +12,8 @@ const ABERRATION_SECS: f32 = 0.3;
 const ULTIMATE_CAM_SECS: f32 = 0.95;
 /// Part de la mini-cinématique en gros plan ; le reste recule pour montrer le héros et ses cibles
 const ULTIMATE_CLOSE_PART: f32 = 0.6;
+/// Recul de la caméra d'ouverture quand l'ultime change le héros en bête géante
+const ULTIMATE_GIANT_SCALE: f32 = 2.8;
 /// Durée de l'onde qui déforme l'air après un gros coup, en secondes
 const SHOCKWAVE_SECS: f32 = 0.45;
 /// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
@@ -165,11 +167,16 @@ impl App {
         let (east, north) = herocraft_common::tangent_frame(up);
         let forward = north * camera.player_yaw.cos() + east * camera.player_yaw.sin();
         let side = forward.cross(up).normalize_or_zero();
-        let head = camera.player_pos + up * (1.55 * block);
+        // Une ultime qui change le héros en bête géante (l'Avatar du Néant) : la caméra recule à
+        // la mesure de la bête, sinon elle filme l'intérieur du modèle
+        let giant =
+            skill_play.local_play().and_then(|p| herocraft_common::skills::skills().get(&p.skill)).is_some_and(|d| d.form.is_some());
+        let size = if giant { ULTIMATE_GIANT_SCALE } else { 1.0 };
+        let head = camera.player_pos + up * (1.55 * size * block);
         // De trois quarts, près du héros : les cibles sont devant lui, la caméra reste à l'écart
         let angle = (75.0 - 30.0 * ease).to_radians();
-        let distance = (2.2 + 0.5 * ease) * block;
-        let mut eye = head + (forward * angle.cos() + side * angle.sin()) * distance + up * ((-0.9 + 1.1 * ease) * block);
+        let distance = (2.2 + 0.5 * ease) * size * block;
+        let mut eye = head + (forward * angle.cos() + side * angle.sin()) * distance + up * ((-0.9 + 1.1 * ease) * size * block);
         let mut target = head - up * (0.15 * block);
         // Puis la caméra tourne autour du héros, en montant d'abord (au-dessus des cibles), jusqu'au
         // dessus de son épaule : le héros et ce qu'il frappe
@@ -179,7 +186,7 @@ impl App {
             let turn = (45.0 + 105.0 * back).to_radians();
             let lift = (back * 3.0).min(1.0);
             let around = forward * turn.cos() + side * turn.sin();
-            eye = head + around * ((2.7 + 2.5 * back) * block) + up * ((0.2 + 3.3 * lift) * block);
+            eye = head + around * ((2.7 + 2.5 * back) * size * block) + up * ((0.2 + 3.3 * lift) * size * block);
             target = target.lerp(camera.player_pos + forward * (4.0 * block) + up * block, back);
         }
         let ground = camera.ground_radius_at(eye.normalize_or_zero(), generator) + 0.35 * block;

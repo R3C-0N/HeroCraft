@@ -526,6 +526,32 @@ def root_sigil():
     return from_mask(m, 1.2)
 
 
+
+def feather():
+    """Plume : un tuyau fin, deux barbes inégales qui s'effilochent en encoches"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    pts_l, pts_r = [], []
+    for i in range(41):
+        t = i / 40
+        y = BIG * (0.05 + 0.85 * t)
+        w = BIG * 0.16 * math.sin(math.pi * min(1.0, t * 1.1)) ** 0.7
+        pts_l.append((c - w * 0.8, y))
+        pts_r.append((c + w, y))
+    d.polygon(pts_r + list(reversed(pts_l)), fill=255)
+    # Encoches : la plume s'effiloche
+    rng = random.Random(8)
+    for side in (-1, 1):
+        for _ in range(5):
+            y = BIG * rng.uniform(0.2, 0.8)
+            x = c + side * BIG * 0.16
+            d.polygon([(x, y), (c + side * BIG * 0.04, y + 40), (x, y + 25)], fill=0)
+    d.line([(c, BIG * 0.03), (c, BIG * 0.97)], fill=255, width=14)
+    d.line([(c, BIG * 0.1), (c, BIG * 0.85)], fill=140, width=6)
+    return from_mask(m, 1.5)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -549,6 +575,7 @@ TEXTURES = {
     "leaf": leaf,
     "clawMarks": claw_marks,
     "rootSigil": root_sigil,
+    "feather": feather,
 }
 
 

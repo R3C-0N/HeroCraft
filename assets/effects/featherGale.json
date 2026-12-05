@@ -1,0 +1,11 @@
+{
+  "description": "Plumes de bourrasque : les bras du Druide se déploient en ailes, et un mur de plumes part vers l'avant dans un souffle qui balaie l'arc.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "arc", "duration": 0.35, "radius": [1.0, 4.0], "angle": 100, "thickness": 0.35, "sweep": true, "color": ["#F0FFE0D0", "#86E05A00"], "glow": 2.5},
+    {"particles": {"count": 60, "offset": [0, 1.2, 0], "origin": "sphere", "origin_radius": 0.6, "direction": "forward", "spread": 50, "speed": [8, 14], "drag": 2.5, "gravity": 0.8,
+     "life": [0.6, 1.1], "size": [0.45, 0.3], "spin": [-300, 300], "color": ["#FFFFFF", "#D8F8B000"], "glow": 1.4, "texture": "feather.png"}},
+    {"particles": {"count": 20, "offset": [0, 1.2, 0], "origin": "sphere", "origin_radius": 0.4, "direction": "forward", "spread": 40, "speed": [6, 10], "drag": 2,
+     "life": [0.5, 0.9], "size": [0.25, 0.12], "spin": [-300, 300], "color": ["#D8F8B0", "#86E05A00"], "glow": 1.6, "texture": "leaf.png"}}
+  ]
+}
