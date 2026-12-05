@@ -43,7 +43,7 @@ impl App {
                 solo_creatures.despawn(id);
             }
             if let Some(species) = skill_bench::dummy_species(creature_registry) {
-                for spot in skill_bench::dummy_spots(camera.player_pos, forward, up, block) {
+                for spot in skill_bench::dummy_spots(camera.player_pos, forward, up, block, skill_bench::dummy_distance(def)) {
                     let dir = spot.normalize_or_zero();
                     let feet = dir * camera.ground_radius_at(dir, generator);
                     bench.dummies.push(solo_creatures.spawn(species, feet));

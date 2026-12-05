@@ -162,6 +162,8 @@ pub(crate) struct SkillBench {
     commands: Vec<String>,
     /// Le tour en cours a été lancé (pour la planche)
     cast_at: Option<Instant>,
+    /// Planche à assembler dans quelques images, une fois sa dernière capture confiée au fil
+    sheet_due: Option<(SheetRequest, u8)>,
 }
 
 impl SkillBench {
@@ -183,6 +185,7 @@ impl SkillBench {
             setup: false,
             commands: Vec::new(),
             cast_at: None,
+            sheet_due: None,
         };
         if let Some(id) = start.filter(|id| !bench.skills.iter().any(|s| s.eq_ignore_ascii_case(id))) {
             bench.note(format!("!Compétence inconnue : {id}"));
@@ -359,7 +362,17 @@ impl SkillBench {
                 let sheet = self.sheet.take().expect("planche en cours");
                 let out = crate::capture::path_for(&sheet.name);
                 self.note(format!("Planche : {}", out.display()));
-                crate::capture::sheet(SheetRequest { frames: sheet.taken, out, columns: sheet.columns, crop: sheet.crop, cell_width: 480 });
+                let request = SheetRequest { frames: sheet.taken, out, columns: sheet.columns, crop: sheet.crop, cell_width: 480 };
+                self.sheet_due = Some((request, 3));
+            }
+        }
+        // La dernière image d'une planche s'écrit au rendu de l'image où elle est demandée :
+        // l'assemblage part quelques images plus tard, derrière elle dans la file du fil
+        if let Some((request, frames)) = self.sheet_due.take() {
+            if frames == 0 {
+                crate::capture::sheet(request);
+            } else {
+                self.sheet_due = Some((request, frames - 1));
             }
         }
 
@@ -452,7 +465,8 @@ impl SkillBench {
     /// Où placer la caméra : œil et point visé, d'après les pieds du héros, son avant et le haut
     pub(crate) fn camera_view(&self, feet: Vec3, forward: Vec3, up: Vec3, block: f32) -> (Vec3, Vec3) {
         let side = forward.cross(up).normalize_or_zero();
-        let target = feet + forward * (DUMMY_AHEAD * 0.4 * block) + up * (1.1 * block);
+        let ahead = dummy_distance(self.skill().and_then(|id| skills().get(id)));
+        let target = feet + forward * (ahead * 0.45 * block) + up * (1.1 * block);
         let angle = self.camera.angle.to_radians();
         let dir = forward * angle.cos() + side * angle.sin();
         let eye = target + dir * (self.camera.distance * block) + up * ((self.camera.height - 1.1) * block);
@@ -460,14 +474,29 @@ impl SkillBench {
     }
 }
 
-/// Places des mannequins, en arc devant le héros (pieds à la surface : le jeu les pose au sol)
-pub(crate) fn dummy_spots(feet: Vec3, forward: Vec3, up: Vec3, block: f32) -> Vec<Vec3> {
+/// Distance des mannequins devant le héros, en blocs : dans la zone de la compétence
+pub(crate) fn dummy_distance(def: Option<&SkillDef>) -> f32 {
+    use herocraft_common::skills::Area;
+    let Some(cast) = def.and_then(|d| d.cast.as_ref()) else { return DUMMY_AHEAD };
+    let rank = def.and_then(|d| d.wheel.as_ref()).map_or(1, |w| w.max_rank);
+    match &cast.area {
+        Area::Circle { radius, .. } => (radius.at(rank) * 0.6).clamp(1.8, DUMMY_AHEAD),
+        Area::Arc { range, .. } => (range.at(rank) * 0.6).clamp(1.6, DUMMY_AHEAD),
+        Area::Line { length, .. } => (length.at(rank) * 0.5).clamp(2.0, 7.0),
+        Area::Caster => 2.5,
+    }
+}
+
+/// Places des mannequins, en arc à `ahead` blocs devant le héros (pieds à la surface : le jeu
+/// les pose au sol)
+pub(crate) fn dummy_spots(feet: Vec3, forward: Vec3, up: Vec3, block: f32, ahead: f32) -> Vec<Vec3> {
     let side = forward.cross(up).normalize_or_zero();
+    let spacing = DUMMY_SPACING.min(ahead * 0.7);
     (0..DUMMIES)
         .map(|i| {
             let offset = i as f32 - (DUMMIES as f32 - 1.0) / 2.0;
-            let ahead = DUMMY_AHEAD - offset.abs() * 0.6;
-            feet + (forward * ahead + side * offset * DUMMY_SPACING) * block
+            let ahead = ahead + offset.abs() * 0.3;
+            feet + (forward * ahead + side * offset * spacing) * block
         })
         .collect()
 }

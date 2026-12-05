@@ -89,7 +89,7 @@ fn cs_skin(@builtin(global_invocation_id) id: vec3<u32>) {
     out_positions[o * 3u + 1u] = world.y;
     out_positions[o * 3u + 2u] = world.z;
     out_attributes[o * 3u] = snorm8(turned.x) | (snorm8(turned.y) << 8u) | (snorm8(turned.z) << 16u) | (snorm8(1.0) << 24u);
-    out_attributes[o * 3u + 1u] = unorm8(inst.tint.x) | (unorm8(inst.tint.y) << 8u) | (unorm8(inst.tint.z) << 16u);
+    out_attributes[o * 3u + 1u] = unorm8(inst.tint.x) | (unorm8(inst.tint.y) << 8u) | (unorm8(inst.tint.z) << 16u) | (unorm8(inst.tint.w) << 24u);
     out_attributes[o * 3u + 2u] = params.untextured;
     out_uvs[o * 2u] = v.position.w;
     out_uvs[o * 2u + 1u] = v.normal.w;

@@ -92,6 +92,27 @@ impl CreatureView {
 
 /// Rouge d'une bête qui vient d'être frappée, multiplié à sa texture
 const HURT_TINT: [f32; 3] = [1.0, 0.35, 0.35];
+/// Part du temps de la blessure (depuis le coup) où le corps luit en blanc
+const HURT_FLASH: f32 = 0.25;
+/// Recul du corps au coup, en blocs (pour un adulte)
+const HURT_RECOIL: f32 = 0.18;
+
+/// Éclat blanc d'une créature touchée, de 1 au coup à 0 (`hurt` va de 1 au coup à 0)
+pub(crate) fn hurt_flash(hurt: f32) -> f32 {
+    let t = ((hurt - (1.0 - HURT_FLASH)) / HURT_FLASH).clamp(0.0, 1.0);
+    t * t
+}
+
+/// Recul d'une créature touchée, en blocs : il part vite et revient doucement
+pub(crate) fn hurt_recoil(hurt: f32) -> f32 {
+    let since = 1.0 - hurt.clamp(0.0, 1.0);
+    if hurt <= 0.0 {
+        return 0.0;
+    }
+    let out = (since / 0.15).min(1.0);
+    let back = ((since - 0.15) / 0.6).clamp(0.0, 1.0);
+    HURT_RECOIL * out * (1.0 - back * back * (3.0 - 2.0 * back))
+}
 
 /// Rapidité avec laquelle la vitesse mesurée suit la vraie, par seconde : les positions arrivent
 /// au rythme du réseau, pas des images
@@ -542,10 +563,19 @@ pub(crate) fn build_frame(
         let (left, up) = (left * roll.cos() - up * roll.sin(), up * roll.cos() + left * roll.sin());
         let hurt = view.hurt.clamp(0.0, 1.0);
         let base = view.tint.or_else(|| view.species.and_then(|s| registry.get(s)).and_then(|s| s.tint)).unwrap_or([1.0; 3]);
-        let tint = [0, 1, 2].map(|i| base[i] * (1.0 + (HURT_TINT[i] - 1.0) * hurt));
+        // Au coup, un éclat blanc (le premier quart du temps de la blessure), puis la rougeur
+        // qui s'efface ; et le corps recule un instant
+        let flash = hurt_flash(hurt);
+        let redness = (hurt / (1.0 - HURT_FLASH)).min(1.0) * (1.0 - flash);
+        let tint = [0, 1, 2].map(|i| {
+            let red = base[i] * (1.0 + (HURT_TINT[i] - 1.0) * redness);
+            red + (1.0 - red) * flash
+        });
+        let recoil = hurt_recoil(hurt) * block * view.scale.clamp(0.1, 1.0);
         // Un petit est dessiné plus petit
         let size = block * view.scale.clamp(0.1, 1.0);
-        let to_world = |p: Vec3| view.feet + (left * p.x + up * p.y + forward * p.z) * size;
+        let feet = view.feet - forward * recoil;
+        let to_world = |p: Vec3| feet + (left * p.x + up * p.y + forward * p.z) * size;
         let rotate = |n: Vec3| (left * n.x + up * n.y + forward * n.z).normalize_or_zero();
 
         match (models.get(texture), texture.and_then(|s| registry.get(s))) {
@@ -559,8 +589,9 @@ pub(crate) fn build_frame(
                         left: left.extend(0.0).to_array(),
                         up: up.extend(0.0).to_array(),
                         forward: forward.extend(0.0).to_array(),
-                        feet: view.feet.extend(model.feet_height).to_array(),
-                        tint: [tint[0], tint[1], tint[2], 1.0],
+                        feet: feet.extend(model.feet_height).to_array(),
+                        // w : l'éclat du coup, qui éclaire le corps comme une lumière de bloc
+                        tint: [tint[0], tint[1], tint[2], flash],
                         species: texture.unwrap_or(0) as u32,
                         vertex_count: model.vertices.len() as u32,
                         first_matrix: frame.bone_matrices.len() as u32,
@@ -591,7 +622,7 @@ pub(crate) fn build_frame(
                         normal: rotate(skin_normal(&matrices, v)).to_array(),
                         color: [tint[0], tint[1], tint[2], 1.0],
                         texture: PlanetVertex::UNTEXTURED,
-                        light: 0.0,
+                        light: flash,
                     });
                     frame.uvs.push(v.uv);
                 }
@@ -1145,7 +1176,9 @@ mod tests {
         };
         let frame = |view: CreatureView| build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None).vertices;
         assert!(frame(view).iter().all(|v| v.color == [1.0; 4]));
-        assert!(frame(CreatureView { hurt: 1.0, ..view }).iter().all(|v| v.color[0] == 1.0 && v.color[1] < 0.5));
+        assert!(frame(CreatureView { hurt: 0.75, ..view }).iter().all(|v| v.color[0] == 1.0 && v.color[1] < 0.5));
+        // Juste au coup : un éclat blanc, qui éclaire le corps
+        assert!(frame(CreatureView { hurt: 1.0, ..view }).iter().all(|v| v.color[1] > 0.99 && v.light > 0.99));
 
         // Debout, la bête est plus haute que large ; couchée, sa hauteur passe sur le côté
         let height = |vertices: Vec<PlanetVertex>| vertices.iter().map(|v| Vec3::from(v.position).z - feet.z).fold(0.0, f32::max);
