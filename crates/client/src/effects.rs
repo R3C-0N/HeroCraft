@@ -23,7 +23,9 @@ use crate::skill_play::VisualCue;
 /// Quadrilatères au plus par image
 pub(crate) const MAX_QUADS: usize = 4000;
 /// Côté des textures, ramenées toutes à cette taille dans le tableau de textures
-const TEXTURE_SIZE: u32 = 64;
+const TEXTURE_SIZE: u32 = 256;
+/// Niveaux de détail des textures : 256, 128, … 4 px
+const TEXTURE_MIPS: u32 = 7;
 /// Noms des textures, dans l'ordre des couches du tableau (`TEXTURES[i]` est la couche `i`)
 const TEXTURES: [&str; 11] = [
     "soft.png",
@@ -1298,17 +1300,65 @@ fn load_textures() -> Vec<u8> {
             continue;
         };
         let base = layer * side * side * 4;
-        for y in 0..side {
-            for x in 0..side {
-                let sx = x * w / side;
-                let sy = y * h / side;
-                let src = (sy * w + sx) * 4;
-                let dst = base + (y * side + x) * 4;
-                pixels[dst..dst + 4].copy_from_slice(&rgba[src..src + 4]);
+        pixels[base..base + side * side * 4].copy_from_slice(&resample(w, h, &rgba, side));
+    }
+    pixels
+}
+
+/// Une image ramenée à `side` px de côté, en interpolation bilinéaire (pas d'escalier quand une
+/// petite texture est agrandie)
+fn resample(w: usize, h: usize, rgba: &[u8], side: usize) -> Vec<u8> {
+    if w == side && h == side {
+        return rgba.to_vec();
+    }
+    let mut out = vec![0u8; side * side * 4];
+    for y in 0..side {
+        let fy = ((y as f32 + 0.5) * h as f32 / side as f32 - 0.5).clamp(0.0, (h - 1) as f32);
+        let (y0, ty) = (fy as usize, fy.fract());
+        let y1 = (y0 + 1).min(h - 1);
+        for x in 0..side {
+            let fx = ((x as f32 + 0.5) * w as f32 / side as f32 - 0.5).clamp(0.0, (w - 1) as f32);
+            let (x0, tx) = (fx as usize, fx.fract());
+            let x1 = (x0 + 1).min(w - 1);
+            for c in 0..4 {
+                let at = |xx: usize, yy: usize| rgba[(yy * w + xx) * 4 + c] as f32;
+                let top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
+                let bottom = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
+                out[(y * side + x) * 4 + c] = (top + (bottom - top) * ty).round() as u8;
             }
         }
     }
-    pixels
+    out
+}
+
+/// Niveau de détail suivant : chaque pixel est la moyenne de quatre (couleurs pondérées par leur
+/// opacité, pour qu'un bord transparent ne noircisse pas le dessin)
+fn half_size(side: usize, layers: usize, pixels: &[u8]) -> Vec<u8> {
+    let half = side / 2;
+    let mut out = vec![0u8; half * half * 4 * layers];
+    for layer in 0..layers {
+        let src = &pixels[layer * side * side * 4..];
+        let dst = layer * half * half * 4;
+        for y in 0..half {
+            for x in 0..half {
+                let mut sum = [0.0f32; 4];
+                for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                    let i = ((2 * y + dy) * side + 2 * x + dx) * 4;
+                    let a = src[i + 3] as f32;
+                    for c in 0..3 {
+                        sum[c] += src[i + c] as f32 * a;
+                    }
+                    sum[3] += a;
+                }
+                let o = dst + (y * half + x) * 4;
+                for c in 0..3 {
+                    out[o + c] = if sum[3] > 0.0 { (sum[c] / sum[3]).round() as u8 } else { 255 };
+                }
+                out[o + 3] = (sum[3] / 4.0).round() as u8;
+            }
+        }
+    }
+    out
 }
 
 pub(crate) fn read_png(path: &Path) -> Option<(usize, usize, Vec<u8>)> {
@@ -1333,25 +1383,43 @@ impl EffectRenderer {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Effects Textures"),
             size: wgpu::Extent3d { width: TEXTURE_SIZE, height: TEXTURE_SIZE, depth_or_array_layers: TEXTURES.len() as u32 },
-            mip_level_count: 1,
+            mip_level_count: TEXTURE_MIPS,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        queue.write_texture(
-            wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-            &load_textures(),
-            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(TEXTURE_SIZE * 4), rows_per_image: Some(TEXTURE_SIZE) },
-            wgpu::Extent3d { width: TEXTURE_SIZE, height: TEXTURE_SIZE, depth_or_array_layers: TEXTURES.len() as u32 },
-        );
+        // Tous les niveaux de détail : vu de biais ou de loin, un cercle de runes reste net, sans
+        // scintiller
+        let mut level = load_textures();
+        let mut side = TEXTURE_SIZE;
+        for mip in 0..TEXTURE_MIPS {
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &texture,
+                    mip_level: mip,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &level,
+                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(side * 4), rows_per_image: Some(side) },
+                wgpu::Extent3d { width: side, height: side, depth_or_array_layers: TEXTURES.len() as u32 },
+            );
+            if mip + 1 < TEXTURE_MIPS {
+                level = half_size(side as usize, TEXTURES.len(), &level);
+                side /= 2;
+            }
+        }
         let view = texture
             .create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("Effects Sampler"),
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
+            // Les cercles au sol, vus de biais, restent fins sans se brouiller
+            anisotropy_clamp: 8,
             address_mode_u: wgpu::AddressMode::ClampToEdge,
             address_mode_v: wgpu::AddressMode::ClampToEdge,
             ..Default::default()

@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Dessine les textures des effets de compétences (assets/effects/textures/).
+
+Chaque texture est dessinée en 1024 px puis réduite en 256 px (lissage Lanczos) : des bords nets
+et sans escalier, même étirés sur une grande partie de l'écran. Blanc sur fond transparent (le
+jeu les teinte), sauf l'éclat, ombré sur une moitié.
+
+    python3 tools/textures_effets.py            # réécrit toutes les textures
+    python3 tools/textures_effets.py rune star  # seulement celles-ci
+"""
+
+import math
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+BIG = 1024
+OUT = 256
+DIR = Path(__file__).resolve().parent.parent / "assets" / "effects" / "textures"
+
+
+def grid():
+    """Coordonnées centrées, de -1 à 1"""
+    t = (np.arange(BIG) + 0.5) / BIG * 2.0 - 1.0
+    return np.meshgrid(t, t)
+
+
+def white(alpha):
+    """Image blanche d'opacité `alpha` (tableau de 0 à 1)"""
+    a = (np.clip(alpha, 0.0, 1.0) * 255.0).astype(np.uint8)
+    rgba = np.full((BIG, BIG, 4), 255, np.uint8)
+    rgba[..., 3] = a
+    return Image.fromarray(rgba, "RGBA")
+
+
+def mask_image():
+    return Image.new("L", (BIG, BIG), 0)
+
+
+def from_mask(mask, blur=0.0):
+    if blur > 0.0:
+        mask = mask.filter(ImageFilter.GaussianBlur(blur))
+    return white(np.asarray(mask, np.float32) / 255.0)
+
+
+def noise(seed, octaves=5):
+    """Bruit fractal lisse, de 0 à 1"""
+    rng = np.random.default_rng(seed)
+    total = np.zeros((BIG, BIG), np.float32)
+    amp, norm = 1.0, 0.0
+    for o in range(octaves):
+        cells = 4 * 2**o
+        small = rng.random((cells, cells)).astype(np.float32)
+        layer = np.asarray(Image.fromarray((small * 255).astype(np.uint8), "L").resize((BIG, BIG), Image.BICUBIC), np.float32) / 255.0
+        total += layer * amp
+        norm += amp
+        amp *= 0.5
+    return total / norm
+
+
+def soft():
+    x, y = grid()
+    r = np.hypot(x, y)
+    return white(np.exp(-((r / 0.42) ** 2)) * np.clip((1.0 - r) / 0.15, 0, 1))
+
+
+def spark():
+    x, y = grid()
+    r = np.hypot(x, y)
+    core = np.exp(-((r / 0.16) ** 2))
+    glow = np.exp(-((r / 0.45) ** 2)) * 0.35
+    fade = np.clip(1.0 - r, 0, 1)
+    rays = (np.exp(-((y / 0.018) ** 2)) * np.clip(1 - np.abs(x), 0, 1) ** 1.5 + np.exp(-((x / 0.018) ** 2)) * np.clip(1 - np.abs(y), 0, 1) ** 1.5)
+    return white(np.maximum(core, glow * fade) + rays * 0.9)
+
+
+def flame():
+    x, y = grid()
+    # Goutte : large en bas, effilée en haut
+    yy = (y + 1.0) / 2.0  # 0 en haut, 1 en bas
+    half = 0.22 * np.sin(np.clip(yy, 0, 1) * math.pi) ** 0.8 * (0.35 + 0.65 * yy)
+    inside = np.clip((half - np.abs(x)) / 0.06, 0, 1) * np.clip((0.97 - np.abs(y)) / 0.08, 0, 1)
+    core = np.clip((half * 0.45 - np.abs(x)) / 0.05, 0, 1) * 0.25
+    return white(inside * (0.75 + core))
+
+
+def smoke():
+    x, y = grid()
+    r = np.hypot(x, y)
+    n = noise(7)
+    blob = np.clip((0.78 + (n - 0.5) * 0.7 - r) / 0.25, 0, 1)
+    return white(blob * (0.35 + 0.45 * n))
+
+
+def shard():
+    pts = [(BIG / 2, 20), (BIG * 0.79, BIG / 2), (BIG / 2, BIG - 20), (BIG * 0.21, BIG / 2)]
+    img = Image.new("RGBA", (BIG, BIG), (255, 255, 255, 0))
+    d = ImageDraw.Draw(img)
+    d.polygon(pts, fill=(255, 255, 255, 255))
+    d.polygon([pts[0], pts[1], pts[2]], fill=(214, 214, 220, 255))
+    # Un filet clair sur l'arête
+    d.line([pts[0], pts[2]], fill=(255, 255, 255, 255), width=10)
+    return img
+
+
+def star_polygon(points, outer, inner, rotation=-math.pi / 2, center=(BIG / 2, BIG / 2)):
+    out = []
+    for i in range(points * 2):
+        a = rotation + i * math.pi / points
+        r = outer if i % 2 == 0 else inner
+        out.append((center[0] + math.cos(a) * r, center[1] + math.sin(a) * r))
+    return out
+
+
+def star():
+    m = mask_image()
+    ImageDraw.Draw(m).polygon(star_polygon(5, BIG * 0.48, BIG * 0.2), fill=255)
+    return from_mask(m, 1.5)
+
+
+def rune():
+    """Cercle magique : double anneau, glyphes entre les anneaux, pentagramme et anneau intérieur"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+
+    def ring(r, w):
+        d.ellipse([c - r, c - r, c + r, c + r], outline=255, width=w)
+
+    ring(BIG * 0.485, 16)
+    ring(BIG * 0.455, 6)
+    ring(BIG * 0.365, 10)
+    ring(BIG * 0.335, 4)
+    ring(BIG * 0.13, 6)
+    # Graduations sur l'anneau extérieur
+    for i in range(72):
+        a = i * math.tau / 72
+        r0, r1 = BIG * 0.455, BIG * (0.44 if i % 6 else 0.425)
+        d.line([(c + math.cos(a) * r0, c + math.sin(a) * r0), (c + math.cos(a) * r1, c + math.sin(a) * r1)], fill=255, width=4)
+    # Pentagramme et étoile intérieure
+    rp = BIG * 0.335
+    tips = [(c + math.cos(-math.pi / 2 + i * math.tau / 5) * rp, c + math.sin(-math.pi / 2 + i * math.tau / 5) * rp) for i in range(5)]
+    for i in range(5):
+        d.line([tips[i], tips[(i + 2) % 5]], fill=255, width=9)
+    hexa = star_polygon(6, BIG * 0.12, BIG * 0.07, rotation=0)
+    d.line(hexa + [hexa[0]], fill=255, width=5)
+    # Glyphes entre les anneaux : de petits signes anguleux, chacun différent
+    rng = random.Random(11)
+    glyphs = 16
+    for i in range(glyphs):
+        a = i * math.tau / glyphs + math.tau / glyphs / 2
+        gr = BIG * 0.41
+        gx, gy = c + math.cos(a) * gr, c + math.sin(a) * gr
+        # Repère local : tangent et radial
+        tx, ty = -math.sin(a), math.cos(a)
+        rx, ry = math.cos(a), math.sin(a)
+        s = BIG * 0.03
+        strokes = rng.randint(2, 4)
+        for _ in range(strokes):
+            u0, v0, u1, v1 = (rng.uniform(-1, 1) for _ in range(4))
+            p0 = (gx + (tx * u0 + rx * v0) * s, gy + (ty * u0 + ry * v0) * s)
+            p1 = (gx + (tx * u1 + rx * v1) * s, gy + (ty * u1 + ry * v1) * s)
+            d.line([p0, p1], fill=255, width=7)
+        if rng.random() < 0.5:
+            d.ellipse([gx - 7, gy - 7, gx + 7, gy + 7], fill=255)
+    # Petits points au bout des branches du pentagramme
+    for x, y in tips:
+        d.ellipse([x - 14, y - 14, x + 14, y + 14], fill=255)
+    return from_mask(m, 1.2)
+
+
+def crack():
+    """Fissures ramifiées depuis le centre, effilées"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    rng = random.Random(5)
+
+    def branch(x, y, a, length, width, depth):
+        steps = int(length / 18)
+        for _ in range(steps):
+            a += rng.uniform(-0.35, 0.35)
+            nx, ny = x + math.cos(a) * 18, y + math.sin(a) * 18
+            if not (8 < nx < BIG - 8 and 8 < ny < BIG - 8):
+                return
+            d.line([(x, y), (nx, ny)], fill=255, width=max(2, int(width)))
+            x, y = nx, ny
+            width *= 0.93
+            if depth < 3 and rng.random() < 0.12:
+                branch(x, y, a + rng.choice([-1, 1]) * rng.uniform(0.5, 1.0), length * 0.45, width * 0.8, depth + 1)
+
+    for i in range(6):
+        a = i * math.tau / 6 + rng.uniform(-0.3, 0.3)
+        branch(BIG / 2, BIG / 2, a, BIG * rng.uniform(0.32, 0.47), 30, 0)
+    d.ellipse([BIG / 2 - 26, BIG / 2 - 26, BIG / 2 + 26, BIG / 2 + 26], fill=255)
+    return from_mask(m, 1.5)
+
+
+def scorch():
+    x, y = grid()
+    r = np.hypot(x, y)
+    n = noise(3)
+    edge = 0.72 + (n - 0.5) * 0.45
+    blob = np.clip((edge - r) / 0.22, 0, 1)
+    return white(blob * (0.6 + 0.35 * n))
+
+
+def impact_star():
+    """Étoile d'impact : quatre grandes pointes, quatre petites"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    pts = []
+    for i in range(16):
+        a = -math.pi / 2 + i * math.tau / 16
+        if i % 4 == 0:
+            r = BIG * 0.49
+        elif i % 2 == 0:
+            r = BIG * 0.26
+        else:
+            r = BIG * 0.055
+        pts.append((c + math.cos(a) * r, c + math.sin(a) * r))
+    d.polygon(pts, fill=255)
+    return from_mask(m, 1.2)
+
+
+def shock_lines():
+    """Traits de vitesse partant d'un anneau vide, longueurs au hasard"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    rng = random.Random(9)
+    c = BIG / 2
+    for _ in range(46):
+        a = rng.uniform(0, math.tau)
+        r0 = BIG * rng.uniform(0.2, 0.3)
+        r1 = BIG * rng.uniform(0.36, 0.49)
+        w = rng.uniform(0.008, 0.02)
+        # Coin effilé vers l'extérieur
+        d.polygon(
+            [
+                (c + math.cos(a - w) * r0, c + math.sin(a - w) * r0),
+                (c + math.cos(a + w) * r0, c + math.sin(a + w) * r0),
+                (c + math.cos(a) * r1, c + math.sin(a) * r1),
+            ],
+            fill=255,
+        )
+    return from_mask(m, 1.0)
+
+
+TEXTURES = {
+    "soft": soft,
+    "spark": spark,
+    "flame": flame,
+    "smoke": smoke,
+    "shard": shard,
+    "star": star,
+    "rune": rune,
+    "crack": crack,
+    "scorch": scorch,
+    "impactStar": impact_star,
+    "shockLines": shock_lines,
+}
+
+
+def main():
+    wanted = sys.argv[1:] or list(TEXTURES)
+    for name in wanted:
+        img = TEXTURES[name]().resize((OUT, OUT), Image.LANCZOS)
+        img.save(DIR / f"{name}.png", optimize=True)
+        print(f"{name}.png")
+
+
+if __name__ == "__main__":
+    main()

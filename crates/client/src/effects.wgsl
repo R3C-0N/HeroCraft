@@ -233,17 +233,22 @@ fn stone_window(in: VertexOutput) -> vec4<f32> {
     return vec4<f32>(vec3<f32>(0.01, 0.0, 0.03) * shadow, shadow);
 }
 
-fn sample_layer(layer: u32, q: vec2<f32>, rotation: f32) -> vec4<f32> {
+// `grad` : dérivées de `q` à l'écran (dpdx, dpdy), prises hors des branches ; elles choisissent
+// le niveau de détail, pour qu'une texture vue de loin ou de biais ne scintille pas
+fn sample_layer(layer: u32, q: vec2<f32>, rotation: f32, grad: vec4<f32>) -> vec4<f32> {
     let c = cos(rotation);
     let s = sin(rotation);
     let r = vec2<f32>(c * q.x - s * q.y, s * q.x + c * q.y);
     let uv = clamp(r * 0.5 + 0.5, vec2<f32>(0.0), vec2<f32>(1.0));
-    return textureSampleLevel(textures, texture_sampler, uv, i32(layer), 0.0);
+    let gx = vec2<f32>(c * grad.x - s * grad.y, s * grad.x + c * grad.y) * 0.5;
+    let gy = vec2<f32>(c * grad.z - s * grad.w, s * grad.z + c * grad.w) * 0.5;
+    return textureSampleGrad(textures, texture_sampler, uv, i32(layer), gx, gy);
 }
 
 @fragment
 fn fs_effect(in: VertexOutput) -> @location(0) vec4<f32> {
     let q = in.quad;
+    let grad = vec4<f32>(dpdx(q), dpdy(q));
     let d = length(q);
     let kind = in.kind.x;
     if (kind == KIND_VOID) {
@@ -258,7 +263,7 @@ fn fs_effect(in: VertexOutput) -> @location(0) vec4<f32> {
                 shape = 1.0 - smoothstep(0.2, 1.0, d);
             } else {
                 // Les arêtes du carré s'effacent : la texture ne doit pas montrer son bord
-                let t = sample_layer(layer, q, in.params.w);
+                let t = sample_layer(layer, q, in.params.w, grad);
                 shape = t.a * (1.0 - smoothstep(0.92, 1.0, max(abs(q.x), abs(q.y))));
                 tint = t.rgb;
             }
@@ -269,7 +274,7 @@ fn fs_effect(in: VertexOutput) -> @location(0) vec4<f32> {
             let half = max((1.0 - inner) * 0.5, 0.01);
             shape = pow(max(1.0 - abs(d - mid) / half, 0.0), 1.5);
             if (layer != NO_TEXTURE) {
-                shape *= sample_layer(layer, q, in.params.w).a;
+                shape *= sample_layer(layer, q, in.params.w, grad).a;
             }
         }
         case KIND_ARC: {
@@ -299,7 +304,7 @@ fn fs_effect(in: VertexOutput) -> @location(0) vec4<f32> {
         case KIND_DISC: {
             shape = 1.0 - smoothstep(0.7, 1.0, d);
             if (layer != NO_TEXTURE) {
-                let t = sample_layer(layer, q, in.params.w);
+                let t = sample_layer(layer, q, in.params.w, grad);
                 shape *= t.a;
                 tint = t.rgb;
             }

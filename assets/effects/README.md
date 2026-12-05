@@ -1,6 +1,6 @@
 # Effets visuels
 
-Chaque fichier `*.json` de ce dossier décrit un effet visuel joué par une compétence : une onde au sol, une traînée de coup, une boule de feu, des paillettes de soin… Son nom (sans `.json`) en est l'identifiant, celui que cite le champ `visuals` d'une compétence. Les textures des particules et des formes sont rangées dans `textures/` : des images en niveaux de blanc, teintées par la couleur de la couche.
+Chaque fichier `*.json` de ce dossier décrit un effet visuel joué par une compétence : une onde au sol, une traînée de coup, une boule de feu, des paillettes de soin… Son nom (sans `.json`) en est l'identifiant, celui que cite le champ `visuals` d'une compétence. Les textures des particules et des formes sont rangées dans `textures/` : des images en niveaux de blanc, teintées par la couleur de la couche. Elles sont dessinées par `tools/textures_effets.py` (en 1024 px, réduites en 256 px) ; le jeu les charge en 256 px avec tous leurs niveaux de détail.
 
 Un effet ne dit que **à quoi il ressemble**. **Où** et **quand** il se joue (main droite, pieds, cible touchée, projectile ; au début du geste, à l'impact…) est écrit dans la compétence qui l'utilise, si bien qu'un même effet sert à plusieurs compétences.
 
