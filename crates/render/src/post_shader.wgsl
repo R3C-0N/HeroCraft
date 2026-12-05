@@ -287,6 +287,13 @@ fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
         let reach = smoothstep(0.28 + 0.25 * frozen_hash(vec2<f32>(slot, frame + 7.0)), 0.95, r);
         c = mix(c, vec3<f32>(1.0), line * reach * post.speed.x * 0.8);
     }
+    // Bandes noires d'une mini-cinématique : l'image passe en format cinéma
+    if post.speed.w > 0.0 {
+        let bar = 0.12 * post.speed.w;
+        if uv.y < bar || uv.y > 1.0 - bar {
+            c = vec3<f32>(0.0);
+        }
+    }
     // Éclat : l'image se noie un instant dans la couleur du coup
     if post.flash.a > 0.0 {
         c = mix(c, post.flash.rgb, post.flash.a * 0.75) + post.flash.rgb * post.flash.a * 0.25;

@@ -76,13 +76,14 @@ impl Area {
         }
     }
 
-    /// Taille de la zone en blocs (rayon, portée ou longueur), à laquelle les effets visuels en
+    /// Taille de la zone en blocs (rayon, portée, ou pour une ligne deux fois sa largeur : une
+    /// ligne de 40 blocs ne fait pas un dôme de 40 blocs), à laquelle les effets visuels en
     /// `unit: area` se mesurent
     pub fn size_blocks(&self, rank: u8) -> f32 {
         match self {
             Area::Circle { radius, .. } => radius.at(rank),
             Area::Arc { range, .. } => range.at(rank),
-            Area::Line { length, .. } => length.at(rank),
+            Area::Line { width, .. } => width.at(rank) * 2.0,
             Area::Caster => 1.0,
         }
     }

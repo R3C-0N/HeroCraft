@@ -153,6 +153,8 @@ pub(crate) struct SkillBench {
     pub dummies: Vec<herocraft_common::CreatureId>,
     /// Le héros a été posé sur un terrain dégagé (une fois, au premier tour)
     pub placed: bool,
+    /// Où le héros se tient entre deux lancers (un bond l'a peut-être emmené ailleurs)
+    pub home: Option<Vec3>,
     /// Empreinte des fichiers surveillés, et quand la relire
     fingerprint: u64,
     watch_in: f32,
@@ -181,6 +183,7 @@ impl SkillBench {
             camera: BenchCamera::default(),
             dummies: Vec::new(),
             placed: false,
+            home: None,
             fingerprint: watched_fingerprint(),
             watch_in: WATCH_EVERY,
             notes: Vec::new(),

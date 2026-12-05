@@ -1088,7 +1088,7 @@ fn push_shape(
             let radius = shape.radius.at(s) * scale;
             let height = shape.height.at(s) * scale;
             let at = |a: f32, b: f32| origin + around(a) * radius * (1.0 + (shape.taper - 1.0) * b) + up * height * b;
-            surface(out, 14, 4, at, |b| b * 9.0 - local * 7.0, rgb, additive);
+            surface(out, 22, 5, at, |b| b * 9.0 - local * 7.0, rgb, additive);
         }
         // Une demi-sphère posée sur l'ancre : une bulle, vive sur son contour
         Shape::Dome => {
@@ -1097,7 +1097,7 @@ fn push_shape(
                 let phi = b * std::f32::consts::FRAC_PI_2;
                 origin + around(a) * radius * phi.cos() + up * radius * phi.sin()
             };
-            surface(out, 18, 6, at, |b| b * 7.0 - local * 3.0, rgb, additive);
+            surface(out, 28, 8, at, |b| b * 7.0 - local * 3.0, rgb, additive);
         }
         // Une sphère entière autour de l'ancre
         Shape::Sphere => {
@@ -1106,7 +1106,7 @@ fn push_shape(
                 let phi = (b - 0.5) * std::f32::consts::PI;
                 origin + around(a) * radius * phi.cos() + up * radius * phi.sin()
             };
-            surface(out, 16, 9, at, |b| b * 10.0 - local * 4.0, rgb, additive);
+            surface(out, 28, 14, at, |b| b * 6.0 - local * 4.0, rgb, additive);
         }
         // Des rubans qui montent en hélice autour de l'ancre ; avec `sweep`, ils se déroulent
         Shape::Spiral => {

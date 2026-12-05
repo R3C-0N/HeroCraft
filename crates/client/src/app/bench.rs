@@ -40,6 +40,16 @@ impl App {
         if orders.reset && !bench.placed {
             bench.placed = true;
             place_on_clear_ground(camera, generator, block);
+            bench.home = Some(camera.player_pos);
+        }
+        // Après un bond, le héros revient à sa place : le cadre reste le même d'un lancer à l'autre
+        if orders.reset
+            && let Some(home) = bench.home
+            && camera.player_pos.distance(home) > 0.3 * block
+        {
+            camera.teleport(home, generator);
+            camera.target_distance = 3.0 * block;
+            camera.distance = camera.target_distance;
         }
         if orders.reset {
             skill_play.bench_reset(solo_creatures);

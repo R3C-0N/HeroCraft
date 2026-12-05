@@ -4,6 +4,10 @@ use super::*;
 
 /// Durée de l'éclat de l'écran après un gros coup, en secondes
 const SCREEN_FLASH_SECS: f32 = 0.22;
+/// Temps que mettent les lignes de vitesse à s'éteindre, en secondes
+const SPEED_LINES_FADE: f32 = 0.4;
+/// Durée de la mini-cinématique d'une ultime, en secondes
+const ULTIMATE_CAM_SECS: f32 = 1.4;
 /// Durée de l'onde qui déforme l'air après un gros coup, en secondes
 const SHOCKWAVE_SECS: f32 = 0.45;
 /// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
@@ -39,6 +43,7 @@ impl App {
         self.drive_skill_bench(dt);
         self.update_player(dt);
         self.update_screen_fx(dt);
+        self.update_ultimate_camera(dt);
         self.update_weather_and_sky(dt);
 
         // Bloc visé par le réticule (souris capturée seulement) et bouton tenu enfoncé
@@ -133,6 +138,44 @@ impl App {
 
     /// Effets d'écran des compétences : éclat d'un gros coup, bords teintés d'une ultime, lignes
     /// de vitesse d'une ruée ou d'un bond
+    /// Mini-cinématique d'une ultime : la caméra quitte un instant le combat pour un plan bas,
+    /// face au héros, qui tourne autour de lui, en format cinéma
+    fn update_ultimate_camera(&mut self, dt: f32) {
+        let Self { skill_play, camera, cinematics, generator, state, ultimate_cam, ultimate_seen, .. } = self;
+        let started = skill_play.ultimate_started();
+        if started.is_some() && started != *ultimate_seen {
+            *ultimate_seen = started;
+            *ultimate_cam = Some(0.0);
+        }
+        let Some(age) = ultimate_cam.as_mut() else { return };
+        *age += dt;
+        let t = *age / ULTIMATE_CAM_SECS;
+        if t >= 1.0 || cinematics.is_playing() {
+            *ultimate_cam = None;
+            return;
+        }
+        let ease = t * t * (3.0 - 2.0 * t);
+        let block = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
+        let up = camera.player_pos.normalize_or_zero();
+        let (east, north) = herocraft_common::tangent_frame(up);
+        let forward = north * camera.player_yaw.cos() + east * camera.player_yaw.sin();
+        let side = forward.cross(up).normalize_or_zero();
+        let head = camera.player_pos + up * (1.55 * block);
+        // Devant le héros, en contre-plongée, d'un côté vers l'autre
+        let angle = (-38.0 + 76.0 * ease).to_radians();
+        let distance = (2.4 + 1.8 * ease) * block;
+        let mut eye = head + (forward * angle.cos() + side * angle.sin()) * distance + up * ((-0.9 + 1.1 * ease) * block);
+        let ground = camera.ground_radius_at(eye.normalize_or_zero(), generator) + 0.35 * block;
+        if eye.length() < ground {
+            eye = eye.normalize_or_zero() * ground;
+        }
+        let target = head - up * (0.15 * block);
+        let fov = (34.0 + 22.0 * ease).to_radians();
+        camera.cinematic = Some(crate::camera::CinematicView { eye, target, up, fov });
+        // Les bandes arrivent vite et repartent à la fin
+        state.screen_fx.bars = ((t / 0.12).min(1.0)).min(((1.0 - t) / 0.15).min(1.0));
+    }
+
     fn update_screen_fx(&mut self, dt: f32) {
         let Self { state, skill_play, camera, screen_flash, last_player_pos, fx_clock, ui_state, shockwave, .. } = self;
         let now = Instant::now();
@@ -149,7 +192,9 @@ impl App {
         *last_player_pos = camera.player_pos;
         let rushing = skill_play.local_play().is_some() && !ui_state.player.is_dead();
         // Le héros file pendant un geste, ou un gros coup vient de porter (traits d'impact)
+        // Un bond se fait d'un coup (téléportation) : les traits restent un instant après lui
         let lines = if rushing { ((speed - 5.0) / 8.0).clamp(0.0, 1.0).max(*screen_flash * 0.9) } else { 0.0 };
+        let lines = lines.max(state.screen_fx.speed_lines - dt / SPEED_LINES_FADE);
         let ultimate = skill_play.ultimate_amount(now);
         // L'onde d'un gros coup : un anneau qui s'élargit à l'écran autour du point frappé
         let mut wave = [0.0; 4];
@@ -168,6 +213,7 @@ impl App {
         }
         state.screen_fx = herocraft_render::post::ScreenFx {
             wave,
+            bars: 0.0,
             flash: [flash_rgb[0], flash_rgb[1], flash_rgb[2], flash],
             vignette: [ULTIMATE_TINT[0], ULTIMATE_TINT[1], ULTIMATE_TINT[2], ultimate * 0.85],
             speed_lines: lines,

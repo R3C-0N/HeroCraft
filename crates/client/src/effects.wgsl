@@ -317,8 +317,8 @@ fn fs_effect(in: VertexOutput) -> @location(0) vec4<f32> {
                 shape = pow(max(1.0 - abs(q.x), 0.0), 1.5);
             } else {
                 let view = normalize(camera.camera_pos - in.world);
-                let rim = pow(1.0 - abs(dot(n, view)), 2.0);
-                let bands = 0.72 + 0.28 * sin(in.params.y + q.y * in.half_angle);
+                let rim = pow(1.0 - abs(dot(n, view)), 1.6);
+                let bands = 0.84 + 0.16 * sin(in.params.y + q.y * in.half_angle);
                 shape = mix(0.12, 1.0, rim) * bands;
             }
         }

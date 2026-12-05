@@ -84,6 +84,8 @@ pub struct ScreenFx {
     /// Onde qui déforme l'air : centre à l'écran (u, v de 0 à 1), rayon (en hauteurs d'image),
     /// force (0 à 1)
     pub wave: [f32; 4],
+    /// Bandes noires en haut et en bas de l'image (mini-cinématique d'une ultime), de 0 à 1
+    pub bars: f32,
 }
 
 /// Textures dépendant de la taille de la fenêtre
@@ -386,7 +388,7 @@ impl PostProcess {
             frozen: [frozen[0].clamp(0.0, 1.0), frozen[1], frozen[2], 0.0],
             flash: [fx.flash[0], fx.flash[1], fx.flash[2], fx.flash[3].clamp(0.0, 1.0)],
             vignette: [fx.vignette[0], fx.vignette[1], fx.vignette[2], fx.vignette[3].clamp(0.0, 1.0)],
-            speed: [fx.speed_lines.clamp(0.0, 1.0), fx.clock, frozen[2], 0.0],
+            speed: [fx.speed_lines.clamp(0.0, 1.0), fx.clock, frozen[2], fx.bars.clamp(0.0, 1.0)],
             wave: [fx.wave[0], fx.wave[1], fx.wave[2], fx.wave[3].clamp(0.0, 1.0)],
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(&[uniform]));

@@ -1081,7 +1081,8 @@ pub(crate) fn push_figure_skinned(
         up: (up * unit).extend(0.0).to_array(),
         forward: (forward * unit).extend(0.0).to_array(),
         feet: feet.extend(0.0).to_array(),
-        tint: [pose.tint[0], pose.tint[1], pose.tint[2], 1.0],
+        // w : éclat blanc d'un coup reçu (creature.wgsl) ; le héros n'en a pas
+        tint: [pose.tint[0], pose.tint[1], pose.tint[2], 0.0],
         species: handle.slot,
         vertex_count: handle.vertex_count,
         first_matrix,

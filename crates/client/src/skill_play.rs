@@ -398,6 +398,11 @@ impl SkillPlay {
         Some((out, at.0))
     }
 
+    /// Début de l'ultime du joueur local en cours, s'il en lance une
+    pub(crate) fn ultimate_started(&self) -> Option<Instant> {
+        self.ultimate.map(|u| u.0)
+    }
+
     /// Part de l'ultime du joueur local à l'écran : monte en 0,4 s, tient, s'éteint en 0,8 s
     pub(crate) fn ultimate_amount(&self, now: Instant) -> f32 {
         let Some((start, end)) = self.ultimate else { return 0.0 };
