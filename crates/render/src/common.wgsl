@@ -203,5 +203,6 @@ fn spell_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         let facing = 0.3 + 0.7 * max(dot(n, d / max(dist, 1e-4)), 0.0);
         sum = sum + camera.spell_lights[i * 2u + 1u].rgb * (fall * fall * facing);
     }
-    return sum;
+    // Jamais assez pour délaver ce qu'elle éclaire
+    return min(sum, vec3<f32>(1.2));
 }

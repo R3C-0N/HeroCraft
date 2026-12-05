@@ -7,7 +7,9 @@ const SCREEN_FLASH_SECS: f32 = 0.22;
 /// Temps que mettent les lignes de vitesse à s'éteindre, en secondes
 const SPEED_LINES_FADE: f32 = 0.4;
 /// Durée de la mini-cinématique d'une ultime, en secondes
-const ULTIMATE_CAM_SECS: f32 = 1.4;
+const ULTIMATE_CAM_SECS: f32 = 0.95;
+/// Part de la mini-cinématique en gros plan ; le reste recule pour montrer le héros et ses cibles
+const ULTIMATE_CLOSE_PART: f32 = 0.6;
 /// Durée de l'onde qui déforme l'air après un gros coup, en secondes
 const SHOCKWAVE_SECS: f32 = 0.45;
 /// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
@@ -154,7 +156,8 @@ impl App {
             *ultimate_cam = None;
             return;
         }
-        let ease = t * t * (3.0 - 2.0 * t);
+        let close = (t / ULTIMATE_CLOSE_PART).min(1.0);
+        let ease = close * close * (3.0 - 2.0 * close);
         let block = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
         let up = camera.player_pos.normalize_or_zero();
         let (east, north) = herocraft_common::tangent_frame(up);
@@ -163,14 +166,19 @@ impl App {
         let head = camera.player_pos + up * (1.55 * block);
         // Devant le héros, en contre-plongée, d'un côté vers l'autre
         let angle = (-38.0 + 76.0 * ease).to_radians();
-        let distance = (2.4 + 1.8 * ease) * block;
+        let distance = (3.0 + 1.4 * ease) * block;
         let mut eye = head + (forward * angle.cos() + side * angle.sin()) * distance + up * ((-0.9 + 1.1 * ease) * block);
+        let mut target = head - up * (0.15 * block);
+        // Puis la caméra recule au-dessus de l'épaule : le héros et ce qu'il frappe
+        let back = ((t - ULTIMATE_CLOSE_PART) / (1.0 - ULTIMATE_CLOSE_PART)).clamp(0.0, 1.0);
+        let back = back * back * (3.0 - 2.0 * back);
+        eye = eye.lerp(camera.player_pos - forward * (4.5 * block) + side * (2.5 * block) + up * (3.5 * block), back);
+        target = target.lerp(camera.player_pos + forward * (4.0 * block) + up * block, back);
         let ground = camera.ground_radius_at(eye.normalize_or_zero(), generator) + 0.35 * block;
         if eye.length() < ground {
             eye = eye.normalize_or_zero() * ground;
         }
-        let target = head - up * (0.15 * block);
-        let fov = (34.0 + 22.0 * ease).to_radians();
+        let fov = (34.0 + 22.0 * ease + 6.0 * back).to_radians();
         camera.cinematic = Some(crate::camera::CinematicView { eye, target, up, fov });
         // Les bandes arrivent vite et repartent à la fin
         state.screen_fx.bars = ((t / 0.12).min(1.0)).min(((1.0 - t) / 0.15).min(1.0));

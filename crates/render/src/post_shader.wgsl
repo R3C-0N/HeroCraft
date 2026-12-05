@@ -305,13 +305,16 @@ fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
 fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
     // Onde d'un gros coup : l'image se tord le long d'un anneau qui s'élargit
     var uv = in.uv;
+    var wave_glow = 0.0;
     if post.wave.w > 0.0 {
         let aspect = post.speed.z;
         let d = (in.uv - post.wave.xy) * vec2<f32>(aspect, 1.0);
         let r = length(d);
         let width = 0.05 + 0.08 * post.wave.z;
         let ring = exp(-pow((r - post.wave.z) / width, 2.0));
-        uv = in.uv - (d / max(r, 1e-4)) / vec2<f32>(aspect, 1.0) * ring * post.wave.w * 0.03;
+        uv = in.uv - (d / max(r, 1e-4)) / vec2<f32>(aspect, 1.0) * ring * post.wave.w * 0.05;
+        // Le front de l'onde brille un peu : l'air chauffé
+        wave_glow = ring * post.wave.w * 0.12;
     }
     var hdr = sanitize(textureSampleLevel(src_tex, src_sampler, uv, 0.0).rgb);
     // Temps figé : léger dédoublement des couleurs vers les bords, comme une image arrêtée
@@ -321,7 +324,7 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
         hdr.b = sanitize(textureSampleLevel(src_tex, src_sampler, uv - shift, 0.0).rgb).b;
     }
     let bloom = textureSampleLevel(bloom_tex, src_sampler, uv, 0.0).rgb;
-    var c = (hdr + bloom * post.params.y) * post.params.x;
+    var c = (hdr * (1.0 + wave_glow) + bloom * post.params.y) * post.params.x;
     // Temps couvert : lumière grise et diffuse, couleurs ternies (le ciel bleu devient gris)
     let overcast = bitcast<f32>(post.mode.z);
     c = mix(c, vec3<f32>(dot(c, vec3<f32>(0.3, 0.5, 0.2))) * vec3<f32>(0.95, 0.98, 1.0), 0.6 * overcast);

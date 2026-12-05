@@ -718,6 +718,8 @@ impl SkillPlay {
             };
             // Une ultime garde son aura et son regard tant qu'elle dure
             let hold = if ultimate && matches!(visual.effect.as_str(), "bodyAura" | "eyeGlow") { Some(ultimate_seconds) } else { hold };
+            // Un accompagnement qui part de l'impact (le sol qui se fend) attend l'impact du geste
+            let delay = if visual.from == Moment::Impact { impact.max(0.0) } else { 0.0 };
             self.cues.push(VisualCue {
                 effect: visual.effect.clone(),
                 anchor: visual.anchor,
@@ -726,9 +728,10 @@ impl SkillPlay {
                 creature: None,
                 aim,
                 hold,
-                area_blocks: 1.0,
+                // Mesure des effets de zone : la zone du coup, dans des bornes raisonnables
+                area_blocks: cast.area.size_blocks(rank).clamp(1.5, 5.0),
                 travel: None,
-                delay: 0.0,
+                delay,
                 projectile: None,
                 style: VisualStyle::of(def, visual),
             });

@@ -521,7 +521,7 @@ const MAX_SPELL_LIGHTS: usize = 4;
 /// Portée de la lumière d'un sort, en blocs (à l'échelle 1)
 const SPELL_LIGHT_BLOCKS: f32 = 7.0;
 /// Force d'une lumière de sort à pleine puissance
-const SPELL_LIGHT_POWER: f32 = 2.2;
+const SPELL_LIGHT_POWER: f32 = 1.3;
 
 impl Default for Effects {
     fn default() -> Self {
@@ -1088,7 +1088,7 @@ fn push_shape(
             let radius = shape.radius.at(s) * scale;
             let height = shape.height.at(s) * scale;
             let at = |a: f32, b: f32| origin + around(a) * radius * (1.0 + (shape.taper - 1.0) * b) + up * height * b;
-            surface(out, 22, 5, at, |b| b * 9.0 - local * 7.0, rgb, additive);
+            surface(out, 30, 6, at, |b| b * 9.0 - local * 7.0, rgb, additive);
         }
         // Une demi-sphère posée sur l'ancre : une bulle, vive sur son contour
         Shape::Dome => {

@@ -15,8 +15,8 @@
       "delay": 0.25,
       "loop": true,
       "radius": 1.0,
-      "color": ["#BFE3FF70", "#BFE3FF70"],
-      "glow": 2.5,
+      "color": ["#8CC8FF90", "#8CC8FF90"],
+      "glow": 3,
       "pulse": 0.5
     },
     {
