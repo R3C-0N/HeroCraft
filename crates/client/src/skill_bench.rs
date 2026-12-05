@@ -151,6 +151,8 @@ pub(crate) struct SkillBench {
     wait: f32,
     pub camera: BenchCamera,
     pub dummies: Vec<herocraft_common::CreatureId>,
+    /// Le héros a été posé sur un terrain dégagé (une fois, au premier tour)
+    pub placed: bool,
     /// Empreinte des fichiers surveillés, et quand la relire
     fingerprint: u64,
     watch_in: f32,
@@ -178,6 +180,7 @@ impl SkillBench {
             wait: 2.0,
             camera: BenchCamera::default(),
             dummies: Vec::new(),
+            placed: false,
             fingerprint: watched_fingerprint(),
             watch_in: WATCH_EVERY,
             notes: Vec::new(),
@@ -503,6 +506,41 @@ pub(crate) fn dummy_spots(feet: Vec3, forward: Vec3, up: Vec3, block: f32, ahead
         .collect()
 }
 
+/// Le terrain du banc est-il dégagé : ni arbre, ni bloc, ni eau entre la caméra, le héros et les
+/// mannequins, et un sol à peu près plat. `ground(dir)` donne le rayon du sol, `obstacle(p)` dit
+/// si le point `p` tombe dans un bloc qui gêne la vue, `water(p)` s'il tombe dans l'eau.
+pub(crate) fn arena_is_clear(
+    feet: Vec3,
+    forward: Vec3,
+    up: Vec3,
+    block: f32,
+    mut ground: impl FnMut(Vec3) -> f32,
+    mut obstacle: impl FnMut(Vec3) -> bool,
+    mut water: impl FnMut(Vec3) -> bool,
+) -> bool {
+    let side = forward.cross(up).normalize_or_zero();
+    let base = ground(feet);
+    // De derrière le héros jusqu'au-delà des mannequins, et de part et d'autre jusqu'à la caméra
+    for f in (-6..=10).step_by(2) {
+        for s in (-4..=10).step_by(2) {
+            let column = (feet + (forward * f as f32 + side * s as f32) * block).normalize_or_zero();
+            let floor = ground(column);
+            if (floor - base).abs() > 2.5 * block {
+                return false;
+            }
+            if water(column * (floor - 0.5 * block)) {
+                return false;
+            }
+            for h in 0..7 {
+                if obstacle(column * (floor + (h as f32 + 0.5) * block)) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
 /// Index de l'espèce des mannequins
 pub(crate) fn dummy_species(registry: &herocraft_common::CreatureRegistry) -> Option<usize> {
     registry.iter().position(|s| s.id == DUMMY_SPECIES)
@@ -552,6 +590,21 @@ fn watched_fingerprint() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tree_in_front_of_the_camera_spoils_the_arena() {
+        let (radius, block) = (1000.0_f32, 1.0_f32);
+        let feet = Vec3::Y * radius;
+        let flat = |_: Vec3| radius;
+        let nothing = |_: Vec3| false;
+        assert!(arena_is_clear(feet, Vec3::Z, Vec3::Y, block, flat, nothing, nothing));
+        // Un tronc à trois blocs devant le héros, sur deux blocs de haut
+        let trunk = |p: Vec3| (p.z - 3.0).abs() < 1.0 && p.y > radius && p.y < radius + 2.0 && p.x.abs() < 1.0;
+        assert!(!arena_is_clear(feet, Vec3::Z, Vec3::Y, block, flat, trunk, nothing));
+        assert!(!arena_is_clear(feet, Vec3::Z, Vec3::Y, block, flat, nothing, |_| true));
+        let cliff = |d: Vec3| if d.z > 0.003 { radius + 5.0 } else { radius };
+        assert!(!arena_is_clear(feet, Vec3::Z, Vec3::Y, block, cliff, nothing, nothing));
+    }
 
     #[test]
     fn every_class_of_the_wheel_has_a_player_class() {

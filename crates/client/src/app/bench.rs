@@ -37,6 +37,10 @@ impl App {
 
         let skill = bench.skill().map(str::to_string);
         let def = skill.as_deref().and_then(|id| catalog.get(id));
+        if orders.reset && !bench.placed {
+            bench.placed = true;
+            place_on_clear_ground(camera, generator, block);
+        }
         if orders.reset {
             skill_play.bench_reset(solo_creatures);
             for id in std::mem::take(&mut bench.dummies) {
@@ -98,4 +102,46 @@ impl App {
         }
         ui_state.bench_panel = Some(bench.panel());
     }
+}
+
+/// Pose le héros sur le terrain dégagé le plus proche (sans arbre devant la caméra), en
+/// cherchant en cercles de plus en plus larges autour de son point de départ
+fn place_on_clear_ground(camera: &mut camera::OrbitCamera, generator: &herocraft_world::PlanetWorldGenerator, block: f32) {
+    let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+    let start = camera.player_pos;
+    let up = start.normalize_or_zero();
+    let (east, north) = herocraft_common::tangent_frame(up);
+    let yaw = camera.player_yaw;
+    let forward_at = |pos: glam::Vec3| {
+        let up = pos.normalize_or_zero();
+        let (east, north) = herocraft_common::tangent_frame(up);
+        (north * yaw.cos() + east * yaw.sin(), up)
+    };
+    let block_id = |p: glam::Vec3| {
+        let point = glam::DVec3::new(p.x as f64, p.y as f64, p.z as f64);
+        geometry.block_at_point(point).map(|pos| generator.block_at(pos.face, pos.x, pos.y, pos.z))
+    };
+    let obstacle = |p: glam::Vec3| block_id(p).is_some_and(|id| id.is_liquid() || (!id.is_air() && !id.is_plant()));
+    let water = |p: glam::Vec3| block_id(p).is_some_and(|id| id.is_liquid());
+    let ground = |dir: glam::Vec3| camera.ground_radius_at(dir, generator);
+    for ring in 0..12 {
+        let steps = if ring == 0 { 1 } else { 8 };
+        for k in 0..steps {
+            let angle = k as f32 / steps as f32 * std::f32::consts::TAU;
+            let offset = (north * angle.cos() + east * angle.sin()) * (ring as f32 * 24.0 * block);
+            let dir = (start + offset).normalize_or_zero();
+            let feet = dir * ground(dir);
+            let (forward, up) = forward_at(feet);
+            if skill_bench::arena_is_clear(feet, forward, up, block, ground, obstacle, water) {
+                if ring > 0 {
+                    log::info!("Banc d'essai : terrain dégagé à {} blocs du départ", ring * 24);
+                }
+                camera.teleport(feet, generator);
+                camera.target_distance = 3.0 * block;
+                camera.distance = camera.target_distance;
+                return;
+            }
+        }
+    }
+    log::warn!("Banc d'essai : aucun terrain dégagé trouvé autour du départ");
 }
