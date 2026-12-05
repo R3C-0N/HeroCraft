@@ -273,7 +273,7 @@ impl App {
             Some(camera.eye_position()),
         );
         // Sans légende (pas de héros), rien à rapetisser
-        let hero_scale = if local_form.is_some() { 0.0 } else { local_morph.hero_scale };
+        let hero_scale = local_morph.hero_scale;
         (frame, hero_scale)
     }
 
@@ -641,11 +641,13 @@ fn hunched(mut pose: hero_model::FigurePose, hunch: f32) -> hero_model::FigurePo
     if hunch <= 0.0 {
         return pose;
     }
+    // Le geste en cours (un cri qui cambre le buste en arrière) s'efface devant la bête qui pousse
     let bend = |pose: &mut hero_model::FigurePose, bone: hero_model::Bone, degrees: f32| {
         let b = &mut pose.bones[bone.index()];
-        b.rotation = glam::Quat::from_rotation_x((degrees * hunch).to_radians()) * b.rotation;
+        let calm = b.rotation.slerp(glam::Quat::IDENTITY, (hunch * 3.0).min(1.0));
+        b.rotation = glam::Quat::from_rotation_x((degrees * hunch).to_radians()) * calm;
     };
-    bend(&mut pose, hero_model::Bone::Torso, 45.0);
+    bend(&mut pose, hero_model::Bone::Torso, 55.0);
     bend(&mut pose, hero_model::Bone::Head, -35.0);
     bend(&mut pose, hero_model::Bone::RightArm, 40.0);
     bend(&mut pose, hero_model::Bone::LeftArm, 40.0);

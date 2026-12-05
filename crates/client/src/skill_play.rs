@@ -159,6 +159,9 @@ const MORPH_BACK: f32 = 0.7;
 const MORPH_BEAST_START: f32 = 0.82;
 /// Le héros changé grandit jusque-là, le temps que la bête lui pousse
 const MORPH_HERO_PEAK: f32 = 1.15;
+/// Secondes où le héros changé et la bête se superposent, de part et d'autre de l'échange :
+/// la bête sort du corps du héros (et y rentre au retour) au lieu d'en prendre la place d'un coup
+const MORPH_OVERLAP: f32 = 0.2;
 
 /// Une forme complète du Druide (`SkillDef::form`) : sur qui (`None` : le joueur local), par quelle
 /// compétence, quand la bête prend la place du héros, et jusqu'à quand elle dure
@@ -219,7 +222,7 @@ fn changing(form: &str, s: f32) -> Morph {
     let s = s.clamp(0.0, 1.0);
     let grafts = morph_grafts(form);
     // Chaque pièce pousse à son tour, la dernière avant les trois quarts
-    let shown = grafts.iter().enumerate().filter(|(i, _)| s >= 0.05 + 0.7 * *i as f32 / grafts.len().max(1) as f32);
+    let shown = grafts.iter().enumerate().filter(|(i, _)| s >= 0.05 + 0.55 * *i as f32 / grafts.len().max(1) as f32);
     Morph {
         form: None,
         beast_scale: 0.0,
@@ -1487,14 +1490,27 @@ impl SkillPlay {
         let to_end = secs(now, shift.until);
         let Some(form) = skills().get(&shift.skill).and_then(|d| d.form.clone()) else { return Morph::hero() };
         let beast = |scale: f32| Morph { form: Some(form.clone()), beast_scale: scale, hero_scale: 0.0, grafts: Vec::new(), hunch: 0.0 };
+        // La bête qui sort du héros, puis qui y rentre : plus petite que lui, elle grandit à travers
+        // son corps avant qu'il ne disparaisse
+        let emerging = |t: f32| MORPH_BEAST_START * (0.7 + 0.3 * ease(t));
         if to_swap > 0.0 {
-            changing(&form, 1.0 - to_swap / MORPH_SHIFT)
+            let mut m = changing(&form, 1.0 - to_swap / MORPH_SHIFT);
+            if to_swap < MORPH_OVERLAP {
+                m.form = Some(form.clone());
+                m.beast_scale = emerging(1.0 - to_swap / MORPH_OVERLAP);
+            }
+            m
         } else if to_end > MORPH_BACK * 0.3 {
             beast(MORPH_BEAST_START + (1.0 - MORPH_BEAST_START) * ease(-to_swap / MORPH_GROW))
         } else if to_end > 0.0 {
             beast(1.0 - (1.0 - MORPH_BEAST_START) * ease(1.0 - to_end / (MORPH_BACK * 0.3)))
         } else {
-            changing(&form, 1.0 + to_end / (MORPH_BACK * 0.7))
+            let mut m = changing(&form, 1.0 + to_end / (MORPH_BACK * 0.7));
+            if -to_end < MORPH_OVERLAP {
+                m.form = Some(form.clone());
+                m.beast_scale = emerging(1.0 + to_end / MORPH_OVERLAP);
+            }
+            m
         }
     }
 
@@ -1633,7 +1649,10 @@ mod tests {
         assert_eq!(early.grafts, ["wolfPaw"]);
         let late = play.morph_at(None, at(0.97));
         assert_eq!(late.grafts, ["wolfPaw", "bearHide"]);
-        assert!(late.form.is_none() && late.hero_scale > 1.1 && late.hunch > 0.9, "{late:?}");
+        assert!(late.hero_scale > 1.1 && late.hunch > 0.9, "{late:?}");
+        // Juste avant l'impact, la bête sort déjà du corps du héros, plus petite que lui
+        let overlap = play.morph_at(None, at(1.0 - MORPH_OVERLAP * 0.5));
+        assert!(overlap.form.is_some() && overlap.hero_scale > 1.0 && overlap.beast_scale < MORPH_BEAST_START, "{overlap:?}");
         // À l'impact, la bête prend sa place à la taille du héros changé, puis se pose à la sienne
         let born = play.morph_at(None, at(1.01));
         assert_eq!(born.form.as_deref(), Some("forestWolf"));
@@ -1641,7 +1660,7 @@ mod tests {
         assert!((play.morph_at(None, at(3.0)).beast_scale - 1.0).abs() < 1e-3);
         // Au retour, le héros reparaît voûté avec ses pièces, qui tombent dans l'ordre inverse
         let back = play.morph_at(None, at(5.0 + MORPH_BACK * 0.7 * 0.75));
-        assert!(back.form.is_none() && back.grafts == ["wolfPaw"], "{back:?}");
+        assert!(back.grafts == ["wolfPaw"], "{back:?}");
         assert_eq!(play.morph_at(None, at(6.5)), Morph::hero());
     }
 

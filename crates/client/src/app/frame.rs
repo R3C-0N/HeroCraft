@@ -210,7 +210,7 @@ impl App {
         // La couleur de la classe du coup, éclaircie
         let class = skill_play.local_play().and_then(|p| herocraft_common::skills::skills().get(&p.skill)).map(|d| d.class.clone());
         let tint = class.as_deref().and_then(crate::effects::class_tint).unwrap_or([1.0, 0.85, 0.6]);
-        let flash_rgb = [0, 1, 2].map(|i| 0.55 + 0.45 * tint[i]);
+        let flash_rgb = [0, 1, 2].map(|i| 0.75 + 0.25 * tint[i]);
         // Hors d'une ultime, l'éclair reste léger : plein, il délave l'image du coup
         let flash = *screen_flash * *screen_flash * if skill_play.ultimate_amount(now) > 0.0 { 1.0 } else { 0.45 };
         // Vitesse du héros, en blocs par seconde
