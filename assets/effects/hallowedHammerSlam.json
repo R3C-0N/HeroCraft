@@ -1,19 +1,158 @@
 {
-  "description": "Marteau Sanctifié : un grand marteau de lumière tombe du ciel devant le Prêtre-guerrier et frappe le sol ; un éclat en croix, un sceau qui s'ouvre et des grains de lumière marquent le coup.",
+  "description": "Marteau Sanctifié : un grand marteau de lumière dorée, dans son halo, tombe du ciel devant le Prêtre-guerrier et frappe le sol ; un éclat en croix, un sceau qui s'ouvre et des grains de lumière marquent le coup.",
   "class_tint": true,
   "layers": [
-    {"particles": {"count": 1, "offset": [0, 5.0, 1.8], "origin": "point", "direction": "none",
-     "gravity": 60, "life": [0.4, 0.4], "size": [2.6, 2.6], "color": ["#FFF6D8FF", "#FFF6D8FF"], "glow": 4, "texture": "hammer.png"}},
-    {"particles": {"count": 1, "offset": [0, 5.0, 1.8], "origin": "point", "direction": "none",
-     "gravity": 60, "life": [0.4, 0.4], "size": [3.6, 3.6], "color": ["#FFE9A860", "#FFE9A860"], "glow": 3, "texture": "soft.png"}},
-    {"shape": "sprite", "delay": 0.38, "duration": 0.22, "offset": [0, 0.6, 1.8], "size": [1.0, 4.0],
-     "texture": "crossFlare.png", "color": ["#FFFFFFFF", "#FFE8A000"], "glow": 6},
-    {"shape": "disc", "on_ground": true, "delay": 0.38, "duration": 0.9, "offset": [0, 0, 1.8], "radius": [0.4, 2.4], "spin": 50,
-     "texture": "holySigil.png", "color": ["#FFF6D8FF", "#FFD06000"], "glow": 3.5},
-    {"shape": "ring", "on_ground": true, "delay": 0.38, "duration": 0.4, "offset": [0, 0, 1.8], "radius": [0.3, 3.0], "thickness": 0.12,
-     "color": ["#FFFFFF", "#FFE0A000"], "glow": 4},
-    {"delay": 0.38, "particles": {"count": 30, "offset": [0, 0.2, 1.8], "origin": "ring", "origin_radius": 0.6, "direction": "outward", "spread": 30,
-     "speed": [2, 5], "gravity": 6, "drag": 1, "life": [0.3, 0.6], "size": [0.1, 0.0],
-     "color": ["#FFF8E0", "#FFC04000"], "glow": 3, "texture": "spark.png"}}
+    {
+      "particles": {
+        "count": 1,
+        "offset": [
+          0,
+          4.9,
+          1.8
+        ],
+        "origin": "point",
+        "direction": "none",
+        "gravity": 60,
+        "life": [
+          0.36,
+          0.36
+        ],
+        "size": [
+          2.6,
+          2.6
+        ],
+        "color": [
+          "#FFE9A8D0",
+          "#FFF6D8E0"
+        ],
+        "glow": 3,
+        "texture": "hammer.png"
+      }
+    },
+    {
+      "particles": {
+        "count": 1,
+        "offset": [
+          0,
+          4.9,
+          1.8
+        ],
+        "origin": "point",
+        "direction": "none",
+        "gravity": 60,
+        "life": [
+          0.36,
+          0.36
+        ],
+        "size": [
+          4.4,
+          4.4
+        ],
+        "color": [
+          "#FFD06090",
+          "#FFE9A8B0"
+        ],
+        "glow": 4,
+        "texture": "soft.png"
+      }
+    },
+    {
+      "shape": "sprite",
+      "delay": 0.35,
+      "duration": 0.22,
+      "offset": [
+        0,
+        0.6,
+        1.8
+      ],
+      "size": [
+        1.0,
+        4.0
+      ],
+      "texture": "crossFlare.png",
+      "color": [
+        "#FFFFFFFF",
+        "#FFE8A000"
+      ],
+      "glow": 6
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "delay": 0.35,
+      "duration": 0.9,
+      "offset": [
+        0,
+        0,
+        1.8
+      ],
+      "radius": [
+        0.4,
+        2.4
+      ],
+      "spin": 50,
+      "texture": "holySigil.png",
+      "color": [
+        "#FFF6D8FF",
+        "#FFD06000"
+      ],
+      "glow": 3.5
+    },
+    {
+      "shape": "ring",
+      "on_ground": true,
+      "delay": 0.35,
+      "duration": 0.4,
+      "offset": [
+        0,
+        0,
+        1.8
+      ],
+      "radius": [
+        0.3,
+        3.0
+      ],
+      "thickness": 0.12,
+      "color": [
+        "#FFFFFF",
+        "#FFE0A000"
+      ],
+      "glow": 4
+    },
+    {
+      "delay": 0.35,
+      "particles": {
+        "count": 30,
+        "offset": [
+          0,
+          0.2,
+          1.8
+        ],
+        "origin": "ring",
+        "origin_radius": 0.6,
+        "direction": "outward",
+        "spread": 30,
+        "speed": [
+          2,
+          5
+        ],
+        "gravity": 6,
+        "drag": 1,
+        "life": [
+          0.3,
+          0.6
+        ],
+        "size": [
+          0.1,
+          0.0
+        ],
+        "color": [
+          "#FFF8E0",
+          "#FFC04000"
+        ],
+        "glow": 3,
+        "texture": "spark.png"
+      }
+    }
   ]
 }
