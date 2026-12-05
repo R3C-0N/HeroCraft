@@ -546,6 +546,12 @@ impl Effects {
         uniform
     }
 
+    /// Oublie tous les effets en cours (banc d'essai : chaque tour repart d'une scène nette)
+    pub(crate) fn clear(&mut self) {
+        self.running.clear();
+        self.lights.clear();
+    }
+
     pub(crate) fn hold_still(&mut self, dt: f32) {
         let pause = std::time::Duration::from_secs_f32(dt.max(0.0));
         for run in &mut self.running {

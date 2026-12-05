@@ -312,7 +312,7 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
         let r = length(d);
         let width = 0.05 + 0.08 * post.wave.z;
         let ring = exp(-pow((r - post.wave.z) / width, 2.0));
-        uv = in.uv - (d / max(r, 1e-4)) / vec2<f32>(aspect, 1.0) * ring * post.wave.w * 0.05;
+        uv = in.uv - (d / max(r, 1e-4)) / vec2<f32>(aspect, 1.0) * ring * post.wave.w * 0.075;
         // Le front de l'onde brille un peu : l'air chauffé
         wave_glow = ring * post.wave.w * 0.12;
     }

@@ -169,11 +169,17 @@ impl App {
         let distance = (3.0 + 1.4 * ease) * block;
         let mut eye = head + (forward * angle.cos() + side * angle.sin()) * distance + up * ((-0.9 + 1.1 * ease) * block);
         let mut target = head - up * (0.15 * block);
-        // Puis la caméra recule au-dessus de l'épaule : le héros et ce qu'il frappe
+        // Puis la caméra tourne autour du héros, en montant d'abord (au-dessus des cibles), jusqu'au
+        // dessus de son épaule : le héros et ce qu'il frappe
         let back = ((t - ULTIMATE_CLOSE_PART) / (1.0 - ULTIMATE_CLOSE_PART)).clamp(0.0, 1.0);
         let back = back * back * (3.0 - 2.0 * back);
-        eye = eye.lerp(camera.player_pos - forward * (4.5 * block) + side * (2.5 * block) + up * (3.5 * block), back);
-        target = target.lerp(camera.player_pos + forward * (4.0 * block) + up * block, back);
+        if back > 0.0 {
+            let turn = (38.0 + 112.0 * back).to_radians();
+            let lift = (back * 3.0).min(1.0);
+            let around = forward * turn.cos() + side * turn.sin();
+            eye = head + around * ((4.4 + 0.8 * back) * block) + up * ((0.2 + 3.3 * lift) * block);
+            target = target.lerp(camera.player_pos + forward * (4.0 * block) + up * block, back);
+        }
         let ground = camera.ground_radius_at(eye.normalize_or_zero(), generator) + 0.35 * block;
         if eye.length() < ground {
             eye = eye.normalize_or_zero() * ground;

@@ -53,6 +53,7 @@ impl App {
         }
         if orders.reset {
             skill_play.bench_reset(solo_creatures);
+            skill_effects.clear();
             for id in std::mem::take(&mut bench.dummies) {
                 solo_creatures.despawn(id);
             }
