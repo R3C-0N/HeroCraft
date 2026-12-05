@@ -365,7 +365,16 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
     // Image d'impact façon anime : un dessin à l'encre sur fond blanc. Les contours viennent des
     // écarts de luminance (en échelle logarithmique, pour qu'un corps dans l'ombre garde les
     // siens) ; seules les ombres profondes restent pleines
-    if post.drama.y > 0.0 {
+    // Un coup ordinaire (image d'impact à demi, sous 0,5) n'a pas l'encre, qui délave l'image :
+    // il serre plutôt le contraste et pousse les couleurs le temps d'un battement
+    if post.drama.y > 0.0 && post.drama.y < 0.5 {
+        let k = min(post.drama.y * 5.0, 1.0);
+        let l = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let saturated = mix(vec3<f32>(l), mapped, 1.0 + 0.45 * k);
+        let curved = clamp((saturated - 0.5) * (1.0 + 0.35 * k) + 0.5 - 0.05 * k, vec3<f32>(0.0), vec3<f32>(1.0));
+        mapped = curved;
+    }
+    if post.drama.y >= 0.5 {
         let l = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
         let px = 1.5 / vec2<f32>(textureDimensions(src_tex));
         let lum = vec3<f32>(0.2126, 0.7152, 0.0722);

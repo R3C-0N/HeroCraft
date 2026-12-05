@@ -11,7 +11,7 @@ const SLOWMO_SECS: f32 = 0.3;
 const SLOWMO_SCALE: f32 = 0.3;
 /// Durée de l'image d'impact façon anime, en secondes (deux ou trois images)
 const IMPACT_FRAME_SECS: f32 = 0.06;
-/// Force de l'image d'impact hors des ultimes
+/// Force de l'image d'impact hors des ultimes : sous 0,5, le shader serre le contraste au lieu de dessiner à l'encre
 const IMPACT_FRAME_SOFT: f32 = 0.18;
 
 /// Une bête dessinée à la place d'un héros changé en bête (formes du Druide) : identifiant de
