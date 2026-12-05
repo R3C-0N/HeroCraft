@@ -64,6 +64,13 @@
       "effect": "roarWave",
       "anchor": "head",
       "from": "impact"
+    },
+    {
+      "effect": "rageAura",
+      "anchor": "feet",
+      "from": "impact",
+      "to": "effectEnd",
+      "scale": 1.3
     }
   ]
 }

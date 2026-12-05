@@ -48,6 +48,12 @@
       "anchor": "weapon",
       "from": "impact",
       "to": "effectEnd"
+    },
+    {
+      "effect": "rageAura",
+      "anchor": "feet",
+      "from": "impact",
+      "to": "effectEnd"
     }
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "description": "Taille d'acier (Soldat) : un arc large et lourd au fil blanc tranchant, un éclat de métal sur toute sa longueur, et des étincelles qui tombent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "arc", "duration": 0.26, "radius": 1.6, "angle": 130, "thickness": [0.7, 0.2], "sweep": true,
+     "color": ["#C9D4E0C0", "#8A96A400"], "glow": 1.8},
+    {"shape": "arc", "duration": 0.2, "radius": 1.95, "angle": 130, "thickness": [0.08, 0.01], "sweep": true,
+     "color": ["#FFFFFFFF", "#E8F0FF00"], "glow": 5},
+    {"particles": {"count": 16, "origin": "line", "origin_length": 1.6, "direction": "outward", "spread": 50,
+     "speed": [2, 4.5], "gravity": 12, "drag": 1, "life": [0.3, 0.55], "size": [0.06, 0.0],
+     "color": ["#FFFFFF", "#FFC07000"], "glow": 4, "texture": "spark.png"}}
+  ]
+}

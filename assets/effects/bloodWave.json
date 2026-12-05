@@ -1,0 +1,14 @@
+{
+  "description": "Onde du Berserker : une éclaboussure rouge sombre s'étale au sol jusqu'au bord de la zone, un anneau rouge vif, et une fumée noire qui roule au bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.9, "radius": [0.3, 1.0], "spin": 15,
+     "texture": "bloodSplat.png", "color": ["#C01020D0", "#5A060C00"], "glow": 1.4},
+    {"shape": "ring", "on_ground": true, "duration": 0.4, "radius": [0.15, 1.0], "thickness": 0.06,
+     "color": ["#FFE0D0", "#FF3B2F00"], "glow": 4},
+    {"delay": 0.2, "particles": {"count": 18, "origin": "ring", "origin_radius": 1.0, "direction": "outward", "spread": 20,
+     "speed": [0.1, 0.25], "gravity": -0.08, "drag": 2, "life": [0.4, 0.7], "size": [0.08, 0.18],
+     "color": ["#200408B0", "#20040800"], "texture": "smoke.png"}}
+  ]
+}

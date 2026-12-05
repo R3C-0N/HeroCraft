@@ -135,6 +135,9 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `gear.png` | engrenage : Ingénieur |
 | `huntMark.png` | marque du chasseur, quatre crocs vers le centre : Chasseur de monstres |
 | `crossSlash.png` | deux entailles croisées en X |
+| `crossedSwords.png` | deux épées croisées : Soldat |
+| `laurel.png` | couronne de laurier : Champion |
+| `bloodSplat.png` | éclaboussure au bord déchiqueté : Berserker |
 
 ## Liste des effets
 
@@ -298,6 +301,24 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `galeRing` | Lame du vent : anneau d'air au sol, filets de vent qui tournent |
 | `galeStreak` | Lame du vent : estoc d'air dans une gaine de vent |
 | `bladeCyclone` | Lame du vent : croissants qui tournent autour du corps (Tempête tranchante, Danse de l'ouragan) |
+| `steelArc` | Soldat : arc large et lourd au fil blanc, étincelles qui tombent |
+| `steelClash` | Soldat : étoile d'un choc d'acier, gerbe d'étincelles |
+| `quakeRing` | Soldat : sol fendu jusqu'au bord de la zone, blocs qui sautent |
+| `heavyDust` | Soldat et Champion : nuage de poussière épais, mottes |
+| `warBanner` | Soldat : épées croisées au-dessus de la tête (Cri de ralliement, Maître de guerre du Néant) |
+| `bronzeClash` | Champion : choc de bronze, anneau dressé, traits de choc |
+| `laurelWave` | Champion : couronne de laurier qui s'ouvre au sol |
+| `gladiusArc` | Champion : arc court et épais, onde au bout du coup |
+| `lanceStreak` | Champion : estoc épais couleur bronze |
+| `bronzeDome` | Champion : dôme de bronze sur une couronne de laurier |
+| `laurelCrown` | Champion : couronne de laurier au-dessus de la tête (Cri de ralliement, Provocation) |
+| `shieldRow` | Champion : trois écus dressés devant lui (Phalange, Mur vivant) |
+| `rageImpact` | Berserker : éclaboussure rouge, étoile d'impact, gouttes lourdes |
+| `ragingArc` | Berserker : arc rouge doublé d'ombre noire, gouttes |
+| `bloodWave` | Berserker : éclaboussure qui s'étale au sol, fumée noire au bord |
+| `rageDust` | Berserker : poussière et braises rouges |
+| `rageAura` | Berserker : flammes rouges et noires qui montent du corps (aussi Frénésie moribonde, Entaille sanglante) |
+| `rageRoar` | Berserker : anneaux rouges du hurlement, traits de choc |
 | `tracerVolley` | Rafale : traçantes en éventail et éclairs de bouche (Ranger) |
 
 | `steamBurst` | jet de vapeur |

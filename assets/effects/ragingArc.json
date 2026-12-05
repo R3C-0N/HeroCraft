@@ -1,0 +1,15 @@
+{
+  "description": "Taille enragée (Berserker) : un arc rouge épais doublé d'une ombre noire, un fil incandescent, et des gouttes projetées le long du coup.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "arc", "duration": 0.3, "radius": 1.55, "angle": 140, "thickness": [0.9, 0.3], "sweep": true,
+     "color": ["#20040880", "#20040800"]},
+    {"shape": "arc", "duration": 0.25, "radius": 1.65, "angle": 140, "thickness": [0.5, 0.1], "sweep": true,
+     "color": ["#FF6048E0", "#FF3B2F00"], "glow": 3},
+    {"shape": "arc", "duration": 0.18, "radius": 1.9, "angle": 140, "thickness": [0.08, 0.01], "sweep": true,
+     "color": ["#FFE8D0FF", "#FF3B2F00"], "glow": 5},
+    {"particles": {"count": 16, "origin": "line", "origin_length": 1.6, "direction": "outward", "spread": 50,
+     "speed": [2, 4.5], "gravity": 12, "drag": 0.5, "life": [0.35, 0.6], "size": [0.1, 0.04],
+     "color": ["#B01020", "#5A060C00"], "texture": "soft.png"}}
+  ]
+}

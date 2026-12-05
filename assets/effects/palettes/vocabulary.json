@@ -88,5 +88,27 @@
     "shockRing": "galeRing",
     "thrustStreak": "galeStreak",
     "dustPuff": "windDust"
+  },
+  "soldier": {
+    "slashArc": "steelArc",
+    "impactSpark": "steelClash",
+    "shockRing": "quakeRing",
+    "dustPuff": "heavyDust"
+  },
+  "champion": {
+    "slashArc": "gladiusArc",
+    "impactSpark": "bronzeClash",
+    "shockRing": "laurelWave",
+    "thrustStreak": "lanceStreak",
+    "shieldDome": "bronzeDome",
+    "dustPuff": "heavyDust"
+  },
+  "berserker": {
+    "impactSpark": "rageImpact",
+    "slashArc": "ragingArc",
+    "shockRing": "bloodWave",
+    "dustPuff": "rageDust",
+    "bodyAura": "rageAura",
+    "roarWave": "rageRoar"
   }
 }

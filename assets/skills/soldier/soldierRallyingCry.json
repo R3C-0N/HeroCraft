@@ -66,6 +66,11 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "warBanner",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

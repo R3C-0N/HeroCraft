@@ -1,0 +1,13 @@
+{
+  "description": "Impact du Soldat : l'étoile blanche d'un choc d'acier, des traits de choc, et une gerbe d'étincelles orange qui retombent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.14, "offset": [0, 1.0, 0], "size": [0.6, 1.8], "spin": 200,
+     "texture": "impactStar.png", "color": ["#FFFFFFFF", "#C9D4E000"], "glow": 4},
+    {"shape": "sprite", "duration": 0.18, "offset": [0, 1.0, 0], "size": [0.8, 2.0],
+     "texture": "shockLines.png", "color": ["#FFFFFFE0", "#C9D4E000"], "glow": 2.5},
+    {"particles": {"count": 22, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [3, 6.5], "gravity": 14, "drag": 1.5, "life": [0.25, 0.5], "size": [0.06, 0.01],
+     "color": ["#FFFFFF", "#FFA03000"], "glow": 4, "texture": "spark.png"}}
+  ]
+}

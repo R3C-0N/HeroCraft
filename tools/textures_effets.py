@@ -763,6 +763,98 @@ def cross_slash():
     return from_mask(m, 1.5)
 
 
+def crossed_swords():
+    """Deux épées croisées pointe en haut, gardes et pommeaux : Soldat"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    for side in (-1, 1):
+        a = math.radians(-90 + side * 38)
+        ux, uy = math.cos(a), math.sin(a)
+        nx, ny = -uy, ux
+
+        def p(t, w):
+            return (c + ux * BIG * t + nx * w, c + uy * BIG * t + ny * w)
+
+        # Lame : de la garde à la pointe
+        d.polygon([p(-0.14, 26), p(0.40, 26), p(0.47, 0), p(0.40, -26), p(-0.14, -26)], fill=255)
+        d.line([p(-0.12, 0), p(0.40, 0)], fill=0, width=6)
+        # Garde, poignée, pommeau
+        d.polygon([p(-0.14, 90), p(-0.18, 90), p(-0.18, -90), p(-0.14, -90)], fill=255)
+        d.polygon([p(-0.18, 16), p(-0.32, 16), p(-0.32, -16), p(-0.18, -16)], fill=255)
+        x, y = p(-0.35, 0)
+        d.ellipse([x - 30, y - 30, x + 30, y + 30], fill=255)
+    return from_mask(m, 1.5)
+
+
+def laurel():
+    """Couronne de laurier : deux branches de feuilles en amande nouées en bas, ouvertes en haut : Champion"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    R = BIG * 0.38
+    for side in (-1, 1):
+        # Tige : un arc ouvert d'un côté, feuilles de part et d'autre ; l'image est retournée à la fin
+        pts = []
+        for k in range(41):
+            a = math.radians(110 + 150 * k / 40)
+            pts.append((c + side * math.cos(a) * R * -1, c - math.sin(a) * R * -1))
+        d.line(pts, fill=255, width=14)
+        for k in range(11):
+            t = k / 10
+            a = math.radians(110 + 150 * t)
+            bx, by = c + side * math.cos(a) * R * -1, c - math.sin(a) * R * -1
+            for out in (-1, 1):
+                r2 = R + out * BIG * 0.07
+                ang = a + math.radians(9)
+                tx, ty = c + side * math.cos(ang) * r2 * -1, c - math.sin(ang) * r2 * -1
+                L = math.hypot(tx - bx, ty - by)
+                ux, uy = (tx - bx) / L, (ty - by) / L
+                nx, ny = -uy, ux
+                w = 22 * (1.1 - 0.4 * t)
+                leaf = []
+                for j in range(13):
+                    u = j / 12
+                    ww = w * math.sin(math.pi * u)
+                    leaf.append((bx + ux * L * 1.4 * u + nx * ww, by + uy * L * 1.4 * u + ny * ww))
+                for j in range(12, -1, -1):
+                    u = j / 12
+                    ww = w * math.sin(math.pi * u)
+                    leaf.append((bx + ux * L * 1.4 * u - nx * ww, by + uy * L * 1.4 * u - ny * ww))
+                d.polygon(leaf, fill=255)
+    return from_mask(m.transpose(Image.FLIP_TOP_BOTTOM), 1.5)
+
+
+def blood_splat():
+    """Éclaboussure : une tache au bord déchiqueté, des coulures qui partent du centre, des gouttes autour : Berserker"""
+    rng = random.Random(7)
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    pts = []
+    for k in range(48):
+        a = k / 48 * math.tau
+        r = BIG * (0.17 + 0.05 * rng.random())
+        pts.append((c + math.cos(a) * r, c + math.sin(a) * r))
+    d.polygon(pts, fill=255)
+    for k in range(11):
+        a = rng.random() * math.tau
+        L = BIG * (0.25 + 0.2 * rng.random())
+        w = 18 + 16 * rng.random()
+        ux, uy = math.cos(a), math.sin(a)
+        nx, ny = -uy, ux
+        d.polygon([(c + nx * w * 1.6, c + ny * w * 1.6), (c + ux * L + nx * w * 0.3, c + uy * L + ny * w * 0.3), (c + ux * L - nx * w * 0.3, c + uy * L - ny * w * 0.3), (c - nx * w * 1.6, c - ny * w * 1.6)], fill=255)
+        ex, ey = c + ux * L, c + uy * L
+        d.ellipse([ex - w * 0.8, ey - w * 0.8, ex + w * 0.8, ey + w * 0.8], fill=255)
+    for k in range(16):
+        a = rng.random() * math.tau
+        r = BIG * (0.3 + 0.17 * rng.random())
+        w = 8 + 14 * rng.random()
+        x, y = c + math.cos(a) * r, c + math.sin(a) * r
+        d.ellipse([x - w, y - w, x + w, y + w], fill=255)
+    return from_mask(m, 2.0)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -799,6 +891,9 @@ TEXTURES = {
     "gear": gear,
     "huntMark": hunt_mark,
     "crossSlash": cross_slash,
+    "crossedSwords": crossed_swords,
+    "laurel": laurel,
+    "bloodSplat": blood_splat,
 }
 
 

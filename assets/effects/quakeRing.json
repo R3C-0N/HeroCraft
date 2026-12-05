@@ -1,0 +1,17 @@
+{
+  "description": "Onde sismique (Soldat) : le sol se fend jusqu'au bord de la zone, un anneau de poussière l'accompagne, et des blocs sautent au bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 1.0, "radius": [0.3, 1.0],
+     "texture": "crack.png", "color": ["#2A2420E0", "#2A242000"]},
+    {"shape": "ring", "on_ground": true, "duration": 0.4, "radius": [0.15, 1.0], "thickness": 0.06,
+     "color": ["#F4F8FFE0", "#C9D4E000"], "glow": 2.5},
+    {"particles": {"count": 22, "origin": "ring", "origin_radius": 0.3, "direction": "outward", "spread": 10,
+     "speed": [1.2, 1.8], "drag": 1.5, "life": [0.5, 0.8], "size": [0.08, 0.2],
+     "color": ["#B8A68AA0", "#B8A68A00"], "texture": "smoke.png", "block_color": true}},
+    {"delay": 0.3, "particles": {"count": 16, "cube": true, "origin": "ring", "origin_radius": 1.0, "direction": "up", "spread": 30,
+     "speed": [0.6, 1.1], "gravity": 4, "life": [0.4, 0.6], "size": [0.04, 0.03], "spin": [-360, 360],
+     "color": ["#7A5A3A", "#5A422AFF"], "block_color": true}}
+  ]
+}

@@ -91,6 +91,11 @@
       "effect": "groundBurst",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "warBanner",
+      "anchor": "feet",
+      "from": "start"
     }
   ]
 }

@@ -64,6 +64,11 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "laurelCrown",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

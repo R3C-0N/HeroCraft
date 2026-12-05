@@ -88,6 +88,12 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "shieldRow",
+      "anchor": "feet",
+      "from": "impact",
+      "to": "effectEnd"
     }
   ]
 }

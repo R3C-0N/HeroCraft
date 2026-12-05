@@ -1,0 +1,13 @@
+{
+  "description": "Impact du Berserker : une éclaboussure rouge qui s'ouvre sur la cible, une étoile d'impact noire et rouge, et des gouttes lourdes.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.3, "offset": [0, 1.0, 0], "size": [0.6, 1.8], "spin": 60,
+     "texture": "bloodSplat.png", "color": ["#FF5040FF", "#6A060C00"], "glow": 2},
+    {"shape": "sprite", "duration": 0.14, "offset": [0, 1.0, 0], "size": [0.8, 2.0], "spin": -200,
+     "texture": "impactStar.png", "color": ["#FFE0D0FF", "#FF3B2F00"], "glow": 4},
+    {"particles": {"count": 18, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [2.5, 5.5], "gravity": 12, "drag": 1, "life": [0.35, 0.6], "size": [0.1, 0.04],
+     "color": ["#B01020", "#5A060C00"], "texture": "soft.png"}}
+  ]
+}
