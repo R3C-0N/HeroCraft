@@ -572,9 +572,9 @@ pub(crate) fn build_frame(
             let red = base[i] * (1.0 + (HURT_TINT[i] - 1.0) * redness);
             red + (1.0 - red) * flash
         });
-        let recoil = hurt_recoil(hurt) * block * view.scale.clamp(0.1, 1.0);
+        let recoil = hurt_recoil(hurt) * block * view.scale.clamp(0.1, 1.5);
         // Un petit est dessiné plus petit
-        let size = block * view.scale.clamp(0.1, 1.0);
+        let size = block * view.scale.clamp(0.1, 1.5);
         let feet = view.feet - forward * recoil;
         let to_world = |p: Vec3| feet + (left * p.x + up * p.y + forward * p.z) * size;
         let rotate = |n: Vec3| (left * n.x + up * n.y + forward * n.z).normalize_or_zero();

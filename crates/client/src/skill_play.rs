@@ -147,6 +147,52 @@ pub(crate) struct VisualCue {
     pub style: VisualStyle,
 }
 
+/// Secondes pendant lesquelles le héros rapetisse en s'enroulant de feuilles avant de devenir la bête
+const MORPH_SHRINK: f32 = 0.4;
+/// Secondes pendant lesquelles la bête jaillit, grandit un peu trop, puis se pose à sa taille
+const MORPH_GROW: f32 = 0.55;
+/// Secondes de la métamorphose retour : la bête rapetisse, puis le héros jaillit
+const MORPH_BACK: f32 = 0.35;
+/// Taille d'où partent et où finissent les corps qui se changent l'un en l'autre
+const MORPH_SEED: f32 = 0.2;
+
+/// Une forme complète du Druide (`SkillDef::form`) : sur qui (`None` : le joueur local), par quelle
+/// compétence, quand la bête prend la place du héros, et jusqu'à quand elle dure
+#[derive(Debug, Clone)]
+struct Shift {
+    player: Option<herocraft_common::PlayerId>,
+    skill: String,
+    swap: Instant,
+    until: Instant,
+    /// L'éclat du retour au héros a été joué
+    back_burst: bool,
+}
+
+/// Où en est la métamorphose d'un héros : la bête qu'il est (et sa taille, en part de la sienne),
+/// et la taille du héros lui-même (0 : il n'est pas dessiné)
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Morph {
+    pub form: Option<String>,
+    pub beast_scale: f32,
+    pub hero_scale: f32,
+}
+
+/// Jaillissement : de `MORPH_SEED` à 1 en dépassant un peu, puis en revenant
+fn spring_out(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    // Courbe « back out » : dépasse d'environ 12 % vers 70 %, finit à 1
+    let c = 1.9;
+    let u = t - 1.0;
+    let k = 1.0 + (c + 1.0) * u * u * u + c * u * u;
+    MORPH_SEED + (1.0 - MORPH_SEED) * k
+}
+
+/// Rapetissement : de 1 à `MORPH_SEED`, lent puis de plus en plus vite
+fn shrink_in(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    1.0 - (1.0 - MORPH_SEED) * t * t
+}
+
 /// Ce qu'une compétence change à l'allure d'un effet : sa teinte (celle du visuel, sinon celle
 /// de la classe pour un effet qui la prend), sa taille et sa lueur
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -221,8 +267,8 @@ pub(crate) struct SkillPlay {
     cues: Vec<VisualCue>,
     /// Pièces greffées : sur qui (`None` : le joueur local), laquelle, jusqu'à quand
     grafts: Vec<(Option<herocraft_common::PlayerId>, String, Instant)>,
-    /// Formes complètes (`SkillDef::form`) : sur qui, par quelle compétence, jusqu'à quand
-    forms: Vec<(Option<herocraft_common::PlayerId>, String, Instant)>,
+    /// Formes complètes (`SkillDef::form`), avec le temps de leur métamorphose
+    forms: Vec<Shift>,
     /// Lancements amplifiés par la Fusion, en attente de leur frappe : qui, quoi, jusqu'à quand
     amplified: Vec<(Option<herocraft_common::PlayerId>, String, Instant)>,
     /// Renforcements de vitesse du joueur local : de combien, jusqu'à quand
@@ -493,7 +539,7 @@ impl SkillPlay {
         self.plays.retain(|p| p.player.is_some());
         self.sounds.clear();
         self.grafts.retain(|g| g.0.is_some());
-        self.forms.retain(|f| f.0.is_some());
+        self.forms.retain(|f| f.player.is_some());
         self.amplified.retain(|a| a.0.is_some());
         self.speed_buffs.clear();
         self.motion = None;
@@ -721,11 +767,37 @@ impl SkillPlay {
             self.grafts.retain(|(who, g, _)| !(*who == player && g == graft));
             self.grafts.push((player, graft.clone(), now + std::time::Duration::from_secs_f32(seconds)));
         }
-        // Forme complète du Druide : la bête remplace le héros tant que durent ses effets
+        // Forme complète du Druide : la bête remplace le héros tant que durent ses effets. Le
+        // héros rapetisse dans un tourbillon de feuilles jusqu'à l'impact, la bête en jaillit
         if def.form.is_some() {
-            let seconds = impact + lasting_seconds(cast, rank);
-            self.forms.retain(|(who, _, _)| *who != player);
-            self.forms.push((player, skill.to_string(), now + std::time::Duration::from_secs_f32(seconds)));
+            let swap = impact.max(MORPH_SHRINK);
+            let seconds = (impact + lasting_seconds(cast, rank)).max(swap + MORPH_GROW + MORPH_BACK);
+            self.forms.retain(|f| f.player != player);
+            self.forms.push(Shift {
+                player,
+                skill: skill.to_string(),
+                swap: now + std::time::Duration::from_secs_f32(swap),
+                until: now + std::time::Duration::from_secs_f32(seconds),
+                back_burst: false,
+            });
+            self.cues.push(VisualCue {
+                effect: "morphVortex".into(),
+                anchor: Anchor::Feet,
+                caster: player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim,
+                hold: Some(MORPH_SHRINK + 0.15),
+                area_blocks: 1.0,
+                travel: None,
+                delay: (swap - MORPH_SHRINK).max(0.0),
+                projectile: None,
+                style: VisualStyle {
+                    class_tint: crate::effects::class_tint(&def.class),
+                    class: Some(crate::effects::intern(&def.class)),
+                    ..VisualStyle::default()
+                },
+            });
         }
         // Ruée ou bond du joueur local, jusqu'à l'impact
         if let Some(movement) = cast.movement.as_ref().filter(|_| player.is_none()) {
@@ -1208,6 +1280,30 @@ impl SkillPlay {
             // En ligne : le serveur juge, l'arme avance ici pour l'affichage
             self.runner.tick_weapons(dt);
         }
+        // Retour au héros : un éclat quand la bête a fini de rapetisser
+        for shift in self.forms.iter_mut().filter(|f| !f.back_burst && f.until <= now) {
+            shift.back_burst = true;
+            let class = skills().get(&shift.skill).map(|d| d.class.clone()).unwrap_or_default();
+            self.cues.push(VisualCue {
+                effect: "shapeshiftBurst".into(),
+                anchor: Anchor::Body,
+                caster: shift.player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim: Vec3::ZERO,
+                hold: None,
+                area_blocks: 1.0,
+                travel: None,
+                delay: 0.0,
+                projectile: None,
+                style: VisualStyle {
+                    class_tint: crate::effects::class_tint(&class),
+                    class: Some(crate::effects::intern(&class)),
+                    scale: 0.7,
+                    ..VisualStyle::default()
+                },
+            });
+        }
         self.plays.retain(|p| now.duration_since(p.started).as_secs_f32() < p.duration);
         self.ready_at.retain(|_, t| *t > now);
         // Chaque classe a ses formes : l'onde commune devient, chez le Prêtre-guerrier, un sceau
@@ -1313,6 +1409,7 @@ impl SkillPlay {
     }
 
     /// Espèce dont le héros du joueur `player` (`None` : le joueur local) a pris la forme
+    #[cfg(test)]
     pub(crate) fn form_of(&mut self, player: Option<herocraft_common::PlayerId>) -> Option<String> {
         self.form_skill(player).and_then(|s| skills().get(&s)).and_then(|d| d.form.clone())
     }
@@ -1328,8 +1425,41 @@ impl SkillPlay {
     /// La compétence de forme que le joueur `player` (`None` : le joueur local) a lancée, tant qu'elle dure
     pub(crate) fn form_skill(&mut self, player: Option<herocraft_common::PlayerId>) -> Option<String> {
         let now = Instant::now();
-        self.forms.retain(|(_, _, until)| *until > now);
-        self.forms.iter().find(|(who, _, _)| *who == player).map(|(_, f, _)| f.clone())
+        self.forget_shifts(now);
+        self.forms.iter().find(|f| f.player == player && f.until > now).map(|f| f.skill.clone())
+    }
+
+    /// Les métamorphoses finies, retour au héros compris, sont oubliées
+    fn forget_shifts(&mut self, now: Instant) {
+        let back = std::time::Duration::from_secs_f32(MORPH_BACK);
+        self.forms.retain(|f| f.until + back > now);
+    }
+
+    /// Où en est la métamorphose du héros du joueur `player` (`None` : le joueur local) : le héros
+    /// rapetisse jusqu'à l'impact, la bête en jaillit en grandissant un peu trop puis se pose ; à la
+    /// fin, la bête rapetisse et le héros jaillit à son tour
+    pub(crate) fn morph(&mut self, player: Option<herocraft_common::PlayerId>) -> Morph {
+        self.morph_at(player, Instant::now())
+    }
+
+    fn morph_at(&mut self, player: Option<herocraft_common::PlayerId>, now: Instant) -> Morph {
+        self.forget_shifts(now);
+        let hero = |scale: f32| Morph { form: None, beast_scale: 0.0, hero_scale: scale };
+        let Some(shift) = self.forms.iter().find(|f| f.player == player) else { return hero(1.0) };
+        let secs = |a: Instant, b: Instant| b.checked_duration_since(a).map_or(-a.duration_since(b).as_secs_f32(), |d| d.as_secs_f32());
+        let to_swap = secs(now, shift.swap);
+        let to_end = secs(now, shift.until);
+        let form = skills().get(&shift.skill).and_then(|d| d.form.clone());
+        let beast = |scale: f32| Morph { form: form.clone(), beast_scale: scale, hero_scale: 0.0 };
+        if to_swap > 0.0 {
+            hero(shrink_in(1.0 - to_swap / MORPH_SHRINK))
+        } else if to_end > MORPH_BACK {
+            beast(spring_out(-to_swap / MORPH_GROW))
+        } else if to_end > 0.0 {
+            beast(shrink_in(1.0 - to_end / MORPH_BACK))
+        } else {
+            hero(spring_out(-to_end / MORPH_BACK))
+        }
     }
 
     pub(crate) fn hero_grafts(&mut self) -> Vec<String> {
@@ -1451,6 +1581,31 @@ mod tests {
         stats.skills.insert("packClaws".into(), 1);
         let refused = play.request("packClaws", &mut stats, Vec3::NEG_Y, None, None);
         assert_eq!(refused, Err(CastError::InForm.into()), "une autre compétence sous la forme");
+    }
+
+    #[test]
+    fn the_hero_shrinks_into_the_beast_and_springs_back() {
+        let mut play = SkillPlay::default();
+        let t0 = Instant::now();
+        let at = |s: f32| t0 + std::time::Duration::from_secs_f32(s);
+        play.forms.push(Shift { player: None, skill: "forestWolf".into(), swap: at(1.0), until: at(5.0), back_burst: false });
+        // Avant la métamorphose : le héros, à sa taille
+        assert_eq!(play.morph_at(None, at(0.2)), Morph { form: None, beast_scale: 0.0, hero_scale: 1.0 });
+        // Juste avant l'impact : le héros a rapetissé, pas encore de bête
+        let shrinking = play.morph_at(None, at(0.95));
+        assert!(shrinking.form.is_none() && shrinking.hero_scale < 0.4, "{shrinking:?}");
+        // La bête jaillit petite, dépasse sa taille, puis s'y pose
+        let born = play.morph_at(None, at(1.02));
+        assert_eq!(born.form.as_deref(), Some("forestWolf"));
+        assert!(born.beast_scale < 0.5 && born.hero_scale == 0.0, "{born:?}");
+        let peak = (1..10).map(|k| play.morph_at(None, at(1.0 + MORPH_GROW * k as f32 / 10.0)).beast_scale).fold(0.0, f32::max);
+        assert!(peak > 1.05, "elle dépasse sa taille : {peak}");
+        assert!((play.morph_at(None, at(3.0)).beast_scale - 1.0).abs() < 1e-3);
+        // À la fin, elle rapetisse ; puis le héros revient
+        assert!(play.morph_at(None, at(4.95)).beast_scale < 0.5);
+        let back = play.morph_at(None, at(5.0 + MORPH_BACK * 0.5));
+        assert!(back.form.is_none() && back.hero_scale > 0.3, "{back:?}");
+        assert_eq!(play.morph_at(None, at(6.0)).hero_scale, 1.0);
     }
 
     #[test]
