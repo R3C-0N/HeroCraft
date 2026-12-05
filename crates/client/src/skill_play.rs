@@ -308,6 +308,34 @@ impl SkillPlay {
         }
     }
 
+    /// Banc d'essai : relit les gestes du héros ; renvoie les erreurs de lecture
+    pub(crate) fn reload_gestures(&mut self) -> Vec<String> {
+        self.gestures.reload()
+    }
+
+    /// Banc d'essai : le joueur local repart de zéro (recharges, formes, greffes, renforcements,
+    /// invocations), avec son chargeur plein
+    pub(crate) fn bench_reset(&mut self, creatures: &mut CreatureWorld) {
+        self.runner.forget_with(SOLO_PLAYER, creatures);
+        self.ready_at.clear();
+        self.cooldown_of.clear();
+        self.plays.retain(|p| p.player.is_some());
+        self.grafts.retain(|g| g.0.is_some());
+        self.forms.retain(|f| f.0.is_some());
+        self.amplified.retain(|a| a.0.is_some());
+        self.speed_buffs.clear();
+        self.motion = None;
+        self.moves.clear();
+        self.last_refusal = None;
+    }
+
+    /// Banc d'essai : chargeur plein et recharges oubliées, juste avant de relancer
+    pub(crate) fn bench_ready(&mut self) {
+        self.ready_at.clear();
+        self.runner.clear_cooldowns(SOLO_PLAYER);
+        self.runner.arsenal_mut().reload_now(SOLO_PLAYER);
+    }
+
     /// Le joueur local tient `item` en main (`None` : mains nues)
     pub(crate) fn hold(&mut self, item: Option<herocraft_common::ItemId>, class: herocraft_common::PlayerClass) {
         self.runner.hold(SOLO_PLAYER, item, class);

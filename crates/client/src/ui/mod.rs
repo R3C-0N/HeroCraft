@@ -342,6 +342,8 @@ pub(crate) struct UiState {
     pub skill_notice: Option<(String, std::time::Instant)>,
     /// Cinématique en cours : elle tient tout l'écran, HUD et chat compris
     pub cinematic: Option<crate::cinematic::Overlay>,
+    /// Panneau du banc d'essai des compétences (`skill_bench`) : ses lignes, en haut à gauche
+    pub bench_panel: Option<Vec<String>>,
     /// Demandes faites sur l'écran des compétences depuis la dernière image, que le jeu applique
     pub skill_requests: SkillScreenRequests,
     /// Écran de carte ouvert (touche M)
@@ -419,6 +421,7 @@ impl UiState {
             skill_cooldowns: [(0.0, 0.0); crate::skill_bar::SKILL_SLOTS],
             fusion_face: None,
             cinematic: None,
+            bench_panel: None,
             skill_notice: None,
             skill_screen: SkillScreen::default(),
             skill_requests: SkillScreenRequests::default(),
@@ -879,6 +882,19 @@ impl UiState {
                 painter.line_segment([center - egui::vec2(6.0_f32, 0.0_f32), center + egui::vec2(6.0_f32, 0.0_f32)], stroke);
                 painter.line_segment([center - egui::vec2(0.0_f32, 6.0_f32), center + egui::vec2(0.0_f32, 6.0_f32)], stroke);
                 painter.circle_filled(center, 1.2_f32, egui::Color32::from_rgb(255, 215, 0));
+            }
+
+            // Banc d'essai des compétences : la compétence jouée, les touches, les rechargements
+            if let Some(lines) = self.bench_panel.as_ref().filter(|_| !self.is_settings_open) {
+                egui::Area::new(egui::Id::unique("skill_bench_panel")).fixed_pos(egui::pos2(12.0_f32, 12.0_f32)).show(ctx, |ui| {
+                    egui::Frame::new().fill(egui::Color32::from_black_alpha(170)).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+                        for (i, line) in lines.iter().enumerate() {
+                            let size = if i == 0 { 17.0_f32 } else { 13.0_f32 };
+                            let color = if line.starts_with('!') { egui::Color32::from_rgb(255, 140, 110) } else { egui::Color32::WHITE };
+                            ui.label(egui::RichText::new(line.trim_start_matches('!')).size(size).color(color));
+                        }
+                    });
+                });
             }
 
             // Noms des autres joueurs au-dessus de leur tête

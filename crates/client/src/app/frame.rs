@@ -29,6 +29,7 @@ impl App {
         self.replay_hooked_keys();
         self.update_screens_and_cursor();
         self.update_cinematics(dt);
+        self.drive_skill_bench(dt);
         self.update_player(dt);
         self.update_weather_and_sky(dt);
 
@@ -824,7 +825,8 @@ impl App {
 
     /// Sauvegarde automatique toutes les 30 secondes (pas pendant le banc d'essai ni sur le menu principal)
     fn autosave(&mut self) {
-        if self.last_autosave.elapsed().as_secs() >= 30 && self.bench.is_none() && !self.ui_state.in_main_menu {
+        if self.last_autosave.elapsed().as_secs() >= 30 && self.bench.is_none() && self.skill_bench.is_none() && !self.ui_state.in_main_menu
+        {
             save_terrain_edits(&self.lod_manager);
             if self.net.is_none() && self.hosted.is_none() {
                 save_solo_creatures(&self.solo_creatures, &self.solo_fields);
@@ -917,6 +919,7 @@ impl App {
             client_weather,
             cinematics,
             dropped_items,
+            skill_bench,
             ..
         } = self;
         // Commandes de test (`HEROCRAFT_COMMANDES=fichier`) : les lignes déposées dans
@@ -929,7 +932,27 @@ impl App {
                 ui_state.chat.inject(line.to_string());
             }
         }
+        // Captures écrites depuis l'image précédente
+        for path in crate::capture::take_saved() {
+            ui_state.chat.info(format!("Saved {}", path.display()));
+        }
         for line in ui_state.chat.take_submitted() {
+            // Ordres du banc d'essai des compétences (`/bench`, `/capture`, `/sheet`)
+            if let Some(bench) = skill_bench.as_mut()
+                && bench.take_command(&line)
+            {
+                continue;
+            }
+            // Une capture d'écran, hors du banc d'essai aussi
+            if let Some(rest) = line.strip_prefix("/capture") {
+                let with_ui = rest.split_whitespace().any(|a| a.eq_ignore_ascii_case("ui"));
+                let name = rest
+                    .split_whitespace()
+                    .find(|a| !a.eq_ignore_ascii_case("ui"))
+                    .map_or_else(crate::capture::timestamp_name, str::to_string);
+                state.capture_requests.push(crate::capture::CaptureRequest { path: crate::capture::path_for(&name), with_ui });
+                continue;
+            }
             if line.starts_with('/') {
                 ui_state.chat.echo(&line);
                 let result = commands::parse(&line).and_then(|command| {

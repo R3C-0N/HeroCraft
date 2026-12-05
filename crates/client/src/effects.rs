@@ -433,6 +433,19 @@ impl Default for Effects {
     }
 }
 
+impl Effects {
+    /// Relit `assets/effects/` (banc d'essai des compétences) : les effets lancés ensuite prennent
+    /// les fichiers modifiés. Renvoie les erreurs de lecture.
+    pub(crate) fn reload(&mut self) -> Vec<String> {
+        let Some(dir) = herocraft_common::skills::asset_dir("assets/effects") else {
+            return vec!["dossier assets/effects/ introuvable".into()];
+        };
+        let (library, errors) = EffectLibrary::load_dir(&dir);
+        self.library = library;
+        errors
+    }
+}
+
 fn hash(n: u32) -> f32 {
     let mut x = n.wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
     x = ((x >> ((x >> 28) + 4)) ^ x).wrapping_mul(277_803_737);

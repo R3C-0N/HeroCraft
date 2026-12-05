@@ -251,6 +251,18 @@ impl App {
             if skip_key && is_pressed && !repeat {
                 self.cinematics.request_skip();
             }
+        } else if is_pressed
+            && !repeat
+            && !ui_state.chat.open
+            && let Some(bench) = self.skill_bench.as_mut()
+            && bench.key(key_code, self.modifiers.contains(ModifiersState::SHIFT))
+        {
+            // Banc d'essai des compétences : ses touches (F5 à F8, F11, F12)
+        } else if key_code == KeyCode::F12 && is_pressed && !repeat {
+            // Capture d'écran (Maj : avec l'interface)
+            let with_ui = self.modifiers.contains(ModifiersState::SHIFT);
+            let path = crate::capture::path_for(&crate::capture::timestamp_name());
+            self.state.capture_requests.push(crate::capture::CaptureRequest { path, with_ui });
         } else if key_code == KeyCode::Escape && is_pressed && ui_state.chat.open {
             // Échap referme d'abord le chat
             ui_state.chat.close();

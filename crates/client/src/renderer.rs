@@ -129,6 +129,10 @@ pub(crate) struct State {
     pub queue: wgpu::Queue,
     pub config: wgpu::SurfaceConfiguration,
     pub size: winit::dpi::PhysicalSize<u32>,
+    /// Captures d'écran à prendre à la prochaine image (`capture`)
+    pub(crate) capture_requests: Vec<crate::capture::CaptureRequest>,
+    /// La surface se copie : les captures sont possibles
+    capture_supported: bool,
 
     // Pipeline Ciel & Atmosphère 3D
     pub sky_pipeline: wgpu::RenderPipeline,
@@ -525,8 +529,17 @@ impl State {
         log::info!("Mode de présentation WGPU initial (V-Sync) : {:?}", present_mode);
         herocraft_common::profiler::set_meta("present_mode_initial", format!("{:?}", present_mode));
 
+        // Captures d'écran (`capture`) : l'image affichée doit pouvoir être copiée
+        let capture_supported = surface_caps.usages.contains(wgpu::TextureUsages::COPY_SRC) && crate::capture::readable(surface_format);
+        if !capture_supported {
+            log::warn!("Captures d'écran indisponibles sur cette surface ({surface_format:?}).");
+        }
         let config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            usage: if capture_supported {
+                wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC
+            } else {
+                wgpu::TextureUsages::RENDER_ATTACHMENT
+            },
             format: surface_format,
             color_space: Default::default(),
             width: size.width.max(1),
@@ -672,6 +685,8 @@ impl State {
             queue,
             config,
             size,
+            capture_requests: Vec::new(),
+            capture_supported,
             sky_pipeline: scene_pipelines.sky,
             cloud_pipeline: scene_pipelines.cloud,
             cloud_vertex_buffer,
@@ -1399,6 +1414,17 @@ impl State {
             self.post.encode(&mut encoder, &swapchain_view, self.bloom_enabled, timestamps);
         }
 
+        // Captures demandées, sans l'interface : l'image telle qu'elle est avant la passe egui
+        let requests = std::mem::take(&mut self.capture_requests);
+        let mut captures = Vec::new();
+        if self.capture_supported {
+            for r in requests.iter().filter(|r| !r.with_ui) {
+                captures.push(crate::capture::encode(&self.device, &mut encoder, &output.texture, r.path.clone()));
+            }
+        } else if !requests.is_empty() {
+            log::warn!("Capture impossible : la surface ne se copie pas.");
+        }
+
         // 3. Passe 2D Interface Utilisateur egui (sample_count = 1 sur la swapchain)
         {
             herocraft_common::prof_scope!("render::egui_update_buffers");
@@ -1432,6 +1458,11 @@ impl State {
 
             self.egui_renderer.render(&mut ui_pass, paint_jobs, screen_descriptor);
         }
+        if self.capture_supported {
+            for r in requests.iter().filter(|r| r.with_ui) {
+                captures.push(crate::capture::encode(&self.device, &mut encoder, &output.texture, r.path.clone()));
+            }
+        }
 
         let submit_start = std::time::Instant::now();
         self.render_timings.prepare = submit_start.duration_since(start).saturating_sub(self.render_timings.acquire);
@@ -1452,6 +1483,9 @@ impl State {
             self.queue.present(output);
         }
         self.render_timings.present = present_start.elapsed();
+        if !captures.is_empty() {
+            crate::capture::finish(&self.device, captures);
+        }
 
         for id in &textures_delta.free {
             self.egui_renderer.free_texture(id);

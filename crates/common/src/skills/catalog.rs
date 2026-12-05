@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{OnceLock, RwLock};
 
 use super::types::*;
 use super::wheel::{SkillNode, SkillWheel, rank};
@@ -29,10 +29,24 @@ pub struct SkillCatalog {
 }
 
 static SKILLS: OnceLock<SkillCatalog> = OnceLock::new();
+/// Catalogue relu par `reload_skills` (banc d'essai des compétences), qui remplace le premier
+static RELOADED: RwLock<Option<&'static SkillCatalog>> = RwLock::new(None);
 
 /// Les compétences du jeu, lues dans `assets/skills/` au premier appel
 pub fn skills() -> &'static SkillCatalog {
+    if let Some(catalog) = *RELOADED.read().unwrap_or_else(|e| e.into_inner()) {
+        return catalog;
+    }
     SKILLS.get_or_init(SkillCatalog::load_default)
+}
+
+/// Relit `assets/skills/` et `assets/hero/animations/` : les appels suivants à [`skills`] voient
+/// les fichiers modifiés. Réservé au banc d'essai des compétences : l'ancien catalogue n'est
+/// jamais libéré (quelques centaines de Ko par rechargement).
+pub fn reload_skills() -> usize {
+    let catalog: &'static SkillCatalog = Box::leak(Box::new(SkillCatalog::load_default()));
+    *RELOADED.write().unwrap_or_else(|e| e.into_inner()) = Some(catalog);
+    catalog.skills.len()
 }
 
 /// Fichier JSON illisible
