@@ -1,14 +1,105 @@
 {
-  "description": "Aura du Berserker : des flammes rouges et noires qui montent du corps, et des braises qui s'arrachent vite.",
-  "class_tint": true,
-  "layers": [
-    {"loop": true, "fade_in": 0.12, "fade_out": 0.3, "particles": {"rate": 60, "origin": "cylinder", "origin_radius": 0.42, "origin_height": 1.7, "direction": "up", "spread": 15,
-     "speed": [1.2, 2.4], "gravity": -2, "drag": 0.6, "life": [0.25, 0.5], "size": [0.3, 0.05],
-     "color": ["#FF6048D0", "#FF3B2F00"], "glow": 2.6, "texture": "flame.png", "spin": [-60, 60]}},
-    {"loop": true, "fade_in": 0.12, "fade_out": 0.3, "particles": {"rate": 22, "origin": "cylinder", "origin_radius": 0.5, "origin_height": 1.8, "direction": "up", "spread": 20,
-     "speed": [0.8, 1.6], "gravity": -1, "drag": 0.8, "life": [0.35, 0.6], "size": [0.35, 0.6],
-     "color": ["#18040690", "#18040600"], "texture": "smoke.png"}},
-    {"loop": true, "fade_in": 0.12, "fade_out": 0.3, "particles": {"rate": 30, "origin": "cylinder", "origin_radius": 0.5, "origin_height": 1.9, "direction": "up",
-     "speed": [1.5, 3], "life": [0.3, 0.6], "size": [0.05, 0.0], "color": ["#FFD0B0", "#FF3B2F00"], "glow": 4, "texture": "spark.png"}}
-  ]
+ "description": "Aura du Berserker : des flammes rouges et noires qui montent du corps, et des braises qui s'arrachent vite.",
+ "class_tint": true,
+ "layers": [
+  {
+   "loop": true,
+   "fade_in": 0.12,
+   "fade_out": 0.3,
+   "particles": {
+    "rate": 110,
+    "origin": "cylinder",
+    "origin_radius": 0.5,
+    "origin_height": 1.7,
+    "direction": "up",
+    "spread": 15,
+    "speed": [
+     1.4,
+     2.8
+    ],
+    "gravity": -2,
+    "drag": 0.6,
+    "life": [
+     0.3,
+     0.55
+    ],
+    "size": [
+     0.55,
+     0.1
+    ],
+    "color": [
+     "#FFD0A0F0",
+     "#FF3B2F00"
+    ],
+    "glow": 3,
+    "texture": "flame.png",
+    "spin": [
+     -60,
+     60
+    ]
+   }
+  },
+  {
+   "loop": true,
+   "fade_in": 0.12,
+   "fade_out": 0.3,
+   "particles": {
+    "rate": 14,
+    "origin": "cylinder",
+    "origin_radius": 0.5,
+    "origin_height": 1.8,
+    "direction": "up",
+    "spread": 20,
+    "speed": [
+     0.8,
+     1.6
+    ],
+    "gravity": -1,
+    "drag": 0.8,
+    "life": [
+     0.35,
+     0.6
+    ],
+    "size": [
+     0.3,
+     0.5
+    ],
+    "color": [
+     "#18040670",
+     "#18040600"
+    ],
+    "texture": "smoke.png"
+   }
+  },
+  {
+   "loop": true,
+   "fade_in": 0.12,
+   "fade_out": 0.3,
+   "particles": {
+    "rate": 30,
+    "origin": "cylinder",
+    "origin_radius": 0.5,
+    "origin_height": 1.9,
+    "direction": "up",
+    "speed": [
+     1.5,
+     3
+    ],
+    "life": [
+     0.3,
+     0.6
+    ],
+    "size": [
+     0.05,
+     0.0
+    ],
+    "color": [
+     "#FFD0B0",
+     "#FF3B2F00"
+    ],
+    "glow": 4,
+    "texture": "spark.png"
+   }
+  }
+ ]
 }

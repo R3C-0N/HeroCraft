@@ -87,7 +87,8 @@
     "impactSpark": "galeCut",
     "shockRing": "galeRing",
     "thrustStreak": "galeStreak",
-    "dustPuff": "windDust"
+    "dustPuff": "windDust",
+    "windBlades": "galeBlades"
   },
   "soldier": {
     "slashArc": "steelArc",

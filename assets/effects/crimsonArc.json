@@ -1,12 +1,54 @@
 {
-  "description": "Double taille du Chasseur de monstres : deux arcs parallèles, rouges et nets, qui se dessinent dans le sens du coup, le second en léger retard.",
-  "class_tint": true,
-  "layers": [
-    {"shape": "arc", "duration": 0.24, "radius": 1.75, "angle": 130, "thickness": [0.22, 0.04], "sweep": true,
-     "color": ["#FFFFFFFF", "#E8333F00"], "glow": 4},
-    {"shape": "arc", "delay": 0.05, "duration": 0.24, "radius": 1.4, "angle": 130, "thickness": [0.18, 0.03], "sweep": true,
-     "color": ["#FFD0D4F0", "#E8333F00"], "glow": 3.5},
-    {"shape": "arc", "duration": 0.32, "radius": 1.6, "angle": 130, "thickness": [0.7, 0.3], "sweep": true,
-     "color": ["#3A060C80", "#3A060C00"]}
-  ]
+ "description": "Double taille du Chasseur de monstres : deux arcs parallèles, rouges et nets, qui se dessinent dans le sens du coup, le second en léger retard.",
+ "class_tint": true,
+ "layers": [
+  {
+   "shape": "arc",
+   "duration": 0.24,
+   "radius": 1.75,
+   "angle": 130,
+   "thickness": [
+    0.35,
+    0.06
+   ],
+   "sweep": true,
+   "color": [
+    "#FFFFFFFF",
+    "#E8333F00"
+   ],
+   "glow": 4.5
+  },
+  {
+   "shape": "arc",
+   "delay": 0.05,
+   "duration": 0.24,
+   "radius": 1.4,
+   "angle": 130,
+   "thickness": [
+    0.28,
+    0.05
+   ],
+   "sweep": true,
+   "color": [
+    "#FFD0D4F0",
+    "#E8333F00"
+   ],
+   "glow": 3.5
+  },
+  {
+   "shape": "arc",
+   "duration": 0.32,
+   "radius": 1.6,
+   "angle": 130,
+   "thickness": [
+    0.7,
+    0.3
+   ],
+   "sweep": true,
+   "color": [
+    "#3A060C80",
+    "#3A060C00"
+   ]
+  }
+ ]
 }

@@ -302,6 +302,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `galeArc` | Lame du vent : arc net, arc d'air plus large, croissants qui filent |
 | `galeCut` | Lame du vent : deux croissants qui se croisent sur la cible |
 | `galeRing` | Lame du vent : anneau d'air au sol, filets de vent qui tournent |
+| `galeBlades` | Lame du vent : grand croissant qui tournoie en vol, sillage de vent (remplace `windBlades`) |
 | `galeStreak` | Lame du vent : estoc d'air dans une gaine de vent |
 | `bladeCyclone` | Lame du vent : croissants qui tournent autour du corps (Tempête tranchante, Danse de l'ouragan) |
 | `steelArc` | Soldat : arc large et lourd au fil blanc, étincelles qui tombent |
@@ -315,7 +316,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `lanceStreak` | Champion : estoc épais couleur bronze |
 | `bronzeDome` | Champion : dôme de bronze sur une couronne de laurier |
 | `laurelCrown` | Champion : couronne de laurier au-dessus de la tête (Cri de ralliement, Provocation) |
-| `shieldRow` | Champion : trois écus dressés devant lui (Phalange, Mur vivant) |
+| `shieldRow` | Champion : trois grands écus de bronze dressés devant lui (Phalange, Mur vivant) |
 | `rageImpact` | Berserker : éclaboussure rouge, étoile d'impact, gouttes lourdes |
 | `ragingArc` | Berserker : arc rouge doublé d'ombre noire, gouttes |
 | `bloodWave` | Berserker : éclaboussure qui s'étale au sol, fumée noire au bord |
