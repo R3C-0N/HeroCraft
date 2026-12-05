@@ -6,6 +6,11 @@ use super::*;
 
 /// Arrêt sur image le plus long, en secondes
 const MAX_HITSTOP: f32 = 0.15;
+/// Ralenti après un gros coup : sa durée (secondes) et la vitesse du temps pendant ce temps
+const SLOWMO_SECS: f32 = 0.3;
+const SLOWMO_SCALE: f32 = 0.3;
+/// Durée de l'image d'impact façon anime, en secondes (deux ou trois images)
+const IMPACT_FRAME_SECS: f32 = 0.06;
 
 /// Une bête dessinée à la place d'un héros changé en bête (formes du Druide) : identifiant de
 /// dessin, espèce, pieds, cap et attaque en cours
@@ -21,16 +26,28 @@ impl App {
         // Arrêt sur image après un coup porté : créatures, gestes et effets se figent un instant
         let frozen = self.hitstop > 0.0;
         self.hitstop = (self.hitstop - dt).max(0.0);
-        if frozen {
-            self.skill_play.hold_still(dt);
-            self.skill_effects.hold_still(dt);
+        // Puis un ralenti : le temps reprend doucement avant de repartir
+        let slow = !frozen && self.slowmo > 0.0;
+        if !frozen {
+            self.slowmo = (self.slowmo - dt).max(0.0);
         }
-        let terrain_edited = self.simulate_creatures(if frozen && self.net.is_none() { 0.0 } else { dt });
+        let scale = if frozen {
+            0.0
+        } else if slow {
+            SLOWMO_SCALE
+        } else {
+            1.0
+        };
+        if scale < 1.0 {
+            self.skill_play.hold_still(dt * (1.0 - scale));
+            self.skill_effects.hold_still(dt * (1.0 - scale));
+        }
+        let terrain_edited = self.simulate_creatures(if self.net.is_none() { dt * scale } else { dt });
         self.probe.section("créatures : simulation", section);
 
         let section = Instant::now();
         let block = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64).block_height as f32;
-        let anim_dt = if self.ui_state.is_settings_open || frozen { 0.0 } else { dt };
+        let anim_dt = if self.ui_state.is_settings_open { 0.0 } else { dt * scale };
         let (mut frame, local_form) = self.build_beasts(dt, anim_dt, block);
         self.push_villagers(&mut frame, anim_dt, block, looked_at);
         self.tick_skills(anim_dt);
@@ -300,7 +317,21 @@ impl App {
 
     /// Compétences : en solo les règles tournent ici, sur nos créatures
     fn tick_skills(&mut self, anim_dt: f32) {
-        let Self { net, ui_state, solo_creatures, camera, skill_effects, skill_play, hitstop, screen_flash, shockwave, .. } = self;
+        let Self {
+            net,
+            ui_state,
+            solo_creatures,
+            camera,
+            skill_effects,
+            skill_play,
+            hitstop,
+            screen_flash,
+            shockwave,
+            slowmo,
+            impact_frame,
+            aberration,
+            ..
+        } = self;
         let solo_skills =
             (net.is_none() && !ui_state.is_settings_open).then_some((&mut *solo_creatures, camera.player_pos, &mut ui_state.player.stats));
         skill_effects.start(skill_play.tick(anim_dt, solo_skills));
@@ -312,6 +343,15 @@ impl App {
                 *shockwave = Some((at, 0.0, wave));
             }
             *hitstop = hitstop.max(feel.hitstop.unwrap_or(0.0).clamp(0.0, MAX_HITSTOP));
+            // Un gros coup : ralenti, coup de zoom, couleurs séparées ; le plus gros, une image d'impact
+            if wave >= 0.5 {
+                *slowmo = slowmo.max(SLOWMO_SECS);
+                camera.fov_punch(wave);
+                *aberration = aberration.max(wave);
+            }
+            if feel.flash.unwrap_or(0.0) >= 0.1 {
+                *impact_frame = impact_frame.max(IMPACT_FRAME_SECS);
+            }
             camera.impact_shake(feel.shake.unwrap_or(0.0));
             *screen_flash = screen_flash.max(feel.flash.unwrap_or(0.0).clamp(0.0, 1.0));
         }

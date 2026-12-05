@@ -17,7 +17,7 @@ impl OrbitCamera {
         if let Some(c) = self.cinematic {
             let shake = self.impact_offset((c.target - c.eye).normalize_or_zero(), c.up);
             let view = Mat4::look_at_rh(c.eye + shake, c.target + shake * 0.5, c.up);
-            return Mat4::perspective_rh(c.fov, self.aspect, 0.01, self.z_far) * view;
+            return Mat4::perspective_rh(c.fov * self.fov_factor(), self.aspect, 0.01, self.z_far) * view;
         }
         let eye = self.effective_eye;
         let (up, _, _, look_dir) = self.look_vectors();
@@ -49,7 +49,7 @@ impl OrbitCamera {
         // Secousse d'un coup porté : l'œil tremble plus que le point visé
         let shake = if self.effective_distance <= self.base_radius { self.impact_offset(look_dir, up) } else { Vec3::ZERO };
         let view = Mat4::look_at_rh(eye + shake, target + shake * 0.5, cam_up);
-        let proj = Mat4::perspective_rh(fov, self.aspect, z_near, self.z_far);
+        let proj = Mat4::perspective_rh(fov * self.fov_factor(), self.aspect, z_near, self.z_far);
         proj * view
     }
 

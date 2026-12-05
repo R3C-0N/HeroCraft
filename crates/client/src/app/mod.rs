@@ -101,6 +101,12 @@ pub(crate) struct App {
     shockwave: Option<(glam::Vec3, f32, f32)>,
     /// Mini-cinématique de l'ultime en cours : son âge, en secondes
     ultimate_cam: Option<f32>,
+    /// Ralenti après un gros coup : secondes qui restent
+    slowmo: f32,
+    /// Image d'impact façon anime : secondes qui restent
+    impact_frame: f32,
+    /// Couleurs séparées et flou radial d'un gros coup (0 à 1)
+    aberration: f32,
     /// Début de la dernière ultime déjà mise en scène
     ultimate_seen: Option<std::time::Instant>,
     /// Éclat de l'écran après un gros coup, de 1 à 0
@@ -326,6 +332,9 @@ impl App {
             hitstop: 0.0,
             shockwave: None,
             ultimate_cam: None,
+            slowmo: 0.0,
+            impact_frame: 0.0,
+            aberration: 0.0,
             ultimate_seen: None,
             screen_flash: 0.0,
             last_player_pos: glam::Vec3::ZERO,

@@ -36,6 +36,10 @@ const HURT_SHAKE_SECS: f32 = 0.4;
 const IMPACT_SHAKE_HALF_LIFE: f32 = 0.1;
 /// Écart de la vue au plus fort de la secousse d'un coup, en blocs
 const IMPACT_SHAKE_BLOCKS: f32 = 0.35;
+/// Part dont un gros coup resserre le champ de vision, au plus
+const FOV_PUNCH: f32 = 0.14;
+/// Demi-vie du coup de zoom, en secondes
+const FOV_PUNCH_HALF_LIFE: f32 = 0.12;
 /// Inclinaison de la vue au plus fort d'une blessure maximale, en radians (~9°)
 const HURT_ROLL: f32 = 0.16;
 /// Mort : la vue s'effondre au sol en tant de secondes, couchée sur le côté
@@ -169,6 +173,8 @@ pub(crate) struct OrbitCamera {
     /// Secousse d'un coup porté (compétences) : force restante, de 0 à 1, et temps qui la fait
     /// vibrer
     impact_shake: f32,
+    /// Coup de zoom d'un gros impact : le champ se resserre puis se rouvre (0 à 1)
+    fov_punch: f32,
     impact_clock: f32,
     hurt_strength: f32,
     /// Joueur mort : plus aucune entrée de déplacement, la vue s'effondre au sol
@@ -253,6 +259,7 @@ impl Default for OrbitCamera {
 
             hurt_shake: 0.0,
             impact_shake: 0.0,
+            fov_punch: 0.0,
             impact_clock: 0.0,
             hurt_strength: 0.0,
             is_dead: false,
@@ -523,9 +530,23 @@ impl OrbitCamera {
         self.impact_shake = self.impact_shake.max(strength.clamp(0.0, 1.0));
     }
 
+    /// Un gros coup resserre le champ de vision d'un coup, de `strength` (0 à 1)
+    pub(crate) fn fov_punch(&mut self, strength: f32) {
+        self.fov_punch = self.fov_punch.max(strength.clamp(0.0, 1.0));
+    }
+
+    /// Facteur du champ de vision : resserré au coup, il se rouvre doucement
+    pub(crate) fn fov_factor(&self) -> f32 {
+        1.0 - FOV_PUNCH * self.fov_punch
+    }
+
     /// La secousse d'un coup s'apaise (demi-vie de 0,1 s) et vibre
     pub(crate) fn tick_impact_shake(&mut self, dt: f32) {
         self.impact_clock += dt;
+        self.fov_punch *= 0.5f32.powf(dt / FOV_PUNCH_HALF_LIFE);
+        if self.fov_punch < 0.01 {
+            self.fov_punch = 0.0;
+        }
         self.impact_shake *= 0.5f32.powf(dt / IMPACT_SHAKE_HALF_LIFE);
         if self.impact_shake < 0.01 {
             self.impact_shake = 0.0;

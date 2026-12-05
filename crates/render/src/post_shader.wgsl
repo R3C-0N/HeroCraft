@@ -21,6 +21,9 @@ struct PostUniform {
     speed: vec4<f32>,
     // Onde qui déforme l'air : centre à l'écran (xy), rayon en hauteurs d'image (z), force (w)
     wave: vec4<f32>,
+    // Mise en scène d'un gros coup : x = monde assombri, y = image d'impact, z = couleurs
+    // séparées et flou radial
+    drama: vec4<f32>,
 };
 
 @group(0) @binding(0) var src_tex: texture_2d<f32>;
@@ -317,6 +320,25 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
         wave_glow = ring * post.wave.w * 0.12;
     }
     var hdr = sanitize(textureSampleLevel(src_tex, src_sampler, uv, 0.0).rgb);
+    // Gros impact : l'image file vers le centre et ses couleurs se séparent vers les bords
+    if post.drama.z > 0.0 {
+        let to_center = (vec2<f32>(0.5) - uv) * 0.045 * post.drama.z;
+        var blur = hdr;
+        for (var i = 1; i <= 4; i = i + 1) {
+            blur = blur + sanitize(textureSampleLevel(src_tex, src_sampler, uv + to_center * f32(i) * 0.25, 0.0).rgb);
+        }
+        hdr = blur / 5.0;
+        let split = (uv - 0.5) * 0.014 * post.drama.z;
+        hdr.r = sanitize(textureSampleLevel(src_tex, src_sampler, uv + split, 0.0).rgb).r;
+        hdr.b = sanitize(textureSampleLevel(src_tex, src_sampler, uv - split, 0.0).rgb).b;
+    }
+    // Un gros sort se prépare : le monde s'assombrit et pâlit, seules les lueurs restent vives
+    if post.drama.x > 0.0 {
+        let l = dot(hdr, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let keep = smoothstep(1.0, 2.5, l * post.params.x);
+        let dim = mix(hdr, vec3<f32>(l) * vec3<f32>(0.55, 0.5, 0.8), 0.7) * 0.3;
+        hdr = mix(hdr, dim, post.drama.x * (1.0 - keep));
+    }
     // Temps figé : léger dédoublement des couleurs vers les bords, comme une image arrêtée
     if post.frozen.x > 0.0 {
         let shift = (uv - 0.5) * 0.006 * post.frozen.x;
@@ -339,6 +361,12 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
 
     if post.frozen.x > 0.0 {
         mapped = time_frozen(mapped, in.uv, in.clip_pos.xy);
+    }
+    // Image d'impact façon anime : tout se fige en silhouettes noires sur fond blanc
+    if post.drama.y > 0.0 {
+        let l = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let ink = mix(vec3<f32>(0.02, 0.01, 0.03), vec3<f32>(1.0, 0.98, 0.94), smoothstep(0.36, 0.44, l));
+        mapped = mix(mapped, ink, post.drama.y);
     }
     mapped = skill_screen_fx(mapped, in.uv);
 

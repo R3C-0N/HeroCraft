@@ -68,6 +68,8 @@ struct PostUniform {
     speed: [f32; 4],
     /// Onde qui déforme l'air : centre à l'écran (u, v), rayon (en hauteurs d'image), force
     wave: [f32; 4],
+    /// Mise en scène d'un gros coup : ombre sur le monde, image d'impact, séparation des couleurs
+    drama: [f32; 4],
 }
 
 /// Effets d'écran des compétences, appliqués après le tonemapper
@@ -86,6 +88,12 @@ pub struct ScreenFx {
     pub wave: [f32; 4],
     /// Bandes noires en haut et en bas de l'image (mini-cinématique d'une ultime), de 0 à 1
     pub bars: f32,
+    /// Monde assombri et désaturé pendant qu'un gros sort se prépare (les lueurs restent), de 0 à 1
+    pub darken: f32,
+    /// Image d'impact façon anime : silhouettes noires sur fond blanc, de 0 à 1
+    pub impact_frame: f32,
+    /// Couleurs séparées et flou radial d'un gros impact, de 0 à 1
+    pub aberration: f32,
 }
 
 /// Textures dépendant de la taille de la fenêtre
@@ -159,6 +167,7 @@ impl PostProcess {
                 vignette: [0.0; 4],
                 speed: [0.0; 4],
                 wave: [0.0; 4],
+                drama: [0.0; 4],
             }]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -390,6 +399,7 @@ impl PostProcess {
             vignette: [fx.vignette[0], fx.vignette[1], fx.vignette[2], fx.vignette[3].clamp(0.0, 1.0)],
             speed: [fx.speed_lines.clamp(0.0, 1.0), fx.clock, frozen[2], fx.bars.clamp(0.0, 1.0)],
             wave: [fx.wave[0], fx.wave[1], fx.wave[2], fx.wave[3].clamp(0.0, 1.0)],
+            drama: [fx.darken.clamp(0.0, 1.0), fx.impact_frame.clamp(0.0, 1.0), fx.aberration.clamp(0.0, 1.0), 0.0],
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(&[uniform]));
     }

@@ -95,6 +95,14 @@ fn load_flourishes() -> Result<HashMap<String, Vec<herocraft_common::skills::Vis
         .collect()
 }
 
+/// Poids d'un coup (secousse, ou éclat ×3) à partir duquel il marque ses cibles d'une étoile d'impact
+const IMPACT_STAR_WEIGHT: f32 = 0.2;
+/// Palier à partir duquel un sort du joueur local assombrit le monde
+const DRAMA_TIER: u8 = 3;
+/// Temps que met le monde à s'assombrir, en secondes
+const DRAMA_RISE: f32 = 0.35;
+/// Temps que met le monde à revenir après l'impact, en secondes
+const DRAMA_FALL: f32 = 0.3;
 /// Palier de la roue des ultimes
 const ULTIMATE_TIER: u8 = 4;
 /// Durée la plus longue de la présence d'une ultime à l'écran, en secondes
@@ -221,6 +229,9 @@ pub(crate) struct SkillPlay {
     feels: Vec<(herocraft_common::skills::Feel, bool, Vec3)>,
     /// Ultime du joueur local en cours : quand elle a commencé, jusqu'à quand elle dure
     ultimate: Option<(Instant, Instant)>,
+    /// Gros sort du joueur local : quand il a commencé, son impact, sa force (le monde s'assombrit
+    /// jusqu'à l'impact)
+    drama: Option<(Instant, Instant, f32)>,
     /// Projectiles arrêtés dont les visuels doivent s'achever (`take_ended_projectiles`)
     ended: Vec<herocraft_common::ProjectileId>,
     /// Qui a tiré chaque projectile en vol, et par quelle compétence
@@ -253,6 +264,7 @@ impl Default for SkillPlay {
             ended: Vec::new(),
             feels: Vec::new(),
             ultimate: None,
+            drama: None,
             shooters: HashMap::new(),
         }
     }
@@ -423,6 +435,22 @@ impl SkillPlay {
         for m in &mut self.moves {
             m.0 += pause;
         }
+        if let Some(d) = self.drama.as_mut() {
+            d.0 += pause;
+            d.1 += pause;
+        }
+    }
+
+    /// Part d'ombre sur le monde (0 à 1) : un gros sort du joueur local l'assombrit pendant qu'il
+    /// se prépare, l'impact la chasse d'un coup
+    pub(crate) fn darkness(&self, now: Instant) -> f32 {
+        let Some((start, impact, strength)) = self.drama else { return 0.0 };
+        if now < impact {
+            let since = now.saturating_duration_since(start).as_secs_f32();
+            return (since / DRAMA_RISE).min(1.0) * strength;
+        }
+        let after = now.saturating_duration_since(impact).as_secs_f32();
+        (1.0 - after / DRAMA_FALL).max(0.0) * strength
     }
 
     /// Banc d'essai : relit les gestes du héros ; renvoie les erreurs de lecture
@@ -450,6 +478,7 @@ impl SkillPlay {
         self.moves.clear();
         self.last_refusal = None;
         self.ultimate = None;
+        self.drama = None;
     }
 
     /// Banc d'essai : chargeur plein et recharges oubliées, juste avant de relancer
@@ -645,6 +674,12 @@ impl SkillPlay {
         self.plays.retain(|p| p.player != player);
         self.plays.push(Play { player, skill: skill.to_string(), rank, started: now, aim, aimed, duration });
         let impact = catalog.impact_delay(cast);
+        // Gros sort du joueur local : le monde s'assombrit jusqu'à l'impact
+        let tier = def.wheel.as_ref().map_or(0, |w| w.tier);
+        if player.is_none() && tier >= DRAMA_TIER {
+            let strength = if tier >= ULTIMATE_TIER { 1.0 } else { 0.55 };
+            self.drama = Some((now, now + std::time::Duration::from_secs_f32(impact.max(0.25)), strength));
+        }
         // Une ultime du joueur local : l'écran la porte tant qu'elle dure
         if player.is_none() && def.wheel.as_ref().is_some_and(|w| w.tier >= ULTIMATE_TIER) {
             let seconds = (impact + lasting_seconds(cast, rank)).max(duration).clamp(1.5, ULTIMATE_MAX_SECONDS);
@@ -752,6 +787,33 @@ impl SkillPlay {
                 projectile: None,
                 style: VisualStyle { tint: Some(crate::effects::linear_rgb("#5FE8FF")), ..VisualStyle::default() },
             });
+        }
+        // Une ultime se prépare (l'air est aspiré vers le héros, le sol se soulève), puis son
+        // impact souffle une onde de choc sur tout l'écran
+        if ultimate {
+            let class_style = VisualStyle { class_tint: crate::effects::class_tint(&def.class), ..VisualStyle::default() };
+            let base = VisualCue {
+                effect: "ultimateBuildup".into(),
+                anchor: Anchor::Feet,
+                caster: player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim,
+                hold: Some(impact.max(0.3)),
+                area_blocks: 1.0,
+                travel: None,
+                delay: 0.0,
+                projectile: None,
+                style: class_style,
+            };
+            self.cues.push(VisualCue {
+                effect: "impactShockwave".into(),
+                hold: None,
+                delay: impact.max(0.0),
+                style: VisualStyle { scale: 1.3, ..class_style },
+                ..base.clone()
+            });
+            self.cues.push(base);
         }
     }
 
@@ -959,7 +1021,32 @@ impl SkillPlay {
         // Le poids du coup à l'écran, pour nos coups seulement
         if shown.caster.is_none_or(|c| c == self.me) {
             let touched = !shown.creatures.is_empty() || !shown.players.is_empty();
-            self.feels.push((catalog.feel(def), touched, shown.center));
+            let feel = catalog.feel(def);
+            // Un coup qui pèse : une étoile d'impact anguleuse et des traits de choc sur chaque cible
+            let weight = feel.shake.unwrap_or(0.0).max(feel.flash.unwrap_or(0.0) * 3.0);
+            if touched && weight >= IMPACT_STAR_WEIGHT {
+                for &id in shown.creatures.iter().take(6) {
+                    self.cues.push(VisualCue {
+                        effect: "impactStar".into(),
+                        anchor: Anchor::Target,
+                        caster: shown.caster,
+                        point: shown.center,
+                        creature: Some(id),
+                        aim: Vec3::ZERO,
+                        hold: None,
+                        area_blocks: 1.0,
+                        travel: None,
+                        delay: 0.0,
+                        projectile: None,
+                        style: VisualStyle {
+                            class_tint: crate::effects::class_tint(&def.class),
+                            scale: 0.7 + 0.8 * weight.min(1.0),
+                            ..Default::default()
+                        },
+                    });
+                }
+            }
+            self.feels.push((feel, touched, shown.center));
         }
         // La touche d'un projectile en vol : ses visuels « hit » seuls, sur la cible touchée
         if shown.contact {

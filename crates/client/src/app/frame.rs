@@ -6,6 +6,8 @@ use super::*;
 const SCREEN_FLASH_SECS: f32 = 0.22;
 /// Temps que mettent les lignes de vitesse à s'éteindre, en secondes
 const SPEED_LINES_FADE: f32 = 0.4;
+/// Temps que met la séparation des couleurs d'un gros coup à s'effacer, en secondes
+const ABERRATION_SECS: f32 = 0.3;
 /// Durée de la mini-cinématique d'une ultime, en secondes
 const ULTIMATE_CAM_SECS: f32 = 0.95;
 /// Part de la mini-cinématique en gros plan ; le reste recule pour montrer le héros et ses cibles
@@ -191,7 +193,9 @@ impl App {
     }
 
     fn update_screen_fx(&mut self, dt: f32) {
-        let Self { state, skill_play, camera, screen_flash, last_player_pos, fx_clock, ui_state, shockwave, .. } = self;
+        let Self {
+            state, skill_play, camera, screen_flash, last_player_pos, fx_clock, ui_state, shockwave, impact_frame, aberration, ..
+        } = self;
         let now = Instant::now();
         *fx_clock += dt;
         *screen_flash = (*screen_flash - dt / SCREEN_FLASH_SECS).max(0.0);
@@ -225,9 +229,21 @@ impl App {
                 *shockwave = None;
             }
         }
+        let impact = if *impact_frame > 0.0 { 1.0 } else { 0.0 };
+        // Pendant qu'un gros sort se prépare, le sol gronde
+        let darken = skill_play.darkness(now);
+        if darken > 0.0 {
+            camera.impact_shake(0.07 * darken);
+        }
+        *impact_frame = (*impact_frame - dt).max(0.0);
+        let split = *aberration;
+        *aberration = (*aberration - dt / ABERRATION_SECS).max(0.0);
         state.screen_fx = herocraft_render::post::ScreenFx {
             wave,
             bars: 0.0,
+            darken,
+            impact_frame: impact,
+            aberration: split,
             flash: [flash_rgb[0], flash_rgb[1], flash_rgb[2], flash],
             vignette: [ULTIMATE_TINT[0], ULTIMATE_TINT[1], ULTIMATE_TINT[2], ultimate * 0.85],
             speed_lines: lines,

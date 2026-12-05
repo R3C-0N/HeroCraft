@@ -1,5 +1,5 @@
 {
-  "_comment": "Effets joués par chaque geste, en plus des visuels de la compétence, avec la teinte de sa classe : l'énergie qui se rassemble avant le coup (chargeGather), l'aura du corps (bodyAura), le cercle d'incantation (castCircle), les yeux qui s'allument (eyeGlow), la traînée de l'arme (bladeTrail), le sol qui se fend (groundCrack). Mêmes champs qu'un visuel de compétence. Une compétence s'en passe avec \"flourish\": false.",
+  "_comment": "Effets joués par chaque geste, en plus des visuels de la compétence, avec la teinte de sa classe : l'énergie qui se rassemble avant le coup (chargeGather), l'aura du corps (bodyAura), le cercle d'incantation (castCircle), les yeux qui s'allument (eyeGlow), la traînée de l'arme (bladeTrail), le sol qui se fend (groundCrack), l'onde de choc (impactShockwave), la rémanence des bonds (afterimageStreak). Mêmes champs qu'un visuel de compétence. Une compétence s'en passe avec \"flourish\": false.",
   "overheadStrike": [
     {"effect": "bladeTrail", "anchor": "weapon", "from": "start", "to": "end"},
     {"effect": "chargeGather", "anchor": "weapon", "from": "start", "to": "impact"},
@@ -7,14 +7,17 @@
   ],
   "groundSlam": [
     {"effect": "groundCrack", "anchor": "feet", "from": "impact"},
+    {"effect": "impactShockwave", "anchor": "feet", "from": "impact", "scale": 0.6},
     {"effect": "chargeGather", "anchor": "weapon", "from": "start", "to": "impact", "scale": 1.3},
     {"effect": "bodyAura", "anchor": "feet", "from": "start", "to": "end"}
   ],
   "leap": [
+    {"effect": "afterimageStreak", "anchor": "feet", "from": "start", "to": "end"},
     {"effect": "chargeGather", "anchor": "weapon", "from": "start", "to": "impact"},
     {"effect": "bodyAura", "anchor": "feet", "from": "start", "to": "end"}
   ],
   "charge": [
+    {"effect": "afterimageStreak", "anchor": "feet", "from": "start", "to": "end"},
     {"effect": "bodyAura", "anchor": "feet", "from": "start", "to": "end"}
   ],
   "thrust": [

@@ -25,8 +25,19 @@ pub(crate) const MAX_QUADS: usize = 4000;
 /// Côté des textures, ramenées toutes à cette taille dans le tableau de textures
 const TEXTURE_SIZE: u32 = 64;
 /// Noms des textures, dans l'ordre des couches du tableau (`TEXTURES[i]` est la couche `i`)
-const TEXTURES: [&str; 9] =
-    ["soft.png", "spark.png", "flame.png", "smoke.png", "shard.png", "star.png", "rune.png", "crack.png", "scorch.png"];
+const TEXTURES: [&str; 11] = [
+    "soft.png",
+    "spark.png",
+    "flame.png",
+    "smoke.png",
+    "shard.png",
+    "star.png",
+    "rune.png",
+    "crack.png",
+    "scorch.png",
+    "impactStar.png",
+    "shockLines.png",
+];
 /// Aucune texture : tache ronde calculée par le shader
 pub(crate) const NO_TEXTURE: u32 = 255;
 /// Durée d'une couche sans durée ni boucle, en secondes
@@ -1423,7 +1434,7 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
         let (library, errors) = EffectLibrary::load_dir(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(library.effects.len(), 64);
+        assert_eq!(library.effects.len(), 68);
         let ring = &library.effects["shockRing"];
         assert!(ring.area_unit);
         assert!((ring.natural_seconds() - 1.1).abs() < 1e-4, "{}", ring.natural_seconds());

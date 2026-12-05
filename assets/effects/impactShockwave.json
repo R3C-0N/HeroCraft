@@ -1,0 +1,49 @@
+{
+  "description": "Onde de choc à l'échelle de l'écran : deux anneaux qui filent sur 16 blocs au ras du sol, un dôme d'air qui gonfle, et un mur de poussière qui roule vers l'extérieur.",
+  "class_tint": true,
+  "layers": [
+    {
+      "shape": "ring",
+      "on_ground": true,
+      "duration": 0.6,
+      "radius": [1, 16],
+      "thickness": [1.4, 0.2],
+      "color": ["#FFFFFFFF", "#FFFFFF00"],
+      "glow": 3
+    },
+    {
+      "shape": "ring",
+      "on_ground": true,
+      "delay": 0.08,
+      "duration": 0.5,
+      "radius": [0.5, 11],
+      "thickness": [0.9, 0.1],
+      "color": ["#FFF0C0E0", "#FFF0C000"],
+      "glow": 3
+    },
+    {
+      "shape": "dome",
+      "duration": 0.35,
+      "radius": [0.6, 6],
+      "color": ["#FFFFFFA0", "#FFFFFF00"],
+      "glow": 2.5
+    },
+    {
+      "particles": {
+        "count": 70,
+        "origin": "ring",
+        "origin_radius": 1.5,
+        "direction": "outward",
+        "spread": 20,
+        "speed": [10, 17],
+        "drag": 2.2,
+        "gravity": -0.3,
+        "life": [0.9, 1.5],
+        "size": [0.8, 2.4],
+        "color": ["#B8A890B0", "#B8A89000"],
+        "texture": "smoke.png",
+        "spin": [-90, 90]
+      }
+    }
+  ]
+}

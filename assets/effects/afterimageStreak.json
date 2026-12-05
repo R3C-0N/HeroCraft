@@ -1,0 +1,26 @@
+{
+  "description": "Rémanence pendant un bond ou une ruée : une traînée de la hauteur du corps, à la couleur de la classe, qui reste un instant derrière le héros.",
+  "class_tint": true,
+  "layers": [
+    {
+      "shape": "trail",
+      "loop": true,
+      "offset": [0, 0.9, 0],
+      "life": 0.35,
+      "width": 1.9,
+      "color": ["#FFFFFF55", "#FFFFFF55"],
+      "glow": 2,
+      "fade_out": 0.15
+    },
+    {
+      "shape": "trail",
+      "loop": true,
+      "offset": [0, 0.9, 0],
+      "life": 0.18,
+      "width": 1.1,
+      "color": ["#FFFFFF90", "#FFFFFF90"],
+      "glow": 3,
+      "fade_out": 0.15
+    }
+  ]
+}

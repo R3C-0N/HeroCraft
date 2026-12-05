@@ -104,6 +104,8 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `spark.png` | point brillant à quatre rayons : étincelles |
 | `crack.png` | fissures qui partent du centre : sol fendu |
 | `scorch.png` | tache irrégulière au bord fondu : brûlure au sol |
+| `impactStar.png` | étoile à huit branches pointues : impact façon anime |
+| `shockLines.png` | traits de choc qui partent du bord, le centre vide : choc façon manga |
 | `flame.png` | goutte de flamme |
 | `smoke.png` | volute de fumée |
 | `shard.png` | éclat en losange : terre, roche, glace |
@@ -167,6 +169,10 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `singularityCore` | sphère qui se resserre en aspirant la lumière |
 | `groundCrack` | sol fendu sous un coup puissant, qui reste quelques secondes |
 | `scorchMark` | brûlure laissée au sol par le feu ou la foudre |
+| `impactStar` | étoile d'impact anguleuse et traits de choc sur une cible frappée fort (joué par le jeu) |
+| `ultimateBuildup` | montée d'une ultime : air aspiré, cailloux soulevés, poussière qui roule vers le héros (joué par le jeu) |
+| `impactShockwave` | onde de choc à l'échelle de l'écran, avec un mur de poussière |
+| `afterimageStreak` | rémanence du corps pendant un bond ou une ruée |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |
