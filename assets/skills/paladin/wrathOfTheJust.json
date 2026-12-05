@@ -63,6 +63,17 @@
       "effect": "healSparkles",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "dawnCorona",
+      "anchor": "body",
+      "from": "start",
+      "to": "impact"
+    },
+    {
+      "effect": "shockRing",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

@@ -91,6 +91,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `drag` | Freinage : plus il est fort, plus vite elles s'arrêtent. |
 | `size`, `color`, `glow`, `texture` | Taille (blocs) et couleur au fil de la vie, lueur, image. |
 | `spin` | Rotation de chaque particule, en degrés par seconde, tirée au hasard. |
+| `angle` | Angle de départ fixe de l'image, en degrés (0 : telle que dessinée) ; sinon tiré au hasard. Une flèche qui tombe garde ainsi la pointe en bas. |
 | `orbit` | Les particules tournent autour de l'origine à cette vitesse (degrés par seconde) : étoiles d'étourdissement. |
 | `offset` | Décalage `[gauche, haut, avant]` en blocs par rapport à l'ancre. |
 | `cube` | `true` : de petits cubes pleins, éclairés par le soleil (débris de blocs) au lieu de taches. |
@@ -264,10 +265,11 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `pulseRing` | onde hexagonale nette (Ranger) |
 | `bulletRing` | Danse des balles : couronne de traçantes |
 | `bulletRain` | Déluge du Néant : pluie de traçantes et viseurs au sol |
-| `graceBeam` | Chapelain : rai de lumière douce, auréole au sol, plumes qui tombent |
+| `graceBeam` | Chapelain : trois auréoles qui descendent sur la cible, auréole au sol, plumes qui tombent |
 | `haloWave` | Chapelain : auréoles qui s'élargissent jusqu'au bord de la zone, plumes du bord |
 | `graceMotes` | Chapelain : auréole au-dessus de l'allié soigné, plumes et grains de lumière |
 | `haloCircle` | Chapelain : cercle d'incantation, trois auréoles étagées et plumes |
+| `featherBolt` | Chapelain : projectile blanc cerclé d'une auréole, qui sème des plumes (Châtiment céleste) |
 | `graceImpact` | Chapelain : éclat en croix, auréole, plumes arrachées |
 | `graceDome` | Chapelain : dôme doux ourlé d'une auréole, plumes qui tombent |
 | `angelWings` | Chapelain : ailes de lumière dans le dos et auréole (Intervention suprême, Égide divine, Nova sanctifiée, Aura de protection) |
@@ -278,7 +280,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `sunSeal` | Paladin : sceau solaire au sol (aussi la charge de l'Onde solaire) |
 | `solarArc` | Paladin : taille dorée épaisse, liseré blanc, braises |
 | `crestWard` | Paladin : écu de lumière dressé devant le héros (Éclat de bouclier, Garde scintillante, Forteresse du Néant) |
-| `dawnCorona` | Paladin : soleil dans le dos du héros (Arme de l'aube, Forteresse du Néant) |
+| `dawnCorona` | Paladin : soleil dans le dos du héros (Arme de l'aube, Forteresse du Néant, Courroux du juste) |
 | `windArrowTrail` | Archer : trait vif dans une traînée d'air et filets de vent |
 | `arrowImpact` | Archer : trait de choc, anneau d'air, échardes |
 | `windDust` | Archer : poussière balayée par un coup de vent |

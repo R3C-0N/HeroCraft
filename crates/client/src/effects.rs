@@ -305,6 +305,8 @@ struct ParticleLayer {
     drag: f32,
     size: Pair,
     spin: Pair,
+    /// Angle de départ fixe, en degrés (une flèche qui tombe pointe en bas) ; sinon tiré au hasard
+    angle: Option<f32>,
     orbit: f32,
     texture: u32,
     /// Des petits cubes pleins (débris de blocs) au lieu de taches
@@ -388,6 +390,7 @@ impl EffectDef {
                     drag: pn("drag", 0.0),
                     size: pair(p.get("size"), 0.1),
                     spin: pair(p.get("spin"), 0.0),
+                    angle: p.get("angle").and_then(Value::as_f64).map(|v| (v as f32).to_radians()),
                     orbit: pn("orbit", 0.0),
                     texture: texture_layer(p.get("texture")),
                     cube: p.get("cube").and_then(Value::as_bool).unwrap_or(false),
@@ -967,7 +970,7 @@ fn spawn(p: &ParticleLayer, seed: u32, origin: Vec3, up: Vec3, forward: Vec3, ri
         age: 0.0,
         life: p.life.pick(r(9)).max(0.05),
         spin: p.spin.pick(r(10)),
-        angle: r(11) * std::f32::consts::TAU,
+        angle: p.angle.unwrap_or(r(11) * std::f32::consts::TAU),
         orbit,
     }
 }
@@ -1563,7 +1566,7 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
         let (library, errors) = EffectLibrary::load_dir(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(library.effects.len(), 188);
+        assert_eq!(library.effects.len(), 189);
         let ring = &library.effects["shockRing"];
         assert!(ring.area_unit);
         assert!((ring.natural_seconds() - 1.1).abs() < 1e-4, "{}", ring.natural_seconds());

@@ -44,8 +44,8 @@
     {
       "effect": "angelWings",
       "anchor": "body",
-      "from": "start",
-      "to": "end"
+      "from": "impact",
+      "to": "effectEnd"
     }
   ]
 }

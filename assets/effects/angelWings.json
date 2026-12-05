@@ -2,16 +2,16 @@
   "description": "Ailes d'ange (Chapelain) : une paire d'ailes de lumière s'ouvre dans le dos, bat doucement, perd quelques plumes, et une auréole brille au-dessus de la tête.",
   "class_tint": true,
   "layers": [
-    {"shape": "disc", "upright": true, "duration": 0.3, "offset": [0, 1.4, -0.35], "radius": [0.4, 1.8],
+    {"shape": "disc", "upright": true, "duration": 0.3, "offset": [0, 0.25, -0.4], "radius": [0.6, 2.3],
      "texture": "wings.png", "color": ["#FFFFFFFF", "#FFFBEAF0"], "glow": 3.5},
-    {"shape": "disc", "upright": true, "loop": true, "delay": 0.3, "offset": [0, 1.4, -0.35], "radius": 1.8, "pulse": 0.7,
+    {"shape": "disc", "upright": true, "loop": true, "delay": 0.3, "offset": [0, 0.25, -0.4], "radius": 2.3, "pulse": 0.7,
      "texture": "wings.png", "color": ["#FFFBEAF0", "#FFFBEAF0"], "glow": 3, "fade_out": 0.5},
-    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 2.3, 0], "radius": 0.35,
+    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 1.1, 0], "radius": 0.35,
      "texture": "halo.png", "color": ["#FFFFFFFF", "#FFFFFFFF"], "glow": 4, "fade_in": 0.2, "fade_out": 0.4},
-    {"particles": {"count": 10, "origin": "sphere", "origin_radius": 0.8, "offset": [0, 1.6, -0.4], "direction": "outward",
+    {"particles": {"count": 10, "origin": "sphere", "origin_radius": 0.8, "offset": [0, 0.4, -0.45], "direction": "outward",
      "speed": [1.5, 3], "drag": 2.5, "gravity": 1.0, "life": [0.9, 1.4], "size": [0.3, 0.22], "spin": [-200, 200],
      "color": ["#FFFFFFF0", "#FFF2C800"], "glow": 1.8, "texture": "feather.png"}},
-    {"loop": true, "particles": {"rate": 4, "origin": "sphere", "origin_radius": 0.9, "offset": [0, 1.6, -0.4], "direction": "none",
+    {"loop": true, "particles": {"rate": 4, "origin": "sphere", "origin_radius": 0.9, "offset": [0, 0.4, -0.45], "direction": "none",
      "gravity": 1.0, "drag": 1.5, "life": [1.0, 1.5], "size": [0.26, 0.2], "spin": [-160, 160],
      "color": ["#FFFFFFE0", "#FFF2C800"], "glow": 1.6, "texture": "feather.png"}}
   ]

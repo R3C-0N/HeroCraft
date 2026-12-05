@@ -38,7 +38,7 @@ COMMUN_FORME = {"color", "glow", "pulse", "offset"}
 PARTICULES = {
     "count", "rate", "origin", "origin_radius", "origin_height", "origin_length", "upright",
     "direction", "spread", "speed", "life", "gravity", "drag", "size", "color", "glow",
-    "texture", "spin", "orbit", "offset", "block_color", "cube",
+    "texture", "spin", "angle", "orbit", "offset", "block_color", "cube",
 }
 ORIGINES = {"point", "sphere", "ring", "disc", "cylinder", "line"}
 DIRECTIONS = {"up", "outward", "inward", "forward", "random", "none"}
