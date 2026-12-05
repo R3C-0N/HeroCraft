@@ -79,6 +79,12 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "stagBloom",
+      "anchor": "feet",
+      "from": "start",
+      "to": "end"
     }
   ],
   "form": "ancientStag",

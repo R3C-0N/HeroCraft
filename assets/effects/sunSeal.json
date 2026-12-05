@@ -1,0 +1,16 @@
+{
+  "description": "Sceau solaire au sol (Paladin) : un grand soleil qui tourne, un anneau net au bord, un soleil plus petit qui flotte au-dessus en sens contraire, et des braises qui montent.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.0, "spin": 18,
+     "texture": "sunburst.png", "color": ["#FFE9A0B0", "#FFE9A0B0"], "glow": 2.6, "fade_in": 0.3, "fade_out": 0.4},
+    {"shape": "ring", "on_ground": true, "loop": true, "radius": 1.0, "thickness": 0.03,
+     "color": ["#FFFDF0E0", "#FFFDF0E0"], "glow": 3, "fade_in": 0.3, "fade_out": 0.4},
+    {"shape": "disc", "on_ground": true, "loop": true, "delay": 0.15, "offset": [0, 0.35, 0], "radius": 0.4, "spin": -50,
+     "texture": "sunburst.png", "color": ["#FFFDF0A0", "#FFFDF0A0"], "glow": 2.4, "fade_in": 0.3, "fade_out": 0.3},
+    {"loop": true, "particles": {"rate": 45, "origin": "disc", "origin_radius": 1.0, "direction": "up",
+     "speed": [0.15, 0.35], "drag": 0.3, "life": [0.7, 1.2], "size": [0.02, 0.0],
+     "color": ["#FFFDF0", "#FFC94A00"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

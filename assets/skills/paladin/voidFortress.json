@@ -87,6 +87,18 @@
       "effect": "thrustStreak",
       "anchor": "rightHand",
       "from": "impact"
+    },
+    {
+      "effect": "crestWard",
+      "anchor": "body",
+      "from": "impact",
+      "to": "end"
+    },
+    {
+      "effect": "dawnCorona",
+      "anchor": "body",
+      "from": "start",
+      "to": "end"
     }
   ]
 }

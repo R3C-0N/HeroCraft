@@ -32,6 +32,6 @@ mod wheel;
 
 pub use crate::paths::asset_dir;
 pub use area::PlacedArea;
-pub use catalog::{CastError, SkillCatalog, skills};
+pub use catalog::{CastError, SkillCatalog, reload_skills, skills};
 pub use types::*;
 pub use wheel::{LearnError, SkillNode, SkillWheel, rank};

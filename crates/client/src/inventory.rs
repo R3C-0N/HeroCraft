@@ -148,6 +148,18 @@ impl Inventory {
         kit
     }
 
+    /// L'inventaire du banc d'essai des compétences : `weapon` en main (case 0), et une pile de
+    /// chaque munition dans le sac. Il ne s'enregistre nulle part.
+    pub(crate) fn bench_kit(weapon: Option<ItemId>) -> Self {
+        let mut kit = Self::default();
+        kit.slots[0] = weapon.map(|item| ItemStack { item, count: 1 });
+        let ammo = items().iter().filter(|sheet| sheet.ammo.is_some());
+        for (slot, sheet) in kit.slots[HOTBAR_SLOTS..STORAGE_SLOTS].iter_mut().zip(ammo) {
+            *slot = Some(ItemStack { item: sheet.item(), count: sheet.max_stack.max(1) });
+        }
+        kit
+    }
+
     /// Une pioche est dans la barre d'objets
     pub(crate) fn pickaxe_in_hotbar(&self) -> bool {
         self.slots[..HOTBAR_SLOTS].iter().flatten().any(|s| is_pickaxe(s.item))

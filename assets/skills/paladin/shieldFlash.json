@@ -64,6 +64,12 @@
       "effect": "shockRing",
       "anchor": "feet",
       "from": "parry"
+    },
+    {
+      "effect": "crestWard",
+      "anchor": "body",
+      "from": "impact",
+      "to": "effectEnd"
     }
   ]
 }

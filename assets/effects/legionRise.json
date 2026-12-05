@@ -1,0 +1,103 @@
+{
+  "description": "Légion du Néant : le sol de toute la zone se couvre du sceau à crâne, et une armée d'âmes en surgit : crânes et feux follets qui montent par centaines, colonnes vertes qui jaillissent.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "duration": 2.0,
+      "radius": [
+        0.3,
+        1.0
+      ],
+      "spin": -20,
+      "texture": "necroSigil.png",
+      "color": [
+        "#C8FFD8FF",
+        "#8CFFB400"
+      ],
+      "glow": 3
+    },
+    {
+      "particles": {
+        "count": 30,
+        "origin": "disc",
+        "origin_radius": 0.9,
+        "direction": "up",
+        "speed": [
+          1.5,
+          3.0
+        ],
+        "drag": 0.4,
+        "life": [
+          1.0,
+          1.6
+        ],
+        "size": [
+          0.13,
+          0.08
+        ],
+        "color": [
+          "#E8FFF0F0",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "skull.png"
+      }
+    },
+    {
+      "particles": {
+        "count": 120,
+        "origin": "disc",
+        "origin_radius": 1.0,
+        "direction": "up",
+        "speed": [
+          2,
+          4
+        ],
+        "drag": 0.3,
+        "life": [
+          0.8,
+          1.4
+        ],
+        "size": [
+          0.11,
+          0.022
+        ],
+        "color": [
+          "#E8FFF0",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "wisp.png"
+      }
+    },
+    {
+      "particles": {
+        "count": 12,
+        "origin": "disc",
+        "origin_radius": 0.85,
+        "direction": "up",
+        "speed": [
+          0.1,
+          0.1
+        ],
+        "life": [
+          0.5,
+          0.7
+        ],
+        "size": [
+          0.04,
+          0.02
+        ],
+        "color": [
+          "#8CFFB4C0",
+          "#8CFFB400"
+        ],
+        "glow": 4,
+        "texture": "crossFlare.png"
+      }
+    }
+  ]
+}

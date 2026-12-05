@@ -1,0 +1,49 @@
+{
+  "description": "Étoile d'impact anguleuse façon anime sur une cible frappée fort : deux étoiles à branches pointues qui éclatent et tournent, et des traits de choc noirs autour, une image ou deux.",
+  "class_tint": true,
+  "layers": [
+    {
+      "shape": "sprite",
+      "duration": 0.16,
+      "offset": [0, 1.1, 0],
+      "size": [0.6, 2.6],
+      "spin": 140,
+      "texture": "impactStar.png",
+      "color": ["#FFFFFFFF", "#FFE8B000"],
+      "glow": 6
+    },
+    {
+      "shape": "sprite",
+      "duration": 0.12,
+      "offset": [0, 1.1, 0],
+      "size": [1.8, 0.5],
+      "spin": -260,
+      "texture": "impactStar.png",
+      "color": ["#FFFFFFFF", "#FFFFFF00"],
+      "glow": 8
+    },
+    {
+      "shape": "sprite",
+      "duration": 0.11,
+      "offset": [0, 1.1, 0],
+      "size": [2.6, 3.6],
+      "texture": "shockLines.png",
+      "color": ["#000000F0", "#00000000"]
+    },
+    {
+      "particles": {
+        "count": 10,
+        "offset": [0, 1.1, 0],
+        "origin": "point",
+        "direction": "random",
+        "speed": [6, 11],
+        "drag": 6,
+        "life": [0.12, 0.25],
+        "size": [0.16, 0.0],
+        "color": ["#FFFFFF", "#FFE8B000"],
+        "glow": 5,
+        "texture": "spark.png"
+      }
+    }
+  ]
+}

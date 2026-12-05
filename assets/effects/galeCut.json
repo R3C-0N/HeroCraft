@@ -1,0 +1,14 @@
+{
+  "description": "Impact de la Lame du vent : deux croissants d'air qui se croisent en tournant sur la cible, un anneau d'air qui claque, et des filets de vent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.2, "offset": [0, 1.0, 0], "size": [1.0, 1.8], "spin": 1100,
+     "texture": "crescent.png", "color": ["#FFFFFFFF", "#7FFFE000"], "glow": 4},
+    {"shape": "sprite", "duration": 0.22, "offset": [0, 1.0, 0], "size": [1.2, 1.6], "spin": -800,
+     "texture": "crescent.png", "color": ["#C8FFF4E0", "#7FFFE000"], "glow": 3},
+    {"shape": "ring", "upright": true, "duration": 0.2, "offset": [0, 1.0, 0], "radius": [0.2, 1.0], "thickness": [0.1, 0.02],
+     "color": ["#F0FFFAE0", "#7FFFE000"], "glow": 3},
+    {"particles": {"count": 8, "offset": [0, 1.0, 0], "origin": "sphere", "origin_radius": 0.3, "direction": "outward", "orbit": 400,
+     "speed": [1.5, 3], "drag": 3, "life": [0.3, 0.5], "size": [0.4, 0.1], "color": ["#F0FFFAA0", "#7FFFE000"], "glow": 1.5, "texture": "wisp.png"}}
+  ]
+}

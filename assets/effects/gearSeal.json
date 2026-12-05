@@ -1,0 +1,18 @@
+{
+  "description": "Mécanisme au sol (Ingénieur) : un grand engrenage et deux plus petits qui s'y engrènent en tournant en sens contraires, un liseré net, et des étincelles qui montent.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 0.75, "spin": 24,
+     "texture": "gear.png", "color": ["#FFC89AB0", "#FFC89AB0"], "glow": 2.4, "fade_in": 0.3, "fade_out": 0.4},
+    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0.72, 0.01, 0.35], "radius": 0.38, "spin": -48,
+     "texture": "gear.png", "color": ["#FFC89AA0", "#FFC89AA0"], "glow": 2.2, "fade_in": 0.3, "fade_out": 0.4},
+    {"shape": "disc", "on_ground": true, "loop": true, "offset": [-0.6, 0.01, -0.55], "radius": 0.32, "spin": -56,
+     "texture": "gear.png", "color": ["#FFC89AA0", "#FFC89AA0"], "glow": 2.2, "fade_in": 0.3, "fade_out": 0.4},
+    {"shape": "ring", "on_ground": true, "loop": true, "radius": 1.0, "thickness": 0.025,
+     "color": ["#FFE2C8D0", "#FFE2C8D0"], "glow": 3, "fade_in": 0.3, "fade_out": 0.4},
+    {"loop": true, "particles": {"rate": 30, "origin": "disc", "origin_radius": 1.0, "direction": "up", "spread": 30,
+     "speed": [0.2, 0.45], "gravity": 0.6, "drag": 0.3, "life": [0.4, 0.8], "size": [0.015, 0.0],
+     "color": ["#FFF4E0", "#FF6A1000"], "glow": 4, "texture": "spark.png"}}
+  ]
+}

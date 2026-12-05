@@ -37,13 +37,18 @@
   },
   "visuals": [
     {
-      "effect": "spiritSkull",
+      "effect": "poltergeistFlight",
       "anchor": "rightHand",
       "from": "impact"
     },
     {
       "effect": "soulBlast",
       "anchor": "area",
+      "from": "impact"
+    },
+    {
+      "effect": "wailRings",
+      "anchor": "rightHand",
       "from": "impact"
     }
   ]

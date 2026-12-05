@@ -1,0 +1,12 @@
+{
+  "description": "Poussière aux pieds de l'Archer : la poussière du sol, balayée par un coup de vent et quelques filets d'air qui tournent.",
+  "layers": [
+    {"particles": {"count": 12, "origin": "ring", "origin_radius": 0.4, "direction": "outward", "spread": 20,
+     "speed": [0.8, 1.6], "gravity": -0.2, "drag": 2, "life": [0.5, 0.9], "size": [0.35, 0.9],
+     "color": ["#B8A68A99", "#B8A68A00"], "texture": "smoke.png", "block_color": true}},
+    {"shape": "ring", "on_ground": true, "duration": 0.3, "offset": [0, 0.1, 0], "radius": [0.3, 1.2], "thickness": [0.1, 0.02],
+     "color": ["#F4F8FFA0", "#DCE8F500"], "glow": 1.5},
+    {"particles": {"count": 6, "origin": "ring", "origin_radius": 0.5, "offset": [0, 0.3, 0], "direction": "outward", "orbit": 260,
+     "speed": [0.5, 1.2], "drag": 2, "life": [0.35, 0.6], "size": [0.3, 0.1], "color": ["#FFFFFFA0", "#DCE8F500"], "glow": 1.5, "texture": "wisp.png"}}
+  ]
+}

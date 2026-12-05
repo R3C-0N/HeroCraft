@@ -1,0 +1,10 @@
+{
+  "description": "Aura du Voleur pendant un geste : des filets d'ombre s'arrachent du corps vers le haut, comme une flamme noire, piqués d'étincelles violettes.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.2, "particles": {"rate": 26, "origin": "cylinder", "origin_radius": 0.4, "origin_height": 1.8, "direction": "up",
+     "speed": [0.8, 1.6], "gravity": -0.8, "life": [0.4, 0.7], "size": [0.35, 0.1], "color": ["#0C0814B0", "#0C081400"], "texture": "flame.png"}},
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.2, "particles": {"rate": 20, "origin": "cylinder", "origin_radius": 0.5, "origin_height": 1.8, "direction": "up",
+     "speed": [0.5, 1.2], "life": [0.3, 0.6], "size": [0.06, 0.0], "color": ["#E8D8FF", "#A066FF00"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

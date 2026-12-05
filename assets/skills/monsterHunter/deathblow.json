@@ -63,6 +63,11 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "preyMark",
+      "anchor": "target",
+      "from": "hit"
     }
   ]
 }

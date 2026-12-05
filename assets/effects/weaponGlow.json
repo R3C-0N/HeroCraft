@@ -1,5 +1,6 @@
 {
   "description": "L'arme tenue s'illumine.",
+  "class_tint": true,
   "layers": [
     {
       "shape": "sprite",

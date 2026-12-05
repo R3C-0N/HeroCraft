@@ -60,6 +60,12 @@
       "effect": "healSparkles",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "angelWings",
+      "anchor": "body",
+      "from": "start",
+      "to": "end"
     }
   ]
 }

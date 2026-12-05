@@ -1,5 +1,6 @@
 {
   "description": "Portail vertical d'où sort une créature invoquée.",
+  "class_tint": true,
   "layers": [
     {
       "shape": "disc",

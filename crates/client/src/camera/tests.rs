@@ -718,3 +718,20 @@ fn test_look_clamps_pitch() {
     cam.look(0.0, -10.0);
     assert!((cam.player_pitch + 1.48).abs() < 1e-6);
 }
+
+#[test]
+fn an_impact_shakes_the_view_then_calms_down() {
+    let mut cam = OrbitCamera::default();
+    let (up, _, _, look) = cam.look_vectors();
+    assert_eq!(cam.impact_offset(look, up), Vec3::ZERO);
+    cam.impact_shake(0.8);
+    cam.tick_impact_shake(0.013);
+    assert!(cam.impact_offset(look, up).length() > 0.0);
+    // Une secousse plus faible ne remplace pas la plus forte
+    cam.impact_shake(0.1);
+    assert!(cam.impact_shake > 0.7);
+    for _ in 0..60 {
+        cam.tick_impact_shake(1.0 / 60.0);
+    }
+    assert_eq!(cam.impact_offset(look, up), Vec3::ZERO);
+}

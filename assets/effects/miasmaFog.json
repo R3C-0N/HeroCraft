@@ -1,0 +1,130 @@
+{
+  "description": "Miasme : une brume verdâtre épaisse roule au sol sur toute la zone tant qu'elle dure, avec des volutes plus sombres.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {
+      "loop": true,
+      "fade_in": 0.6,
+      "fade_out": 0.8,
+      "particles": {
+        "rate": 80,
+        "origin": "disc",
+        "origin_radius": 0.9,
+        "direction": "random",
+        "speed": [
+          0.05,
+          0.15
+        ],
+        "gravity": -0.05,
+        "life": [
+          2.0,
+          3.0
+        ],
+        "size": [
+          0.6,
+          0.85
+        ],
+        "spin": [
+          -20,
+          20
+        ],
+        "color": [
+          "#3A5A40C8",
+          "#1E302400"
+        ],
+        "glow": 1.0,
+        "texture": "smoke.png",
+        "offset": [
+          0,
+          1.0,
+          0
+        ]
+      }
+    },
+    {
+      "loop": true,
+      "fade_in": 0.6,
+      "fade_out": 0.8,
+      "particles": {
+        "rate": 30,
+        "origin": "disc",
+        "origin_radius": 0.8,
+        "direction": "random",
+        "speed": [
+          0.05,
+          0.1
+        ],
+        "life": [
+          2.0,
+          3.0
+        ],
+        "size": [
+          0.5,
+          0.7
+        ],
+        "spin": [
+          -20,
+          20
+        ],
+        "color": [
+          "#141A16A0",
+          "#141A1600"
+        ],
+        "texture": "smoke.png",
+        "offset": [
+          0,
+          1.2,
+          0
+        ]
+      }
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "loop": true,
+      "radius": 1.0,
+      "texture": "soft.png",
+      "color": [
+        "#1A2A1E90",
+        "#1A2A1E90"
+      ],
+      "fade_in": 0.6,
+      "fade_out": 0.8
+    },
+    {
+      "loop": true,
+      "fade_in": 0.6,
+      "fade_out": 0.8,
+      "particles": {
+        "rate": 20,
+        "origin": "disc",
+        "origin_radius": 0.9,
+        "direction": "up",
+        "speed": [
+          0.1,
+          0.3
+        ],
+        "life": [
+          1.2,
+          2.0
+        ],
+        "size": [
+          0.04,
+          0.0
+        ],
+        "color": [
+          "#C8FFD8",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "spark.png",
+        "offset": [
+          0,
+          0.9,
+          0
+        ]
+      }
+    }
+  ]
+}

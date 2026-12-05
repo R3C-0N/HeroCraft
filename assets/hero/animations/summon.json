@@ -3,6 +3,7 @@
   "duration": 1.2,
   "legs": "locked",
   "impact": 0.6,
+  "feel": {"shake": 0.3, "flash": 0.15},
   "loop": [0.4, 0.8],
   "keys": [
     {"t": 0.0},

@@ -1,0 +1,12 @@
+{
+  "description": "Couronne d'aube (Paladin) : un soleil s'allume dans le dos du héros et y reste en tournant lentement, ses rayons battant comme une aube qui se lève.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "upright": true, "duration": 0.35, "offset": [0, 1.5, -0.4], "radius": [0.3, 1.6], "spin": 120,
+     "texture": "sunburst.png", "color": ["#FFFFFFFF", "#FFFDF0E0"], "glow": 4.5},
+    {"shape": "disc", "upright": true, "loop": true, "delay": 0.35, "offset": [0, 1.5, -0.4], "radius": 1.4, "spin": 20, "pulse": 0.8,
+     "texture": "sunburst.png", "color": ["#FFE9A0C0", "#FFE9A0C0"], "glow": 3, "fade_out": 0.4},
+    {"shape": "disc", "upright": true, "loop": true, "offset": [0, 1.5, -0.45], "radius": 2.0, "spin": -10,
+     "texture": "lightRays.png", "color": ["#FFE9A050", "#FFE9A050"], "glow": 2, "fade_in": 0.3, "fade_out": 0.4}
+  ]
+}

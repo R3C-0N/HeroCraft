@@ -1,0 +1,10 @@
+{
+  "description": "Barrage illusoire : une volée de kunais d'ombre part du leurre vers l'avant, en éventail.",
+  "class_tint": true,
+  "layers": [
+    {"particles": {"count": 16, "offset": [0, 1.2, 0], "origin": "sphere", "origin_radius": 0.5, "direction": "forward", "spread": 25, "speed": [16, 22],
+     "life": [0.4, 0.5], "size": [0.6, 0.5], "color": ["#F4E8FFFF", "#A066FF80"], "glow": 3.5, "texture": "kunai.png"}},
+    {"delay": 0.25, "particles": {"count": 16, "offset": [0, 1.2, 0], "origin": "sphere", "origin_radius": 0.5, "direction": "forward", "spread": 25, "speed": [16, 22],
+     "life": [0.4, 0.5], "size": [0.6, 0.5], "color": ["#F4E8FFFF", "#A066FF80"], "glow": 3.5, "texture": "kunai.png"}}
+  ]
+}

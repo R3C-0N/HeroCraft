@@ -1,0 +1,9 @@
+{
+  "description": "Embuscade : deux croissants géants se croisent en X sur la cible, à l'encre noire puis en lumière violette, avec des traits de choc.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.3, "offset": [0, 1.1, 0], "size": [3.2, 3.0], "spin": 40, "texture": "crescent.png", "color": ["#08040CF0", "#08040C00"]},
+    {"shape": "sprite", "delay": 0.05, "duration": 0.3, "offset": [0, 1.1, 0], "size": [3.0, 2.8], "spin": -40, "texture": "crescent.png", "color": ["#F4E8FFFF", "#A066FF00"], "glow": 4.5},
+    {"shape": "sprite", "duration": 0.14, "offset": [0, 1.1, 0], "size": [2.8, 3.8], "texture": "shockLines.png", "color": ["#000000E0", "#00000000"]}
+  ]
+}

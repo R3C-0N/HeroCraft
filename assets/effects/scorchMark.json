@@ -1,0 +1,39 @@
+{
+  "description": "Brûlure laissée au sol par le feu ou la foudre : une tache noircie qui s'efface lentement, avec des braises qui rougeoient au début.",
+  "unit": "area",
+  "layers": [
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "duration": 7,
+      "radius": 0.7,
+      "texture": "scorch.png",
+      "color": ["#0C0806D0", "#0C080600"]
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "duration": 1.6,
+      "radius": 0.5,
+      "texture": "scorch.png",
+      "color": ["#FF7020A0", "#FF300000"],
+      "glow": 3
+    },
+    {
+      "duration": 1.5,
+      "particles": {
+        "rate": 20,
+        "origin": "disc",
+        "origin_radius": 0.5,
+        "direction": "up",
+        "speed": [0.3, 0.9],
+        "gravity": -0.5,
+        "life": [0.4, 0.9],
+        "size": [0.06, 0.0],
+        "color": ["#FFB060", "#FF502000"],
+        "glow": 3,
+        "texture": "spark.png"
+      }
+    }
+  ]
+}

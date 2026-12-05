@@ -4,9 +4,20 @@
 use super::frame::announce_solo_crimes;
 use super::*;
 
+/// Arrêt sur image le plus long, en secondes
+const MAX_HITSTOP: f32 = 0.15;
+/// Ralenti après un gros coup : sa durée (secondes) et la vitesse du temps pendant ce temps
+const SLOWMO_SECS: f32 = 0.3;
+const SLOWMO_SCALE: f32 = 0.3;
+/// Durée de l'image d'impact façon anime, en secondes (deux ou trois images)
+const IMPACT_FRAME_SECS: f32 = 0.06;
+/// Force de l'image d'impact hors des ultimes : sous 0,5, le shader serre le contraste au lieu de dessiner à l'encre
+const IMPACT_FRAME_SOFT: f32 = 0.18;
+
 /// Une bête dessinée à la place d'un héros changé en bête (formes du Druide) : identifiant de
 /// dessin, espèce, pieds, cap et attaque en cours
-type BeastShape = (herocraft_common::CreatureId, String, glam::Vec3, f32, bool);
+/// Une bête qui remplace un héros : son identifiant, son espèce, ses pieds, son cap, si elle attaque, sa taille
+type BeastShape = (herocraft_common::CreatureId, String, glam::Vec3, f32, bool, f32);
 
 impl App {
     /// Créatures : celles que le serveur montre en ligne, sinon celles de la partie solo, en pause
@@ -15,16 +26,35 @@ impl App {
     pub(super) fn update_creatures(&mut self, dt: f32, looked_at: Option<herocraft_common::CreatureId>) -> (bool, usize) {
         herocraft_common::prof_scope!("creatures");
         let section = Instant::now();
-        let terrain_edited = self.simulate_creatures(dt);
+        // Arrêt sur image après un coup porté : créatures, gestes et effets se figent un instant
+        let frozen = self.hitstop > 0.0;
+        self.hitstop = (self.hitstop - dt).max(0.0);
+        // Puis un ralenti : le temps reprend doucement avant de repartir
+        let slow = !frozen && self.slowmo > 0.0;
+        if !frozen {
+            self.slowmo = (self.slowmo - dt).max(0.0);
+        }
+        let scale = if frozen {
+            0.0
+        } else if slow {
+            SLOWMO_SCALE
+        } else {
+            1.0
+        };
+        if scale < 1.0 {
+            self.skill_play.hold_still(dt * (1.0 - scale));
+            self.skill_effects.hold_still(dt * (1.0 - scale));
+        }
+        let terrain_edited = self.simulate_creatures(if self.net.is_none() { dt * scale } else { dt });
         self.probe.section("créatures : simulation", section);
 
         let section = Instant::now();
         let block = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64).block_height as f32;
-        let anim_dt = if self.ui_state.is_settings_open { 0.0 } else { dt };
-        let (mut frame, local_form) = self.build_beasts(dt, anim_dt, block);
+        let anim_dt = if self.ui_state.is_settings_open { 0.0 } else { dt * scale };
+        let (mut frame, local_hero_scale) = self.build_beasts(dt, anim_dt, block);
         self.push_villagers(&mut frame, anim_dt, block, looked_at);
         self.tick_skills(anim_dt);
-        let hero_anchors = self.push_heroes(&mut frame, anim_dt, block, local_form.is_none());
+        let hero_anchors = self.push_heroes(&mut frame, anim_dt, block, local_hero_scale);
         self.update_skill_effects(anim_dt, block, hero_anchors);
         self.update_void_sites_and_tutorial(anim_dt, block);
         self.state.update_effects(&self.effect_quads);
@@ -151,7 +181,7 @@ impl App {
 
     /// Les bêtes d'après leur modèle, avec celles des héros changés en bête (formes du Druide).
     /// Rend l'image des créatures à compléter, et la forme de bête du joueur s'il en a pris une.
-    fn build_beasts(&mut self, dt: f32, anim_dt: f32, block: f32) -> (creatures::CreatureFrame, Option<String>) {
+    fn build_beasts(&mut self, dt: f32, anim_dt: f32, block: f32) -> (creatures::CreatureFrame, f32) {
         let Self {
             creature_views,
             creature_registry,
@@ -172,7 +202,9 @@ impl App {
         // Héros changés en bête (formes du Druide) : la bête à leur place
         skill_play.me = net.as_ref().map_or(skill_play::SOLO_PLAYER, |c| c.player_id());
         let third_person = camera.view_mode() == camera::CameraViewMode::ThirdPerson;
-        let local_form = skill_play.form_of(None).filter(|_| ui_state.legend.is_some());
+        // La métamorphose : le héros rapetisse, la bête en jaillit (et l'inverse au retour)
+        let local_morph = skill_play.morph(None);
+        let local_form = local_morph.form.clone().filter(|_| ui_state.legend.is_some());
         // Changé en bête : les clics lancent ses attaques, l'inventaire se ferme
         let attacks = skill_play
             .form_skill(None)
@@ -191,17 +223,20 @@ impl App {
                 camera.player_pos,
                 camera.player_yaw,
                 skill_play.form_attacking(None),
+                local_morph.beast_scale,
             ));
         }
         if let Some(client) = net.as_ref() {
             for (id, feet, yaw, _) in client.remote_heroes() {
-                if let Some(form) = skill_play.form_of(Some(id)) {
-                    shapes.push((herocraft_common::CreatureId(u64::MAX - 1 - id.0), form, feet, yaw, skill_play.form_attacking(Some(id))));
+                let morph = skill_play.morph(Some(id));
+                if let Some(form) = morph.form {
+                    let id_beast = herocraft_common::CreatureId(u64::MAX - 1 - id.0);
+                    shapes.push((id_beast, form, feet, yaw, skill_play.form_attacking(Some(id)), morph.beast_scale));
                 }
             }
         }
         form_feet.retain(|id, _| shapes.iter().any(|s| s.0 == *id));
-        for (id, form, feet, yaw, attacking) in &shapes {
+        for (id, form, feet, yaw, attacking, scale) in &shapes {
             let speed = form_feet.insert(*id, *feet).map_or(0.0, |last| last.distance(*feet) / block / dt.max(1e-3));
             let action = if *attacking {
                 herocraft_common::CreatureAction::Attaque
@@ -220,7 +255,7 @@ impl App {
                 hurt: 0.0,
                 death: 0.0,
                 action,
-                scale: 1.0,
+                scale: *scale,
                 mood: 0,
                 summoner: None,
                 copy: None,
@@ -237,7 +272,9 @@ impl App {
             if state.gpu_skinning() { creatures::Skinning::Gpu } else { creatures::Skinning::Cpu },
             Some(camera.eye_position()),
         );
-        (frame, local_form)
+        // Sans légende (pas de héros), rien à rapetisser
+        let hero_scale = if local_form.is_some() { 0.0 } else { local_morph.hero_scale };
+        (frame, hero_scale)
     }
 
     /// Les habitants, les gardes et les voyageurs avec le corps des héros, et les noms à afficher
@@ -290,10 +327,61 @@ impl App {
 
     /// Compétences : en solo les règles tournent ici, sur nos créatures
     fn tick_skills(&mut self, anim_dt: f32) {
-        let Self { net, ui_state, solo_creatures, camera, skill_effects, skill_play, .. } = self;
+        let Self {
+            net,
+            ui_state,
+            solo_creatures,
+            camera,
+            skill_effects,
+            skill_play,
+            hitstop,
+            screen_flash,
+            shockwave,
+            slowmo,
+            impact_frame,
+            aberration,
+            audio,
+            ultimate_cam,
+            ..
+        } = self;
         let solo_skills =
             (net.is_none() && !ui_state.is_settings_open).then_some((&mut *solo_creatures, camera.player_pos, &mut ui_state.player.stats));
         skill_effects.start(skill_play.tick(anim_dt, solo_skills));
+        for sound in skill_play.take_sounds() {
+            match sound {
+                crate::skill_play::SkillSound::Swing(weight) => audio.skill_swing(weight, &ui_state.audio_settings),
+                crate::skill_play::SkillSound::Charge => audio.skill_charge(&ui_state.audio_settings),
+            }
+        }
+        // Le poids de nos coups : arrêt sur image, secousse de la vue
+        if let Some((feel, at)) = skill_play.take_feel() {
+            // Les gros coups déforment l'air : une onde part de leur centre
+            let wave = ((feel.shake.unwrap_or(0.0) - 0.25) / 0.4).clamp(0.0, 1.0).max(feel.flash.unwrap_or(0.0) * 3.0).min(1.0);
+            if wave > 0.0 {
+                *shockwave = Some((at, 0.0, wave));
+            }
+            *hitstop = hitstop.max(feel.hitstop.unwrap_or(0.0).clamp(0.0, MAX_HITSTOP));
+            // Le coup s'entend : un claquement, et un grondement pour les plus lourds
+            audio.skill_impact(wave.max(feel.shake.unwrap_or(0.0)), &ui_state.audio_settings);
+            // Un gros coup : ralenti, coup de zoom, couleurs séparées ; le plus gros, une image d'impact
+            if wave >= 0.5 {
+                *slowmo = slowmo.max(SLOWMO_SECS);
+                camera.fov_punch(wave);
+                *aberration = aberration.max(wave);
+            }
+            // Image d'impact : pleine pour une ultime, en plan large (le gros plan est coupé net,
+            // façon anime) ; à demi pour les autres coups, sinon l'écran tourne au négatif
+            if feel.flash.unwrap_or(0.0) >= 0.1 {
+                let ultimate = ultimate_cam.is_some() || skill_play.ultimate_amount(std::time::Instant::now()) > 0.0;
+                if ultimate {
+                    *ultimate_cam = None;
+                }
+                let strength = if ultimate { 1.0 } else { IMPACT_FRAME_SOFT };
+                *impact_frame = (impact_frame.0.max(IMPACT_FRAME_SECS), impact_frame.1.max(strength));
+            }
+            camera.impact_shake(feel.shake.unwrap_or(0.0));
+            *screen_flash = screen_flash.max(feel.flash.unwrap_or(0.0).clamp(0.0, 1.0));
+        }
         for id in skill_play.take_ended_projectiles() {
             skill_effects.end_projectile(id);
         }
@@ -313,15 +401,18 @@ impl App {
         frame: &mut creatures::CreatureFrame,
         anim_dt: f32,
         block: f32,
-        without_beast_form: bool,
+        // Taille du héros local (0 : changé en bête, il n'est pas dessiné)
+        hero_scale: f32,
     ) -> hero_model::HeroAnchors {
         let Self { hero_gait, camera, ui_state, state, hero_figure, skill_play, net, remote_gaits, villager_animator, .. } = self;
         // Le héros, vu de dehors à la troisième personne, avec le geste de sa compétence
         hero_gait.update(camera.player_pos, anim_dt, block);
         let mut hero_anchors = hero_model::HeroAnchors::standing(camera.player_pos, camera.player_yaw, block);
         if let Some(legend) =
-            ui_state.legend.as_ref().filter(|_| camera.view_mode() == camera::CameraViewMode::ThirdPerson && without_beast_form)
+            ui_state.legend.as_ref().filter(|_| camera.view_mode() == camera::CameraViewMode::ThirdPerson && hero_scale > 0.0)
         {
+            // Pendant la métamorphose, le héros est dessiné plus petit, autour de ses pieds
+            let drawn = block * hero_scale;
             state.set_hero_sheet(&legend.appearance);
             let figure = hero_figure.get(&legend.appearance);
             let pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
@@ -336,10 +427,10 @@ impl App {
                     camera.player_yaw,
                     &pose,
                     hero_model::HERO_TEXTURE,
-                    block,
+                    drawn,
                 );
             } else {
-                hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+                hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, drawn);
             }
             // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
             for graft in skill_play.hero_grafts().iter().filter_map(|g| skill_models::graft(g)) {
@@ -353,7 +444,7 @@ impl App {
                     camera.player_yaw,
                     &pose,
                     slot,
-                    block,
+                    drawn,
                 );
             }
             hero_anchors = hero_model::HeroAnchors::posed(&legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
@@ -363,9 +454,11 @@ impl App {
             let heroes = client.remote_heroes();
             remote_gaits.retain(|id, _| heroes.iter().any(|h| h.0 == *id));
             for (id, feet, yaw, appearance) in heroes {
-                if skill_play.form_of(Some(id)).is_some() {
+                let hero_scale = skill_play.morph(Some(id)).hero_scale;
+                if hero_scale <= 0.0 {
                     continue;
                 }
+                let drawn = block * hero_scale;
                 let gait = remote_gaits.entry(id).or_default();
                 gait.update(feet, anim_dt, block);
                 let key = appearance.sheet_key();
@@ -373,13 +466,13 @@ impl App {
                 let pose = skill_play.pose_of(Some(id), gait.swing(), figure.units_per_block(appearance));
                 let slot = state.villager_texture(creature_render::SheetSource::Painted(appearance));
                 if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
-                    hero_model::push_figure_skinned(frame, appearance, figure, &handle, feet, yaw, &pose, slot, block);
+                    hero_model::push_figure_skinned(frame, appearance, figure, &handle, feet, yaw, &pose, slot, drawn);
                 } else {
-                    hero_model::push_figure(frame, appearance, figure, feet, yaw, &pose, slot, block);
+                    hero_model::push_figure(frame, appearance, figure, feet, yaw, &pose, slot, drawn);
                 }
                 for graft in skill_play.grafts_of(Some(id)).iter().filter_map(|g| skill_models::graft(g)) {
                     let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
-                    skill_models::push_graft(frame, &graft.model, appearance, figure, feet, yaw, &pose, slot, block);
+                    skill_models::push_graft(frame, &graft.model, appearance, figure, feet, yaw, &pose, slot, drawn);
                 }
             }
         }
@@ -406,7 +499,7 @@ impl App {
 
     /// Les effets des compétences, accrochés au héros, aux joueurs et aux créatures
     fn update_skill_effects(&mut self, anim_dt: f32, block: f32, hero_anchors: hero_model::HeroAnchors) {
-        let Self { effect_quads, skill_effects, camera, net, creature_views, skill_play, .. } = self;
+        let Self { effect_quads, skill_effects, camera, net, creature_views, skill_play, state, .. } = self;
         effect_quads.clear();
         if !skill_effects.is_empty() {
             let up = camera.player_pos.normalize_or_zero();
@@ -428,6 +521,8 @@ impl App {
             };
             skill_effects.update(anim_dt, &world, effect_quads);
         }
+        // Les sorts éclairent le relief et les créatures autour d'eux
+        state.spell_lights = if skill_effects.is_empty() { [[0.0; 4]; 8] } else { skill_effects.light_uniform(camera.eye_position()) };
     }
 
     /// Pierres du Néant posées près du joueur, puis le tutoriel de la vision : ses étapes, sa

@@ -1,0 +1,14 @@
+{
+  "description": "Onde du Chasseur de monstres : la marque du chasseur, crocs vers le centre, s'ouvre au sol jusqu'au bord de la zone, un liseré rouge, et une poussière sombre qui court au bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.5, "radius": [0.25, 1.05], "spin": 50,
+     "texture": "huntMark.png", "color": ["#FFE0E0F0", "#E8333F00"], "glow": 3},
+    {"shape": "ring", "on_ground": true, "duration": 0.4, "radius": [0.15, 1.0], "thickness": 0.05,
+     "color": ["#FFFFFF", "#E8333F00"], "glow": 4},
+    {"delay": 0.2, "particles": {"count": 20, "origin": "ring", "origin_radius": 1.0, "direction": "outward", "spread": 20,
+     "speed": [0.1, 0.25], "gravity": -0.05, "drag": 2, "life": [0.4, 0.7], "size": [0.06, 0.15],
+     "color": ["#B8A68A99", "#B8A68A00"], "texture": "smoke.png", "block_color": true}}
+  ]
+}

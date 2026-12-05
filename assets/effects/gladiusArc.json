@@ -1,0 +1,12 @@
+{
+  "description": "Taille du Champion : un arc court et épais couleur bronze, un liseré blanc, et une onde dressée au bout du coup.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "arc", "duration": 0.24, "radius": 1.5, "angle": 110, "thickness": [0.8, 0.25], "sweep": true,
+     "color": ["#F0E2C4D0", "#D8C8A800"], "glow": 2.2},
+    {"shape": "arc", "duration": 0.18, "radius": 1.85, "angle": 110, "thickness": [0.1, 0.02], "sweep": true,
+     "color": ["#FFFFFFFF", "#FFF6E000"], "glow": 4.5},
+    {"shape": "ring", "upright": true, "delay": 0.15, "duration": 0.22, "offset": [0, 1.0, 1.4], "radius": [0.2, 1.0], "thickness": [0.14, 0.02],
+     "color": ["#FFF0D0E0", "#D8C8A800"], "glow": 2.5}
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "description": "Montée d'une ultime : l'énergie de l'air est aspirée vers le héros, des cailloux en cubes se soulèvent lentement du sol et la poussière roule vers lui, jusqu'à l'impact.",
+  "class_tint": true,
+  "layers": [
+    {
+      "loop": true,
+      "fade_in": 0.15,
+      "fade_out": 0.1,
+      "particles": {
+        "rate": 140,
+        "offset": [
+          0,
+          1,
+          0
+        ],
+        "origin": "sphere",
+        "origin_radius": 5,
+        "direction": "inward",
+        "spread": 8,
+        "speed": [
+          7,
+          11
+        ],
+        "life": [
+          0.35,
+          0.55
+        ],
+        "size": [
+          0.14,
+          0.02
+        ],
+        "color": [
+          "#FFFFFF",
+          "#FFE6A000"
+        ],
+        "glow": 4,
+        "texture": "spark.png"
+      }
+    },
+    {
+      "loop": true,
+      "fade_in": 0.2,
+      "fade_out": 0.1,
+      "particles": {
+        "rate": 16,
+        "cube": true,
+        "origin": "disc",
+        "origin_radius": 3.5,
+        "direction": "up",
+        "spread": 10,
+        "speed": [
+          0.6,
+          1.4
+        ],
+        "gravity": -0.6,
+        "life": [
+          1.0,
+          1.6
+        ],
+        "size": [
+          0.22,
+          0.14
+        ],
+        "spin": [
+          -90,
+          90
+        ],
+        "color": [
+          "#FFFFFFFF",
+          "#FFFFFFFF"
+        ],
+        "block_color": true
+      }
+    },
+    {
+      "loop": true,
+      "fade_in": 0.2,
+      "fade_out": 0.1,
+      "particles": {
+        "rate": 30,
+        "origin": "ring",
+        "origin_radius": 4.5,
+        "direction": "inward",
+        "speed": [
+          3,
+          5
+        ],
+        "drag": 0.5,
+        "life": [
+          0.7,
+          1.0
+        ],
+        "size": [
+          0.6,
+          1.4
+        ],
+        "color": [
+          "#C8BCA870",
+          "#C8BCA800"
+        ],
+        "texture": "smoke.png",
+        "spin": [
+          -60,
+          60
+        ]
+      }
+    }
+  ]
+}

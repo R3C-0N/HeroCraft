@@ -1,0 +1,11 @@
+{
+  "description": "La lumière s'aspire vers l'arme du Prêtre-guerrier avant le coup : des grains convergent, un éclat en croix grandit et un petit sceau tourne autour.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.05, "particles": {"rate": 90, "origin": "sphere", "origin_radius": 1.1,
+     "direction": "inward", "speed": [2.4, 3.4], "life": [0.25, 0.35], "size": [0.03, 0.09],
+     "color": ["#FFFFFF40", "#FFE6A0FF"], "glow": 3.5, "texture": "spark.png"}},
+    {"shape": "sprite", "duration": 0.6, "size": [0.15, 1.1], "color": ["#FFE6A060", "#FFFFFFF0"], "glow": 4.5, "texture": "crossFlare.png"},
+    {"shape": "sprite", "duration": 0.6, "size": [0.2, 0.8], "spin": 160, "color": ["#FFE6A030", "#FFF6D8B0"], "glow": 3, "texture": "holySigil.png"}
+  ]
+}

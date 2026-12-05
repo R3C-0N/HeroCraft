@@ -1,0 +1,10 @@
+{
+  "description": "Trait de plumes (Chapelain) : un projectile de lumière blanche cerclé d'une petite auréole, qui sème des plumes derrière lui.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "trail", "loop": true, "width": [0.3, 0.0], "life": 0.3, "color": ["#FFFFFFF0", "#FFE7A000"], "glow": 3},
+    {"shape": "sprite", "loop": true, "size": 0.9, "texture": "halo.png", "color": ["#FFFFFFFF", "#FFFFFFFF"], "glow": 3.5, "spin": 200},
+    {"loop": true, "particles": {"rate": 30, "origin": "point", "direction": "random", "speed": [0.3, 0.8], "drag": 2, "gravity": 1,
+     "life": [0.5, 0.8], "size": [0.25, 0.15], "spin": [-300, 300], "color": ["#FFFFFFE0", "#FFF2C800"], "glow": 1.6, "texture": "feather.png"}}
+  ]
+}

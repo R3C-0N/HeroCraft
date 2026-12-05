@@ -1,0 +1,15 @@
+{
+  "description": "Cercle d'incantation du Paladin : un soleil qui tourne sous les pieds, un anneau net, un petit soleil qui monte au-dessus de la tête, et des braises.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.5, "spin": 30,
+     "texture": "sunburst.png", "color": ["#FFE9A0B0", "#FFE9A0B0"], "glow": 2.8, "fade_in": 0.15, "fade_out": 0.25},
+    {"shape": "ring", "on_ground": true, "loop": true, "radius": 1.7, "thickness": 0.06,
+     "color": ["#FFFDF0E0", "#FFFDF0E0"], "glow": 3, "fade_in": 0.15, "fade_out": 0.25},
+    {"shape": "sprite", "loop": true, "offset": [0, 2.5, 0], "size": 0.7, "spin": -80,
+     "texture": "sunburst.png", "color": ["#FFFDF0E0", "#FFFDF0E0"], "glow": 3.5, "pulse": 2, "fade_in": 0.3, "fade_out": 0.25},
+    {"loop": true, "particles": {"rate": 45, "origin": "disc", "origin_radius": 1.4, "direction": "up",
+     "speed": [0.6, 1.8], "drag": 0.3, "life": [0.4, 0.9], "size": [0.06, 0.0],
+     "color": ["#FFFDF0", "#FFC94A00"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Impact du Druide : trois griffures vertes qui lacèrent l'air sur la cible, une gerbe de feuilles arrachées et un peu de terre.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.22, "offset": [0, 1.0, 0], "size": [0.9, 1.8], "texture": "clawMarks.png", "color": ["#F0FFE0FF", "#86E05A00"], "glow": 3.5},
+    {"particles": {"count": 14, "offset": [0, 1.0, 0], "origin": "sphere", "origin_radius": 0.3, "direction": "random", "speed": [2, 4.5], "drag": 2.5, "gravity": 2,
+     "life": [0.5, 0.9], "size": [0.22, 0.12], "spin": [-400, 400], "color": ["#C8F0A0", "#86E05A00"], "glow": 1.6, "texture": "leaf.png"}},
+    {"particles": {"count": 6, "cube": true, "offset": [0, 0.4, 0], "origin": "sphere", "origin_radius": 0.3, "direction": "up", "spread": 60, "speed": [2, 4], "gravity": 12,
+     "life": [0.5, 0.8], "size": [0.1, 0.08], "color": ["#FFFFFF", "#FFFFFF"], "block_color": true}}
+  ]
+}

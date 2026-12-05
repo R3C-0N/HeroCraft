@@ -62,6 +62,12 @@
       "effect": "shockRing",
       "anchor": "feet",
       "from": "impact"
+    },
+    {
+      "effect": "bladeCyclone",
+      "anchor": "feet",
+      "from": "start",
+      "to": "end"
     }
   ]
 }

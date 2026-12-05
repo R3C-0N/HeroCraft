@@ -1,0 +1,13 @@
+{
+  "description": "Impact solaire (Paladin) : un soleil éclate sur la cible en tournant, un éclat blanc au cœur, et des braises dorées qui retombent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.1, "offset": [0, 1.0, 0], "size": [0.6, 1.2],
+     "texture": "soft.png", "color": ["#FFFFFFFF", "#FFFDF000"], "glow": 5},
+    {"shape": "sprite", "duration": 0.32, "offset": [0, 1.0, 0], "size": [0.6, 2.2], "spin": 220,
+     "texture": "sunburst.png", "color": ["#FFFDF0FF", "#FFB03000"], "glow": 4.5},
+    {"particles": {"count": 18, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [2.5, 5.5], "gravity": 9, "drag": 2, "life": [0.25, 0.5], "size": [0.08, 0.02],
+     "color": ["#FFFDF0", "#FFA02000"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

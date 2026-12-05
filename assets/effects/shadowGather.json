@@ -1,0 +1,9 @@
+{
+  "description": "Avant le coup du Voleur, l'ombre se resserre sur l'arme : filets noirs aspirés, un croissant violet qui tourne de plus en plus vite.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.05, "particles": {"rate": 50, "origin": "sphere", "origin_radius": 1.0, "direction": "inward", "speed": [2.2, 3.2],
+     "life": [0.3, 0.4], "size": [0.2, 0.05], "color": ["#0C081460", "#0C0814E0"], "texture": "smoke.png"}},
+    {"shape": "sprite", "duration": 0.6, "size": [0.2, 0.9], "spin": 720, "color": ["#A066FF40", "#F4E8FFE0"], "glow": 3.5, "texture": "crescent.png"}
+  ]
+}

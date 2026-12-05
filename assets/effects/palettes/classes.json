@@ -1,0 +1,17 @@
+{
+  "_comment": "Teinte des effets de chaque classe (identifiants des compétences). Un effet marqué \"class_tint\": true la prend, sauf si le visuel de la compétence donne sa propre \"color\" (ou \"none\"). Le Sorcier élémentaire n'en a pas : chaque élément garde sa couleur.",
+  "warPriest": "#FFD36B",
+  "chaplain": "#FFE7A0",
+  "paladin": "#FFC94A",
+  "necromancer": "#8CFFB4",
+  "druid": "#86E05A",
+  "thief": "#A066FF",
+  "ranger": "#38E8FF",
+  "archer": "#DCE8F5",
+  "engineer": "#FF8A3D",
+  "monsterHunter": "#E8333F",
+  "windBlade": "#7FFFE0",
+  "soldier": "#C9D4E0",
+  "champion": "#D8C8A8",
+  "berserker": "#FF3B2F"
+}

@@ -115,6 +115,11 @@ impl SkillRunner {
     }
 
     /// Recharge restante de `skill` pour le joueur `player`, en secondes
+    /// Oublie les recharges du joueur `player` (banc d'essai des compétences)
+    pub fn clear_cooldowns(&mut self, player: PlayerId) {
+        self.cooldowns.retain(|(p, _), _| *p != player);
+    }
+
     pub fn cooldown(&self, player: PlayerId, skill: &str) -> f32 {
         self.cooldowns.get(&(player, skill.to_string())).copied().unwrap_or(0.0)
     }

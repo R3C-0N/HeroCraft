@@ -68,6 +68,11 @@
       "from": "impact"
     },
     {
+      "effect": "scorchMark",
+      "anchor": "feet",
+      "from": "impact"
+    },
+    {
       "effect": "fireExplosion",
       "anchor": "feet",
       "from": "impact"

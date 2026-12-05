@@ -52,6 +52,11 @@
       "effect": "shadowSmoke",
       "anchor": "aimed",
       "from": "impact"
+    },
+    {
+      "effect": "lichCrown",
+      "anchor": "aimed",
+      "from": "impact"
     }
   ]
 }

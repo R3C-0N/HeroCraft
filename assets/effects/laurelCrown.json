@@ -1,0 +1,12 @@
+{
+  "description": "Couronne du Champion : une couronne de laurier s'allume au-dessus de la tête, et une onde de bronze s'ouvre au sol.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 1.2, "offset": [0, 2.3, 0], "radius": [0.25, 0.5],
+     "texture": "laurel.png", "color": ["#FFFFFFFF", "#D8C8A800"], "glow": 4},
+    {"shape": "sprite", "duration": 0.9, "offset": [0, 3.0, 0], "size": [0.6, 1.4],
+     "texture": "laurel.png", "color": ["#FFFFFFFF", "#D8C8A800"], "glow": 3.5},
+    {"shape": "ring", "on_ground": true, "duration": 0.5, "radius": [0.4, 2.4], "thickness": [0.12, 0.02],
+     "color": ["#FFF6E0E0", "#D8C8A800"], "glow": 3}
+  ]
+}

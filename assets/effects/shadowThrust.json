@@ -1,0 +1,9 @@
+{
+  "description": "Estoc du Voleur : un trait d'ombre fin et long, et un kunai de lumière violette qui file au bout.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "streak", "duration": 0.18, "length": [0.6, 2.6], "width": [0.14, 0.02], "color": ["#F4E8FFE0", "#A066FF00"], "glow": 2.5},
+    {"particles": {"count": 1, "origin": "point", "direction": "forward", "spread": 0, "speed": [14, 14], "life": [0.18, 0.18],
+     "size": [0.7, 0.5], "color": ["#F4E8FFFF", "#A066FF00"], "glow": 3.5, "texture": "kunai.png"}}
+  ]
+}

@@ -26,8 +26,11 @@ FORMES = {
     "disc": {"radius", "spin", "texture", "on_ground", "upright"},
     "arc": {"radius", "angle", "thickness", "sweep"},
     "streak": {"length", "width"},
-    "dome": {"radius", "pulse"},
-    "column": {"radius", "height"},
+    "dome": {"radius", "pulse", "spin"},
+    "sphere": {"radius", "spin"},
+    "column": {"radius", "height", "taper", "spin"},
+    "spiral": {"radius", "height", "turns", "strands", "width", "taper", "spin", "sweep"},
+    "lightning": {"length", "from_sky", "height", "width", "strands", "flicker"},
     "sprite": {"size", "texture", "spin"},
     "trail": {"width", "life"},
 }
@@ -35,7 +38,7 @@ COMMUN_FORME = {"color", "glow", "pulse", "offset"}
 PARTICULES = {
     "count", "rate", "origin", "origin_radius", "origin_height", "origin_length", "upright",
     "direction", "spread", "speed", "life", "gravity", "drag", "size", "color", "glow",
-    "texture", "spin", "orbit", "offset", "block_color",
+    "texture", "spin", "angle", "orbit", "offset", "block_color", "cube",
 }
 ORIGINES = {"point", "sphere", "ring", "disc", "cylinder", "line"}
 DIRECTIONS = {"up", "outward", "inward", "forward", "random", "none"}
@@ -68,7 +71,7 @@ def verifier_valeurs(lieu, champs, erreurs):
         elif cle == "texture":
             if not (EFFETS / "textures" / str(v)).is_file():
                 erreurs.append(f"{lieu} : texture introuvable {v}")
-        elif cle in ("on_ground", "upright", "sweep", "loop", "block_color"):
+        elif cle in ("on_ground", "upright", "sweep", "loop", "block_color", "cube", "from_sky"):
             if not isinstance(v, bool):
                 erreurs.append(f"{lieu} : {cle} doit valoir true ou false")
         elif cle == "offset":
@@ -87,7 +90,7 @@ def verifier_valeurs(lieu, champs, erreurs):
 def verifier_effet(chemin, effet, erreurs):
     nom = chemin.name
     for cle in effet:
-        if cle not in ("description", "unit", "layers"):
+        if cle not in ("description", "unit", "class_tint", "layers"):
             erreurs.append(f"{nom} : champ inconnu {cle}")
     if effet.get("unit", "blocks") not in ("blocks", "area"):
         erreurs.append(f"{nom} : unit vaut blocks ou area")
@@ -135,7 +138,7 @@ def verifier_effet(chemin, effet, erreurs):
 def verifier_geste(chemin, geste, erreurs):
     nom = chemin.name
     for cle in geste:
-        if cle not in ("description", "duration", "legs", "impact", "loop", "keys"):
+        if cle not in ("description", "duration", "legs", "impact", "loop", "feel", "keys"):
             erreurs.append(f"{nom} : champ inconnu {cle}")
     if not (nombre(geste.get("duration")) and geste["duration"] > 0):
         erreurs.append(f"{nom} : duration doit être un nombre positif")

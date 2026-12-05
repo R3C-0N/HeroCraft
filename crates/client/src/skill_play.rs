@@ -59,6 +59,15 @@ impl Play {
     }
 }
 
+/// Son d'un geste du joueur local
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum SkillSound {
+    /// Le geste part ; son poids, de 0 à 1
+    Swing(f32),
+    /// Une ultime se charge
+    Charge,
+}
+
 /// Une frappe arrivée, à montrer : où, et qui elle a touché
 #[derive(Debug, Clone)]
 pub(crate) struct Shown {
@@ -81,6 +90,32 @@ struct LiveShot {
     velocity: Vec3,
     since: Instant,
 }
+
+/// Les effets d'accompagnement des gestes, par geste
+fn load_flourishes() -> Result<HashMap<String, Vec<herocraft_common::skills::Visual>>, String> {
+    let Some(path) = herocraft_common::paths::asset_path("assets/effects/flourishes/gestures.json") else {
+        return Ok(HashMap::new());
+    };
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
+    let raw: HashMap<String, serde_json::Value> = serde_json::from_str(&text).map_err(|e| format!("{} : {e}", path.display()))?;
+    raw.into_iter()
+        .filter(|(k, _)| !k.starts_with('_'))
+        .map(|(k, v)| serde_json::from_value(v).map(|list| (k.clone(), list)).map_err(|e| format!("{} ({k}) : {e}", path.display())))
+        .collect()
+}
+
+/// Poids d'un coup (secousse, ou éclat ×3) à partir duquel il marque ses cibles d'une étoile d'impact
+const IMPACT_STAR_WEIGHT: f32 = 0.2;
+/// Palier à partir duquel un sort du joueur local assombrit le monde
+const DRAMA_TIER: u8 = 3;
+/// Temps que met le monde à s'assombrir, en secondes
+const DRAMA_RISE: f32 = 0.35;
+/// Temps que met le monde à revenir après l'impact, en secondes
+const DRAMA_FALL: f32 = 0.3;
+/// Palier de la roue des ultimes
+const ULTIMATE_TIER: u8 = 4;
+/// Durée la plus longue de la présence d'une ultime à l'écran, en secondes
+const ULTIMATE_MAX_SECONDS: f32 = 20.0;
 
 /// Secondes au plus qu'un visuel suit son projectile (il s'achève à son arrêt)
 const PROJECTILE_HOLD: f32 = 8.0;
@@ -108,6 +143,91 @@ pub(crate) struct VisualCue {
     pub delay: f32,
     /// Projectile suivi (ancre `projectile`)
     pub projectile: Option<herocraft_common::ProjectileId>,
+    /// Teinte, taille et lueur propres à la compétence
+    pub style: VisualStyle,
+}
+
+/// Secondes pendant lesquelles le héros rapetisse en s'enroulant de feuilles avant de devenir la bête
+const MORPH_SHRINK: f32 = 0.4;
+/// Secondes pendant lesquelles la bête jaillit, grandit un peu trop, puis se pose à sa taille
+const MORPH_GROW: f32 = 0.55;
+/// Secondes de la métamorphose retour : la bête rapetisse, puis le héros jaillit
+const MORPH_BACK: f32 = 0.35;
+/// Taille d'où partent et où finissent les corps qui se changent l'un en l'autre
+const MORPH_SEED: f32 = 0.2;
+
+/// Une forme complète du Druide (`SkillDef::form`) : sur qui (`None` : le joueur local), par quelle
+/// compétence, quand la bête prend la place du héros, et jusqu'à quand elle dure
+#[derive(Debug, Clone)]
+struct Shift {
+    player: Option<herocraft_common::PlayerId>,
+    skill: String,
+    swap: Instant,
+    until: Instant,
+    /// L'éclat du retour au héros a été joué
+    back_burst: bool,
+}
+
+/// Où en est la métamorphose d'un héros : la bête qu'il est (et sa taille, en part de la sienne),
+/// et la taille du héros lui-même (0 : il n'est pas dessiné)
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Morph {
+    pub form: Option<String>,
+    pub beast_scale: f32,
+    pub hero_scale: f32,
+}
+
+/// Jaillissement : de `MORPH_SEED` à 1 en dépassant un peu, puis en revenant
+fn spring_out(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    // Courbe « back out » : dépasse d'environ 12 % vers 70 %, finit à 1
+    let c = 1.9;
+    let u = t - 1.0;
+    let k = 1.0 + (c + 1.0) * u * u * u + c * u * u;
+    MORPH_SEED + (1.0 - MORPH_SEED) * k
+}
+
+/// Rapetissement : de 1 à `MORPH_SEED`, lent puis de plus en plus vite
+fn shrink_in(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    1.0 - (1.0 - MORPH_SEED) * t * t
+}
+
+/// Ce qu'une compétence change à l'allure d'un effet : sa teinte (celle du visuel, sinon celle
+/// de la classe pour un effet qui la prend), sa taille et sa lueur
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct VisualStyle {
+    /// Teinte imposée, en couleur linéaire
+    pub tint: Option<[f32; 3]>,
+    /// Teinte de la classe, prise par les effets marqués `class_tint`
+    pub class_tint: Option<[f32; 3]>,
+    pub scale: f32,
+    pub glow: f32,
+    /// Classe de la compétence : ses effets passent par le vocabulaire de la classe
+    /// (`crate::effects::class_vocabulary`)
+    pub class: Option<&'static str>,
+}
+
+impl Default for VisualStyle {
+    fn default() -> Self {
+        Self { tint: None, class_tint: None, scale: 1.0, glow: 1.0, class: None }
+    }
+}
+
+impl VisualStyle {
+    /// L'allure du visuel `visual` de la compétence `def`
+    pub(crate) fn of(def: &herocraft_common::skills::SkillDef, visual: &herocraft_common::skills::Visual) -> Self {
+        let none = visual.color.as_deref().is_some_and(|c| c.eq_ignore_ascii_case("none"));
+        let tint = visual.color.as_deref().filter(|_| !none).map(crate::effects::linear_rgb);
+        let class_tint = (!none).then(|| crate::effects::class_tint(&def.class)).flatten();
+        Self {
+            tint,
+            class_tint,
+            scale: visual.scale.filter(|s| s.is_finite() && *s > 0.0).unwrap_or(1.0),
+            glow: visual.glow.filter(|g| g.is_finite() && *g >= 0.0).unwrap_or(1.0),
+            class: Some(crate::effects::intern(&def.class)),
+        }
+    }
 }
 
 /// Un déplacement de compétence que la caméra du joueur local joue
@@ -137,6 +257,8 @@ pub(crate) struct SkillPlay {
     /// Un saignement vient de tuer le joueur solo (`take_solo_death`)
     solo_died: bool,
     gestures: GestureLibrary,
+    /// Effets d'accompagnement de chaque geste (`assets/effects/flourishes/gestures.json`)
+    flourishes: HashMap<String, Vec<herocraft_common::skills::Visual>>,
     /// Fin de recharge de chaque compétence du joueur local
     ready_at: HashMap<String, Instant>,
     /// Recharge totale, pour dessiner la part écoulée
@@ -145,8 +267,8 @@ pub(crate) struct SkillPlay {
     cues: Vec<VisualCue>,
     /// Pièces greffées : sur qui (`None` : le joueur local), laquelle, jusqu'à quand
     grafts: Vec<(Option<herocraft_common::PlayerId>, String, Instant)>,
-    /// Formes complètes (`SkillDef::form`) : sur qui, par quelle compétence, jusqu'à quand
-    forms: Vec<(Option<herocraft_common::PlayerId>, String, Instant)>,
+    /// Formes complètes (`SkillDef::form`), avec le temps de leur métamorphose
+    forms: Vec<Shift>,
     /// Lancements amplifiés par la Fusion, en attente de leur frappe : qui, quoi, jusqu'à quand
     amplified: Vec<(Option<herocraft_common::PlayerId>, String, Instant)>,
     /// Renforcements de vitesse du joueur local : de combien, jusqu'à quand
@@ -161,6 +283,16 @@ pub(crate) struct SkillPlay {
     pub last_refusal: Option<(String, Instant)>,
     /// Projectiles en vol, que le client fait voler entre deux nouvelles du serveur
     live: HashMap<herocraft_common::ProjectileId, LiveShot>,
+    /// Coups du joueur local montrés depuis le dernier appel à `take_feel` : leur poids à
+    /// l'écran, et s'ils ont touché quelqu'un
+    feels: Vec<(herocraft_common::skills::Feel, bool, Vec3)>,
+    /// Sons des gestes du joueur local depuis le dernier appel à `take_sounds`
+    sounds: Vec<SkillSound>,
+    /// Ultime du joueur local en cours : quand elle a commencé, jusqu'à quand elle dure
+    ultimate: Option<(Instant, Instant)>,
+    /// Gros sort du joueur local : quand il a commencé, son impact, sa force (le monde s'assombrit
+    /// jusqu'à l'impact)
+    drama: Option<(Instant, Instant, f32)>,
     /// Projectiles arrêtés dont les visuels doivent s'achever (`take_ended_projectiles`)
     ended: Vec<herocraft_common::ProjectileId>,
     /// Qui a tiré chaque projectile en vol, et par quelle compétence
@@ -172,6 +304,10 @@ impl Default for SkillPlay {
         Self {
             runner: SkillRunner::new(),
             gestures: GestureLibrary::load_default(),
+            flourishes: load_flourishes().unwrap_or_else(|e| {
+                log::warn!("{e}");
+                HashMap::new()
+            }),
             ready_at: HashMap::new(),
             cooldown_of: HashMap::new(),
             plays: Vec::new(),
@@ -187,6 +323,10 @@ impl Default for SkillPlay {
             last_refusal: None,
             live: HashMap::new(),
             ended: Vec::new(),
+            feels: Vec::new(),
+            sounds: Vec::new(),
+            ultimate: None,
+            drama: None,
             shooters: HashMap::new(),
         }
     }
@@ -308,6 +448,114 @@ impl SkillPlay {
         }
     }
 
+    /// Sons des gestes du joueur local depuis l'appel précédent
+    pub(crate) fn take_sounds(&mut self) -> Vec<SkillSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    /// Le poids des coups du joueur local depuis l'appel précédent : arrêt sur image (s'ils ont
+    /// touché), secousse (à moitié s'ils n'ont rien touché) et éclat, les plus forts, et le centre
+    /// du coup qui secoue le plus
+    pub(crate) fn take_feel(&mut self) -> Option<(herocraft_common::skills::Feel, Vec3)> {
+        if self.feels.is_empty() {
+            return None;
+        }
+        let mut out = herocraft_common::skills::Feel::default();
+        let max = |a: Option<f32>, b: f32| Some(a.unwrap_or(0.0).max(b));
+        let mut at = (Vec3::ZERO, -1.0f32);
+        for (feel, touched, center) in std::mem::take(&mut self.feels) {
+            let weight = if touched { 1.0 } else { 0.5 };
+            if feel.shake.unwrap_or(0.0) * weight > at.1 {
+                at = (center, feel.shake.unwrap_or(0.0) * weight);
+            }
+            if touched {
+                out.hitstop = max(out.hitstop, feel.hitstop.unwrap_or(0.0));
+            }
+            out.shake = max(out.shake, feel.shake.unwrap_or(0.0) * weight);
+            out.flash = max(out.flash, feel.flash.unwrap_or(0.0) * weight);
+        }
+        Some((out, at.0))
+    }
+
+    /// Début de l'ultime du joueur local en cours, s'il en lance une
+    pub(crate) fn ultimate_started(&self) -> Option<Instant> {
+        self.ultimate.map(|u| u.0)
+    }
+
+    /// Part de l'ultime du joueur local à l'écran : monte en 0,4 s, tient, s'éteint en 0,8 s
+    pub(crate) fn ultimate_amount(&self, now: Instant) -> f32 {
+        let Some((start, end)) = self.ultimate else { return 0.0 };
+        let since = now.saturating_duration_since(start).as_secs_f32();
+        let left = end.saturating_duration_since(now).as_secs_f32();
+        if now >= end {
+            return 0.0;
+        }
+        (since / 0.4).min(1.0) * (left / 0.8).min(1.0)
+    }
+
+    /// Arrêt sur image : les gestes en cours ne passent pas ces `dt` secondes
+    pub(crate) fn hold_still(&mut self, dt: f32) {
+        let pause = std::time::Duration::from_secs_f32(dt.max(0.0));
+        for play in &mut self.plays {
+            play.started += pause;
+        }
+        for m in &mut self.moves {
+            m.0 += pause;
+        }
+        if let Some(d) = self.drama.as_mut() {
+            d.0 += pause;
+            d.1 += pause;
+        }
+    }
+
+    /// Part d'ombre sur le monde (0 à 1) : un gros sort du joueur local l'assombrit pendant qu'il
+    /// se prépare, l'impact la chasse d'un coup
+    pub(crate) fn darkness(&self, now: Instant) -> f32 {
+        let Some((start, impact, strength)) = self.drama else { return 0.0 };
+        if now < impact {
+            let since = now.saturating_duration_since(start).as_secs_f32();
+            return (since / DRAMA_RISE).min(1.0) * strength;
+        }
+        let after = now.saturating_duration_since(impact).as_secs_f32();
+        (1.0 - after / DRAMA_FALL).max(0.0) * strength
+    }
+
+    /// Banc d'essai : relit les gestes du héros ; renvoie les erreurs de lecture
+    pub(crate) fn reload_gestures(&mut self) -> Vec<String> {
+        let mut errors = self.gestures.reload();
+        match load_flourishes() {
+            Ok(f) => self.flourishes = f,
+            Err(e) => errors.push(e),
+        }
+        errors
+    }
+
+    /// Banc d'essai : le joueur local repart de zéro (recharges, formes, greffes, renforcements,
+    /// invocations), avec son chargeur plein
+    pub(crate) fn bench_reset(&mut self, creatures: &mut CreatureWorld) {
+        self.runner.forget_with(SOLO_PLAYER, creatures);
+        self.ready_at.clear();
+        self.cooldown_of.clear();
+        self.plays.retain(|p| p.player.is_some());
+        self.sounds.clear();
+        self.grafts.retain(|g| g.0.is_some());
+        self.forms.retain(|f| f.player.is_some());
+        self.amplified.retain(|a| a.0.is_some());
+        self.speed_buffs.clear();
+        self.motion = None;
+        self.moves.clear();
+        self.last_refusal = None;
+        self.ultimate = None;
+        self.drama = None;
+    }
+
+    /// Banc d'essai : chargeur plein et recharges oubliées, juste avant de relancer
+    pub(crate) fn bench_ready(&mut self) {
+        self.ready_at.clear();
+        self.runner.clear_cooldowns(SOLO_PLAYER);
+        self.runner.arsenal_mut().reload_now(SOLO_PLAYER);
+    }
+
     /// Le joueur local tient `item` en main (`None` : mains nues)
     pub(crate) fn hold(&mut self, item: Option<herocraft_common::ItemId>, class: herocraft_common::PlayerClass) {
         self.runner.hold(SOLO_PLAYER, item, class);
@@ -377,6 +625,7 @@ impl SkillPlay {
             area_blocks: 1.0,
             travel: Some((to, flight)),
             delay: 0.0,
+            style: VisualStyle::default(),
         };
         self.cues.push(base.clone());
         let Some(id) = target else { return };
@@ -401,6 +650,7 @@ impl SkillPlay {
                 anchor: visual.anchor,
                 point: to,
                 creature: (visual.anchor == Anchor::Target).then_some(id),
+                style: VisualStyle::of(def, visual),
                 area_blocks: radius.unwrap_or(1.0),
                 travel: None,
                 hold: None,
@@ -492,17 +742,62 @@ impl SkillPlay {
         self.plays.retain(|p| p.player != player);
         self.plays.push(Play { player, skill: skill.to_string(), rank, started: now, aim, aimed, duration });
         let impact = catalog.impact_delay(cast);
+        // Gros sort du joueur local : le monde s'assombrit jusqu'à l'impact
+        let tier = def.wheel.as_ref().map_or(0, |w| w.tier);
+        // Le geste du joueur local s'entend : un souffle, plus ample pour les gros sorts ; une
+        // ultime se charge d'abord
+        if player.is_none() {
+            self.sounds.push(SkillSound::Swing(tier as f32 / ULTIMATE_TIER as f32));
+            if tier >= ULTIMATE_TIER {
+                self.sounds.push(SkillSound::Charge);
+            }
+        }
+        if player.is_none() && tier >= DRAMA_TIER {
+            let strength = if tier >= ULTIMATE_TIER { 1.0 } else { 0.55 };
+            self.drama = Some((now, now + std::time::Duration::from_secs_f32(impact.max(0.25)), strength));
+        }
+        // Une ultime du joueur local : l'écran la porte tant qu'elle dure
+        if player.is_none() && def.wheel.as_ref().is_some_and(|w| w.tier >= ULTIMATE_TIER) {
+            let seconds = (impact + lasting_seconds(cast, rank)).max(duration).clamp(1.5, ULTIMATE_MAX_SECONDS);
+            self.ultimate = Some((now, now + std::time::Duration::from_secs_f32(seconds)));
+        }
         // Transformation partielle du Druide : la pièce reste tant que durent ses effets
         if let Some(graft) = def.graft.as_ref() {
             let seconds = impact + effect_seconds(&cast.self_effects, rank).max(effect_seconds(&cast.effects, rank)).max(duration);
             self.grafts.retain(|(who, g, _)| !(*who == player && g == graft));
             self.grafts.push((player, graft.clone(), now + std::time::Duration::from_secs_f32(seconds)));
         }
-        // Forme complète du Druide : la bête remplace le héros tant que durent ses effets
+        // Forme complète du Druide : la bête remplace le héros tant que durent ses effets. Le
+        // héros rapetisse dans un tourbillon de feuilles jusqu'à l'impact, la bête en jaillit
         if def.form.is_some() {
-            let seconds = impact + lasting_seconds(cast, rank);
-            self.forms.retain(|(who, _, _)| *who != player);
-            self.forms.push((player, skill.to_string(), now + std::time::Duration::from_secs_f32(seconds)));
+            let swap = impact.max(MORPH_SHRINK);
+            let seconds = (impact + lasting_seconds(cast, rank)).max(swap + MORPH_GROW + MORPH_BACK);
+            self.forms.retain(|f| f.player != player);
+            self.forms.push(Shift {
+                player,
+                skill: skill.to_string(),
+                swap: now + std::time::Duration::from_secs_f32(swap),
+                until: now + std::time::Duration::from_secs_f32(seconds),
+                back_burst: false,
+            });
+            self.cues.push(VisualCue {
+                effect: "morphVortex".into(),
+                anchor: Anchor::Feet,
+                caster: player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim,
+                hold: Some(MORPH_SHRINK + 0.15),
+                area_blocks: 1.0,
+                travel: None,
+                delay: (swap - MORPH_SHRINK).max(0.0),
+                projectile: None,
+                style: VisualStyle {
+                    class_tint: crate::effects::class_tint(&def.class),
+                    class: Some(crate::effects::intern(&def.class)),
+                    ..VisualStyle::default()
+                },
+            });
         }
         // Ruée ou bond du joueur local, jusqu'à l'impact
         if let Some(movement) = cast.movement.as_ref().filter(|_| player.is_none()) {
@@ -545,7 +840,86 @@ impl SkillPlay {
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: VisualStyle::of(def, visual),
             });
+        }
+        // Les effets d'accompagnement du geste : énergie rassemblée, aura, cercle, regard
+        let flourishes = self.flourishes.get(&cast.animation).filter(|_| def.flourish).cloned().unwrap_or_default();
+        let ultimate = def.wheel.as_ref().is_some_and(|w| w.tier >= ULTIMATE_TIER);
+        let ultimate_seconds = (impact + lasting_seconds(cast, rank)).max(duration).clamp(1.5, ULTIMATE_MAX_SECONDS);
+        for visual in &flourishes {
+            let hold = match visual.to {
+                Some(Moment::Impact) => Some(impact.max(0.15)),
+                Some(Moment::End) => Some(duration),
+                _ => None,
+            };
+            // Une ultime garde son aura et son regard tant qu'elle dure
+            let hold = if ultimate && matches!(visual.effect.as_str(), "bodyAura" | "eyeGlow") { Some(ultimate_seconds) } else { hold };
+            // Un accompagnement qui part de l'impact (le sol qui se fend) attend l'impact du geste
+            let delay = if visual.from == Moment::Impact { impact.max(0.0) } else { 0.0 };
+            self.cues.push(VisualCue {
+                effect: visual.effect.clone(),
+                anchor: visual.anchor,
+                caster: player,
+                point: aimed.unwrap_or(Vec3::ZERO),
+                creature: None,
+                aim,
+                hold,
+                // Mesure des effets de zone : la zone du coup, dans des bornes raisonnables
+                area_blocks: cast.area.size_blocks(rank).clamp(1.5, 5.0),
+                travel: None,
+                delay,
+                projectile: None,
+                style: VisualStyle::of(def, visual),
+            });
+        }
+        // Une ultime allume toujours le regard du héros
+        if ultimate && !flourishes.iter().any(|v| v.effect == "eyeGlow") {
+            self.cues.push(VisualCue {
+                effect: "eyeGlow".into(),
+                anchor: Anchor::Head,
+                caster: player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim,
+                hold: Some(ultimate_seconds),
+                area_blocks: 1.0,
+                travel: None,
+                delay: 0.0,
+                projectile: None,
+                style: VisualStyle { tint: Some(crate::effects::linear_rgb("#5FE8FF")), ..VisualStyle::default() },
+            });
+        }
+        // Une ultime se prépare (l'air est aspiré vers le héros, le sol se soulève), puis son
+        // impact souffle une onde de choc sur tout l'écran
+        if ultimate {
+            let class_style = VisualStyle {
+                class_tint: crate::effects::class_tint(&def.class),
+                class: Some(crate::effects::intern(&def.class)),
+                ..VisualStyle::default()
+            };
+            let base = VisualCue {
+                effect: "ultimateBuildup".into(),
+                anchor: Anchor::Feet,
+                caster: player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim,
+                hold: Some(impact.max(0.3)),
+                area_blocks: 1.0,
+                travel: None,
+                delay: 0.0,
+                projectile: None,
+                style: class_style,
+            };
+            self.cues.push(VisualCue {
+                effect: "impactShockwave".into(),
+                hold: None,
+                delay: impact.max(0.0),
+                style: VisualStyle { scale: 1.3, ..class_style },
+                ..base.clone()
+            });
+            self.cues.push(base);
         }
     }
 
@@ -599,6 +973,7 @@ impl SkillPlay {
                         travel: None,
                         delay: 0.0,
                         projectile: None,
+                        style: VisualStyle::default(),
                     });
                 }
                 continue;
@@ -616,6 +991,7 @@ impl SkillPlay {
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: VisualStyle::default(),
             };
             if let Some(effect) = &shot.muzzle {
                 self.cues.push(VisualCue { effect: effect.clone(), hold: Some(0.5), ..base.clone() });
@@ -644,6 +1020,7 @@ impl SkillPlay {
                         travel: None,
                         delay: 0.0,
                         projectile: Some(*id),
+                        style: VisualStyle::default(),
                     };
                     match shooter {
                         Shooter::Creature { species, .. } => {
@@ -660,7 +1037,12 @@ impl SkillPlay {
                             let caster = (*player != self.me).then_some(*player);
                             let Some(def) = skills().get(skill) else { continue };
                             for visual in def.visuals.iter().filter(|v| v.anchor == Anchor::Projectile && v.from == Moment::Impact) {
-                                self.cues.push(VisualCue { effect: visual.effect.clone(), caster, ..base.clone() });
+                                self.cues.push(VisualCue {
+                                    effect: visual.effect.clone(),
+                                    caster,
+                                    style: VisualStyle::of(def, visual),
+                                    ..base.clone()
+                                });
                             }
                         }
                     }
@@ -683,6 +1065,7 @@ impl SkillPlay {
                         travel: None,
                         delay: 0.0,
                         projectile: None,
+                        style: VisualStyle::default(),
                     };
                     // Ce qui a tiré : on le retrouve par le départ, gardé dans les visuels
                     let shooter = events.iter().find_map(|e| match e {
@@ -704,7 +1087,11 @@ impl SkillPlay {
                         Some((Shooter::Player(_), skill)) if matches!(reason, ProjectileEnd::Blocked | ProjectileEnd::Terrain) => {
                             if let Some(def) = skills().get(&skill) {
                                 for visual in def.visuals.iter().filter(|v| v.from == Moment::Blocked) {
-                                    self.cues.push(VisualCue { effect: visual.effect.clone(), ..fixed.clone() });
+                                    self.cues.push(VisualCue {
+                                        effect: visual.effect.clone(),
+                                        style: VisualStyle::of(def, visual),
+                                        ..fixed.clone()
+                                    });
                                 }
                             }
                         }
@@ -737,6 +1124,37 @@ impl SkillPlay {
         let catalog = skills();
         let Some(def) = catalog.get(&shown.skill) else { return };
         let Some(cast) = &def.cast else { return };
+        // Le poids du coup à l'écran, pour nos coups seulement
+        if shown.caster.is_none_or(|c| c == self.me) {
+            let touched = !shown.creatures.is_empty() || !shown.players.is_empty();
+            let feel = catalog.feel(def);
+            // Un coup qui pèse : une étoile d'impact anguleuse et des traits de choc sur chaque cible
+            let weight = feel.shake.unwrap_or(0.0).max(feel.flash.unwrap_or(0.0) * 3.0);
+            if touched && weight >= IMPACT_STAR_WEIGHT {
+                for &id in shown.creatures.iter().take(6) {
+                    self.cues.push(VisualCue {
+                        effect: "impactStar".into(),
+                        anchor: Anchor::Target,
+                        caster: shown.caster,
+                        point: shown.center,
+                        creature: Some(id),
+                        aim: Vec3::ZERO,
+                        hold: None,
+                        area_blocks: 1.0,
+                        travel: None,
+                        delay: 0.0,
+                        projectile: None,
+                        style: VisualStyle {
+                            class_tint: crate::effects::class_tint(&def.class),
+                            class: Some(crate::effects::intern(&def.class)),
+                            scale: 0.7 + 0.8 * weight.min(1.0),
+                            ..Default::default()
+                        },
+                    });
+                }
+            }
+            self.feels.push((feel, touched, shown.center));
+        }
         // La touche d'un projectile en vol : ses visuels « hit » seuls, sur la cible touchée
         if shown.contact {
             let effect_end = effect_seconds(&cast.effects, shown.rank);
@@ -754,6 +1172,7 @@ impl SkillPlay {
                     travel: None,
                     delay: 0.0,
                     projectile: None,
+                    style: VisualStyle::of(def, visual),
                 };
                 if visual.anchor == Anchor::Target {
                     for &id in &shown.creatures {
@@ -815,6 +1234,7 @@ impl SkillPlay {
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: VisualStyle::of(def, visual),
             };
             match visual.from {
                 // Ceux du projectile partent avec lui (`on_projectiles`)
@@ -860,9 +1280,41 @@ impl SkillPlay {
             // En ligne : le serveur juge, l'arme avance ici pour l'affichage
             self.runner.tick_weapons(dt);
         }
+        // Retour au héros : un éclat quand la bête a fini de rapetisser
+        for shift in self.forms.iter_mut().filter(|f| !f.back_burst && f.until <= now) {
+            shift.back_burst = true;
+            let class = skills().get(&shift.skill).map(|d| d.class.clone()).unwrap_or_default();
+            self.cues.push(VisualCue {
+                effect: "shapeshiftBurst".into(),
+                anchor: Anchor::Body,
+                caster: shift.player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim: Vec3::ZERO,
+                hold: None,
+                area_blocks: 1.0,
+                travel: None,
+                delay: 0.0,
+                projectile: None,
+                style: VisualStyle {
+                    class_tint: crate::effects::class_tint(&class),
+                    class: Some(crate::effects::intern(&class)),
+                    scale: 1.2,
+                    ..VisualStyle::default()
+                },
+            });
+        }
         self.plays.retain(|p| now.duration_since(p.started).as_secs_f32() < p.duration);
         self.ready_at.retain(|_, t| *t > now);
-        std::mem::take(&mut self.cues)
+        // Chaque classe a ses formes : l'onde commune devient, chez le Prêtre-guerrier, un sceau
+        // de lumière
+        let mut cues = std::mem::take(&mut self.cues);
+        for cue in &mut cues {
+            if let Some(own) = cue.style.class.and_then(|class| crate::effects::class_vocabulary(class, &cue.effect)) {
+                cue.effect = own;
+            }
+        }
+        cues
     }
 
     /// Vrai une fois si un saignement vient de tuer le joueur solo
@@ -957,6 +1409,7 @@ impl SkillPlay {
     }
 
     /// Espèce dont le héros du joueur `player` (`None` : le joueur local) a pris la forme
+    #[cfg(test)]
     pub(crate) fn form_of(&mut self, player: Option<herocraft_common::PlayerId>) -> Option<String> {
         self.form_skill(player).and_then(|s| skills().get(&s)).and_then(|d| d.form.clone())
     }
@@ -972,8 +1425,41 @@ impl SkillPlay {
     /// La compétence de forme que le joueur `player` (`None` : le joueur local) a lancée, tant qu'elle dure
     pub(crate) fn form_skill(&mut self, player: Option<herocraft_common::PlayerId>) -> Option<String> {
         let now = Instant::now();
-        self.forms.retain(|(_, _, until)| *until > now);
-        self.forms.iter().find(|(who, _, _)| *who == player).map(|(_, f, _)| f.clone())
+        self.forget_shifts(now);
+        self.forms.iter().find(|f| f.player == player && f.until > now).map(|f| f.skill.clone())
+    }
+
+    /// Les métamorphoses finies, retour au héros compris, sont oubliées
+    fn forget_shifts(&mut self, now: Instant) {
+        let back = std::time::Duration::from_secs_f32(MORPH_BACK);
+        self.forms.retain(|f| f.until + back > now);
+    }
+
+    /// Où en est la métamorphose du héros du joueur `player` (`None` : le joueur local) : le héros
+    /// rapetisse jusqu'à l'impact, la bête en jaillit en grandissant un peu trop puis se pose ; à la
+    /// fin, la bête rapetisse et le héros jaillit à son tour
+    pub(crate) fn morph(&mut self, player: Option<herocraft_common::PlayerId>) -> Morph {
+        self.morph_at(player, Instant::now())
+    }
+
+    fn morph_at(&mut self, player: Option<herocraft_common::PlayerId>, now: Instant) -> Morph {
+        self.forget_shifts(now);
+        let hero = |scale: f32| Morph { form: None, beast_scale: 0.0, hero_scale: scale };
+        let Some(shift) = self.forms.iter().find(|f| f.player == player) else { return hero(1.0) };
+        let secs = |a: Instant, b: Instant| b.checked_duration_since(a).map_or(-a.duration_since(b).as_secs_f32(), |d| d.as_secs_f32());
+        let to_swap = secs(now, shift.swap);
+        let to_end = secs(now, shift.until);
+        let form = skills().get(&shift.skill).and_then(|d| d.form.clone());
+        let beast = |scale: f32| Morph { form: form.clone(), beast_scale: scale, hero_scale: 0.0 };
+        if to_swap > 0.0 {
+            hero(shrink_in(1.0 - to_swap / MORPH_SHRINK))
+        } else if to_end > MORPH_BACK {
+            beast(spring_out(-to_swap / MORPH_GROW))
+        } else if to_end > 0.0 {
+            beast(shrink_in(1.0 - to_end / MORPH_BACK))
+        } else {
+            hero(spring_out(-to_end / MORPH_BACK))
+        }
     }
 
     pub(crate) fn hero_grafts(&mut self) -> Vec<String> {
@@ -1095,5 +1581,44 @@ mod tests {
         stats.skills.insert("packClaws".into(), 1);
         let refused = play.request("packClaws", &mut stats, Vec3::NEG_Y, None, None);
         assert_eq!(refused, Err(CastError::InForm.into()), "une autre compétence sous la forme");
+    }
+
+    #[test]
+    fn the_hero_shrinks_into_the_beast_and_springs_back() {
+        let mut play = SkillPlay::default();
+        let t0 = Instant::now();
+        let at = |s: f32| t0 + std::time::Duration::from_secs_f32(s);
+        play.forms.push(Shift { player: None, skill: "forestWolf".into(), swap: at(1.0), until: at(5.0), back_burst: false });
+        // Avant la métamorphose : le héros, à sa taille
+        assert_eq!(play.morph_at(None, at(0.2)), Morph { form: None, beast_scale: 0.0, hero_scale: 1.0 });
+        // Juste avant l'impact : le héros a rapetissé, pas encore de bête
+        let shrinking = play.morph_at(None, at(0.95));
+        assert!(shrinking.form.is_none() && shrinking.hero_scale < 0.4, "{shrinking:?}");
+        // La bête jaillit petite, dépasse sa taille, puis s'y pose
+        let born = play.morph_at(None, at(1.02));
+        assert_eq!(born.form.as_deref(), Some("forestWolf"));
+        assert!(born.beast_scale < 0.5 && born.hero_scale == 0.0, "{born:?}");
+        let peak = (1..10).map(|k| play.morph_at(None, at(1.0 + MORPH_GROW * k as f32 / 10.0)).beast_scale).fold(0.0, f32::max);
+        assert!(peak > 1.05, "elle dépasse sa taille : {peak}");
+        assert!((play.morph_at(None, at(3.0)).beast_scale - 1.0).abs() < 1e-3);
+        // À la fin, elle rapetisse ; puis le héros revient
+        assert!(play.morph_at(None, at(4.95)).beast_scale < 0.5);
+        let back = play.morph_at(None, at(5.0 + MORPH_BACK * 0.5));
+        assert!(back.form.is_none() && back.hero_scale > 0.3, "{back:?}");
+        assert_eq!(play.morph_at(None, at(6.0)).hero_scale, 1.0);
+    }
+
+    #[test]
+    fn every_flourish_names_a_gesture_and_an_effect() {
+        let flourishes = load_flourishes().expect("assets/effects/flourishes/gestures.json");
+        let gestures = GestureLibrary::load_default();
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
+        assert!(!flourishes.is_empty());
+        for (gesture, visuals) in &flourishes {
+            assert!(gestures.get(gesture).is_some(), "geste inconnu {gesture}");
+            for v in visuals {
+                assert!(dir.join(format!("{}.json", v.effect)).is_file(), "{gesture} : effet inconnu {}", v.effect);
+            }
+        }
     }
 }

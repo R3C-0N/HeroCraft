@@ -64,13 +64,19 @@
     {
       "effect": "shadowSmoke",
       "anchor": "area",
-      "from": "impact"
+      "from": "impact",
+      "scale": 0.5
     },
     {
       "effect": "etheriumAura",
       "anchor": "body",
       "from": "impact",
       "to": "effectEnd"
+    },
+    {
+      "effect": "legionRise",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

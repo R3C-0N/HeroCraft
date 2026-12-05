@@ -1,0 +1,11 @@
+{
+  "description": "Poussière aux pieds du Berserker : la poussière du sol, et des braises rouges qui s'envolent.",
+  "layers": [
+    {"particles": {"count": 12, "origin": "ring", "origin_radius": 0.4, "direction": "outward", "spread": 20,
+     "speed": [0.8, 1.6], "gravity": -0.2, "drag": 2, "life": [0.5, 0.9], "size": [0.35, 0.9],
+     "color": ["#B8A68A99", "#B8A68A00"], "texture": "smoke.png", "block_color": true}},
+    {"particles": {"count": 14, "origin": "ring", "origin_radius": 0.5, "direction": "up", "spread": 35,
+     "speed": [1.0, 2.4], "drag": 1.2, "life": [0.4, 0.8], "size": [0.08, 0.0],
+     "color": ["#FFB090", "#FF3B2F00"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Impact du Chasseur de monstres : une taille en croix rouge et blanche sur la cible, un éclair sec au cœur, et des gouttes sombres projetées.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.08, "offset": [0, 1.0, 0], "size": [0.4, 1.0],
+     "texture": "soft.png", "color": ["#FFFFFFFF", "#FFE0E000"], "glow": 5},
+    {"shape": "sprite", "duration": 0.32, "offset": [0, 1.0, 0], "size": [1.2, 2.0],
+     "texture": "crossSlash.png", "color": ["#FFFFFFFF", "#E8333F00"], "glow": 4},
+    {"particles": {"count": 14, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [2.5, 5.5], "gravity": 12, "drag": 1.5, "life": [0.3, 0.55], "size": [0.08, 0.03],
+     "color": ["#C01828", "#5A0A1000"], "glow": 1.2, "texture": "soft.png"}},
+    {"particles": {"count": 8, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [4, 7], "drag": 4, "life": [0.12, 0.25], "size": [0.1, 0.0],
+     "color": ["#FFF0F0", "#E8333F00"], "glow": 4, "texture": "shard.png"}}
+  ]
+}

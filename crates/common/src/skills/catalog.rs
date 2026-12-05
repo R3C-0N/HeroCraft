@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{OnceLock, RwLock};
 
 use super::types::*;
 use super::wheel::{SkillNode, SkillWheel, rank};
@@ -29,10 +29,24 @@ pub struct SkillCatalog {
 }
 
 static SKILLS: OnceLock<SkillCatalog> = OnceLock::new();
+/// Catalogue relu par `reload_skills` (banc d'essai des compétences), qui remplace le premier
+static RELOADED: RwLock<Option<&'static SkillCatalog>> = RwLock::new(None);
 
 /// Les compétences du jeu, lues dans `assets/skills/` au premier appel
 pub fn skills() -> &'static SkillCatalog {
+    if let Some(catalog) = *RELOADED.read().unwrap_or_else(|e| e.into_inner()) {
+        return catalog;
+    }
     SKILLS.get_or_init(SkillCatalog::load_default)
+}
+
+/// Relit `assets/skills/` et `assets/hero/animations/` : les appels suivants à [`skills`] voient
+/// les fichiers modifiés. Réservé au banc d'essai des compétences : l'ancien catalogue n'est
+/// jamais libéré (quelques centaines de Ko par rechargement).
+pub fn reload_skills() -> usize {
+    let catalog: &'static SkillCatalog = Box::leak(Box::new(SkillCatalog::load_default()));
+    *RELOADED.write().unwrap_or_else(|e| e.into_inner()) = Some(catalog);
+    catalog.skills.len()
 }
 
 /// Fichier JSON illisible
@@ -184,6 +198,8 @@ impl SkillCatalog {
                             visuals: file.visuals,
                             sounds: file.sounds,
                             special: file.special,
+                            feel: file.feel,
+                            flourish: file.flourish,
                             graft: file.graft,
                             form: file.form,
                             form_attacks: file.form_attacks,
@@ -521,9 +537,15 @@ impl SkillCatalog {
         self.gestures.get(name).copied()
     }
 
+    /// Le poids des coups de la compétence `def` à l'écran : le sien, sinon celui de son geste
+    pub fn feel(&self, def: &SkillDef) -> Feel {
+        let gesture = def.cast.as_ref().and_then(|c| self.gesture(&c.animation)).map(|g| g.feel).unwrap_or_default();
+        def.feel.or(gesture)
+    }
+
     /// Secondes entre le lancement de `cast` et sa frappe
     pub fn impact_delay(&self, cast: &Cast) -> f32 {
-        let timing = self.gesture(&cast.animation).unwrap_or(GestureTiming { duration: 0.5, impact: 0.5 });
+        let timing = self.gesture(&cast.animation).unwrap_or(GestureTiming { duration: 0.5, impact: 0.5, feel: Feel::default() });
         timing.duration / cast.speed * cast.impact.unwrap_or(timing.impact)
     }
 

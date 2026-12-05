@@ -5,12 +5,14 @@
 //! - `window_input` : souris, molette, clavier et fermeture de la fenêtre ;
 //! - `frame` : l'image, étape par étape (horloge, caméra, météo, visée, réseau, interface, rendu) ;
 //! - `scene` : les créatures, les héros, les effets des compétences et le tutoriel de la vision ;
-//! - `actions` : les actions des boutons de l'interface et des raccourcis (`UiAction`).
+//! - `actions` : les actions des boutons de l'interface et des raccourcis (`UiAction`) ;
+//! - `bench` : le banc d'essai des compétences (`skill_bench`) branché sur la partie.
 //!
 //! Les fonctions d'aide de `main.rs` (sauvegardes, changements de planète ou d'époque, combats,
 //! commandes du chat) restent à la racine de la crate, partagées par ces modules.
 
 mod actions;
+mod bench;
 mod frame;
 mod scene;
 mod window_input;
@@ -91,6 +93,29 @@ pub(crate) struct App {
     last_hitch_log: Option<Instant>,
     /// Banc d'essai (`--benchmark`) : le jeu joue seul une suite de phases et mesure chacune
     bench: Option<benchmark::Benchmark>,
+    /// Banc d'essai des compétences (`--banc-competences`) : une compétence rejouée en boucle
+    skill_bench: Option<skill_bench::SkillBench>,
+    /// Arrêt sur image en cours après un coup porté, en secondes restantes
+    hitstop: f32,
+    /// Onde qui déforme l'air après un gros coup : son centre, son âge (secondes) et sa force
+    shockwave: Option<(glam::Vec3, f32, f32)>,
+    /// Mini-cinématique de l'ultime en cours : son âge, en secondes
+    ultimate_cam: Option<f32>,
+    /// Ralenti après un gros coup : secondes qui restent
+    slowmo: f32,
+    /// Image d'impact façon anime : secondes qui restent
+    /// Image d'impact : secondes restantes, et sa force (pleine pour une ultime)
+    impact_frame: (f32, f32),
+    /// Couleurs séparées et flou radial d'un gros coup (0 à 1)
+    aberration: f32,
+    /// Début de la dernière ultime déjà mise en scène
+    ultimate_seen: Option<std::time::Instant>,
+    /// Éclat de l'écran après un gros coup, de 1 à 0
+    screen_flash: f32,
+    /// Pieds du héros à l'image précédente, pour sa vitesse (lignes de vitesse)
+    last_player_pos: glam::Vec3,
+    /// Horloge des effets d'écran, en secondes
+    fx_clock: f32,
     /// Météo et saisons
     client_weather: weather::ClientWeather,
     column_tops: weather::ColumnTops,
@@ -137,12 +162,17 @@ impl App {
         // `HEROCRAFT_COMMANDES`) est passée.
         let launch = network::launch_options();
         let bench_requested = benchmark::requested();
+        let skill_bench_requested = skill_bench::requested();
         let command_file = std::env::var_os("HEROCRAFT_COMMANDES").map(std::path::PathBuf::from);
-        let direct_start = bench_requested || launch.server.is_some() || launch.seed.is_some() || command_file.is_some();
+        let direct_start = bench_requested
+            || skill_bench_requested.is_some()
+            || launch.server.is_some()
+            || launch.seed.is_some()
+            || command_file.is_some();
         let saved_worlds = (!direct_start).then(saves::list_solo_worlds).unwrap_or_default();
         let current_seed = launch
             .seed
-            .or(bench_requested.then_some(benchmark::DEFAULT_SEED))
+            .or((bench_requested || skill_bench_requested.is_some()).then_some(benchmark::DEFAULT_SEED))
             .or_else(|| saved_worlds.first().map(|w| w.seed))
             .unwrap_or(benchmark::DEFAULT_SEED);
         info!("Planète de graine #{current_seed} (relancer avec --seed {current_seed} pour la retrouver).");
@@ -225,6 +255,25 @@ impl App {
         state.sync_lod_meshes(&lod_manager);
 
         let bench = bench_requested.then(|| benchmark::Benchmark::new(&camera, current_seed));
+        let skill_bench = skill_bench_requested.map(|start| {
+            let mut bench = skill_bench::SkillBench::new(start.as_deref());
+            if skill_bench::tour_requested() {
+                bench.set_tour(true);
+            }
+            bench
+        });
+        if skill_bench.is_some() {
+            // Banc d'essai des compétences : un héros jetable, qui ne touche pas à la sauvegarde
+            ui_state.player = player_stats::PlayerStats::load_or_default(None);
+            let legend = ui_state.legend.clone().unwrap_or_else(|| herocraft_common::hero::Legend {
+                appearance: herocraft_common::hero::Appearance::default(),
+                class: herocraft_common::PlayerClass::WarPriest,
+            });
+            ui_state.set_legend(Some(legend));
+            ui_state.inventory = inventory::Inventory::bench_kit(None);
+            // Au sol, près du héros : le relief se détaille autour de lui
+            camera.set_view(3.0, None, None);
+        }
         // Météo et saisons : l'horloge du ciel du monde solo reprend là où elle en était
         let mut client_weather = weather::ClientWeather::new(current_seed);
         if direct_start {
@@ -238,6 +287,9 @@ impl App {
             state.set_vsync(false);
             // Population tirée de la graine, sans sauvegarde : la même à chaque banc d'essai
             solo_creatures = herocraft_world::CreatureWorld::new(base_radius as f64, current_seed, creature_registry.clone());
+        }
+        if skill_bench.is_some() {
+            client_weather.model.forced = Some(herocraft_world::WeatherKind::Clear);
         }
 
         keyboard_hook::install(&window);
@@ -283,6 +335,17 @@ impl App {
             probe: benchmark::FrameProbe::default(),
             last_hitch_log: None,
             bench,
+            skill_bench,
+            hitstop: 0.0,
+            shockwave: None,
+            ultimate_cam: None,
+            slowmo: 0.0,
+            impact_frame: (0.0, 0.0),
+            aberration: 0.0,
+            ultimate_seen: None,
+            screen_flash: 0.0,
+            last_player_pos: glam::Vec3::ZERO,
+            fx_clock: 0.0,
             client_weather,
             column_tops: weather::ColumnTops::default(),
             cursor_captured: false,
@@ -341,6 +404,10 @@ impl App {
     /// population est celle du serveur : celle du solo est déjà enregistrée), les blocs, et quitte
     /// le serveur
     fn save_before_exit(&mut self) {
+        // Le banc d'essai des compétences n'enregistre rien (mannequins, blocs posés par les sorts)
+        if self.skill_bench.is_some() {
+            return;
+        }
         if self.net.is_none() && self.hosted.is_none() {
             save_solo_creatures(&self.solo_creatures, &self.solo_fields);
             save_sky_clock(self.current_seed, &self.state, &self.client_weather);

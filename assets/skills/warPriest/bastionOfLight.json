@@ -73,6 +73,11 @@
       "effect": "shieldDome",
       "anchor": "feet",
       "from": "impact"
+    },
+    {
+      "effect": "bastionWall",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

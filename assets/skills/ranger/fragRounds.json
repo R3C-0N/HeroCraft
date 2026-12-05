@@ -56,9 +56,19 @@
       "to": "end"
     },
     {
+      "effect": "scorchMark",
+      "anchor": "area",
+      "from": "hit"
+    },
+    {
       "effect": "fireExplosion",
       "anchor": "area",
       "from": "hit"
+    },
+    {
+      "effect": "muzzleBlast",
+      "anchor": "rightHand",
+      "from": "impact"
     }
   ]
 }

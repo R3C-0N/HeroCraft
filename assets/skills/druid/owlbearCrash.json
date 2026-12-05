@@ -48,6 +48,11 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "bearRunes",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "description": "Onde du Champion : une couronne de laurier s'ouvre au sol jusqu'au bord de la zone, un liseré de bronze, et une poussière qui court au bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.6, "radius": [0.25, 1.05], "spin": 30,
+     "texture": "laurel.png", "color": ["#FFF6E0F0", "#D8C8A800"], "glow": 2.8},
+    {"shape": "ring", "on_ground": true, "duration": 0.4, "radius": [0.15, 1.0], "thickness": 0.05,
+     "color": ["#FFFFFF", "#D8C8A800"], "glow": 3.5},
+    {"delay": 0.2, "particles": {"count": 20, "origin": "ring", "origin_radius": 1.0, "direction": "outward", "spread": 20,
+     "speed": [0.1, 0.25], "gravity": -0.05, "drag": 2, "life": [0.4, 0.7], "size": [0.06, 0.15],
+     "color": ["#B8A68A99", "#B8A68A00"], "texture": "smoke.png", "block_color": true}}
+  ]
+}

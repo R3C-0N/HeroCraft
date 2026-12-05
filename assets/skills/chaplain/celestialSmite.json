@@ -69,6 +69,11 @@
       "effect": "impactSpark",
       "anchor": "projectile",
       "from": "blocked"
+    },
+    {
+      "effect": "featherBolt",
+      "anchor": "projectile",
+      "from": "impact"
     }
   ]
 }

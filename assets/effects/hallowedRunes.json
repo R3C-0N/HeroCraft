@@ -1,0 +1,14 @@
+{
+  "description": "Marteau Sanctifié : l'arme brille d'un éclat en croix qui bat, des sceaux de lumière tournent autour d'elle et des grains en tombent, tant que dure la bénédiction.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "loop": true, "size": 1.3, "pulse": 2.5, "texture": "crossFlare.png",
+     "color": ["#FFF6D8C0", "#FFF6D8C0"], "glow": 4, "fade_in": 0.2, "fade_out": 0.3},
+    {"loop": true, "particles": {"rate": 14, "origin": "ring", "origin_radius": 0.55, "upright": true, "direction": "none",
+     "orbit": 220, "life": [0.8, 1.0], "size": [0.45, 0.2], "spin": [60, 120],
+     "color": ["#FFF6D8F0", "#FFD06000"], "glow": 3.5, "texture": "holySigil.png"}},
+    {"loop": true, "particles": {"rate": 30, "origin": "line", "origin_length": 0.8, "direction": "random",
+     "speed": [0.2, 0.6], "gravity": 1.5, "life": [0.4, 0.7], "size": [0.08, 0.0],
+     "color": ["#FFF8E0", "#FFC04000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

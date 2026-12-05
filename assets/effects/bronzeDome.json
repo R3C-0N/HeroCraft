@@ -1,0 +1,13 @@
+{
+  "description": "Garde du Champion : un dôme couleur bronze, une couronne de laurier au sol qui tourne lentement, et un liseré net au bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "dome", "duration": 0.22, "radius": [0.2, 1.0], "color": ["#FFF6E000", "#FFF6E060"], "glow": 1.5},
+    {"shape": "dome", "delay": 0.22, "loop": true, "radius": 1.0, "color": ["#E8D8B470", "#E8D8B470"], "glow": 2.4, "pulse": 0.6},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.0, "spin": 12,
+     "texture": "laurel.png", "color": ["#FFF0D0C0", "#FFF0D0C0"], "glow": 2.4, "fade_in": 0.25, "fade_out": 0.3},
+    {"shape": "ring", "on_ground": true, "loop": true, "radius": 1.0, "thickness": 0.04,
+     "color": ["#FFF6E0D0", "#FFF6E0D0"], "glow": 2.5}
+  ]
+}

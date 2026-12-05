@@ -1,0 +1,115 @@
+{
+  "_comment": "Vocabulaire de formes de chaque classe : l'effet commun (à gauche) est remplacé, pour toutes les compétences de la classe et les accompagnements de leurs gestes, par l'effet propre à la classe (à droite). Une compétence qui cite directement un effet propre le garde.",
+  "warPriest": {
+    "impactSpark": "holyImpact",
+    "shockRing": "radiantWave",
+    "runeCircle": "holySeal",
+    "castCircle": "holyCastCircle",
+    "chargeGather": "holyGather",
+    "dustPuff": "holyDust"
+  },
+  "necromancer": {
+    "impactSpark": "soulImpact",
+    "shockRing": "necroWave",
+    "summonPortal": "graveRift",
+    "castCircle": "necroCastCircle",
+    "chargeGather": "soulGather",
+    "bodyAura": "necroAura",
+    "healSparkles": "soulMotes",
+    "groundBurst": "boneBurst"
+  },
+  "druid": {
+    "impactSpark": "wildImpact",
+    "slashArc": "clawRend",
+    "shockRing": "rootWave",
+    "shapeshiftBurst": "wildShift",
+    "castCircle": "druidCastCircle",
+    "bodyAura": "natureAura",
+    "chargeGather": "leafGather",
+    "dustPuff": "leafDust"
+  },
+  "thief": {
+    "impactSpark": "shadowCut",
+    "arrowTrail": "shadowTrail",
+    "thrustStreak": "shadowThrust",
+    "bodyAura": "shadowAura",
+    "chargeGather": "shadowGather",
+    "castCircle": "shadowCastCircle",
+    "dustPuff": "shadowStep"
+  },
+  "ranger": {
+    "arrowTrail": "tracerTrail",
+    "impactSpark": "bulletHit",
+    "dustPuff": "rangerDust",
+    "castCircle": "reticleCircle",
+    "chargeGather": "rangerGather",
+    "shockRing": "pulseRing"
+  },
+  "chaplain": {
+    "holyBeam": "graceBeam",
+    "shockRing": "haloWave",
+    "healSparkles": "graceMotes",
+    "castCircle": "haloCircle",
+    "impactSpark": "graceImpact",
+    "shieldDome": "graceDome"
+  },
+  "paladin": {
+    "holyBeam": "solarBeam",
+    "shockRing": "sunWave",
+    "impactSpark": "sunImpact",
+    "castCircle": "sunCircle",
+    "runeCircle": "sunSeal",
+    "slashArc": "solarArc",
+    "dustPuff": "holyDust"
+  },
+  "archer": {
+    "arrowTrail": "windArrowTrail",
+    "impactSpark": "arrowImpact",
+    "dustPuff": "windDust"
+  },
+  "engineer": {
+    "dustPuff": "deployPuff",
+    "impactSpark": "weldSpark",
+    "shockRing": "gearWave",
+    "runeCircle": "gearSeal",
+    "castCircle": "gearCircle"
+  },
+  "monsterHunter": {
+    "impactSpark": "hunterImpact",
+    "slashArc": "crimsonArc",
+    "arrowTrail": "boltTrail",
+    "thrustStreak": "huntStreak",
+    "shockRing": "huntWave",
+    "dustPuff": "hunterDust"
+  },
+  "windBlade": {
+    "slashArc": "galeArc",
+    "impactSpark": "galeCut",
+    "shockRing": "galeRing",
+    "thrustStreak": "galeStreak",
+    "dustPuff": "windDust",
+    "windBlades": "galeBlades"
+  },
+  "soldier": {
+    "slashArc": "steelArc",
+    "impactSpark": "steelClash",
+    "shockRing": "quakeRing",
+    "dustPuff": "heavyDust"
+  },
+  "champion": {
+    "slashArc": "gladiusArc",
+    "impactSpark": "bronzeClash",
+    "shockRing": "laurelWave",
+    "thrustStreak": "lanceStreak",
+    "shieldDome": "bronzeDome",
+    "dustPuff": "heavyDust"
+  },
+  "berserker": {
+    "impactSpark": "rageImpact",
+    "slashArc": "ragingArc",
+    "shockRing": "bloodWave",
+    "dustPuff": "rageDust",
+    "bodyAura": "rageAura",
+    "roarWave": "rageRoar"
+  }
+}

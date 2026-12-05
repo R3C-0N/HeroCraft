@@ -1,0 +1,16 @@
+{
+  "description": "Taille de vent (Lame du vent) : un arc net, un second plus large et pâle qui le suit, et des croissants d'air arrachés qui filent en tournant.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "arc", "duration": 0.22, "radius": 1.7, "angle": 140, "thickness": [0.3, 0.05], "sweep": true,
+     "color": ["#FFFFFFFF", "#7FFFE000"], "glow": 3.5},
+    {"shape": "arc", "delay": 0.04, "duration": 0.3, "radius": [1.9, 2.5], "angle": 150, "thickness": [0.5, 0.1], "sweep": true,
+     "color": ["#C8FFF470", "#7FFFE000"], "glow": 1.8},
+    {"particles": {"count": 6, "origin": "line", "origin_length": 1.6, "direction": "forward", "spread": 50,
+     "speed": [5, 8], "drag": 3, "life": [0.3, 0.45], "size": [0.6, 0.3], "spin": [-900, 900],
+     "color": ["#F0FFFAE0", "#7FFFE000"], "glow": 2.5, "texture": "crescent.png"}},
+    {"particles": {"count": 8, "origin": "line", "origin_length": 1.6, "direction": "outward", "spread": 50,
+     "speed": [1, 2.5], "drag": 2, "life": [0.3, 0.5], "size": [0.4, 0.15], "spin": [-300, 300],
+     "color": ["#F0FFFAA0", "#7FFFE000"], "glow": 1.5, "texture": "wisp.png"}}
+  ]
+}

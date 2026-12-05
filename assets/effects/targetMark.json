@@ -1,5 +1,6 @@
 {
   "description": "Viseur rouge qui tourne au-dessus de la cible marquée.",
+  "class_tint": true,
   "layers": [
     {
       "loop": true,

@@ -74,7 +74,7 @@
   },
   "visuals": [
     {
-      "effect": "tornado",
+      "effect": "soulVortex",
       "anchor": "feet",
       "from": "impact",
       "to": "effectEnd"

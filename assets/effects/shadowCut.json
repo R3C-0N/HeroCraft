@@ -1,0 +1,12 @@
+{
+  "description": "Impact du Voleur : un croissant de lame violet coupe la cible en biais, doublé d'un trait noir, et des éclats d'ombre s'en échappent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.16, "offset": [0, 1.0, 0], "size": [1.0, 2.2], "spin": 900, "texture": "crescent.png", "color": ["#F4E8FFFF", "#A066FF00"], "glow": 4},
+    {"shape": "sprite", "duration": 0.14, "offset": [0, 1.0, 0], "size": [1.6, 2.0], "texture": "crescent.png", "color": ["#08040CE0", "#08040C00"]},
+    {"particles": {"count": 10, "offset": [0, 1.0, 0], "origin": "point", "direction": "random", "speed": [5, 9], "drag": 5, "life": [0.15, 0.3],
+     "size": [0.14, 0.0], "color": ["#F4E8FF", "#A066FF00"], "glow": 4, "texture": "shard.png"}},
+    {"particles": {"count": 6, "offset": [0, 1.0, 0], "origin": "sphere", "origin_radius": 0.25, "direction": "random", "speed": [0.5, 1.2], "drag": 2,
+     "life": [0.4, 0.7], "size": [0.3, 0.7], "color": ["#0C0814B0", "#0C081400"], "texture": "smoke.png"}}
+  ]
+}

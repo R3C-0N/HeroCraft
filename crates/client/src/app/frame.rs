@@ -2,6 +2,23 @@
 
 use super::*;
 
+/// Durée de l'éclat de l'écran après un gros coup, en secondes
+const SCREEN_FLASH_SECS: f32 = 0.22;
+/// Temps que mettent les lignes de vitesse à s'éteindre, en secondes
+const SPEED_LINES_FADE: f32 = 0.4;
+/// Temps que met la séparation des couleurs d'un gros coup à s'effacer, en secondes
+const ABERRATION_SECS: f32 = 0.3;
+/// Durée de la mini-cinématique d'une ultime, en secondes
+const ULTIMATE_CAM_SECS: f32 = 0.95;
+/// Part de la mini-cinématique en gros plan ; le reste recule pour montrer le héros et ses cibles
+const ULTIMATE_CLOSE_PART: f32 = 0.6;
+/// Recul de la caméra d'ouverture quand l'ultime change le héros en bête géante
+const ULTIMATE_GIANT_SCALE: f32 = 3.8;
+/// Durée de l'onde qui déforme l'air après un gros coup, en secondes
+const SHOCKWAVE_SECS: f32 = 0.45;
+/// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
+const ULTIMATE_TINT: [f32; 3] = [0.32, 0.06, 0.9];
+
 /// Ce que le réticule vise à cette image
 #[derive(Default)]
 struct Aim {
@@ -29,7 +46,10 @@ impl App {
         self.replay_hooked_keys();
         self.update_screens_and_cursor();
         self.update_cinematics(dt);
+        self.drive_skill_bench(dt);
         self.update_player(dt);
+        self.update_screen_fx(dt);
+        self.update_ultimate_camera(dt);
         self.update_weather_and_sky(dt);
 
         // Bloc visé par le réticule (souris capturée seulement) et bouton tenu enfoncé
@@ -120,6 +140,127 @@ impl App {
             }
             state.simulated_time = b.sun_time;
         }
+    }
+
+    /// Effets d'écran des compétences : éclat d'un gros coup, bords teintés d'une ultime, lignes
+    /// de vitesse d'une ruée ou d'un bond
+    /// Mini-cinématique d'une ultime : la caméra quitte un instant le combat pour un plan bas,
+    /// face au héros, qui tourne autour de lui, en format cinéma
+    fn update_ultimate_camera(&mut self, dt: f32) {
+        let Self { skill_play, camera, cinematics, generator, state, ultimate_cam, ultimate_seen, .. } = self;
+        let started = skill_play.ultimate_started();
+        if started.is_some() && started != *ultimate_seen {
+            *ultimate_seen = started;
+            *ultimate_cam = Some(0.0);
+        }
+        let Some(age) = ultimate_cam.as_mut() else { return };
+        *age += dt;
+        let t = *age / ULTIMATE_CAM_SECS;
+        if t >= 1.0 || cinematics.is_playing() {
+            *ultimate_cam = None;
+            return;
+        }
+        let close = (t / ULTIMATE_CLOSE_PART).min(1.0);
+        let ease = close * close * (3.0 - 2.0 * close);
+        let block = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
+        let up = camera.player_pos.normalize_or_zero();
+        let (east, north) = herocraft_common::tangent_frame(up);
+        let forward = north * camera.player_yaw.cos() + east * camera.player_yaw.sin();
+        let side = forward.cross(up).normalize_or_zero();
+        // Une ultime qui change le héros en bête géante (l'Avatar du Néant) : la caméra recule à
+        // la mesure de la bête, sinon elle filme l'intérieur du modèle
+        let giant =
+            skill_play.local_play().and_then(|p| herocraft_common::skills::skills().get(&p.skill)).is_some_and(|d| d.form.is_some());
+        let size = if giant { ULTIMATE_GIANT_SCALE } else { 1.0 };
+        let head = camera.player_pos + up * (1.55 * size * block);
+        // De trois quarts, près du héros : les cibles sont devant lui, la caméra reste à l'écart
+        let angle = (75.0 - 30.0 * ease).to_radians();
+        let distance = (2.2 + 0.5 * ease) * size * block;
+        let mut eye = head + (forward * angle.cos() + side * angle.sin()) * distance + up * ((-0.9 + 1.1 * ease) * size * block);
+        // Une bête géante : la caméra vise le milieu de son corps, pas sa tête
+        let mut target = head - up * ((0.15 + 0.8 * (size - 1.0)) * block);
+        // Puis la caméra tourne autour du héros, en montant d'abord (au-dessus des cibles), jusqu'au
+        // dessus de son épaule : le héros et ce qu'il frappe
+        let back = ((t - ULTIMATE_CLOSE_PART) / (1.0 - ULTIMATE_CLOSE_PART)).clamp(0.0, 1.0);
+        let back = back * back * (3.0 - 2.0 * back);
+        if back > 0.0 {
+            let turn = (45.0 + 105.0 * back).to_radians();
+            let lift = (back * 3.0).min(1.0);
+            let around = forward * turn.cos() + side * turn.sin();
+            eye = head + around * ((2.7 + 2.5 * back) * size * block) + up * ((0.2 + 3.3 * lift) * size * block);
+            target = target.lerp(camera.player_pos + forward * (4.0 * block) + up * block, back);
+        }
+        let ground = camera.ground_radius_at(eye.normalize_or_zero(), generator) + 0.35 * block;
+        if eye.length() < ground {
+            eye = eye.normalize_or_zero() * ground;
+        }
+        let fov = (34.0 + 22.0 * ease + 6.0 * back).to_radians();
+        camera.cinematic = Some(crate::camera::CinematicView { eye, target, up, fov });
+        // Les bandes arrivent vite et repartent à la fin
+        state.screen_fx.bars = ((t / 0.12).min(1.0)).min(((1.0 - t) / 0.15).min(1.0));
+    }
+
+    fn update_screen_fx(&mut self, dt: f32) {
+        let Self {
+            state, skill_play, camera, screen_flash, last_player_pos, fx_clock, ui_state, shockwave, impact_frame, aberration, ..
+        } = self;
+        let now = Instant::now();
+        *fx_clock += dt;
+        *screen_flash = (*screen_flash - dt / SCREEN_FLASH_SECS).max(0.0);
+        // La couleur de la classe du coup, éclaircie
+        let class = skill_play.local_play().and_then(|p| herocraft_common::skills::skills().get(&p.skill)).map(|d| d.class.clone());
+        let tint = class.as_deref().and_then(crate::effects::class_tint).unwrap_or([1.0, 0.85, 0.6]);
+        let flash_rgb = [0, 1, 2].map(|i| 0.55 + 0.45 * tint[i]);
+        // Hors d'une ultime, l'éclair reste léger : plein, il délave l'image du coup
+        let flash = *screen_flash * *screen_flash * if skill_play.ultimate_amount(now) > 0.0 { 1.0 } else { 0.45 };
+        // Vitesse du héros, en blocs par seconde
+        let block = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
+        let speed = if dt > 0.0 { camera.player_pos.distance(*last_player_pos) / dt / block } else { 0.0 };
+        *last_player_pos = camera.player_pos;
+        let rushing = skill_play.local_play().is_some() && !ui_state.player.is_dead();
+        // Le héros file pendant un geste, ou un gros coup vient de porter (traits d'impact)
+        // Un bond se fait d'un coup (téléportation) : les traits restent un instant après lui
+        let lines = if rushing { ((speed - 5.0) / 8.0).clamp(0.0, 1.0).max(*screen_flash * 0.9) } else { 0.0 };
+        let lines = lines.max(state.screen_fx.speed_lines - dt / SPEED_LINES_FADE);
+        let ultimate = skill_play.ultimate_amount(now);
+        // L'onde d'un gros coup : un anneau qui s'élargit à l'écran autour du point frappé
+        let mut wave = [0.0; 4];
+        if let Some((at, age, strength)) = shockwave.as_mut() {
+            *age += dt;
+            let t = *age / SHOCKWAVE_SECS;
+            let clip = camera.build_view_projection_matrix() * at.extend(1.0);
+            if t < 1.0 && clip.w > 0.0 {
+                let ndc = clip.truncate() / clip.w;
+                let fade = (1.0 - t) * (1.0 - t);
+                wave = [ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5, 0.05 + 0.7 * t.sqrt(), *strength * fade];
+            }
+            if t >= 1.0 {
+                *shockwave = None;
+            }
+        }
+        let impact = if impact_frame.0 > 0.0 { impact_frame.1 } else { 0.0 };
+        // Pendant qu'un gros sort se prépare, le sol gronde
+        let darken = skill_play.darkness(now);
+        if darken > 0.0 {
+            camera.impact_shake(0.07 * darken);
+        }
+        impact_frame.0 = (impact_frame.0 - dt).max(0.0);
+        if impact_frame.0 <= 0.0 {
+            impact_frame.1 = 0.0;
+        }
+        let split = *aberration;
+        *aberration = (*aberration - dt / ABERRATION_SECS).max(0.0);
+        state.screen_fx = herocraft_render::post::ScreenFx {
+            wave,
+            bars: 0.0,
+            darken,
+            impact_frame: impact,
+            aberration: split,
+            flash: [flash_rgb[0], flash_rgb[1], flash_rgb[2], flash],
+            vignette: [ULTIMATE_TINT[0], ULTIMATE_TINT[1], ULTIMATE_TINT[2], ultimate * 0.85],
+            speed_lines: lines,
+            clock: *fx_clock,
+        };
     }
 
     /// Touches prises aux autres programmes par le crochet clavier depuis l'image précédente
@@ -813,6 +954,7 @@ impl App {
                     travel: None,
                     delay: 0.0,
                     projectile: None,
+                    style: Default::default(),
                 }]);
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::VISION_AWAKENED).at(camera.player_pos));
             }
@@ -824,7 +966,8 @@ impl App {
 
     /// Sauvegarde automatique toutes les 30 secondes (pas pendant le banc d'essai ni sur le menu principal)
     fn autosave(&mut self) {
-        if self.last_autosave.elapsed().as_secs() >= 30 && self.bench.is_none() && !self.ui_state.in_main_menu {
+        if self.last_autosave.elapsed().as_secs() >= 30 && self.bench.is_none() && self.skill_bench.is_none() && !self.ui_state.in_main_menu
+        {
             save_terrain_edits(&self.lod_manager);
             if self.net.is_none() && self.hosted.is_none() {
                 save_solo_creatures(&self.solo_creatures, &self.solo_fields);
@@ -917,6 +1060,7 @@ impl App {
             client_weather,
             cinematics,
             dropped_items,
+            skill_bench,
             ..
         } = self;
         // Commandes de test (`HEROCRAFT_COMMANDES=fichier`) : les lignes déposées dans
@@ -929,7 +1073,27 @@ impl App {
                 ui_state.chat.inject(line.to_string());
             }
         }
+        // Captures écrites depuis l'image précédente
+        for path in crate::capture::take_saved() {
+            ui_state.chat.info(format!("Saved {}", path.display()));
+        }
         for line in ui_state.chat.take_submitted() {
+            // Ordres du banc d'essai des compétences (`/bench`, `/capture`, `/sheet`)
+            if let Some(bench) = skill_bench.as_mut()
+                && bench.take_command(&line)
+            {
+                continue;
+            }
+            // Une capture d'écran, hors du banc d'essai aussi
+            if let Some(rest) = line.strip_prefix("/capture") {
+                let with_ui = rest.split_whitespace().any(|a| a.eq_ignore_ascii_case("ui"));
+                let name = rest
+                    .split_whitespace()
+                    .find(|a| !a.eq_ignore_ascii_case("ui"))
+                    .map_or_else(crate::capture::timestamp_name, str::to_string);
+                state.capture_requests.push(crate::capture::CaptureRequest { path: crate::capture::path_for(&name), with_ui });
+                continue;
+            }
             if line.starts_with('/') {
                 ui_state.chat.echo(&line);
                 let result = commands::parse(&line).and_then(|command| {

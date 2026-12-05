@@ -1,5 +1,6 @@
 {
   "description": "Traînée lumineuse d'un coup de taille.",
+  "class_tint": true,
   "layers": [
     {
       "shape": "arc",

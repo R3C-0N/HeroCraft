@@ -186,6 +186,7 @@ impl App {
                             travel: None,
                             delay: 0.0,
                             projectile: None,
+                            style: Default::default(),
                         })
                         .collect(),
                 );

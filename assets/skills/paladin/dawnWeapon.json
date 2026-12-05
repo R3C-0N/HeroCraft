@@ -52,6 +52,12 @@
       "effect": "holyBeam",
       "anchor": "body",
       "from": "impact"
+    },
+    {
+      "effect": "dawnCorona",
+      "anchor": "body",
+      "from": "impact",
+      "to": "effectEnd"
     }
   ]
 }

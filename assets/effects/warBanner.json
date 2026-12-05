@@ -1,0 +1,13 @@
+{
+  "description": "Étendard du Soldat : deux épées croisées s'allument au-dessus de la tête, un anneau d'acier s'ouvre au sol, et des éclats montent autour du corps.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 1.0, "offset": [0, 3.0, 0], "size": [0.6, 1.6],
+     "texture": "crossedSwords.png", "color": ["#FFFFFFFF", "#C9D4E000"], "glow": 3.5},
+    {"shape": "ring", "on_ground": true, "duration": 0.5, "radius": [0.4, 2.4], "thickness": [0.12, 0.02],
+     "color": ["#FFFFFFE0", "#C9D4E000"], "glow": 3},
+    {"particles": {"count": 20, "origin": "cylinder", "origin_radius": 0.6, "origin_height": 1.8, "direction": "up",
+     "speed": [1, 2.5], "drag": 1, "life": [0.4, 0.8], "size": [0.08, 0.0],
+     "color": ["#FFFFFF", "#C9D4E000"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

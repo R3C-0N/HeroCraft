@@ -1,0 +1,16 @@
+{
+  "description": "Onde rayonnante (Prêtre-guerrier) : des rayons de lumière et un sceau sacré qui s'ouvrent au sol jusqu'au bord de la zone, un liseré vif, et des éclats qui montent du bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.55, "radius": [0.3, 1.15], "spin": 40,
+     "texture": "lightRays.png", "color": ["#FFF4D0D0", "#FFD06000"], "glow": 3},
+    {"shape": "disc", "on_ground": true, "duration": 0.6, "radius": [0.25, 0.95], "spin": -70,
+     "texture": "holySigil.png", "color": ["#FFF8E0FF", "#FFE0A000"], "glow": 3.5},
+    {"shape": "ring", "on_ground": true, "duration": 0.4, "radius": [0.15, 1.0], "thickness": 0.06,
+     "color": ["#FFFFFF", "#FFE0A000"], "glow": 4},
+    {"delay": 0.25, "particles": {"count": 40, "origin": "ring", "origin_radius": 1.0, "direction": "up",
+     "speed": [1.5, 3.5], "drag": 0.8, "life": [0.4, 0.8], "size": [0.1, 0.0],
+     "color": ["#FFF8E0", "#FFC04000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

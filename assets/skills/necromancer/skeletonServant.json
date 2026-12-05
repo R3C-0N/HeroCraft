@@ -54,6 +54,11 @@
       "effect": "groundBurst",
       "anchor": "aimed",
       "from": "impact"
+    },
+    {
+      "effect": "boneRise",
+      "anchor": "aimed",
+      "from": "impact"
     }
   ]
 }

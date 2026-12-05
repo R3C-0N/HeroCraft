@@ -1,0 +1,114 @@
+{
+  "description": "Tempête d'âmes : un tourbillon de fumée noire et de rubans verts sur toute la zone, où tournent des crânes et des feux follets aspirés vers le Nécromancien.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {
+      "shape": "spiral",
+      "loop": true,
+      "radius": 0.75,
+      "height": 0.5,
+      "turns": 1.5,
+      "strands": 4,
+      "width": 0.035,
+      "taper": 0.3,
+      "spin": 220,
+      "color": [
+        "#C8FFD890",
+        "#C8FFD890"
+      ],
+      "glow": 2.5,
+      "fade_in": 0.3,
+      "fade_out": 0.4
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 60,
+        "origin": "ring",
+        "origin_radius": 0.9,
+        "direction": "inward",
+        "speed": [
+          0.6,
+          1.2
+        ],
+        "orbit": 160,
+        "gravity": -0.4,
+        "life": [
+          0.9,
+          1.4
+        ],
+        "size": [
+          0.12,
+          0.3
+        ],
+        "color": [
+          "#120E16B0",
+          "#120E1600"
+        ],
+        "texture": "smoke.png"
+      }
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 14,
+        "origin": "ring",
+        "origin_radius": 0.8,
+        "offset": [
+          0,
+          1.2,
+          0
+        ],
+        "direction": "inward",
+        "speed": [
+          0.3,
+          0.6
+        ],
+        "orbit": 200,
+        "life": [
+          1.2,
+          1.6
+        ],
+        "size": [
+          0.16,
+          0.06
+        ],
+        "color": [
+          "#E8FFF0E0",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "skull.png"
+      }
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 30,
+        "origin": "ring",
+        "origin_radius": 0.9,
+        "direction": "inward",
+        "speed": [
+          0.8,
+          1.4
+        ],
+        "orbit": 220,
+        "life": [
+          0.8,
+          1.2
+        ],
+        "size": [
+          0.176,
+          0.044
+        ],
+        "color": [
+          "#E8FFF0",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "wisp.png"
+      }
+    }
+  ]
+}

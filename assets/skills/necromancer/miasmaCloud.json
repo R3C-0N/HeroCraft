@@ -69,6 +69,18 @@
       "effect": "mistCloud",
       "anchor": "area",
       "from": "impact"
+    },
+    {
+      "effect": "miasmaSkulls",
+      "anchor": "area",
+      "from": "impact",
+      "to": "effectEnd"
+    },
+    {
+      "effect": "miasmaFog",
+      "anchor": "area",
+      "from": "impact",
+      "to": "effectEnd"
     }
   ]
 }

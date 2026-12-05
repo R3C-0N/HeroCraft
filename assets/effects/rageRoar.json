@@ -1,0 +1,16 @@
+{
+  "description": "Hurlement du Berserker : des anneaux rouges jaillissent de la bouche, des traits de choc, et la poussière qui s'écarte au sol.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "ring", "upright": true, "offset": [0, 0, 0.1], "duration": 0.4, "radius": [0.05, 0.4], "thickness": [0.1, 0.02],
+     "color": ["#FFE0D0E0", "#FF3B2F00"], "glow": 3},
+    {"delay": 0.1, "shape": "ring", "upright": true, "offset": [0, 0, 0.15], "duration": 0.45, "radius": [0.05, 0.6], "thickness": [0.12, 0.02],
+     "color": ["#FF6048C0", "#FF3B2F00"], "glow": 2.5},
+    {"shape": "sprite", "duration": 0.3, "offset": [0, 0, 0.05], "size": [0.2, 0.6],
+     "texture": "shockLines.png", "color": ["#FFE0D0F0", "#FF3B2F00"], "glow": 3},
+    {"particles": {"count": 18, "origin": "ring", "origin_radius": 0.2, "direction": "outward", "spread": 10,
+     "speed": [1.2, 1.8], "drag": 1.5, "life": [0.5, 0.8], "size": [0.06, 0.15],
+     "color": ["#B8A68AA0", "#B8A68A00"], "texture": "smoke.png", "block_color": true}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Chevalier de la mort : un éclair vert tombe sur le portail, une flamme verte monte en colonne et un grand crâne s'y dessine un instant.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "lightning", "from_sky": true, "height": 12, "width": 0.3, "strands": 2, "flicker": 12, "duration": 0.25, "color": ["#E8FFF0", "#8CFFB400"], "glow": 5},
+    {"shape": "column", "duration": 0.9, "radius": [0.7, 0.3], "height": [1.0, 3.5], "taper": 0.4, "color": ["#8CFFB4C0", "#8CFFB400"], "glow": 3},
+    {"shape": "sprite", "delay": 0.15, "duration": 0.7, "offset": [0, 2.4, 0], "size": [1.2, 2.4], "texture": "skull.png", "color": ["#E8FFF0E0", "#8CFFB400"], "glow": 3},
+    {"particles": {"count": 30, "origin": "disc", "origin_radius": 0.8, "direction": "up", "speed": [0.6, 1.5], "gravity": -0.5,
+     "life": [0.8, 1.2], "size": [0.6, 1.4], "color": ["#120E16C0", "#120E1600"], "texture": "smoke.png"}}
+  ]
+}

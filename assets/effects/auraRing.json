@@ -1,5 +1,6 @@
 {
   "description": "Cercle lumineux persistant au sol, d'où montent des lueurs.",
+  "class_tint": true,
   "unit": "area",
   "layers": [
     {

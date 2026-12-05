@@ -1,0 +1,12 @@
+{
+  "description": "Danse des balles : le Ranger tournoie et arrose tout autour de lui, des traçantes cyan partent en couronne et des éclairs de bouche crépitent à ses mains.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "particles": {"rate": 50, "offset": [0, 1.2, 0], "origin": "point", "direction": "outward", "spread": 180, "speed": [22, 28], "life": [0.22, 0.25],
+     "size": [0.18, 0.12], "color": ["#F0FFFFFF", "#38E8FF60"], "glow": 4, "texture": "soft.png"}},
+    {"loop": true, "particles": {"rate": 12, "offset": [0, 1.2, 0], "origin": "ring", "origin_radius": 0.6, "direction": "none", "orbit": 720, "life": [0.06, 0.08],
+     "size": [0.8, 0.5], "spin": [-400, 400], "color": ["#FFFFFFFF", "#38E8FF00"], "glow": 5, "texture": "muzzleFlash.png"}},
+    {"loop": true, "particles": {"rate": 20, "offset": [0, 1.0, 0], "origin": "ring", "origin_radius": 0.5, "direction": "up", "spread": 60, "speed": [2, 4], "gravity": 14,
+     "life": [0.4, 0.7], "size": [0.06, 0.04], "color": ["#F0FFFF", "#38E8FF00"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

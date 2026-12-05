@@ -1,0 +1,39 @@
+{
+  "description": "Les yeux s'allument : deux points de lumière vive au visage, avec une traînée qui suit la tête.",
+  "class_tint": true,
+  "layers": [
+    {
+      "shape": "sprite",
+      "loop": true,
+      "offset": [0.07, 0.03, 0.2],
+      "size": 0.2,
+      "color": ["#FFFFFFFF", "#FFFFFFFF"],
+      "glow": 9,
+      "texture": "soft.png",
+      "fade_in": 0.15,
+      "fade_out": 0.4
+    },
+    {
+      "shape": "sprite",
+      "loop": true,
+      "offset": [-0.07, 0.03, 0.2],
+      "size": 0.2,
+      "color": ["#FFFFFFFF", "#FFFFFFFF"],
+      "glow": 9,
+      "texture": "soft.png",
+      "fade_in": 0.15,
+      "fade_out": 0.4
+    },
+    {
+      "shape": "sprite",
+      "loop": true,
+      "offset": [0, 0.03, 0.2],
+      "size": 0.75,
+      "color": ["#FFE6A060", "#FFE6A060"],
+      "glow": 3,
+      "texture": "spark.png",
+      "fade_in": 0.15,
+      "fade_out": 0.4
+    }
+  ]
+}

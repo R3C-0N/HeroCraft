@@ -155,6 +155,16 @@ impl GestureLibrary {
         (Self { gestures }, errors)
     }
 
+    /// Relit les gestes (banc d'essai des compétences) ; renvoie les erreurs de lecture
+    pub(crate) fn reload(&mut self) -> Vec<String> {
+        let Some(dir) = herocraft_common::skills::asset_dir(herocraft_common::skills::GESTURES_DIR) else {
+            return vec!["dossier des gestes introuvable".into()];
+        };
+        let (library, errors) = Self::load_dir(&dir);
+        *self = library;
+        errors
+    }
+
     pub(crate) fn get(&self, name: &str) -> Option<&Gesture> {
         self.gestures.get(name)
     }

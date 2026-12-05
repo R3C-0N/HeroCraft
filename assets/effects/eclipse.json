@@ -1,0 +1,12 @@
+{
+  "description": "Éclipse du Néant : un soleil noir à couronne violette se lève au-dessus du Voleur, l'ombre tombe sur la zone et une pluie de kunais s'abat sur les ennemis.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "loop": true, "offset": [0, 7, 0], "size": 6.5, "texture": "lightRays.png", "color": ["#A066FFC0", "#A066FFC0"], "glow": 3, "spin": 15, "fade_in": 0.5, "fade_out": 0.6},
+    {"shape": "sprite", "loop": true, "offset": [0, 7, 0], "size": 4.0, "texture": "soft.png", "color": ["#E8D8FFFF", "#E8D8FFFF"], "glow": 4, "fade_in": 0.5, "fade_out": 0.6},
+    {"shape": "sprite", "loop": true, "offset": [0, 7, 0], "size": 3.0, "texture": "soft.png", "color": ["#020104FF", "#020104FF"], "fade_in": 0.5, "fade_out": 0.6},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 10, "texture": "soft.png", "color": ["#06040A90", "#06040A90"], "fade_in": 0.6, "fade_out": 0.6},
+    {"loop": true, "fade_in": 0.6, "fade_out": 0.4, "particles": {"rate": 40, "origin": "disc", "origin_radius": 8, "offset": [0, 9, 0], "direction": "none", "gravity": 40,
+     "life": [0.45, 0.5], "size": [0.8, 0.8], "color": ["#F4E8FFFF", "#A066FFC0"], "glow": 3, "texture": "kunai.png"}}
+  ]
+}

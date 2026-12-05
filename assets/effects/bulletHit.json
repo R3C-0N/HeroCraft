@@ -1,0 +1,10 @@
+{
+  "description": "Impact d'une balle du Ranger : un viseur hexagonal se referme sur la cible, un éclat en étoile et des étincelles cyan ricochent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.22, "offset": [0, 1.0, 0], "size": [1.6, 0.6], "spin": 180, "texture": "reticle.png", "color": ["#F0FFFFE0", "#38E8FF00"], "glow": 3.5},
+    {"shape": "sprite", "duration": 0.1, "offset": [0, 1.0, 0], "size": [0.5, 1.4], "spin": 300, "texture": "muzzleFlash.png", "color": ["#FFFFFFFF", "#38E8FF00"], "glow": 5},
+    {"particles": {"count": 12, "offset": [0, 1.0, 0], "origin": "point", "direction": "random", "speed": [4, 8], "gravity": 8, "drag": 2, "life": [0.15, 0.35],
+     "size": [0.06, 0.0], "color": ["#F0FFFF", "#38E8FF00"], "glow": 4, "texture": "spark.png"}}
+  ]
+}

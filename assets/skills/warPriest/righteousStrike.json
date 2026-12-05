@@ -61,6 +61,11 @@
       "effect": "healSparkles",
       "anchor": "body",
       "from": "impact"
+    },
+    {
+      "effect": "verdictCross",
+      "anchor": "target",
+      "from": "hit"
     }
   ]
 }

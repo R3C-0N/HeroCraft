@@ -56,6 +56,12 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "bladeCyclone",
+      "anchor": "feet",
+      "from": "start",
+      "to": "end"
     }
   ]
 }

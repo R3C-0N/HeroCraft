@@ -71,6 +71,11 @@
       "effect": "shockRing",
       "anchor": "feet",
       "from": "impact"
+    },
+    {
+      "effect": "bearRunes",
+      "anchor": "feet",
+      "from": "impact"
     }
   ],
   "form": "runicBear",

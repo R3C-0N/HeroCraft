@@ -890,6 +890,16 @@ pub struct Visual {
     /// Fin du visuel ; sans elle, il dure le temps de ses couches
     #[serde(default)]
     pub to: Option<Moment>,
+    /// Teinte (`#RRGGBB`) qui remplace la couleur de l'effet en gardant sa lumière ; `"none"`
+    /// garde les couleurs de l'effet même s'il prend d'habitude celle de la classe
+    #[serde(default)]
+    pub color: Option<String>,
+    /// Taille de l'effet, multipliée (1 par défaut)
+    #[serde(default)]
+    pub scale: Option<f32>,
+    /// Lueur de l'effet, multipliée (1 par défaut)
+    #[serde(default)]
+    pub glow: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -909,6 +919,10 @@ pub(super) struct SkillFile {
     pub(super) sounds: BTreeMap<String, String>,
     #[serde(default)]
     pub(super) special: Option<String>,
+    #[serde(default)]
+    pub(super) feel: Feel,
+    #[serde(default = "yes")]
+    pub(super) flourish: bool,
     #[serde(default)]
     pub(super) graft: Option<String>,
     #[serde(default)]
@@ -935,6 +949,10 @@ pub struct SkillDef {
     pub sounds: BTreeMap<String, String>,
     /// Mécanique écrite en Rust, appelée par son nom (ultimes et cas uniques)
     pub special: Option<String>,
+    /// Poids de ses coups à l'écran, champ par champ au-dessus de celui de son geste
+    pub feel: Feel,
+    /// Le geste joue ses effets d'accompagnement (`assets/effects/flourishes/gestures.json`)
+    pub flourish: bool,
     /// Pièce greffée sur le lanceur tant que durent ses effets (`assets/skills/models/<id>.gltf` :
     /// patte de loup, fourrure d'ours… du Druide)
     pub graft: Option<String>,
@@ -964,12 +982,42 @@ impl SkillDef {
     }
 }
 
-/// Durée et impact d'un geste, la seule partie des gestes que les règles lisent
+/// Durée et impact d'un geste, la seule partie des gestes que les règles lisent, et le poids de
+/// ses coups à l'écran (que le client seul lit)
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub struct GestureTiming {
     pub duration: f32,
     #[serde(default = "half")]
     pub impact: f32,
+    #[serde(default)]
+    pub feel: Feel,
+}
+
+/// Le poids d'un coup à l'écran, quand il touche : le jeu se fige un instant, la caméra tremble,
+/// l'écran s'éclaire. Une compétence (`feel`) l'emporte sur son geste, champ par champ.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Feel {
+    /// Arrêt sur image à la touche, en secondes (0,03 à 0,12)
+    #[serde(default)]
+    pub hitstop: Option<f32>,
+    /// Secousse de la caméra, de 0 (rien) à 1 (très forte)
+    #[serde(default)]
+    pub shake: Option<f32>,
+    /// Éclat de l'écran, de 0 à 1
+    #[serde(default)]
+    pub flash: Option<f32>,
+}
+
+impl Feel {
+    /// Les champs de `self`, sinon ceux de `fallback`
+    pub fn or(self, fallback: Feel) -> Feel {
+        Feel { hitstop: self.hitstop.or(fallback.hitstop), shake: self.shake.or(fallback.shake), flash: self.flash.or(fallback.flash) }
+    }
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn half() -> f32 {

@@ -58,6 +58,16 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "muzzleBlast",
+      "anchor": "rightHand",
+      "from": "impact"
+    },
+    {
+      "effect": "tracerVolley",
+      "anchor": "rightHand",
+      "from": "impact"
     }
   ]
 }

@@ -58,6 +58,12 @@
       "effect": "healSparkles",
       "anchor": "body",
       "from": "impact"
+    },
+    {
+      "effect": "soulStream",
+      "anchor": "body",
+      "from": "impact",
+      "to": "end"
     }
   ]
 }

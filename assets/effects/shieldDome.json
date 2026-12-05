@@ -1,5 +1,6 @@
 {
   "description": "Dôme protecteur translucide autour du héros ou de la zone.",
+  "class_tint": true,
   "unit": "area",
   "layers": [
     {
@@ -14,8 +15,8 @@
       "delay": 0.25,
       "loop": true,
       "radius": 1.0,
-      "color": ["#BFE3FF40", "#BFE3FF40"],
-      "glow": 1.5,
+      "color": ["#8CC8FF90", "#8CC8FF90"],
+      "glow": 3,
       "pulse": 0.5
     },
     {

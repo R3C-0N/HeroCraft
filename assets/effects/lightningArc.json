@@ -1,34 +1,38 @@
 {
-  "description": "Arc électrique qui crépite vers l'avant.",
+  "description": "Arc électrique qui zigzague et se ramifie vers l'avant.",
   "layers": [
     {
-      "shape": "streak",
-      "duration": 0.18,
+      "shape": "lightning",
+      "duration": 0.22,
       "length": 6,
       "width": [
-        0.15,
-        0.03
+        0.16,
+        0.05
       ],
+      "strands": 3,
+      "flicker": 20,
       "color": [
         "#E0F8FF",
         "#60C0FF00"
       ],
-      "glow": 5
+      "glow": 6
     },
     {
+      "shape": "lightning",
       "delay": 0.08,
-      "shape": "streak",
-      "duration": 0.14,
+      "duration": 0.16,
       "length": 5,
       "width": [
         0.1,
-        0.02
+        0.03
       ],
+      "strands": 1,
+      "flicker": 26,
       "color": [
         "#FFFFFF",
         "#80D0FF00"
       ],
-      "glow": 5
+      "glow": 6
     },
     {
       "particles": {

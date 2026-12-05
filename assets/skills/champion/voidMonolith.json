@@ -76,6 +76,11 @@
   },
   "visuals": [
     {
+      "effect": "energyPillar",
+      "anchor": "feet",
+      "from": "impact"
+    },
+    {
       "effect": "etheriumAura",
       "anchor": "body",
       "from": "start",

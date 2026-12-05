@@ -1,0 +1,14 @@
+{
+  "description": "Grâce sur un allié soigné (Chapelain) : une auréole qui s'allume au-dessus de la tête, des plumes qui descendent autour du corps, et des grains de lumière qui montent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.9, "offset": [0, 2.2, 0], "radius": [0.15, 0.4],
+     "texture": "halo.png", "color": ["#FFFFFFFF", "#FFE7A000"], "glow": 4},
+    {"particles": {"count": 7, "origin": "disc", "origin_radius": 0.6, "offset": [0, 2.4, 0], "direction": "none",
+     "gravity": 1.4, "drag": 1.5, "life": [0.9, 1.3], "size": [0.28, 0.2], "spin": [-160, 160],
+     "color": ["#FFFFFFF0", "#FFF2C800"], "glow": 1.8, "texture": "feather.png"}},
+    {"particles": {"count": 24, "origin": "cylinder", "origin_radius": 0.45, "origin_height": 1.8, "direction": "up",
+     "speed": [0.6, 1.4], "drag": 0.5, "life": [0.6, 1.1], "size": [0.08, 0.0],
+     "color": ["#FFFBEA", "#FFE7A000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

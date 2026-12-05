@@ -1,0 +1,10 @@
+{
+  "description": "Grand Cerf : sur son passage, des fleurs de lumière verte éclosent au sol et des feuilles montent en spirale, l'aura de régénération qu'il laisse derrière lui.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.3, "particles": {"rate": 25, "origin": "disc", "origin_radius": 0.8, "direction": "none",
+     "life": [0.8, 1.2], "size": [0.1, 0.5], "spin": [-60, 60], "color": ["#F0FFE0E0", "#86E05A00"], "glow": 2.5, "texture": "star.png"}},
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.3, "particles": {"rate": 20, "origin": "disc", "origin_radius": 0.8, "direction": "up", "orbit": 180, "speed": [1, 2],
+     "life": [0.7, 1.1], "size": [0.2, 0.1], "spin": [-300, 300], "color": ["#D8F8B0", "#86E05A00"], "glow": 1.6, "texture": "leaf.png"}}
+  ]
+}

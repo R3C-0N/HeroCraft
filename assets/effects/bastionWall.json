@@ -1,0 +1,13 @@
+{
+  "description": "Bastion de Lumière : un mur de lumière monte tout autour de la zone, sur un sceau sacré, et retombe en grains.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "column", "duration": 1.2, "radius": 1.0, "height": [0.05, 0.9], "taper": 1.0,
+     "color": ["#FFF6D8A0", "#FFE9A800"], "glow": 2.5},
+    {"shape": "disc", "on_ground": true, "duration": 1.4, "radius": 1.0, "spin": 25,
+     "texture": "holySigil.png", "color": ["#FFF6D8E0", "#FFD06000"], "glow": 3},
+    {"particles": {"count": 60, "origin": "ring", "origin_radius": 1.0, "direction": "up", "speed": [2, 4.5], "drag": 0.6,
+     "life": [0.5, 1.0], "size": [0.1, 0.0], "color": ["#FFF8E0", "#FFC04000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

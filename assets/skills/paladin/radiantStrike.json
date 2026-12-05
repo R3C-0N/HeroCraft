@@ -60,6 +60,11 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "sunImpact",
+      "anchor": "weapon",
+      "from": "impact"
     }
   ]
 }

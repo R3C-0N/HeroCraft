@@ -46,6 +46,12 @@
   },
   "visuals": [
     {
+      "effect": "singularityCore",
+      "anchor": "area",
+      "from": "start",
+      "to": "impact"
+    },
+    {
       "effect": "etheriumAura",
       "anchor": "body",
       "from": "start",

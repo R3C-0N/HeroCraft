@@ -81,6 +81,11 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "arrowStorm",
+      "anchor": "area",
+      "from": "impact"
     }
   ]
 }

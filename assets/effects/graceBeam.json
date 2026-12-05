@@ -1,0 +1,19 @@
+{
+  "description": "Rai de grâce (Chapelain) : trois auréoles descendent l'une après l'autre sur la cible dans un rai pâle et fin, une auréole se pose au sol, et des plumes tombent en tournoyant.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "column", "duration": 0.7, "radius": [0.25, 0.08], "height": 6,
+     "color": ["#FFFBEA90", "#FFE7A000"], "glow": 2.5},
+    {"shape": "disc", "on_ground": true, "duration": 0.5, "offset": [0, 3.2, 0], "radius": [0.9, 0.5],
+     "texture": "halo.png", "color": ["#FFFFFFFF", "#FFE7A000"], "glow": 4},
+    {"shape": "disc", "on_ground": true, "delay": 0.1, "duration": 0.5, "offset": [0, 2.1, 0], "radius": [0.9, 0.5],
+     "texture": "halo.png", "color": ["#FFFFFFFF", "#FFE7A000"], "glow": 4},
+    {"shape": "disc", "on_ground": true, "delay": 0.2, "duration": 0.5, "offset": [0, 1.0, 0], "radius": [0.9, 0.5],
+     "texture": "halo.png", "color": ["#FFFFFFFF", "#FFE7A000"], "glow": 4},
+    {"shape": "disc", "on_ground": true, "delay": 0.3, "duration": 0.7, "radius": [0.4, 1.5],
+     "texture": "halo.png", "color": ["#FFFFFFFF", "#FFE7A000"], "glow": 3.5},
+    {"particles": {"count": 14, "origin": "disc", "origin_radius": 0.9, "offset": [0, 3.5, 0], "direction": "none",
+     "gravity": 1.6, "drag": 1.5, "life": [1.0, 1.6], "size": [0.4, 0.3], "spin": [-160, 160],
+     "color": ["#FFFFFFF0", "#FFF2C800"], "glow": 1.8, "texture": "feather.png"}}
+  ]
+}

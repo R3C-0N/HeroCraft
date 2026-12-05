@@ -1,0 +1,12 @@
+{
+  "description": "Marque de la proie (Chasseur de monstres) : la marque du chasseur s'imprime en grand sur la cible en se serrant, puis une taille en croix la barre.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.35, "offset": [0, 1.1, 0], "size": [3.4, 1.8], "spin": -120,
+     "texture": "huntMark.png", "color": ["#FFE0E0FF", "#E8333FC0"], "glow": 3.5},
+    {"shape": "sprite", "delay": 0.3, "duration": 0.4, "offset": [0, 1.1, 0], "size": [1.8, 2.8],
+     "texture": "crossSlash.png", "color": ["#FFFFFFFF", "#E8333F00"], "glow": 5},
+    {"shape": "sprite", "delay": 0.3, "duration": 0.3, "offset": [0, 1.1, 0], "size": [1.8, 2.4],
+     "texture": "huntMark.png", "color": ["#E8333FC0", "#E8333F00"], "glow": 2}
+  ]
+}

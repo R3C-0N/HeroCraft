@@ -2,6 +2,7 @@
   "description": "Bouclier ou arme levé devant soi, tenu tant que la touche est pressée.",
   "duration": 0.6,
   "legs": "free",
+  "feel": {"hitstop": 0.03, "shake": 0.12},
   "loop": [0.4, 0.7],
   "keys": [
     {"t": 0.0},

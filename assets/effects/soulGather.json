@@ -1,0 +1,63 @@
+{
+  "description": "Les âmes s'aspirent vers la main du Nécromancien avant le sort : des feux follets convergent, un petit crâne lumineux grossit au creux de la main.",
+  "class_tint": true,
+  "layers": [
+    {
+      "loop": true,
+      "fade_in": 0.05,
+      "particles": {
+        "rate": 30,
+        "origin": "sphere",
+        "origin_radius": 1.2,
+        "direction": "inward",
+        "speed": [
+          2.4,
+          3.4
+        ],
+        "life": [
+          0.3,
+          0.4
+        ],
+        "size": [
+          0.66,
+          0.176
+        ],
+        "color": [
+          "#E8FFF040",
+          "#8CFFB4FF"
+        ],
+        "glow": 3,
+        "texture": "wisp.png"
+      }
+    },
+    {
+      "shape": "sprite",
+      "duration": 0.6,
+      "size": [
+        0.1,
+        0.7
+      ],
+      "color": [
+        "#8CFFB440",
+        "#E8FFF0E0"
+      ],
+      "glow": 3.5,
+      "texture": "skull.png"
+    },
+    {
+      "shape": "sprite",
+      "duration": 0.6,
+      "size": [
+        0.2,
+        0.9
+      ],
+      "pulse": 5,
+      "color": [
+        "#8CFFB430",
+        "#C8FFD8A0"
+      ],
+      "glow": 3,
+      "texture": "soft.png"
+    }
+  ]
+}

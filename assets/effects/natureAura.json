@@ -1,0 +1,10 @@
+{
+  "description": "Aura du Druide pendant un geste : des feuilles tournent autour du corps, des grains de lumière verte montent du sol.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.2, "particles": {"rate": 18, "origin": "ring", "origin_radius": 0.8, "offset": [0, 0.3, 0], "direction": "up", "orbit": 260, "speed": [0.6, 1.2],
+     "life": [0.8, 1.2], "size": [0.22, 0.12], "spin": [-250, 250], "color": ["#D8F8B0", "#86E05A00"], "glow": 1.6, "texture": "leaf.png"}},
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.2, "particles": {"rate": 30, "origin": "disc", "origin_radius": 1.0, "direction": "up", "speed": [0.6, 1.4],
+     "life": [0.5, 0.9], "size": [0.07, 0.0], "color": ["#F0FFE0", "#86E05A00"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

@@ -71,6 +71,12 @@
       "anchor": "feet",
       "from": "impact",
       "to": "end"
+    },
+    {
+      "effect": "gearSeal",
+      "anchor": "feet",
+      "from": "start",
+      "to": "impact"
     }
   ]
 }

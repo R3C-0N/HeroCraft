@@ -27,6 +27,7 @@ mod app;
 mod benchmark;
 mod block_interaction;
 mod camera;
+mod capture;
 mod cinematic;
 mod collision;
 mod creature_render;
@@ -47,6 +48,7 @@ mod paper_cards;
 mod player_stats;
 mod renderer;
 mod saves;
+mod skill_bench;
 mod skill_models;
 mod skill_play;
 mod ui;
@@ -350,6 +352,7 @@ fn apply_charge_events(
         travel: None,
         delay: 0.0,
         projectile: None,
+        style: Default::default(),
     };
     let mut remesh = false;
     for event in events {
@@ -457,6 +460,7 @@ fn apply_assault_events(
                 travel: None,
                 delay: 0.0,
                 projectile: None,
+                style: Default::default(),
             }]),
             AssaultEvent::Notify(name, at) => {
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(name).at(at));

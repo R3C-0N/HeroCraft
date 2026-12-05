@@ -13,6 +13,17 @@ struct PostUniform {
     mode: vec4<u32>,
     // Temps figé (vision) : x part de l'effet (0 à 1), y horloge en secondes, z largeur / hauteur
     frozen: vec4<f32>,
+    // Éclat de l'écran après un gros coup : rgb couleur linéaire, a part
+    flash: vec4<f32>,
+    // Bords de l'écran assombris et teintés (ultimes) : rgb couleur linéaire, a part
+    vignette: vec4<f32>,
+    // Lignes de vitesse (ruées, bonds) : x part, y horloge en secondes, z largeur / hauteur
+    speed: vec4<f32>,
+    // Onde qui déforme l'air : centre à l'écran (xy), rayon en hauteurs d'image (z), force (w)
+    wave: vec4<f32>,
+    // Mise en scène d'un gros coup : x = monde assombri, y = image d'impact, z = couleurs
+    // séparées et flou radial
+    drama: vec4<f32>,
 };
 
 @group(0) @binding(0) var src_tex: texture_2d<f32>;
@@ -253,17 +264,89 @@ fn time_frozen(c: vec3<f32>, uv: vec2<f32>, pixel: vec2<f32>) -> vec3<f32> {
     return mix(c, clamp(v, vec3<f32>(0.0), vec3<f32>(1.0)), amount);
 }
 
+/// Effets d'écran des compétences : bords teintés d'une ultime, lignes de vitesse, éclat d'un
+/// gros coup (dans cet ordre, l'éclat par-dessus tout)
+fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
+    var c = c_in;
+    let p = (uv - 0.5) * vec2<f32>(post.speed.z, 1.0);
+    let r = length(p);
+    // Bords assombris, et la couleur de l'ultime qui monte des coins
+    if post.vignette.a > 0.0 {
+        // Un cadre net : le milieu de l'image reste intact, les bords battent doucement
+        let beat = 0.92 + 0.08 * sin(post.speed.y * 5.0);
+        let edge = pow(smoothstep(0.52, 0.98, r * beat), 1.4) * post.vignette.a;
+        let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let tinted = post.vignette.rgb * (0.35 + 1.2 * l);
+        c = mix(c, tinted * (1.0 - 0.35 * edge), min(edge * 1.3, 1.0));
+    }
+    // Lignes de vitesse : des traits fins qui partent du centre, renouvelés sans cesse
+    if post.speed.x > 0.0 {
+        let angle = atan2(p.y, p.x);
+        let slot = floor(angle * 38.0);
+        let frame = floor(post.speed.y * 24.0);
+        let pick = frozen_hash(vec2<f32>(slot, frame));
+        let within = abs(fract(angle * 38.0) - 0.5);
+        let line = step(0.72, pick) * (1.0 - smoothstep(0.08, 0.22, within));
+        let reach = smoothstep(0.28 + 0.25 * frozen_hash(vec2<f32>(slot, frame + 7.0)), 0.95, r);
+        c = mix(c, vec3<f32>(1.0), line * reach * post.speed.x * 0.8);
+    }
+    // Bandes noires d'une mini-cinématique : l'image passe en format cinéma
+    if post.speed.w > 0.0 {
+        let bar = 0.12 * post.speed.w;
+        if uv.y < bar || uv.y > 1.0 - bar {
+            c = vec3<f32>(0.0);
+        }
+    }
+    // Éclat : l'image se noie un instant dans la couleur du coup
+    if post.flash.a > 0.0 {
+        c = mix(c, post.flash.rgb, post.flash.a * 0.75) + post.flash.rgb * post.flash.a * 0.25;
+    }
+    return clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
 @fragment
 fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
-    var hdr = sanitize(textureSampleLevel(src_tex, src_sampler, in.uv, 0.0).rgb);
+    // Onde d'un gros coup : l'image se tord le long d'un anneau qui s'élargit
+    var uv = in.uv;
+    var wave_glow = 0.0;
+    if post.wave.w > 0.0 {
+        let aspect = post.speed.z;
+        let d = (in.uv - post.wave.xy) * vec2<f32>(aspect, 1.0);
+        let r = length(d);
+        let width = 0.05 + 0.08 * post.wave.z;
+        let ring = exp(-pow((r - post.wave.z) / width, 2.0));
+        uv = in.uv - (d / max(r, 1e-4)) / vec2<f32>(aspect, 1.0) * ring * post.wave.w * 0.09;
+        // Le front de l'onde brille un peu : l'air chauffé
+        wave_glow = ring * post.wave.w * 0.28;
+    }
+    var hdr = sanitize(textureSampleLevel(src_tex, src_sampler, uv, 0.0).rgb);
+    // Gros impact : l'image file vers le centre et ses couleurs se séparent vers les bords
+    if post.drama.z > 0.0 {
+        let to_center = (vec2<f32>(0.5) - uv) * 0.045 * post.drama.z;
+        var blur = hdr;
+        for (var i = 1; i <= 4; i = i + 1) {
+            blur = blur + sanitize(textureSampleLevel(src_tex, src_sampler, uv + to_center * f32(i) * 0.25, 0.0).rgb);
+        }
+        hdr = blur / 5.0;
+        let split = (uv - 0.5) * 0.014 * post.drama.z;
+        hdr.r = sanitize(textureSampleLevel(src_tex, src_sampler, uv + split, 0.0).rgb).r;
+        hdr.b = sanitize(textureSampleLevel(src_tex, src_sampler, uv - split, 0.0).rgb).b;
+    }
+    // Un gros sort se prépare : le monde s'assombrit et pâlit, seules les lueurs restent vives
+    if post.drama.x > 0.0 {
+        let l = dot(hdr, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let keep = smoothstep(1.0, 2.5, l * post.params.x);
+        let dim = mix(hdr, vec3<f32>(l) * vec3<f32>(0.55, 0.5, 0.8), 0.7) * 0.3;
+        hdr = mix(hdr, dim, post.drama.x * (1.0 - keep));
+    }
     // Temps figé : léger dédoublement des couleurs vers les bords, comme une image arrêtée
     if post.frozen.x > 0.0 {
-        let shift = (in.uv - 0.5) * 0.006 * post.frozen.x;
-        hdr.r = sanitize(textureSampleLevel(src_tex, src_sampler, in.uv + shift, 0.0).rgb).r;
-        hdr.b = sanitize(textureSampleLevel(src_tex, src_sampler, in.uv - shift, 0.0).rgb).b;
+        let shift = (uv - 0.5) * 0.006 * post.frozen.x;
+        hdr.r = sanitize(textureSampleLevel(src_tex, src_sampler, uv + shift, 0.0).rgb).r;
+        hdr.b = sanitize(textureSampleLevel(src_tex, src_sampler, uv - shift, 0.0).rgb).b;
     }
-    let bloom = textureSampleLevel(bloom_tex, src_sampler, in.uv, 0.0).rgb;
-    var c = (hdr + bloom * post.params.y) * post.params.x;
+    let bloom = textureSampleLevel(bloom_tex, src_sampler, uv, 0.0).rgb;
+    var c = (hdr * (1.0 + wave_glow) + bloom * post.params.y) * post.params.x;
     // Temps couvert : lumière grise et diffuse, couleurs ternies (le ciel bleu devient gris)
     let overcast = bitcast<f32>(post.mode.z);
     c = mix(c, vec3<f32>(dot(c, vec3<f32>(0.3, 0.5, 0.2))) * vec3<f32>(0.95, 0.98, 1.0), 0.6 * overcast);
@@ -279,6 +362,32 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
     if post.frozen.x > 0.0 {
         mapped = time_frozen(mapped, in.uv, in.clip_pos.xy);
     }
+    // Image d'impact façon anime : un dessin à l'encre sur fond blanc. Les contours viennent des
+    // écarts de luminance (en échelle logarithmique, pour qu'un corps dans l'ombre garde les
+    // siens) ; seules les ombres profondes restent pleines
+    // Un coup ordinaire (image d'impact à demi, sous 0,5) n'a pas l'encre, qui délave l'image :
+    // il serre plutôt le contraste et pousse les couleurs le temps d'un battement
+    if post.drama.y > 0.0 && post.drama.y < 0.5 {
+        let k = min(post.drama.y * 5.0, 1.0);
+        let l = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let saturated = mix(vec3<f32>(l), mapped, 1.0 + 0.2 * k);
+        let curved = clamp((saturated - 0.5) * (1.0 + 0.35 * k) + 0.5 - 0.05 * k, vec3<f32>(0.0), vec3<f32>(1.0));
+        mapped = curved;
+    }
+    if post.drama.y >= 0.5 {
+        let l = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let px = 1.5 / vec2<f32>(textureDimensions(src_tex));
+        let lum = vec3<f32>(0.2126, 0.7152, 0.0722);
+        let lx0 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv - vec2<f32>(px.x, 0.0), 0.0).rgb), lum) + 0.01);
+        let lx1 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv + vec2<f32>(px.x, 0.0), 0.0).rgb), lum) + 0.01);
+        let ly0 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv - vec2<f32>(0.0, px.y), 0.0).rgb), lum) + 0.01);
+        let ly1 = log2(dot(sanitize(textureSampleLevel(src_tex, src_sampler, uv + vec2<f32>(0.0, px.y), 0.0).rgb), lum) + 0.01);
+        let edge = smoothstep(0.45, 0.9, length(vec2<f32>(lx1 - lx0, ly1 - ly0)));
+        let paper = smoothstep(0.03, 0.07, l) * (1.0 - edge);
+        let ink = mix(vec3<f32>(0.02, 0.01, 0.03), vec3<f32>(1.0, 0.98, 0.94), paper);
+        mapped = mix(mapped, ink, post.drama.y);
+    }
+    mapped = skill_screen_fx(mapped, in.uv);
 
     // Tramage d'un demi-pas de quantification, appliqué dans l'espace encodé
     let noise = interleaved_gradient_noise(in.clip_pos.xy) - 0.5;

@@ -37,6 +37,9 @@ struct CameraUniform {
     frozen: vec4<f32>,
     // Temps figé : position du héros (xyz), d'où partent les veines du Néant
     frozen_center: vec4<f32>,
+    // Lumière des sorts (effects.rs, `Effects::lights`) : 4 lumières, chacune sa position et sa
+    // portée (xyz, w ; portée 0 : éteinte) puis sa couleur déjà multipliée par sa force (rgb)
+    spell_lights: array<vec4<f32>, 8>,
 };
 
 @group(0) @binding(0)
@@ -184,3 +187,22 @@ fn void_veins(world_pos: vec3<f32>) -> vec3<f32> {
     return lit * reach;
 }
 
+
+// Lumière que les sorts en cours jettent sur un point de normale `n` : elle décroît jusqu'à sa
+// portée, plus forte sur les faces tournées vers elle
+fn spell_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    var sum = vec3<f32>(0.0);
+    for (var i = 0u; i < 4u; i = i + 1u) {
+        let at = camera.spell_lights[i * 2u];
+        if (at.w <= 0.0) {
+            continue;
+        }
+        let d = at.xyz - p;
+        let dist = length(d);
+        let fall = clamp(1.0 - dist / at.w, 0.0, 1.0);
+        let facing = 0.3 + 0.7 * max(dot(n, d / max(dist, 1e-4)), 0.0);
+        sum = sum + camera.spell_lights[i * 2u + 1u].rgb * (fall * fall * facing);
+    }
+    // Jamais assez pour délaver ce qu'elle éclaire
+    return min(sum, vec3<f32>(1.2));
+}

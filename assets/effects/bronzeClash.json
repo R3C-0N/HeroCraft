@@ -1,0 +1,15 @@
+{
+  "description": "Impact du Champion : un choc sourd de bronze, un anneau dressé qui claque, des traits de choc et des étincelles cuivrées.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.12, "offset": [0, 1.0, 0], "size": [0.6, 1.6],
+     "texture": "soft.png", "color": ["#FFF6E0FF", "#D8C8A800"], "glow": 4},
+    {"shape": "ring", "upright": true, "duration": 0.24, "offset": [0, 1.0, 0], "radius": [0.2, 1.2], "thickness": [0.2, 0.02],
+     "color": ["#FFF0D0F0", "#D8C8A800"], "glow": 3},
+    {"shape": "sprite", "duration": 0.2, "offset": [0, 1.0, 0], "size": [1.0, 2.4],
+     "texture": "shockLines.png", "color": ["#FFF0D0E0", "#D8C8A800"], "glow": 2.5},
+    {"particles": {"count": 16, "offset": [0, 1.0, 0], "origin": "point", "direction": "random",
+     "speed": [2.5, 5.5], "gravity": 12, "drag": 1.5, "life": [0.25, 0.5], "size": [0.07, 0.01],
+     "color": ["#FFF0D0", "#C0703000"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

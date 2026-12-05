@@ -1,0 +1,64 @@
+{
+  "description": "Monolithe d'énergie qui jaillit du sol : un fût en volume qui monte et s'effile, une sphère à sa base, des débris en cubes et des rubans qui l'enlacent.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {
+      "shape": "column",
+      "duration": 1.6,
+      "radius": [0.18, 0.12],
+      "height": [0.2, 1.6],
+      "taper": 0.35,
+      "spin": 60,
+      "color": ["#E8D0FFE0", "#A060FF00"],
+      "glow": 4
+    },
+    {
+      "shape": "column",
+      "duration": 1.2,
+      "radius": [0.3, 0.22],
+      "height": [0.1, 1.1],
+      "taper": 0.5,
+      "spin": -90,
+      "color": ["#B080FFA0", "#6030C000"],
+      "glow": 2.5
+    },
+    {
+      "shape": "spiral",
+      "duration": 1.4,
+      "sweep": true,
+      "radius": 0.3,
+      "height": 1.5,
+      "taper": 0.3,
+      "turns": 2.5,
+      "strands": 3,
+      "width": 0.03,
+      "spin": 360,
+      "color": ["#F4E8FFFF", "#C090FF00"],
+      "glow": 4
+    },
+    {
+      "shape": "dome",
+      "duration": 0.5,
+      "radius": [0.1, 0.55],
+      "color": ["#E0C8FFC0", "#A070FF00"],
+      "glow": 3
+    },
+    {
+      "particles": {
+        "count": 26,
+        "cube": true,
+        "origin": "disc",
+        "origin_radius": 0.25,
+        "direction": "up",
+        "spread": 50,
+        "speed": [5, 10],
+        "gravity": 22,
+        "life": [0.7, 1.2],
+        "size": [0.28, 0.2],
+        "spin": [-300, 300],
+        "color": ["#5E5248", "#5E5248"]
+      }
+    }
+  ]
+}

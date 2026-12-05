@@ -4,10 +4,10 @@
     {
       "shape": "trail",
       "loop": true,
-      "width": [0.06, 0.0],
-      "life": 0.2,
-      "color": ["#FFFFFF90", "#FFFFFF00"],
-      "glow": 1.2
+      "width": [0.16, 0.0],
+      "life": 0.3,
+      "color": ["#FFFFFFC0", "#FFFFFF00"],
+      "glow": 2.5
     }
   ]
 }

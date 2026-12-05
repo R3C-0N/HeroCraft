@@ -66,6 +66,11 @@
       "effect": "healSparkles",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "purifyingTide",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

@@ -1,0 +1,75 @@
+{
+ "description": "Lame d'air en vol (Lame du vent) : un grand croissant blanc qui tournoie, un second plus pâle derrière, et un sillage de vent.",
+ "class_tint": true,
+ "layers": [
+  {
+   "shape": "sprite",
+   "loop": true,
+   "size": 1.6,
+   "spin": 1080,
+   "texture": "crescent.png",
+   "color": [
+    "#FFFFFFFF",
+    "#FFFFFFFF"
+   ],
+   "glow": 3.5
+  },
+  {
+   "shape": "sprite",
+   "loop": true,
+   "size": 2.2,
+   "spin": -720,
+   "texture": "crescent.png",
+   "color": [
+    "#C8FFF490",
+    "#C8FFF490"
+   ],
+   "glow": 2
+  },
+  {
+   "shape": "trail",
+   "loop": true,
+   "width": [
+    0.6,
+    0.0
+   ],
+   "life": 0.3,
+   "color": [
+    "#E8FFF8C0",
+    "#7FFFE000"
+   ],
+   "glow": 2.2
+  },
+  {
+   "loop": true,
+   "particles": {
+    "rate": 40,
+    "origin": "point",
+    "direction": "random",
+    "speed": [
+     0.5,
+     1.5
+    ],
+    "drag": 3,
+    "life": [
+     0.2,
+     0.4
+    ],
+    "size": [
+     0.35,
+     0.1
+    ],
+    "spin": [
+     -300,
+     300
+    ],
+    "color": [
+     "#F0FFFAA0",
+     "#7FFFE000"
+    ],
+    "glow": 1.6,
+    "texture": "wisp.png"
+   }
+  }
+ ]
+}

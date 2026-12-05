@@ -30,6 +30,7 @@ impl OrbitCamera {
         }
 
         self.hurt_shake = (self.hurt_shake - dt).max(0.0);
+        self.tick_impact_shake(dt);
         let crouch_target = if self.is_crouching() { 1.0 } else { 0.0 };
         self.crouch_blend += (crouch_target - self.crouch_blend).clamp(-dt / CROUCH_SECS, dt / CROUCH_SECS);
         if self.is_dead {

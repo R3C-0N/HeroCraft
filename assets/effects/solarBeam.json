@@ -1,0 +1,15 @@
+{
+  "description": "Rai solaire (Paladin) : un soleil qui s'allume au-dessus de la cible et y plonge une colonne de lumière drue, un soleil plaqué au sol, et des braises qui jaillissent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.5, "offset": [0, 3.4, 0], "size": [1.4, 3.0], "spin": 90,
+     "texture": "sunburst.png", "color": ["#FFFFFFFF", "#FFC94A00"], "glow": 5},
+    {"shape": "column", "delay": 0.08, "duration": 0.45, "radius": [0.7, 0.25], "height": 3.4,
+     "color": ["#FFFDF0F0", "#FFC94A00"], "glow": 4.5},
+    {"shape": "disc", "on_ground": true, "delay": 0.08, "duration": 0.6, "radius": [0.6, 2.0], "spin": -60,
+     "texture": "sunburst.png", "color": ["#FFFDF0FF", "#FFB03000"], "glow": 4},
+    {"delay": 0.1, "particles": {"count": 22, "origin": "ring", "origin_radius": 0.5, "direction": "outward", "spread": 50,
+     "speed": [2.5, 5], "gravity": 6, "drag": 1.5, "life": [0.4, 0.8], "size": [0.1, 0.0],
+     "color": ["#FFFDF0", "#FFA02000"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

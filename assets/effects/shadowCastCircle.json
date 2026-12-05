@@ -1,0 +1,11 @@
+{
+  "description": "Cercle du Voleur : une flaque d'ombre s'étend sous les pieds, bordée de croissants violets qui tournent, et des filets noirs en montent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.4, "texture": "soft.png", "color": ["#06040AD0", "#06040AD0"], "fade_in": 0.15, "fade_out": 0.25},
+    {"loop": true, "particles": {"rate": 6, "origin": "ring", "origin_radius": 1.0, "direction": "none", "orbit": 260, "life": [0.6, 0.8],
+     "size": [0.5, 0.3], "spin": [-200, 200], "color": ["#E8D8FFC0", "#A066FF00"], "glow": 3, "texture": "crescent.png"}},
+    {"loop": true, "particles": {"rate": 16, "origin": "disc", "origin_radius": 1.1, "direction": "up", "speed": [0.6, 1.4], "gravity": -0.5,
+     "life": [0.5, 0.9], "size": [0.3, 0.1], "color": ["#0C0814B0", "#0C081400"], "texture": "flame.png"}}
+  ]
+}

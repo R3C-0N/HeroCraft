@@ -1,0 +1,14 @@
+{
+  "description": "Dôme de grâce (Chapelain) : un dôme doux, ourlé d'une auréole au sol, sous une pluie lente de plumes.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "dome", "duration": 0.3, "radius": [0.2, 1.0], "color": ["#FFFBEA00", "#FFFBEA60"], "glow": 1.5},
+    {"shape": "dome", "delay": 0.3, "loop": true, "radius": 1.0, "color": ["#FFF2C870", "#FFF2C870"], "glow": 2.5, "pulse": 0.5},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.1,
+     "texture": "halo.png", "color": ["#FFFBEAD0", "#FFFBEAD0"], "glow": 3, "fade_in": 0.3, "fade_out": 0.4},
+    {"loop": true, "particles": {"rate": 6, "origin": "disc", "origin_radius": 0.8, "offset": [0, 0.9, 0], "direction": "none",
+     "gravity": 0.25, "drag": 1.5, "life": [1.2, 1.8], "size": [0.06, 0.05], "spin": [-140, 140],
+     "color": ["#FFFFFFE0", "#FFF2C800"], "glow": 1.6, "texture": "feather.png"}}
+  ]
+}
