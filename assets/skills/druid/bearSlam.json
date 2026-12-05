@@ -46,6 +46,11 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "bearRunes",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

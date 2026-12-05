@@ -17,5 +17,15 @@
     "bodyAura": "necroAura",
     "healSparkles": "soulMotes",
     "groundBurst": "boneBurst"
+  },
+  "druid": {
+    "impactSpark": "wildImpact",
+    "slashArc": "clawRend",
+    "shockRing": "rootWave",
+    "shapeshiftBurst": "wildShift",
+    "castCircle": "druidCastCircle",
+    "bodyAura": "natureAura",
+    "chargeGather": "leafGather",
+    "dustPuff": "leafDust"
   }
 }

@@ -433,6 +433,99 @@ def hand():
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
+
+def leaf():
+    """Feuille : limbe en amande, nervure centrale et nervures obliques creusées, pétiole"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    pts = []
+    for i in range(64):
+        t = i / 63
+        y = BIG * (0.08 + 0.78 * t)
+        w = BIG * 0.30 * math.sin(math.pi * t) ** 0.8 * (1.0 - 0.25 * t)
+        pts.append((c + w, y))
+    pts += [(c - x + c - c, y) for (x, y) in reversed(pts)]
+    pts = pts[:64] + [(2 * c - x, y) for (x, y) in reversed(pts[:64])]
+    d.polygon(pts, fill=255)
+    d.line([(c, BIG * 0.1), (c, BIG * 0.97)], fill=90, width=14)
+    for k in range(5):
+        y = BIG * (0.25 + 0.12 * k)
+        for side in (-1, 1):
+            d.line([(c, y + 30), (c + side * BIG * 0.15 * (1 - 0.15 * k), y - 30)], fill=150, width=8)
+    return from_mask(m, 1.5)
+
+
+def claw_marks():
+    """Trois entailles parallèles en biais, effilées aux deux bouts : griffes d'une bête"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    for k in (-1, 0, 1):
+        x0, y0 = BIG * (0.30 + 0.17 * k), BIG * 0.08
+        x1, y1 = BIG * (0.70 + 0.17 * k), BIG * 0.92
+        dx, dy = x1 - x0, y1 - y0
+        length = math.hypot(dx, dy)
+        nx, ny = -dy / length, dx / length
+        width = 46 if k == 0 else 36
+        pts = []
+        for i in range(21):
+            t = i / 20
+            w = width * math.sin(math.pi * t) ** 0.6
+            pts.append((x0 + dx * t + nx * w, y0 + dy * t + ny * w))
+        for i in range(20, -1, -1):
+            t = i / 20
+            w = width * math.sin(math.pi * t) ** 0.6 * 0.3
+            pts.append((x0 + dx * t - nx * w, y0 + dy * t - ny * w))
+        d.polygon(pts, fill=255)
+    return from_mask(m, 1.5)
+
+
+def root_sigil():
+    """Sceau du Druide : anneau tressé de racines, feuilles aux quatre points, triskèle au centre"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    # Deux racines qui s'entrelacent autour du cercle
+    for phase in (0.0, math.pi):
+        pts = []
+        for i in range(361):
+            a = i / 360 * math.tau
+            r = BIG * (0.42 + 0.025 * math.sin(a * 12 + phase))
+            pts.append((c + math.cos(a) * r, c + math.sin(a) * r))
+        d.line(pts, fill=255, width=12)
+    d.ellipse([c - BIG * 0.36, c - BIG * 0.36, c + BIG * 0.36, c + BIG * 0.36], outline=255, width=5)
+    # Radicelles qui partent vers l'intérieur
+    rng = random.Random(3)
+    for i in range(18):
+        a = i * math.tau / 18 + rng.uniform(-0.1, 0.1)
+        x, y = c + math.cos(a) * BIG * 0.40, c + math.sin(a) * BIG * 0.40
+        for _ in range(4):
+            a += rng.uniform(-0.4, 0.4)
+            nx, ny = x - math.cos(a) * 22, y - math.sin(a) * 22
+            d.line([(x, y), (nx, ny)], fill=255, width=5)
+            x, y = nx, ny
+    # Triskèle : trois spirales
+    for k in range(3):
+        base = k * math.tau / 3
+        pts = []
+        for i in range(80):
+            t = i / 79
+            a = base + t * 3.4
+            r = BIG * 0.2 * t
+            pts.append((c + math.cos(a) * r, c + math.sin(a) * r))
+        d.line(pts, fill=255, width=12)
+    # Feuilles aux quatre points cardinaux, à l'extérieur
+    lf = np.asarray(leaf().resize((int(BIG * 0.14), int(BIG * 0.14)), Image.LANCZOS))[..., 3]
+    for k in range(4):
+        a = k * 90
+        tile = Image.fromarray(lf, "L").rotate(-a, expand=True)
+        r = BIG * 0.43
+        x = c + math.cos(math.radians(a - 90)) * r - tile.width / 2
+        y = c + math.sin(math.radians(a - 90)) * r - tile.height / 2
+        m.paste(255, (int(x), int(y)), tile)
+    return from_mask(m, 1.2)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -453,6 +546,9 @@ TEXTURES = {
     "wisp": wisp,
     "necroSigil": necro_sigil,
     "hand": hand,
+    "leaf": leaf,
+    "clawMarks": claw_marks,
+    "rootSigil": root_sigil,
 }
 
 

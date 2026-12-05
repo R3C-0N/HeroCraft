@@ -1,0 +1,9 @@
+{
+  "description": "Avant le coup du Druide, des feuilles convergent vers la main ou l'arme en tournant, autour d'une lueur verte.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.05, "particles": {"rate": 30, "origin": "sphere", "origin_radius": 1.1, "direction": "inward", "orbit": 200, "speed": [2.2, 3.2],
+     "life": [0.3, 0.4], "size": [0.22, 0.06], "spin": [-300, 300], "color": ["#D8F8B060", "#86E05AFF"], "glow": 2, "texture": "leaf.png"}},
+    {"shape": "sprite", "duration": 0.6, "size": [0.15, 0.6], "pulse": 6, "color": ["#86E05A40", "#E0FFC8C0"], "glow": 3, "texture": "soft.png"}
+  ]
+}

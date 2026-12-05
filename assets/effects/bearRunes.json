@@ -1,0 +1,10 @@
+{
+  "description": "Ours runique : le sceau de racines s'imprime au sol sous l'ours, sa lueur bat, et la terre se fend.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 1.4, "radius": [1.1, 0.95], "spin": 8, "pulse": 3, "texture": "rootSigil.png", "color": ["#F0FFE0FF", "#86E05A00"], "glow": 3.5},
+    {"shape": "disc", "on_ground": true, "duration": 2.0, "radius": 0.8, "texture": "crack.png", "color": ["#2A2418E0", "#2A241800"]},
+    {"shape": "column", "duration": 0.5, "radius": [1.0, 1.05], "height": [0.05, 0.5], "taper": 1.0, "color": ["#C8F0A080", "#86E05A00"], "glow": 2}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "description": "Cercle d'incantation du Druide : un sceau de racines sous les pieds, des feuilles qui tournent en montant autour de lui.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.4, "spin": 25, "texture": "rootSigil.png", "color": ["#E0FFC8B0", "#E0FFC8B0"], "glow": 2.4, "fade_in": 0.15, "fade_out": 0.25},
+    {"loop": true, "particles": {"rate": 22, "origin": "ring", "origin_radius": 1.1, "direction": "up", "orbit": 160, "speed": [0.6, 1.4], "drag": 0.3,
+     "life": [0.7, 1.1], "size": [0.2, 0.1], "spin": [-200, 200], "color": ["#D8F8B0", "#86E05A00"], "glow": 1.6, "texture": "leaf.png"}}
+  ]
+}

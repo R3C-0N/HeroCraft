@@ -119,6 +119,9 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `wisp.png` | feu follet : tête lumineuse et traînée qui ondule |
 | `necroSigil.png` | sceau à crâne, anneau de pointes : Nécromancien |
 | `hand.png` | main spectrale aux doigts crochus qui sort du sol |
+| `leaf.png` | feuille, nervures creusées : Druide |
+| `clawMarks.png` | trois griffures en biais |
+| `rootSigil.png` | sceau de racines tressées, triskèle au centre : Druide |
 
 ## Liste des effets
 
@@ -213,6 +216,16 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `legionRise` | Légion du Néant : armée d'âmes qui surgit de toute la zone |
 | `poltergeistFlight` | Poltergeist : crâne hurlant qui file droit devant |
 | `miasmaFog` | Miasme : brume verdâtre qui roule sur la zone |
+| `wildImpact` | impact : griffures, feuilles arrachées, terre (Druide) |
+| `clawRend` | grandes griffures qui restent un instant sur la cible (Druide) |
+| `rootWave` | onde : sceau de racines, terre et feuilles (Druide) |
+| `wildShift` | métamorphose : tourbillon de feuilles, sceau debout (Druide) |
+| `druidCastCircle` | cercle d'incantation de racines et feuilles (Druide) |
+| `natureAura` | feuilles et lumière autour du corps (Druide) |
+| `leafGather` | feuilles aspirées vers la main (Druide) |
+| `leafDust` | poussière et feuilles aux pieds (Druide) |
+| `bearRunes` | Ours runique : sceau de racines qui bat, sol fendu |
+| `stagBloom` | Grand Cerf : fleurs de lumière et feuilles sur son passage |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |

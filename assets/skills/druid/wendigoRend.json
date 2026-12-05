@@ -41,6 +41,11 @@
       "effect": "bloodSplash",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "clawRend",
+      "anchor": "target",
+      "from": "hit"
     }
   ]
 }
