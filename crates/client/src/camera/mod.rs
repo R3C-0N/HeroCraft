@@ -177,6 +177,8 @@ pub(crate) struct OrbitCamera {
     death_fall: f32,
     /// Cinématique en cours : elle tient la caméra (le joueur reste où il est)
     pub cinematic: Option<CinematicView>,
+    /// Point imposé autour duquel le relief se détaille (banc d'essai : l'œil de sa caméra fixe)
+    pub lod_focus: Option<Vec3>,
 }
 
 /// Caméra imposée par une cinématique, dans le repère du monde
@@ -256,6 +258,7 @@ impl Default for OrbitCamera {
             is_dead: false,
             death_fall: 0.0,
             cinematic: None,
+            lod_focus: None,
         }
     }
 }

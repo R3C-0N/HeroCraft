@@ -9,7 +9,7 @@ impl OrbitCamera {
     /// Point autour duquel le relief se détaille : l'œil du joueur, même quand une cinématique
     /// tient la caméra (la scène de papier, loin au-dessus, ne doit pas faire perdre le sol)
     pub(crate) fn lod_eye(&self) -> Vec3 {
-        self.effective_eye
+        self.lod_focus.unwrap_or(self.effective_eye)
     }
 
     /// Matrice View-Projection avec FOV adaptatif selon le mode (FPS immersif -> Satellite téléobjectif)

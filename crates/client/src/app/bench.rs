@@ -91,6 +91,11 @@ impl App {
             eye = eye.normalize_or_zero() * ground;
         }
         camera.cinematic = Some(camera::CinematicView { eye, target, up, fov: 50f32.to_radians() });
+        // Le relief se détaille autour de l'œil du banc, quelle que soit la vraie caméra du jeu
+        camera.lod_focus = Some(eye);
+        if camera.target_distance > camera.base_radius {
+            camera.set_view(3.0, None, None);
+        }
         ui_state.bench_panel = Some(bench.panel());
     }
 }
