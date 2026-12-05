@@ -395,6 +395,44 @@ def necro_sigil():
     return from_mask(m, 1.2)
 
 
+
+def hand():
+    """Main spectrale qui sort du sol, doigts crochus vers le haut, effilée vers le poignet"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    # Paume large et poignet qui s'efface vers le bas
+    d.rounded_rectangle([c - 175, BIG * 0.42, c + 175, BIG * 0.70], radius=70, fill=255)
+    d.polygon([(c - 150, BIG * 0.62), (c + 150, BIG * 0.62), (c + 90, BIG * 0.98), (c - 90, BIG * 0.98)], fill=255)
+    # Quatre doigts en éventail, trois phalanges, le bout recourbé vers la paume : une griffe
+    for i, (x0, lean, length) in enumerate([(-130, -0.5, 0.28), (-45, -0.17, 0.34), (45, 0.17, 0.33), (130, 0.48, 0.27)]):
+        x, y = c + x0, BIG * 0.46
+        a = -math.pi / 2 + lean
+        w = 70.0
+        curl = 0.07 if x0 < 0 else -0.07
+        for k in range(3):
+            seg = BIG * length / 3
+            nx, ny = x + math.cos(a) * seg, y + math.sin(a) * seg
+            d.line([(x, y), (nx, ny)], fill=255, width=int(w))
+            d.ellipse([nx - w / 2, ny - w / 2, nx + w / 2, ny + w / 2], fill=255)
+            x, y = nx, ny
+            a += curl * (k + 1)
+            w *= 0.8
+        # Griffe pointue au bout
+        tip = (x + math.cos(a) * 60, y + math.sin(a) * 60)
+        side = (math.cos(a + math.pi / 2) * w / 2, math.sin(a + math.pi / 2) * w / 2)
+        d.polygon([(x + side[0], y + side[1]), (x - side[0], y - side[1]), tip], fill=255)
+    # Pouce écarté
+    d.line([(c - 150, BIG * 0.62), (c - 265, BIG * 0.50), (c - 300, BIG * 0.40)], fill=255, width=56)
+    d.ellipse([c - 328, BIG * 0.40 - 28, c - 272, BIG * 0.40 + 28], fill=255)
+    img = from_mask(m, 3.0)
+    # Le poignet se fond dans le sol
+    a = np.asarray(img, np.float32)
+    fade = np.clip((BIG * 0.98 - np.arange(BIG)) / (BIG * 0.3), 0, 1)[:, None]
+    a[..., 3] *= fade
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -414,6 +452,7 @@ TEXTURES = {
     "skull": skull,
     "wisp": wisp,
     "necroSigil": necro_sigil,
+    "hand": hand,
 }
 
 

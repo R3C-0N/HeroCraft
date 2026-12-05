@@ -37,7 +37,7 @@
   },
   "visuals": [
     {
-      "effect": "spiritSkull",
+      "effect": "poltergeistFlight",
       "anchor": "rightHand",
       "from": "impact"
     },

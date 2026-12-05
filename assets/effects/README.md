@@ -118,6 +118,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `skull.png` | crâne de face, regard mauvais : Nécromancien |
 | `wisp.png` | feu follet : tête lumineuse et traînée qui ondule |
 | `necroSigil.png` | sceau à crâne, anneau de pointes : Nécromancien |
+| `hand.png` | main spectrale aux doigts crochus qui sort du sol |
 
 ## Liste des effets
 
@@ -210,6 +211,8 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `soulVortex` | Tempête d'âmes : tourbillon de fumée, crânes et feux follets |
 | `miasmaSkulls` | Miasme : crânes qui montent dans la brume |
 | `legionRise` | Légion du Néant : armée d'âmes qui surgit de toute la zone |
+| `poltergeistFlight` | Poltergeist : crâne hurlant qui file droit devant |
+| `miasmaFog` | Miasme : brume verdâtre qui roule sur la zone |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |

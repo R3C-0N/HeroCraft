@@ -64,7 +64,8 @@
     {
       "effect": "shadowSmoke",
       "anchor": "area",
-      "from": "impact"
+      "from": "impact",
+      "scale": 0.5
     },
     {
       "effect": "etheriumAura",

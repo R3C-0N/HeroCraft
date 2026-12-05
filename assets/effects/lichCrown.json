@@ -2,11 +2,102 @@
   "description": "Seigneur liche : une couronne de crânes verts tourne en montant au-dessus du portail, un éclat de lumière au centre, des feux follets qui s'envolent.",
   "class_tint": true,
   "layers": [
-    {"particles": {"count": 6, "offset": [0, 1.5, 0], "origin": "ring", "origin_radius": 1.2, "direction": "up", "speed": [0.6, 0.6], "orbit": 140,
-     "life": [1.3, 1.3], "size": [0.9, 0.5], "color": ["#E8FFF0F0", "#8CFFB400"], "glow": 3, "texture": "skull.png"}},
-    {"shape": "sprite", "duration": 0.6, "offset": [0, 2.0, 0], "size": [0.4, 2.2], "texture": "crossFlare.png", "color": ["#FFFFFFFF", "#8CFFB400"], "glow": 5},
-    {"shape": "ring", "on_ground": true, "duration": 0.8, "radius": [0.5, 2.5], "thickness": 0.1, "color": ["#C8FFD8", "#8CFFB400"], "glow": 3},
-    {"particles": {"count": 20, "offset": [0, 1.5, 0], "origin": "sphere", "origin_radius": 1.0, "direction": "up", "speed": [1.5, 3],
-     "life": [0.6, 1.0], "size": [0.4, 0.1], "color": ["#E8FFF0", "#8CFFB400"], "glow": 3, "texture": "wisp.png"}}
+    {
+      "particles": {
+        "count": 6,
+        "offset": [
+          0,
+          1.5,
+          0
+        ],
+        "origin": "ring",
+        "origin_radius": 1.2,
+        "direction": "up",
+        "speed": [
+          0.6,
+          0.6
+        ],
+        "orbit": 140,
+        "life": [
+          1.3,
+          1.3
+        ],
+        "size": [
+          0.9,
+          0.5
+        ],
+        "color": [
+          "#E8FFF0F0",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "skull.png"
+      }
+    },
+    {
+      "shape": "sprite",
+      "duration": 0.6,
+      "offset": [
+        0,
+        2.0,
+        0
+      ],
+      "size": [
+        0.4,
+        2.2
+      ],
+      "texture": "crossFlare.png",
+      "color": [
+        "#FFFFFFFF",
+        "#8CFFB400"
+      ],
+      "glow": 5
+    },
+    {
+      "shape": "ring",
+      "on_ground": true,
+      "duration": 0.8,
+      "radius": [
+        0.5,
+        2.5
+      ],
+      "thickness": 0.1,
+      "color": [
+        "#C8FFD8",
+        "#8CFFB400"
+      ],
+      "glow": 3
+    },
+    {
+      "particles": {
+        "count": 20,
+        "offset": [
+          0,
+          1.5,
+          0
+        ],
+        "origin": "sphere",
+        "origin_radius": 1.0,
+        "direction": "up",
+        "speed": [
+          1.5,
+          3
+        ],
+        "life": [
+          0.6,
+          1.0
+        ],
+        "size": [
+          0.88,
+          0.22
+        ],
+        "color": [
+          "#E8FFF0",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "wisp.png"
+      }
+    }
   ]
 }

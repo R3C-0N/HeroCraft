@@ -1,0 +1,12 @@
+{
+  "description": "Miasme : une brume verdâtre épaisse roule au sol sur toute la zone tant qu'elle dure, avec des volutes plus sombres.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"loop": true, "fade_in": 0.6, "fade_out": 0.8, "particles": {"rate": 40, "origin": "disc", "origin_radius": 0.9, "direction": "random", "speed": [0.05, 0.15], "gravity": -0.02,
+     "life": [2.0, 3.0], "size": [0.3, 0.45], "spin": [-20, 20], "color": ["#7CC89470", "#5A8C6A00"], "glow": 1.3, "texture": "smoke.png"}},
+    {"loop": true, "fade_in": 0.6, "fade_out": 0.8, "particles": {"rate": 15, "origin": "disc", "origin_radius": 0.8, "direction": "random", "speed": [0.05, 0.1],
+     "life": [2.0, 3.0], "size": [0.25, 0.35], "spin": [-20, 20], "color": ["#1A201C60", "#1A201C00"], "texture": "smoke.png"}},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.0, "texture": "soft.png", "color": ["#3C6A4C70", "#3C6A4C70"], "fade_in": 0.6, "fade_out": 0.8}
+  ]
+}

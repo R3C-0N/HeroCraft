@@ -2,11 +2,88 @@
   "description": "Cercle d'incantation du Nécromancien : le sceau à crâne sous les pieds, une flaque d'ombre, et des feux follets qui montent en ondulant.",
   "class_tint": true,
   "layers": [
-    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.6, "spin": -30, "texture": "necroSigil.png", "color": ["#C8FFD8C0", "#C8FFD8C0"], "glow": 2.6, "fade_in": 0.15, "fade_out": 0.25},
-    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.3, "texture": "soft.png", "color": ["#08050AD0", "#08050AD0"], "fade_in": 0.15, "fade_out": 0.25},
-    {"loop": true, "particles": {"rate": 14, "origin": "disc", "origin_radius": 1.3, "direction": "up", "speed": [0.8, 1.8], "drag": 0.3,
-     "life": [0.6, 1.0], "size": [0.35, 0.1], "color": ["#E8FFF0", "#8CFFB400"], "glow": 3, "texture": "wisp.png"}},
-    {"loop": true, "particles": {"rate": 20, "origin": "disc", "origin_radius": 1.2, "direction": "up", "speed": [0.3, 0.8], "gravity": -0.3,
-     "life": [0.8, 1.3], "size": [0.4, 1.0], "color": ["#120E1690", "#120E1600"], "texture": "smoke.png"}}
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "loop": true,
+      "radius": 1.1,
+      "spin": -30,
+      "texture": "necroSigil.png",
+      "color": [
+        "#C8FFD890",
+        "#C8FFD890"
+      ],
+      "glow": 2.6,
+      "fade_in": 0.15,
+      "fade_out": 0.25
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "loop": true,
+      "radius": 0.9,
+      "texture": "soft.png",
+      "color": [
+        "#08050AD0",
+        "#08050AD0"
+      ],
+      "fade_in": 0.15,
+      "fade_out": 0.25
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 14,
+        "origin": "disc",
+        "origin_radius": 1.3,
+        "direction": "up",
+        "speed": [
+          0.8,
+          1.8
+        ],
+        "drag": 0.3,
+        "life": [
+          0.6,
+          1.0
+        ],
+        "size": [
+          0.77,
+          0.22
+        ],
+        "color": [
+          "#E8FFF0",
+          "#8CFFB400"
+        ],
+        "glow": 3,
+        "texture": "wisp.png"
+      }
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 20,
+        "origin": "disc",
+        "origin_radius": 1.2,
+        "direction": "up",
+        "speed": [
+          0.3,
+          0.8
+        ],
+        "gravity": -0.3,
+        "life": [
+          0.8,
+          1.3
+        ],
+        "size": [
+          0.4,
+          1.0
+        ],
+        "color": [
+          "#120E1690",
+          "#120E1600"
+        ],
+        "texture": "smoke.png"
+      }
+    }
   ]
 }
