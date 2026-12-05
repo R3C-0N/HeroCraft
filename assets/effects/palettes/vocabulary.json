@@ -27,5 +27,14 @@
     "bodyAura": "natureAura",
     "chargeGather": "leafGather",
     "dustPuff": "leafDust"
+  },
+  "thief": {
+    "impactSpark": "shadowCut",
+    "arrowTrail": "shadowTrail",
+    "thrustStreak": "shadowThrust",
+    "bodyAura": "shadowAura",
+    "chargeGather": "shadowGather",
+    "castCircle": "shadowCastCircle",
+    "dustPuff": "shadowStep"
   }
 }

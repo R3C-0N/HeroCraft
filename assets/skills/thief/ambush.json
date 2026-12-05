@@ -54,6 +54,11 @@
       "effect": "bloodSplash",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "ambushCross",
+      "anchor": "target",
+      "from": "hit"
     }
   ]
 }

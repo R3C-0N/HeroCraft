@@ -123,6 +123,8 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `clawMarks.png` | trois griffures en biais |
 | `rootSigil.png` | sceau de racines tressées, triskèle au centre : Druide |
 | `feather.png` | plume effilochée |
+| `crescent.png` | croissant fin et tranchant : trace d'une lame |
+| `kunai.png` | kunai, pointe en haut |
 
 ## Liste des effets
 
@@ -229,6 +231,17 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `stagBloom` | Grand Cerf : fleurs de lumière et feuilles sur son passage |
 | `soulStream` | Siphon d'âme : flot de feux follets et de crânes qui revient vers le lanceur |
 | `featherGale` | Plumes de bourrasque : ailes déployées et mur de plumes vers l'avant |
+| `shadowCut` | impact : croissant de lame violet doublé d'encre (Voleur) |
+| `shadowTrail` | traînée d'ombre d'un carreau (Voleur) |
+| `shadowThrust` | estoc d'ombre et kunai de lumière (Voleur) |
+| `shadowAura` | flamme noire qui s'arrache du corps (Voleur) |
+| `shadowGather` | ombre aspirée, croissant qui tourne (Voleur) |
+| `shadowCastCircle` | flaque d'ombre bordée de croissants (Voleur) |
+| `shadowStep` | fumée noire aux pieds (Voleur) |
+| `ambushCross` | Embuscade : deux croissants géants en X sur la cible |
+| `kunaiVolley` | Barrage illusoire : volée de kunais d'ombre |
+| `smokeBank` | Écran de fumée : banc de fumée noire sur la zone |
+| `eclipse` | Éclipse du Néant : soleil noir et pluie de kunais |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |

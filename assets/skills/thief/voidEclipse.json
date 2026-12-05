@@ -84,6 +84,12 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "eclipse",
+      "anchor": "feet",
+      "from": "start",
+      "to": "effectEnd"
     }
   ]
 }

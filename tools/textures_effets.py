@@ -552,6 +552,34 @@ def feather():
     return from_mask(m, 1.5)
 
 
+
+def crescent():
+    """Croissant fin et tranchant : la trace d'une lame qui coupe l'air, épaisse au milieu"""
+    x, y = grid()
+    outer = np.hypot(x, y + 0.35) < 0.95
+    inner = np.hypot(x, y + 0.55) < 0.98
+    band = outer & ~inner & (y < 0.62)
+    # Bords nets, s'effile aux deux pointes
+    fade = np.clip(1.0 - np.abs(x) / 0.95, 0, 1) ** 0.6
+    m = Image.fromarray((band * fade * 255).astype(np.uint8), "L")
+    return from_mask(m, 2.0)
+
+
+def kunai():
+    """Kunai, pointe en haut : lame en losange avec arête, poignée bandée, anneau"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    d.polygon([(c, BIG * 0.02), (c + 95, BIG * 0.36), (c + 40, BIG * 0.50), (c - 40, BIG * 0.50), (c - 95, BIG * 0.36)], fill=255)
+    d.line([(c, BIG * 0.05), (c, BIG * 0.48)], fill=150, width=10)
+    d.rectangle([c - 26, BIG * 0.50, c + 26, BIG * 0.80], fill=255)
+    for k in range(6):
+        y = BIG * (0.53 + 0.045 * k)
+        d.line([(c - 26, y), (c + 26, y + 18)], fill=120, width=6)
+    d.ellipse([c - 70, BIG * 0.80, c + 70, BIG * 0.96], outline=255, width=22)
+    return from_mask(m, 1.5)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -576,6 +604,8 @@ TEXTURES = {
     "clawMarks": claw_marks,
     "rootSigil": root_sigil,
     "feather": feather,
+    "crescent": crescent,
+    "kunai": kunai,
 }
 
 

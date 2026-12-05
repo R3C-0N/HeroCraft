@@ -47,6 +47,11 @@
       "effect": "shadowSmoke",
       "anchor": "aimed",
       "from": "start"
+    },
+    {
+      "effect": "kunaiVolley",
+      "anchor": "aimed",
+      "from": "impact"
     }
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "description": "Écran de fumée : un banc de fumée noire épais se gonfle sur toute la zone et y reste, traversé d'éclats violets.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"particles": {"count": 60, "origin": "disc", "origin_radius": 0.3, "offset": [0, 0.8, 0], "direction": "outward", "speed": [4, 6], "drag": 3,
+     "life": [2.5, 3.5], "size": [0.35, 0.5], "spin": [-20, 20], "color": ["#100C16D8", "#100C1600"], "texture": "smoke.png"}},
+    {"particles": {"count": 30, "origin": "disc", "origin_radius": 0.6, "offset": [0, 1.6, 0], "direction": "random", "speed": [0.2, 0.6], "drag": 1,
+     "life": [2.5, 3.5], "size": [0.3, 0.45], "spin": [-20, 20], "color": ["#18121EC0", "#18121E00"], "texture": "smoke.png"}},
+    {"particles": {"count": 24, "origin": "disc", "origin_radius": 0.8, "offset": [0, 1.0, 0], "direction": "random", "speed": [0.5, 1.5],
+     "life": [0.4, 0.9], "size": [0.02, 0.0], "color": ["#E8D8FF", "#A066FF00"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

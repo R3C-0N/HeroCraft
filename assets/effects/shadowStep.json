@@ -1,0 +1,10 @@
+{
+  "description": "Pas du Voleur : une bouffée de fumée noire aux pieds, piquée d'étincelles violettes.",
+  "class_tint": true,
+  "layers": [
+    {"particles": {"count": 14, "origin": "ring", "origin_radius": 0.4, "direction": "outward", "spread": 20, "speed": [0.8, 1.8], "gravity": -0.3, "drag": 2,
+     "life": [0.5, 0.9], "size": [0.4, 1.0], "color": ["#0C0814C0", "#0C081400"], "texture": "smoke.png"}},
+    {"particles": {"count": 10, "origin": "ring", "origin_radius": 0.4, "direction": "up", "spread": 40, "speed": [1, 2.5], "life": [0.3, 0.6],
+     "size": [0.06, 0.0], "color": ["#E8D8FF", "#A066FF00"], "glow": 3, "texture": "spark.png"}}
+  ]
+}
