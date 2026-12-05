@@ -66,6 +66,8 @@ struct PostUniform {
     vignette: [f32; 4],
     /// Lignes de vitesse : part, horloge en secondes
     speed: [f32; 4],
+    /// Onde qui déforme l'air : centre à l'écran (u, v), rayon (en hauteurs d'image), force
+    wave: [f32; 4],
 }
 
 /// Effets d'écran des compétences, appliqués après le tonemapper
@@ -79,6 +81,9 @@ pub struct ScreenFx {
     pub speed_lines: f32,
     /// Horloge des lignes de vitesse, en secondes
     pub clock: f32,
+    /// Onde qui déforme l'air : centre à l'écran (u, v de 0 à 1), rayon (en hauteurs d'image),
+    /// force (0 à 1)
+    pub wave: [f32; 4],
 }
 
 /// Textures dépendant de la taille de la fenêtre
@@ -151,6 +156,7 @@ impl PostProcess {
                 flash: [0.0; 4],
                 vignette: [0.0; 4],
                 speed: [0.0; 4],
+                wave: [0.0; 4],
             }]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -381,6 +387,7 @@ impl PostProcess {
             flash: [fx.flash[0], fx.flash[1], fx.flash[2], fx.flash[3].clamp(0.0, 1.0)],
             vignette: [fx.vignette[0], fx.vignette[1], fx.vignette[2], fx.vignette[3].clamp(0.0, 1.0)],
             speed: [fx.speed_lines.clamp(0.0, 1.0), fx.clock, frozen[2], 0.0],
+            wave: [fx.wave[0], fx.wave[1], fx.wave[2], fx.wave[3].clamp(0.0, 1.0)],
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(&[uniform]));
     }

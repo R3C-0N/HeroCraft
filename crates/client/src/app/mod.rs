@@ -97,6 +97,8 @@ pub(crate) struct App {
     skill_bench: Option<skill_bench::SkillBench>,
     /// Arrêt sur image en cours après un coup porté, en secondes restantes
     hitstop: f32,
+    /// Onde qui déforme l'air après un gros coup : son centre, son âge (secondes) et sa force
+    shockwave: Option<(glam::Vec3, f32, f32)>,
     /// Éclat de l'écran après un gros coup, de 1 à 0
     screen_flash: f32,
     /// Pieds du héros à l'image précédente, pour sa vitesse (lignes de vitesse)
@@ -318,6 +320,7 @@ impl App {
             bench,
             skill_bench,
             hitstop: 0.0,
+            shockwave: None,
             screen_flash: 0.0,
             last_player_pos: glam::Vec3::ZERO,
             fx_clock: 0.0,

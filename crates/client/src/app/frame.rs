@@ -4,6 +4,8 @@ use super::*;
 
 /// Durée de l'éclat de l'écran après un gros coup, en secondes
 const SCREEN_FLASH_SECS: f32 = 0.22;
+/// Durée de l'onde qui déforme l'air après un gros coup, en secondes
+const SHOCKWAVE_SECS: f32 = 0.45;
 /// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
 const ULTIMATE_TINT: [f32; 3] = [0.32, 0.06, 0.9];
 
@@ -132,7 +134,7 @@ impl App {
     /// Effets d'écran des compétences : éclat d'un gros coup, bords teintés d'une ultime, lignes
     /// de vitesse d'une ruée ou d'un bond
     fn update_screen_fx(&mut self, dt: f32) {
-        let Self { state, skill_play, camera, screen_flash, last_player_pos, fx_clock, ui_state, .. } = self;
+        let Self { state, skill_play, camera, screen_flash, last_player_pos, fx_clock, ui_state, shockwave, .. } = self;
         let now = Instant::now();
         *fx_clock += dt;
         *screen_flash = (*screen_flash - dt / SCREEN_FLASH_SECS).max(0.0);
@@ -149,7 +151,23 @@ impl App {
         // Le héros file pendant un geste, ou un gros coup vient de porter (traits d'impact)
         let lines = if rushing { ((speed - 5.0) / 8.0).clamp(0.0, 1.0).max(*screen_flash * 0.9) } else { 0.0 };
         let ultimate = skill_play.ultimate_amount(now);
+        // L'onde d'un gros coup : un anneau qui s'élargit à l'écran autour du point frappé
+        let mut wave = [0.0; 4];
+        if let Some((at, age, strength)) = shockwave.as_mut() {
+            *age += dt;
+            let t = *age / SHOCKWAVE_SECS;
+            let clip = camera.build_view_projection_matrix() * at.extend(1.0);
+            if t < 1.0 && clip.w > 0.0 {
+                let ndc = clip.truncate() / clip.w;
+                let fade = (1.0 - t) * (1.0 - t);
+                wave = [ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5, 0.05 + 0.7 * t.sqrt(), *strength * fade];
+            }
+            if t >= 1.0 {
+                *shockwave = None;
+            }
+        }
         state.screen_fx = herocraft_render::post::ScreenFx {
+            wave,
             flash: [flash_rgb[0], flash_rgb[1], flash_rgb[2], flash],
             vignette: [ULTIMATE_TINT[0], ULTIMATE_TINT[1], ULTIMATE_TINT[2], ultimate * 0.85],
             speed_lines: lines,

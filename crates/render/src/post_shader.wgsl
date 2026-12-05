@@ -19,6 +19,8 @@ struct PostUniform {
     vignette: vec4<f32>,
     // Lignes de vitesse (ruées, bonds) : x part, y horloge en secondes, z largeur / hauteur
     speed: vec4<f32>,
+    // Onde qui déforme l'air : centre à l'écran (xy), rayon en hauteurs d'image (z), force (w)
+    wave: vec4<f32>,
 };
 
 @group(0) @binding(0) var src_tex: texture_2d<f32>;
@@ -294,14 +296,24 @@ fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
 
 @fragment
 fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
-    var hdr = sanitize(textureSampleLevel(src_tex, src_sampler, in.uv, 0.0).rgb);
+    // Onde d'un gros coup : l'image se tord le long d'un anneau qui s'élargit
+    var uv = in.uv;
+    if post.wave.w > 0.0 {
+        let aspect = post.speed.z;
+        let d = (in.uv - post.wave.xy) * vec2<f32>(aspect, 1.0);
+        let r = length(d);
+        let width = 0.05 + 0.08 * post.wave.z;
+        let ring = exp(-pow((r - post.wave.z) / width, 2.0));
+        uv = in.uv - (d / max(r, 1e-4)) / vec2<f32>(aspect, 1.0) * ring * post.wave.w * 0.03;
+    }
+    var hdr = sanitize(textureSampleLevel(src_tex, src_sampler, uv, 0.0).rgb);
     // Temps figé : léger dédoublement des couleurs vers les bords, comme une image arrêtée
     if post.frozen.x > 0.0 {
-        let shift = (in.uv - 0.5) * 0.006 * post.frozen.x;
-        hdr.r = sanitize(textureSampleLevel(src_tex, src_sampler, in.uv + shift, 0.0).rgb).r;
-        hdr.b = sanitize(textureSampleLevel(src_tex, src_sampler, in.uv - shift, 0.0).rgb).b;
+        let shift = (uv - 0.5) * 0.006 * post.frozen.x;
+        hdr.r = sanitize(textureSampleLevel(src_tex, src_sampler, uv + shift, 0.0).rgb).r;
+        hdr.b = sanitize(textureSampleLevel(src_tex, src_sampler, uv - shift, 0.0).rgb).b;
     }
-    let bloom = textureSampleLevel(bloom_tex, src_sampler, in.uv, 0.0).rgb;
+    let bloom = textureSampleLevel(bloom_tex, src_sampler, uv, 0.0).rgb;
     var c = (hdr + bloom * post.params.y) * post.params.x;
     // Temps couvert : lumière grise et diffuse, couleurs ternies (le ciel bleu devient gris)
     let overcast = bitcast<f32>(post.mode.z);

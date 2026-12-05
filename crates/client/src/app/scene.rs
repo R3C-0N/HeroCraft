@@ -300,12 +300,17 @@ impl App {
 
     /// Compétences : en solo les règles tournent ici, sur nos créatures
     fn tick_skills(&mut self, anim_dt: f32) {
-        let Self { net, ui_state, solo_creatures, camera, skill_effects, skill_play, hitstop, screen_flash, .. } = self;
+        let Self { net, ui_state, solo_creatures, camera, skill_effects, skill_play, hitstop, screen_flash, shockwave, .. } = self;
         let solo_skills =
             (net.is_none() && !ui_state.is_settings_open).then_some((&mut *solo_creatures, camera.player_pos, &mut ui_state.player.stats));
         skill_effects.start(skill_play.tick(anim_dt, solo_skills));
         // Le poids de nos coups : arrêt sur image, secousse de la vue
-        if let Some(feel) = skill_play.take_feel() {
+        if let Some((feel, at)) = skill_play.take_feel() {
+            // Les gros coups déforment l'air : une onde part de leur centre
+            let wave = ((feel.shake.unwrap_or(0.0) - 0.25) / 0.4).clamp(0.0, 1.0).max(feel.flash.unwrap_or(0.0) * 3.0).min(1.0);
+            if wave > 0.0 {
+                *shockwave = Some((at, 0.0, wave));
+            }
             *hitstop = hitstop.max(feel.hitstop.unwrap_or(0.0).clamp(0.0, MAX_HITSTOP));
             camera.impact_shake(feel.shake.unwrap_or(0.0));
             *screen_flash = screen_flash.max(feel.flash.unwrap_or(0.0).clamp(0.0, 1.0));
