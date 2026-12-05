@@ -54,6 +54,12 @@ pollster = "0.3"
 opt-level = 3
 debug = false
 
+# Tests : le code du workspace en opt-level 1 (les dépendances restent en 3 via `dev.package."*"`).
+# Les tests de génération et de cinématiques tournent plusieurs fois plus vite, pour une
+# compilation à peine plus longue ; les assertions de debug et les débordements restent vérifiés.
+[profile.test]
+opt-level = 1
+
 [profile.release]
 opt-level = 3
 lto = "thin"

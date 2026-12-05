@@ -2,11 +2,20 @@ name: Rust
 
 # La CI vérifie le formatage, Clippy (Linux + Windows) et les tests sur `rust`,
 # sur chaque PR ciblant `rust` et à la demande depuis l'onglet Actions (« Run workflow »).
+# Les licences et failles connues (cargo deny) sont vérifiées par deny.yml.
 on:
   push:
     branches: [rust]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "tools/**"
   pull_request:
     branches: [rust]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "tools/**"
   workflow_dispatch:
 
 concurrency:
@@ -35,26 +44,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Les archives LFS (.hcpk des cinématiques) ne sont téléchargées que si elles ont changé :
+      # la clé du cache est la liste de leurs empreintes.
+      - name: Lister les objets LFS
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+      - name: Cache LFS
+        uses: actions/cache@v4
         with:
-          lfs: true
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+      - name: Récupérer les objets LFS
+        run: git lfs pull
       - name: Dépendances système (ALSA, udev)
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev pkg-config
       # La version de Rust vient de rust-toolchain.toml
       - name: Installer Rust
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Seule la branche `rust` enregistre le cache ; les PR le réutilisent sans l'évincer
+          save-if: ${{ github.ref == 'refs/heads/rust' }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
       - name: Clippy
         # Le moindre avertissement fait échouer la CI
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
-        run: cargo test --workspace --locked
-
-  cargo-deny:
-    name: Licences et failles connues (cargo deny)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
+        # nextest exécute en parallèle les tests de tous les binaires (cargo test les enchaîne)
+        run: cargo nextest run --workspace --locked --no-fail-fast
+      - name: Doctests
+        # nextest ne lance pas les doctests
+        run: cargo test --workspace --locked --doc
 
   windows-check:
     name: Clippy Windows (code spécifique Win32)
@@ -64,5 +85,7 @@ jobs:
       - name: Installer Rust
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/rust' }}
       - name: Clippy Windows
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
