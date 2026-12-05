@@ -82,6 +82,19 @@ struct LiveShot {
     since: Instant,
 }
 
+/// Les effets d'accompagnement des gestes, par geste
+fn load_flourishes() -> Result<HashMap<String, Vec<herocraft_common::skills::Visual>>, String> {
+    let Some(path) = herocraft_common::paths::asset_path("assets/effects/flourishes/gestures.json") else {
+        return Ok(HashMap::new());
+    };
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
+    let raw: HashMap<String, serde_json::Value> = serde_json::from_str(&text).map_err(|e| format!("{} : {e}", path.display()))?;
+    raw.into_iter()
+        .filter(|(k, _)| !k.starts_with('_'))
+        .map(|(k, v)| serde_json::from_value(v).map(|list| (k.clone(), list)).map_err(|e| format!("{} ({k}) : {e}", path.display())))
+        .collect()
+}
+
 /// Palier de la roue des ultimes
 const ULTIMATE_TIER: u8 = 4;
 /// Durée la plus longue de la présence d'une ultime à l'écran, en secondes
@@ -177,6 +190,8 @@ pub(crate) struct SkillPlay {
     /// Un saignement vient de tuer le joueur solo (`take_solo_death`)
     solo_died: bool,
     gestures: GestureLibrary,
+    /// Effets d'accompagnement de chaque geste (`assets/effects/flourishes/gestures.json`)
+    flourishes: HashMap<String, Vec<herocraft_common::skills::Visual>>,
     /// Fin de recharge de chaque compétence du joueur local
     ready_at: HashMap<String, Instant>,
     /// Recharge totale, pour dessiner la part écoulée
@@ -217,6 +232,10 @@ impl Default for SkillPlay {
         Self {
             runner: SkillRunner::new(),
             gestures: GestureLibrary::load_default(),
+            flourishes: load_flourishes().unwrap_or_else(|e| {
+                log::warn!("{e}");
+                HashMap::new()
+            }),
             ready_at: HashMap::new(),
             cooldown_of: HashMap::new(),
             plays: Vec::new(),
@@ -398,7 +417,12 @@ impl SkillPlay {
 
     /// Banc d'essai : relit les gestes du héros ; renvoie les erreurs de lecture
     pub(crate) fn reload_gestures(&mut self) -> Vec<String> {
-        self.gestures.reload()
+        let mut errors = self.gestures.reload();
+        match load_flourishes() {
+            Ok(f) => self.flourishes = f,
+            Err(e) => errors.push(e),
+        }
+        errors
     }
 
     /// Banc d'essai : le joueur local repart de zéro (recharges, formes, greffes, renforcements,
@@ -670,6 +694,50 @@ impl SkillPlay {
                 delay: 0.0,
                 projectile: None,
                 style: VisualStyle::of(def, visual),
+            });
+        }
+        // Les effets d'accompagnement du geste : énergie rassemblée, aura, cercle, regard
+        let flourishes = self.flourishes.get(&cast.animation).filter(|_| def.flourish).cloned().unwrap_or_default();
+        let ultimate = def.wheel.as_ref().is_some_and(|w| w.tier >= ULTIMATE_TIER);
+        let ultimate_seconds = (impact + lasting_seconds(cast, rank)).max(duration).clamp(1.5, ULTIMATE_MAX_SECONDS);
+        for visual in &flourishes {
+            let hold = match visual.to {
+                Some(Moment::Impact) => Some(impact.max(0.15)),
+                Some(Moment::End) => Some(duration),
+                _ => None,
+            };
+            // Une ultime garde son aura et son regard tant qu'elle dure
+            let hold = if ultimate && matches!(visual.effect.as_str(), "bodyAura" | "eyeGlow") { Some(ultimate_seconds) } else { hold };
+            self.cues.push(VisualCue {
+                effect: visual.effect.clone(),
+                anchor: visual.anchor,
+                caster: player,
+                point: aimed.unwrap_or(Vec3::ZERO),
+                creature: None,
+                aim,
+                hold,
+                area_blocks: 1.0,
+                travel: None,
+                delay: 0.0,
+                projectile: None,
+                style: VisualStyle::of(def, visual),
+            });
+        }
+        // Une ultime allume toujours le regard du héros
+        if ultimate && !flourishes.iter().any(|v| v.effect == "eyeGlow") {
+            self.cues.push(VisualCue {
+                effect: "eyeGlow".into(),
+                anchor: Anchor::Head,
+                caster: player,
+                point: Vec3::ZERO,
+                creature: None,
+                aim,
+                hold: Some(ultimate_seconds),
+                area_blocks: 1.0,
+                travel: None,
+                delay: 0.0,
+                projectile: None,
+                style: VisualStyle { tint: Some(crate::effects::linear_rgb("#5FE8FF")), ..VisualStyle::default() },
             });
         }
     }
@@ -1240,5 +1308,19 @@ mod tests {
         stats.skills.insert("packClaws".into(), 1);
         let refused = play.request("packClaws", &mut stats, Vec3::NEG_Y, None, None);
         assert_eq!(refused, Err(CastError::InForm.into()), "une autre compétence sous la forme");
+    }
+
+    #[test]
+    fn every_flourish_names_a_gesture_and_an_effect() {
+        let flourishes = load_flourishes().expect("assets/effects/flourishes/gestures.json");
+        let gestures = GestureLibrary::load_default();
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
+        assert!(!flourishes.is_empty());
+        for (gesture, visuals) in &flourishes {
+            assert!(gestures.get(gesture).is_some(), "geste inconnu {gesture}");
+            for v in visuals {
+                assert!(dir.join(format!("{}.json", v.effect)).is_file(), "{gesture} : effet inconnu {}", v.effect);
+            }
+        }
     }
 }

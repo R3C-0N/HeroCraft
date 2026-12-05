@@ -1,0 +1,60 @@
+{
+  "description": "Cercle d'incantation sous les pieds le temps du geste : deux anneaux de runes superposés qui tournent en sens contraires et montent un peu, et une poussière de lumière qui s'en élève.",
+  "class_tint": true,
+  "layers": [
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "loop": true,
+      "radius": 1.5,
+      "spin": 45,
+      "color": ["#FFE6A0B0", "#FFE6A0B0"],
+      "glow": 2.6,
+      "texture": "rune.png",
+      "fade_in": 0.15,
+      "fade_out": 0.25
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "loop": true,
+      "offset": [0, 0.45, 0],
+      "radius": 1.0,
+      "spin": -80,
+      "color": ["#FFF0C090", "#FFF0C090"],
+      "glow": 2.3,
+      "texture": "rune.png",
+      "fade_in": 0.2,
+      "fade_out": 0.25
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "loop": true,
+      "offset": [0, 0.95, 0],
+      "radius": 0.55,
+      "spin": 130,
+      "color": ["#FFF6D870", "#FFF6D870"],
+      "glow": 2.0,
+      "texture": "rune.png",
+      "fade_in": 0.25,
+      "fade_out": 0.25
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 50,
+        "origin": "disc",
+        "origin_radius": 1.4,
+        "direction": "up",
+        "speed": [0.6, 1.8],
+        "drag": 0.3,
+        "life": [0.4, 0.9],
+        "size": [0.06, 0.0],
+        "color": ["#FFF6D8", "#FFE6A000"],
+        "glow": 3,
+        "texture": "spark.png"
+      }
+    }
+  ]
+}

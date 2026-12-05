@@ -921,6 +921,8 @@ pub(super) struct SkillFile {
     pub(super) special: Option<String>,
     #[serde(default)]
     pub(super) feel: Feel,
+    #[serde(default = "yes")]
+    pub(super) flourish: bool,
     #[serde(default)]
     pub(super) graft: Option<String>,
     #[serde(default)]
@@ -949,6 +951,8 @@ pub struct SkillDef {
     pub special: Option<String>,
     /// Poids de ses coups à l'écran, champ par champ au-dessus de celui de son geste
     pub feel: Feel,
+    /// Le geste joue ses effets d'accompagnement (`assets/effects/flourishes/gestures.json`)
+    pub flourish: bool,
     /// Pièce greffée sur le lanceur tant que durent ses effets (`assets/skills/models/<id>.gltf` :
     /// patte de loup, fourrure d'ours… du Druide)
     pub graft: Option<String>,
@@ -1010,6 +1014,10 @@ impl Feel {
     pub fn or(self, fallback: Feel) -> Feel {
         Feel { hitstop: self.hitstop.or(fallback.hitstop), shake: self.shake.or(fallback.shake), flash: self.flash.or(fallback.flash) }
     }
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn half() -> f32 {

@@ -1,0 +1,56 @@
+{
+  "description": "Aura qui flambe autour du corps le temps du geste : des flammèches qui montent le long du héros et un halo à ses pieds, à la couleur de sa classe.",
+  "class_tint": true,
+  "layers": [
+    {
+      "loop": true,
+      "fade_in": 0.12,
+      "fade_out": 0.3,
+      "particles": {
+        "rate": 70,
+        "origin": "cylinder",
+        "origin_radius": 0.42,
+        "origin_height": 1.7,
+        "direction": "up",
+        "spread": 15,
+        "speed": [0.8, 1.8],
+        "gravity": -1.5,
+        "drag": 0.6,
+        "life": [0.25, 0.55],
+        "size": [0.26, 0.04],
+        "color": ["#FFE6A0D0", "#FFB04000"],
+        "glow": 2.4,
+        "texture": "flame.png",
+        "spin": [-60, 60]
+      }
+    },
+    {
+      "loop": true,
+      "fade_in": 0.12,
+      "fade_out": 0.3,
+      "particles": {
+        "rate": 30,
+        "origin": "cylinder",
+        "origin_radius": 0.5,
+        "origin_height": 1.9,
+        "direction": "up",
+        "speed": [1.2, 2.4],
+        "life": [0.3, 0.6],
+        "size": [0.05, 0.0],
+        "color": ["#FFFFFF", "#FFE6A000"],
+        "glow": 4,
+        "texture": "spark.png"
+      }
+    },
+    {
+      "shape": "disc",
+      "on_ground": true,
+      "loop": true,
+      "radius": 0.9,
+      "color": ["#FFE6A060", "#FFE6A060"],
+      "glow": 2,
+      "fade_in": 0.12,
+      "fade_out": 0.3
+    }
+  ]
+}

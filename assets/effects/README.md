@@ -151,6 +151,14 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `linkBeam` | lien lumineux |
 | `spiritSkull` | crâne spectral en vol |
 | `ghostHands` | mains spectrales sortant du sol |
+| `castCircle` | cercle d'incantation à trois étages sous les pieds (accompagnement des gestes) |
+| `bodyAura` | aura qui flambe autour du corps (accompagnement des gestes) |
+| `chargeGather` | énergie aspirée vers la main ou l'arme avant le coup (accompagnement des gestes) |
+| `eyeGlow` | les yeux qui s'allument (cris, invocations, ultimes) |
+
+## Accompagnement des gestes
+
+`flourishes/gestures.json` donne, pour chaque geste du héros, des effets joués en plus des visuels de la compétence, avec les mêmes champs qu'un visuel (`effect`, `anchor`, `from`, `to`, `color`, `scale`, `glow`) : l'énergie qui se rassemble avant un coup, l'aura du corps, le cercle d'incantation, le regard qui s'allume. Ils prennent la teinte de la classe. Une compétence s'en passe avec `"flourish": false`. Une ultime garde son aura et son regard tant qu'elle dure.
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |
 | `mistCloud` | brume au sol |

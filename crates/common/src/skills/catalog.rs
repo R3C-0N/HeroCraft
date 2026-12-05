@@ -199,6 +199,7 @@ impl SkillCatalog {
                             sounds: file.sounds,
                             special: file.special,
                             feel: file.feel,
+                            flourish: file.flourish,
                             graft: file.graft,
                             form: file.form,
                             form_attacks: file.form_attacks,
