@@ -1,15 +1,13 @@
 {
-  "description": "Métamorphose du Druide : un tourbillon de feuilles s'enroule autour du héros pendant que la bête lui pousse membre par membre, une lueur verte se resserre sur lui, et des filets de sève montent en spirale.",
+  "description": "Métamorphose du Druide : quelques feuilles et des filets de sève s'enroulent autour de la silhouette de lumière du héros pendant qu'elle se déforme en bête.",
   "class_tint": true,
   "layers": [
-    {"loop": true, "fade_in": 0.08, "fade_out": 0.15, "particles": {"rate": 70, "origin": "cylinder", "origin_radius": 1.1, "origin_height": 2.0, "direction": "inward", "orbit": 540,
+    {"loop": true, "fade_in": 0.08, "fade_out": 0.15, "particles": {"rate": 24, "origin": "cylinder", "origin_radius": 1.1, "origin_height": 2.0, "direction": "inward", "orbit": 540,
      "speed": [0.6, 1.2], "drag": 0.5, "life": [0.35, 0.55], "size": [0.3, 0.12], "spin": [-500, 500],
      "color": ["#D8F8B0F0", "#86E05A00"], "glow": 1.8, "texture": "leaf.png"}},
-    {"shape": "spiral", "loop": true, "radius": 0.9, "height": 2.2, "turns": 1.6, "strands": 3, "width": 0.16, "taper": 0.4, "spin": 720,
-     "color": ["#E8FFD0B0", "#E8FFD0B0"], "glow": 3, "fade_in": 0.1, "fade_out": 0.15},
-    {"shape": "column", "loop": true, "radius": 0.7, "height": 2.2, "taper": 0.5,
-     "color": ["#B8F08A50", "#B8F08A50"], "glow": 2.5, "pulse": 4, "fade_in": 0.15, "fade_out": 0.1},
-    {"loop": true, "fade_in": 0.1, "fade_out": 0.15, "particles": {"rate": 40, "origin": "ring", "origin_radius": 0.9, "direction": "up", "orbit": 400,
+    {"shape": "spiral", "loop": true, "radius": 0.9, "height": 2.2, "turns": 1.6, "strands": 2, "width": 0.1, "taper": 0.4, "spin": 720,
+     "color": ["#E8FFD0B0", "#E8FFD0B0"], "glow": 2, "fade_in": 0.1, "fade_out": 0.15},
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.15, "particles": {"rate": 18, "origin": "ring", "origin_radius": 0.9, "direction": "up", "orbit": 400,
      "speed": [1.0, 2.0], "life": [0.3, 0.5], "size": [0.06, 0.0], "color": ["#F0FFE0", "#86E05A00"], "glow": 3.5, "texture": "spark.png"}}
   ]
 }

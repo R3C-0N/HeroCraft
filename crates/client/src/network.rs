@@ -812,6 +812,7 @@ impl NetClient {
                     summoner: c.summoner,
                     copy: c.copy,
                     tint: None,
+                    glow: 0.0,
                 })
             })
             .collect()

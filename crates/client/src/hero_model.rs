@@ -963,11 +963,13 @@ pub(crate) struct FigurePose {
     pub lying: f32,
     /// Couleur multipliée à la planche (rouge d'un coup reçu)
     pub tint: [f32; 3],
+    /// Lueur blanche du corps, de 0 à 1 (métamorphose du Druide)
+    pub glow: f32,
 }
 
 impl Default for FigurePose {
     fn default() -> Self {
-        Self { swing: 0.0, bones: [BonePose::default(); Bone::COUNT], lying: 0.0, tint: [1.0; 3] }
+        Self { swing: 0.0, bones: [BonePose::default(); Bone::COUNT], lying: 0.0, tint: [1.0; 3], glow: 0.0 }
     }
 }
 
@@ -1045,7 +1047,7 @@ pub(crate) fn push_figure(
                 normal: normal.to_array(),
                 color,
                 texture: PlanetVertex::UNTEXTURED,
-                light: 0.0,
+                light: pose.glow,
             });
             frame.uvs.push(uv);
         }
@@ -1082,7 +1084,7 @@ pub(crate) fn push_figure_skinned(
         forward: (forward * unit).extend(0.0).to_array(),
         feet: feet.extend(0.0).to_array(),
         // w : éclat blanc d'un coup reçu (creature.wgsl) ; le héros n'en a pas
-        tint: [pose.tint[0], pose.tint[1], pose.tint[2], 0.0],
+        tint: [pose.tint[0], pose.tint[1], pose.tint[2], pose.glow],
         species: handle.slot,
         vertex_count: handle.vertex_count,
         first_matrix,

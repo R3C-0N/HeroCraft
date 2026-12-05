@@ -43,6 +43,7 @@ mod inventory;
 mod keyboard_hook;
 mod lod;
 mod monitor;
+mod morph_shape;
 mod network;
 mod paper_cards;
 mod player_stats;

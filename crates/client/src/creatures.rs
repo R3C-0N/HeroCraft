@@ -69,6 +69,8 @@ pub(crate) struct CreatureView {
     pub copy: Option<u32>,
     /// Teinte multipliée à sa couleur (leurre d'ombre, ombre d'Étherium)
     pub tint: Option<[f32; 3]>,
+    /// Lueur blanche du corps, de 0 à 1 (bête qui sort d'une métamorphose)
+    pub glow: f32,
 }
 
 impl CreatureView {
@@ -86,6 +88,7 @@ impl CreatureView {
             summoner: state.summoner,
             copy: state.copy,
             tint: None,
+            glow: 0.0,
         }
     }
 }
@@ -270,6 +273,30 @@ impl CreatureModels {
 
     fn get(&self, species: Option<usize>) -> Option<&Rig> {
         self.rigs.get(species?)?.as_ref()
+    }
+
+    /// Les pavés du corps de l'espèce `species` au repos, un par os (celui qui pèse le plus sur
+    /// chaque sommet) : son nom et ses coins, en tailles de bête, dans le repère de la bête
+    /// (x vers sa gauche, y vers le haut, z vers l'avant, pieds à zéro)
+    pub(crate) fn bone_boxes(&self, species: Option<usize>) -> Vec<(String, Vec3, Vec3)> {
+        let Some(rig) = self.get(species) else { return Vec::new() };
+        let model = &rig.model;
+        let lift = Vec3::Y * model.feet_height;
+        let mut boxes: Vec<(u16, Vec3, Vec3)> = Vec::new();
+        for v in &model.vertices {
+            let heaviest = (0..4).max_by(|&a, &b| v.weights[a].total_cmp(&v.weights[b])).unwrap_or(0);
+            let joint = v.joints[heaviest];
+            let p = v.position + lift;
+            match boxes.iter_mut().find(|b| b.0 == joint) {
+                Some(b) => {
+                    b.1 = b.1.min(p);
+                    b.2 = b.2.max(p);
+                }
+                None => boxes.push((joint, p, p)),
+            }
+        }
+        boxes.sort_by_key(|b| b.0);
+        boxes.into_iter().map(|(j, lo, hi)| (model.joint_name(j).unwrap_or("").to_string(), lo, hi)).collect()
     }
 
     /// Pour chaque espèce, la distance de ses pieds au plus lointain de ses sommets au repos, en
@@ -566,7 +593,7 @@ pub(crate) fn build_frame(
         let base = view.tint.or_else(|| view.species.and_then(|s| registry.get(s)).and_then(|s| s.tint)).unwrap_or([1.0; 3]);
         // Au coup, un éclat blanc (le premier quart du temps de la blessure), puis la rougeur
         // qui s'efface ; et le corps recule un instant
-        let flash = hurt_flash(hurt);
+        let flash = hurt_flash(hurt).max(view.glow.clamp(0.0, 1.0));
         let redness = (hurt / (1.0 - HURT_FLASH)).min(1.0) * (1.0 - flash);
         let tint = [0, 1, 2].map(|i| {
             let red = base[i] * (1.0 + (HURT_TINT[i] - 1.0) * redness);
@@ -842,6 +869,7 @@ mod tests {
                     summoner: None,
                     copy: None,
                     tint: None,
+                    glow: 0.0,
                 }
             })
             .collect();
@@ -906,6 +934,7 @@ mod tests {
             summoner: None,
             copy: None,
             tint: None,
+            glow: 0.0,
         };
         let eye = Some(Vec3::ZERO);
         let mut animator = CreatureAnimator::default();
@@ -952,6 +981,7 @@ mod tests {
                 summoner: None,
                 copy: None,
                 tint: None,
+                glow: 0.0,
             };
             let frame = build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None);
             assert_eq!(frame.draws, vec![(Some(boar), 0..frame.indices.len() as u32)]);
@@ -992,6 +1022,7 @@ mod tests {
             summoner: None,
             copy: None,
             tint: None,
+            glow: 0.0,
         };
         let mesh = |animator: &CreatureAnimator, view: CreatureView| {
             build_frame(&[view], &registry, &models, animator, 1.0, Skinning::Cpu, None).vertices
@@ -1045,6 +1076,7 @@ mod tests {
                 summoner: None,
                 copy: None,
                 tint: None,
+                glow: 0.0,
             };
             for _ in 0..10 {
                 view.feet += north * speed * 0.05;
@@ -1083,6 +1115,7 @@ mod tests {
             summoner: None,
             copy: None,
             tint: None,
+            glow: 0.0,
         };
         animator.update(&[view], &registry, &models, 0.05, 1.0);
         let standing = height(&build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None).vertices);
@@ -1133,6 +1166,7 @@ mod tests {
                 summoner: None,
                 copy: None,
                 tint: None,
+                glow: 0.0,
             },
             CreatureView {
                 id: CreatureId(4),
@@ -1147,6 +1181,7 @@ mod tests {
                 summoner: None,
                 copy: None,
                 tint: None,
+                glow: 0.0,
             },
         ];
         let frame = build_frame(&views, &registry, &models, &CreatureAnimator::default(), 1.0, Skinning::Cpu, None);
@@ -1174,6 +1209,7 @@ mod tests {
             summoner: None,
             copy: None,
             tint: None,
+            glow: 0.0,
         };
         let frame = |view: CreatureView| build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None).vertices;
         assert!(frame(view).iter().all(|v| v.color == [1.0; 4]));
@@ -1207,6 +1243,7 @@ mod tests {
             summoner: None,
             copy: None,
             tint: None,
+            glow: 0.0,
         };
         let far = CreatureView { id: CreatureId(2), feet: feet + north * 5.0, ..near };
         let eye = feet + Vec3::Z * 0.4;
@@ -1340,6 +1377,7 @@ pub(crate) mod apercu {
                 summoner: None,
                 copy: None,
                 tint: None,
+                glow: 0.0,
             };
             // Un peu de marche pour une pose animée
             let (_, north) = tangent_frame(feet.normalize());
@@ -1392,6 +1430,7 @@ pub(crate) mod apercu {
                     summoner: None,
                     copy: None,
                     tint: None,
+                    glow: 0.0,
                 };
                 let frame = build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None);
                 // Même échelle pour l'adulte et ses petits, cœurs compris
@@ -1457,6 +1496,7 @@ pub(crate) mod apercu {
                     summoner: None,
                     copy: None,
                     tint: None,
+                    glow: 0.0,
                 };
                 let frame = build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None);
                 rasterize(

@@ -147,21 +147,13 @@ pub(crate) struct VisualCue {
     pub style: VisualStyle,
 }
 
-/// Secondes pendant lesquelles le héros se change en bête : la bête lui pousse membre par membre
-/// (pièces greffées), il se voûte et grandit vers sa taille
-const MORPH_SHIFT: f32 = 0.75;
-/// Secondes pendant lesquelles la bête, apparue à la taille du héros changé, se pose à la sienne
-const MORPH_GROW: f32 = 0.4;
-/// Secondes de la métamorphose retour : la bête se ramasse, puis le héros reparaît avec ses pièces
-/// de bête, qui tombent une à une
-const MORPH_BACK: f32 = 0.7;
-/// Part de sa taille où la bête paraît, et où elle se ramasse au retour (celle du héros changé)
-const MORPH_BEAST_START: f32 = 0.82;
-/// Le héros changé grandit jusque-là, le temps que la bête lui pousse
-const MORPH_HERO_PEAK: f32 = 1.15;
-/// Secondes où le héros changé et la bête se superposent, de part et d'autre de l'échange :
-/// la bête sort du corps du héros (et y rentre au retour) au lieu d'en prendre la place d'un coup
-const MORPH_OVERLAP: f32 = 0.2;
+/// Secondes pendant lesquelles le héros s'illumine avant de se changer en bête (et s'éteint au retour)
+const MORPH_GLOW: f32 = 0.25;
+/// Secondes pendant lesquelles sa silhouette de lumière se déforme, membre par membre, en celle
+/// de la bête (et l'inverse au retour)
+const MORPH_SHAPE: f32 = 0.75;
+/// Secondes pendant lesquelles la lumière retombe sur la bête (ou la gagne avant le retour)
+const MORPH_SETTLE: f32 = 0.4;
 
 /// Une forme complète du Druide (`SkillDef::form`) : sur qui (`None` : le joueur local), par quelle
 /// compétence, quand la bête prend la place du héros, et jusqu'à quand elle dure
@@ -175,21 +167,21 @@ struct Shift {
     back_burst: bool,
 }
 
-/// Où en est la métamorphose d'un héros : la bête qu'il est (et sa taille, en part de la sienne),
-/// ou bien le héros lui-même, sa taille, les pièces de bête qui lui ont poussé et combien il se
-/// voûte (de 0, debout, à 1, à quatre pattes ou presque)
+/// Où en est la métamorphose d'un héros : la bête dessinée à sa place (`form`), ou bien le héros
+/// lui-même (`hero`), la lueur blanche de celui des deux qui est dessiné (de 0 à 1), et entre les
+/// deux la silhouette de lumière (`morph_shape`) : la bête qu'elle devient et où elle en est (de
+/// 0 : la forme du héros, à 1 : celle de la bête)
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Morph {
     pub form: Option<String>,
-    pub beast_scale: f32,
-    pub hero_scale: f32,
-    pub grafts: Vec<String>,
-    pub hunch: f32,
+    pub hero: bool,
+    pub glow: f32,
+    pub shape: Option<(String, f32)>,
 }
 
 impl Morph {
-    fn hero() -> Self {
-        Self { form: None, beast_scale: 0.0, hero_scale: 1.0, grafts: Vec::new(), hunch: 0.0 }
+    fn hero(glow: f32) -> Self {
+        Self { form: None, hero: true, glow, shape: None }
     }
 }
 
@@ -197,39 +189,6 @@ impl Morph {
 fn ease(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
-}
-
-/// Les pièces de bête qui poussent sur le héros avant la forme `form`, dans l'ordre
-/// (`assets/skills/models/morphs.json`)
-pub(crate) fn morph_grafts(form: &str) -> &'static [String] {
-    static MORPHS: std::sync::OnceLock<HashMap<String, Vec<String>>> = std::sync::OnceLock::new();
-    let all = MORPHS.get_or_init(|| {
-        let path = herocraft_common::paths::asset_dir("assets/skills/models")
-            .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skills/models"))
-            .join("morphs.json");
-        let text = std::fs::read_to_string(&path).unwrap_or_default();
-        let map: HashMap<String, serde_json::Value> = serde_json::from_str(&text).unwrap_or_default();
-        map.into_iter()
-            .filter(|(k, _)| !k.starts_with('_'))
-            .filter_map(|(k, v)| serde_json::from_value::<Vec<String>>(v).ok().map(|g| (k, g)))
-            .collect()
-    });
-    all.get(form).map_or(&[], Vec::as_slice)
-}
-
-/// La métamorphose du héros, à `s` (de 0 : lui-même, à 1 : prêt à devenir la bête `form`)
-fn changing(form: &str, s: f32) -> Morph {
-    let s = s.clamp(0.0, 1.0);
-    let grafts = morph_grafts(form);
-    // Chaque pièce pousse à son tour, la dernière avant les trois quarts
-    let shown = grafts.iter().enumerate().filter(|(i, _)| s >= 0.05 + 0.55 * *i as f32 / grafts.len().max(1) as f32);
-    Morph {
-        form: None,
-        beast_scale: 0.0,
-        hero_scale: 1.0 + (MORPH_HERO_PEAK - 1.0) * ease(s),
-        grafts: shown.map(|(_, g)| g.clone()).collect(),
-        hunch: ease(s * 1.2),
-    }
 }
 
 /// Ce qu'une compétence change à l'allure d'un effet : sa teinte (celle du visuel, sinon celle
@@ -807,10 +766,11 @@ impl SkillPlay {
             self.grafts.push((player, graft.clone(), now + std::time::Duration::from_secs_f32(seconds)));
         }
         // Forme complète du Druide : la bête remplace le héros tant que durent ses effets. Le
-        // héros rapetisse dans un tourbillon de feuilles jusqu'à l'impact, la bête en jaillit
+        // héros s'illumine, sa silhouette de lumière se déforme en bête jusqu'à l'impact, dans un
+        // tourbillon de feuilles, puis la lumière retombe sur la bête
         if def.form.is_some() {
-            let swap = impact.max(MORPH_SHIFT);
-            let seconds = (impact + lasting_seconds(cast, rank)).max(swap + MORPH_GROW + MORPH_BACK);
+            let swap = impact.max(MORPH_GLOW + MORPH_SHAPE);
+            let seconds = (impact + lasting_seconds(cast, rank)).max(swap + 2.0 * MORPH_SETTLE);
             self.forms.retain(|f| f.player != player);
             self.forms.push(Shift {
                 player,
@@ -826,10 +786,10 @@ impl SkillPlay {
                 point: Vec3::ZERO,
                 creature: None,
                 aim,
-                hold: Some(MORPH_SHIFT + 0.1),
+                hold: Some(MORPH_GLOW + MORPH_SHAPE),
                 area_blocks: 1.0,
                 travel: None,
-                delay: (swap - MORPH_SHIFT).max(0.0),
+                delay: (swap - MORPH_GLOW - MORPH_SHAPE).max(0.0),
                 projectile: None,
                 style: VisualStyle {
                     class_tint: crate::effects::class_tint(&def.class),
@@ -1470,47 +1430,38 @@ impl SkillPlay {
 
     /// Les métamorphoses finies, retour au héros compris, sont oubliées
     fn forget_shifts(&mut self, now: Instant) {
-        let back = std::time::Duration::from_secs_f32(MORPH_BACK * 0.7);
+        let back = std::time::Duration::from_secs_f32(MORPH_SHAPE + MORPH_GLOW);
         self.forms.retain(|f| f.until + back > now);
     }
 
-    /// Où en est la métamorphose du héros du joueur `player` (`None` : le joueur local) : jusqu'à
-    /// l'impact, la bête lui pousse membre par membre, il se voûte et grandit ; à l'impact, la bête
-    /// prend sa place et se pose à sa taille ; à la fin, elle se ramasse et le héros reparaît
-    /// avec ses pièces de bête, qui tombent une à une
+    /// Où en est la métamorphose du héros du joueur `player` (`None` : le joueur local) : avant
+    /// l'impact, le héros s'illumine puis sa silhouette de lumière se déforme en bête ; à l'impact,
+    /// la bête paraît, blanche, et la lumière la quitte. À la fin, tout cela à l'envers.
     pub(crate) fn morph(&mut self, player: Option<herocraft_common::PlayerId>) -> Morph {
         self.morph_at(player, Instant::now())
     }
 
     fn morph_at(&mut self, player: Option<herocraft_common::PlayerId>, now: Instant) -> Morph {
         self.forget_shifts(now);
-        let Some(shift) = self.forms.iter().find(|f| f.player == player) else { return Morph::hero() };
+        let Some(shift) = self.forms.iter().find(|f| f.player == player) else { return Morph::hero(0.0) };
         let secs = |a: Instant, b: Instant| b.checked_duration_since(a).map_or(-a.duration_since(b).as_secs_f32(), |d| d.as_secs_f32());
         let to_swap = secs(now, shift.swap);
         let to_end = secs(now, shift.until);
-        let Some(form) = skills().get(&shift.skill).and_then(|d| d.form.clone()) else { return Morph::hero() };
-        let beast = |scale: f32| Morph { form: Some(form.clone()), beast_scale: scale, hero_scale: 0.0, grafts: Vec::new(), hunch: 0.0 };
-        // La bête qui sort du héros, puis qui y rentre : plus petite que lui, elle grandit à travers
-        // son corps avant qu'il ne disparaisse
-        let emerging = |t: f32| MORPH_BEAST_START * (0.7 + 0.3 * ease(t));
-        if to_swap > 0.0 {
-            let mut m = changing(&form, 1.0 - to_swap / MORPH_SHIFT);
-            if to_swap < MORPH_OVERLAP {
-                m.form = Some(form.clone());
-                m.beast_scale = emerging(1.0 - to_swap / MORPH_OVERLAP);
-            }
-            m
-        } else if to_end > MORPH_BACK * 0.3 {
-            beast(MORPH_BEAST_START + (1.0 - MORPH_BEAST_START) * ease(-to_swap / MORPH_GROW))
+        let Some(form) = skills().get(&shift.skill).and_then(|d| d.form.clone()) else { return Morph::hero(0.0) };
+        let shape = |s: f32| Morph { form: None, hero: false, glow: 1.0, shape: Some((form.clone(), s.clamp(0.0, 1.0))) };
+        let beast = |glow: f32| Morph { form: Some(form.clone()), hero: false, glow, shape: None };
+        if to_swap > MORPH_SHAPE {
+            Morph::hero(ease(1.0 - (to_swap - MORPH_SHAPE) / MORPH_GLOW))
+        } else if to_swap > 0.0 {
+            shape(1.0 - to_swap / MORPH_SHAPE)
+        } else if to_end > MORPH_SETTLE {
+            beast(1.0 - ease(-to_swap / MORPH_SETTLE))
         } else if to_end > 0.0 {
-            beast(1.0 - (1.0 - MORPH_BEAST_START) * ease(1.0 - to_end / (MORPH_BACK * 0.3)))
+            beast(ease(1.0 - to_end / MORPH_SETTLE))
+        } else if to_end > -MORPH_SHAPE {
+            shape(1.0 + to_end / MORPH_SHAPE)
         } else {
-            let mut m = changing(&form, 1.0 + to_end / (MORPH_BACK * 0.7));
-            if -to_end < MORPH_OVERLAP {
-                m.form = Some(form.clone());
-                m.beast_scale = emerging(1.0 + to_end / MORPH_OVERLAP);
-            }
-            m
+            Morph::hero(ease((to_end + MORPH_SHAPE + MORPH_GLOW) / MORPH_GLOW))
         }
     }
 
@@ -1636,32 +1587,31 @@ mod tests {
     }
 
     #[test]
-    fn the_beast_grows_on_the_hero_limb_by_limb() {
+    fn the_hero_turns_to_light_then_into_the_beast() {
         let mut play = SkillPlay::default();
         let t0 = Instant::now();
         let at = |s: f32| t0 + std::time::Duration::from_secs_f32(s);
         play.forms.push(Shift { player: None, skill: "forestWolf".into(), swap: at(1.0), until: at(5.0), back_burst: false });
-        assert_eq!(morph_grafts("forestWolf"), ["wolfPaw", "bearHide"]);
-        // Avant la métamorphose : le héros, tel quel
-        assert_eq!(play.morph_at(None, at(0.1)), Morph::hero());
-        // La patte pousse d'abord, puis la fourrure ; le héros se voûte et grandit, sans rapetisser
-        let early = play.morph_at(None, at(1.0 - MORPH_SHIFT * 0.8));
-        assert_eq!(early.grafts, ["wolfPaw"]);
-        let late = play.morph_at(None, at(0.97));
-        assert_eq!(late.grafts, ["wolfPaw", "bearHide"]);
-        assert!(late.hero_scale > 1.1 && late.hunch > 0.9, "{late:?}");
-        // Juste avant l'impact, la bête sort déjà du corps du héros, plus petite que lui
-        let overlap = play.morph_at(None, at(1.0 - MORPH_OVERLAP * 0.5));
-        assert!(overlap.form.is_some() && overlap.hero_scale > 1.0 && overlap.beast_scale < MORPH_BEAST_START, "{overlap:?}");
-        // À l'impact, la bête prend sa place à la taille du héros changé, puis se pose à la sienne
+        // Avant : le héros, tel quel, puis qui s'illumine
+        assert_eq!(play.morph_at(None, at(0.0)), Morph::hero(0.0));
+        let lit = play.morph_at(None, at(1.0 - MORPH_SHAPE - 0.01));
+        assert!(lit.hero && lit.glow > 0.9, "{lit:?}");
+        // Sa silhouette de lumière se déforme, sans héros ni bête dessinés
+        let mid = play.morph_at(None, at(1.0 - MORPH_SHAPE * 0.5));
+        assert!(!mid.hero && mid.form.is_none(), "{mid:?}");
+        let (form, s) = mid.shape.clone().unwrap();
+        assert!(form == "forestWolf" && (s - 0.5).abs() < 0.01, "{mid:?}");
+        // À l'impact, la bête paraît toute blanche, puis la lumière la quitte
         let born = play.morph_at(None, at(1.01));
-        assert_eq!(born.form.as_deref(), Some("forestWolf"));
-        assert!(born.hero_scale == 0.0 && (born.beast_scale - MORPH_BEAST_START).abs() < 0.05, "{born:?}");
-        assert!((play.morph_at(None, at(3.0)).beast_scale - 1.0).abs() < 1e-3);
-        // Au retour, le héros reparaît voûté avec ses pièces, qui tombent dans l'ordre inverse
-        let back = play.morph_at(None, at(5.0 + MORPH_BACK * 0.7 * 0.75));
-        assert!(back.grafts == ["wolfPaw"], "{back:?}");
-        assert_eq!(play.morph_at(None, at(6.5)), Morph::hero());
+        assert!(born.form.as_deref() == Some("forestWolf") && born.glow > 0.9 && !born.hero, "{born:?}");
+        assert_eq!(play.morph_at(None, at(3.0)).glow, 0.0);
+        // Au retour : la bête s'illumine, la silhouette redevient le héros, qui s'éteint
+        assert!(play.morph_at(None, at(5.0 - 0.01)).glow > 0.9);
+        let back = play.morph_at(None, at(5.0 + MORPH_SHAPE * 0.25));
+        assert!((back.shape.unwrap().1 - 0.75).abs() < 0.01);
+        let out = play.morph_at(None, at(5.0 + MORPH_SHAPE + 0.01));
+        assert!(out.hero && out.glow > 0.9, "{out:?}");
+        assert_eq!(play.morph_at(None, at(6.5)), Morph::hero(0.0));
     }
 
     #[test]

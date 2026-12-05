@@ -241,6 +241,7 @@ mod tests {
                 summoner: None,
                 copy: None,
                 tint: None,
+                glow: 0.0,
             };
             let mut frame = CreatureFrame::default();
             let mut asked = Vec::new();
@@ -285,6 +286,7 @@ mod tests {
             summoner: None,
             copy: None,
             tint: None,
+            glow: 0.0,
         };
         let mut animator = VillagerAnimator::default();
         assert!(is_humanoid(&view(CreatureAction::Repos), &registry));

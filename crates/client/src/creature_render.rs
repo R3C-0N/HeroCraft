@@ -783,6 +783,7 @@ mod tests {
                     summoner: None,
                     copy: None,
                     tint: None,
+                    glow: 0.0,
                 }
             })
             .collect();

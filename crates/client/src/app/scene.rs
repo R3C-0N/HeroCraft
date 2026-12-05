@@ -15,8 +15,7 @@ const IMPACT_FRAME_SECS: f32 = 0.06;
 const IMPACT_FRAME_SOFT: f32 = 0.18;
 
 /// Une bête dessinée à la place d'un héros changé en bête (formes du Druide) : identifiant de
-/// dessin, espèce, pieds, cap et attaque en cours
-/// Une bête qui remplace un héros : son identifiant, son espèce, ses pieds, son cap, si elle attaque, sa taille
+/// dessin, espèce, pieds, cap, attaque en cours et lueur blanche (au sortir de la métamorphose)
 type BeastShape = (herocraft_common::CreatureId, String, glam::Vec3, f32, bool, f32);
 
 impl App {
@@ -51,10 +50,10 @@ impl App {
         let section = Instant::now();
         let block = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64).block_height as f32;
         let anim_dt = if self.ui_state.is_settings_open { 0.0 } else { dt * scale };
-        let (mut frame, local_hero_scale) = self.build_beasts(dt, anim_dt, block);
+        let mut frame = self.build_beasts(dt, anim_dt, block);
         self.push_villagers(&mut frame, anim_dt, block, looked_at);
         self.tick_skills(anim_dt);
-        let hero_anchors = self.push_heroes(&mut frame, anim_dt, block, local_hero_scale);
+        let hero_anchors = self.push_heroes(&mut frame, anim_dt, block);
         self.update_skill_effects(anim_dt, block, hero_anchors);
         self.update_void_sites_and_tutorial(anim_dt, block);
         self.state.update_effects(&self.effect_quads);
@@ -180,8 +179,8 @@ impl App {
     }
 
     /// Les bêtes d'après leur modèle, avec celles des héros changés en bête (formes du Druide).
-    /// Rend l'image des créatures à compléter, et la forme de bête du joueur s'il en a pris une.
-    fn build_beasts(&mut self, dt: f32, anim_dt: f32, block: f32) -> (creatures::CreatureFrame, f32) {
+    /// Rend l'image des créatures à compléter.
+    fn build_beasts(&mut self, dt: f32, anim_dt: f32, block: f32) -> creatures::CreatureFrame {
         let Self {
             creature_views,
             creature_registry,
@@ -202,7 +201,7 @@ impl App {
         // Héros changés en bête (formes du Druide) : la bête à leur place
         skill_play.me = net.as_ref().map_or(skill_play::SOLO_PLAYER, |c| c.player_id());
         let third_person = camera.view_mode() == camera::CameraViewMode::ThirdPerson;
-        // La métamorphose : le héros rapetisse, la bête en jaillit (et l'inverse au retour)
+        // La métamorphose : la bête paraît une fois la silhouette de lumière du héros changée
         let local_morph = skill_play.morph(None);
         let local_form = local_morph.form.clone().filter(|_| ui_state.legend.is_some());
         // Changé en bête : les clics lancent ses attaques, l'inventaire se ferme
@@ -223,7 +222,7 @@ impl App {
                 camera.player_pos,
                 camera.player_yaw,
                 skill_play.form_attacking(None),
-                local_morph.beast_scale,
+                local_morph.glow,
             ));
         }
         if let Some(client) = net.as_ref() {
@@ -231,12 +230,12 @@ impl App {
                 let morph = skill_play.morph(Some(id));
                 if let Some(form) = morph.form {
                     let id_beast = herocraft_common::CreatureId(u64::MAX - 1 - id.0);
-                    shapes.push((id_beast, form, feet, yaw, skill_play.form_attacking(Some(id)), morph.beast_scale));
+                    shapes.push((id_beast, form, feet, yaw, skill_play.form_attacking(Some(id)), morph.glow));
                 }
             }
         }
         form_feet.retain(|id, _| shapes.iter().any(|s| s.0 == *id));
-        for (id, form, feet, yaw, attacking, scale) in &shapes {
+        for (id, form, feet, yaw, attacking, glow) in &shapes {
             let speed = form_feet.insert(*id, *feet).map_or(0.0, |last| last.distance(*feet) / block / dt.max(1e-3));
             let action = if *attacking {
                 herocraft_common::CreatureAction::Attaque
@@ -255,15 +254,16 @@ impl App {
                 hurt: 0.0,
                 death: 0.0,
                 action,
-                scale: *scale,
+                scale: 1.0,
                 mood: 0,
                 summoner: None,
                 copy: None,
                 tint: None,
+                glow: *glow,
             });
         }
         creature_animator.update(&beasts, creature_registry, creature_models, anim_dt, block);
-        let frame = creatures::build_frame(
+        creatures::build_frame(
             &beasts,
             creature_registry,
             creature_models,
@@ -271,10 +271,7 @@ impl App {
             block,
             if state.gpu_skinning() { creatures::Skinning::Gpu } else { creatures::Skinning::Cpu },
             Some(camera.eye_position()),
-        );
-        // Sans légende (pas de héros), rien à rapetisser
-        let hero_scale = local_morph.hero_scale;
-        (frame, hero_scale)
+        )
     }
 
     /// Les habitants, les gardes et les voyageurs avec le corps des héros, et les noms à afficher
@@ -396,59 +393,81 @@ impl App {
     /// Le héros vu de dehors à la troisième personne (s'il n'a pas pris de forme de bête), les
     /// héros des autres joueurs, et à la première personne les bras le temps d'un geste. Rend les
     /// points du héros où s'accrochent les effets.
-    fn push_heroes(
-        &mut self,
-        frame: &mut creatures::CreatureFrame,
-        anim_dt: f32,
-        block: f32,
-        // Taille du héros local (0 : changé en bête, il n'est pas dessiné)
-        hero_scale: f32,
-    ) -> hero_model::HeroAnchors {
-        let Self { hero_gait, camera, ui_state, state, hero_figure, skill_play, net, remote_gaits, villager_animator, .. } = self;
+    fn push_heroes(&mut self, frame: &mut creatures::CreatureFrame, anim_dt: f32, block: f32) -> hero_model::HeroAnchors {
+        let Self {
+            hero_gait,
+            camera,
+            ui_state,
+            state,
+            hero_figure,
+            skill_play,
+            net,
+            remote_gaits,
+            villager_animator,
+            creature_models,
+            creature_registry,
+            ..
+        } = self;
+        // La silhouette de lumière d'un héros qui se change en bête (ou qui en revient)
+        let silhouette = |frame: &mut creatures::CreatureFrame,
+                          form: &str,
+                          s: f32,
+                          cfg: &herocraft_common::hero::Appearance,
+                          figure: &hero_model::Figure,
+                          pose: &hero_model::FigurePose,
+                          feet: glam::Vec3,
+                          yaw: f32| {
+            let hero = morph_shape::hero_boxes(cfg, figure, pose);
+            let beast = creature_models.bone_boxes(creature_registry.find(form));
+            morph_shape::push(frame, &morph_shape::pieces(&hero, &beast, 1.0), s, feet, yaw, block);
+        };
         // Le héros, vu de dehors à la troisième personne, avec le geste de sa compétence
         hero_gait.update(camera.player_pos, anim_dt, block);
         let mut hero_anchors = hero_model::HeroAnchors::standing(camera.player_pos, camera.player_yaw, block);
-        if let Some(legend) =
-            ui_state.legend.as_ref().filter(|_| camera.view_mode() == camera::CameraViewMode::ThirdPerson && hero_scale > 0.0)
+        let local_morph = skill_play.morph(None);
+        if let Some(legend) = ui_state
+            .legend
+            .as_ref()
+            .filter(|_| camera.view_mode() == camera::CameraViewMode::ThirdPerson && (local_morph.hero || local_morph.shape.is_some()))
         {
-            // Pendant la métamorphose, le héros est dessiné plus petit, autour de ses pieds
-            let drawn = block * hero_scale;
             state.set_hero_sheet(&legend.appearance);
             let figure = hero_figure.get(&legend.appearance);
-            let morph = skill_play.morph(None);
-            let pose = hunched(skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance)), morph.hunch);
-            let key = legend.appearance.sheet_key();
-            if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
-                hero_model::push_figure_skinned(
-                    frame,
-                    &legend.appearance,
-                    figure,
-                    &handle,
-                    camera.player_pos,
-                    camera.player_yaw,
-                    &pose,
-                    hero_model::HERO_TEXTURE,
-                    drawn,
-                );
+            let mut pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
+            pose.glow = local_morph.glow;
+            if let Some((form, s)) = &local_morph.shape {
+                silhouette(frame, form, *s, &legend.appearance, figure, &pose, camera.player_pos, camera.player_yaw);
             } else {
-                hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, drawn);
-            }
-            // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
-            // … et, pendant la métamorphose, les pièces de la bête qui lui poussent
-            let grafts = skill_play.hero_grafts().into_iter().chain(morph.grafts);
-            for graft in grafts.filter_map(|g| skill_models::graft(&g)) {
-                let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
-                skill_models::push_graft(
-                    frame,
-                    &graft.model,
-                    &legend.appearance,
-                    figure,
-                    camera.player_pos,
-                    camera.player_yaw,
-                    &pose,
-                    slot,
-                    drawn,
-                );
+                let key = legend.appearance.sheet_key();
+                if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
+                    hero_model::push_figure_skinned(
+                        frame,
+                        &legend.appearance,
+                        figure,
+                        &handle,
+                        camera.player_pos,
+                        camera.player_yaw,
+                        &pose,
+                        hero_model::HERO_TEXTURE,
+                        block,
+                    );
+                } else {
+                    hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+                }
+                // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
+                for graft in skill_play.hero_grafts().into_iter().filter_map(|g| skill_models::graft(&g)) {
+                    let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
+                    skill_models::push_graft(
+                        frame,
+                        &graft.model,
+                        &legend.appearance,
+                        figure,
+                        camera.player_pos,
+                        camera.player_yaw,
+                        &pose,
+                        slot,
+                        block,
+                    );
+                }
             }
             hero_anchors = hero_model::HeroAnchors::posed(&legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
         }
@@ -457,26 +476,29 @@ impl App {
             let heroes = client.remote_heroes();
             remote_gaits.retain(|id, _| heroes.iter().any(|h| h.0 == *id));
             for (id, feet, yaw, appearance) in heroes {
-                let hero_scale = skill_play.morph(Some(id)).hero_scale;
-                if hero_scale <= 0.0 {
+                let morph = skill_play.morph(Some(id));
+                if !morph.hero && morph.shape.is_none() {
                     continue;
                 }
-                let drawn = block * hero_scale;
                 let gait = remote_gaits.entry(id).or_default();
                 gait.update(feet, anim_dt, block);
                 let key = appearance.sheet_key();
                 let figure = villager_animator.hero_figure(appearance);
-                let morph = skill_play.morph(Some(id));
-                let pose = hunched(skill_play.pose_of(Some(id), gait.swing(), figure.units_per_block(appearance)), morph.hunch);
+                let mut pose = skill_play.pose_of(Some(id), gait.swing(), figure.units_per_block(appearance));
+                pose.glow = morph.glow;
+                if let Some((form, s)) = &morph.shape {
+                    silhouette(frame, form, *s, appearance, figure, &pose, feet, yaw);
+                    continue;
+                }
                 let slot = state.villager_texture(creature_render::SheetSource::Painted(appearance));
                 if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
-                    hero_model::push_figure_skinned(frame, appearance, figure, &handle, feet, yaw, &pose, slot, drawn);
+                    hero_model::push_figure_skinned(frame, appearance, figure, &handle, feet, yaw, &pose, slot, block);
                 } else {
-                    hero_model::push_figure(frame, appearance, figure, feet, yaw, &pose, slot, drawn);
+                    hero_model::push_figure(frame, appearance, figure, feet, yaw, &pose, slot, block);
                 }
-                for graft in skill_play.grafts_of(Some(id)).into_iter().chain(morph.grafts).filter_map(|g| skill_models::graft(&g)) {
+                for graft in skill_play.grafts_of(Some(id)).into_iter().filter_map(|g| skill_models::graft(&g)) {
                     let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
-                    skill_models::push_graft(frame, &graft.model, appearance, figure, feet, yaw, &pose, slot, drawn);
+                    skill_models::push_graft(frame, &graft.model, appearance, figure, feet, yaw, &pose, slot, block);
                 }
             }
         }
@@ -633,25 +655,4 @@ impl App {
             None => audio.set_whisper(0.0, &ui_state.audio_settings),
         }
     }
-}
-
-/// Le héros qui se change en bête se voûte : le buste penché en avant, les bras tendus vers le sol
-/// comme des pattes avant, la tête relevée pour regarder devant (`hunch` de 0 à 1)
-fn hunched(mut pose: hero_model::FigurePose, hunch: f32) -> hero_model::FigurePose {
-    if hunch <= 0.0 {
-        return pose;
-    }
-    // Le geste en cours (un cri qui cambre le buste en arrière) s'efface devant la bête qui pousse
-    let bend = |pose: &mut hero_model::FigurePose, bone: hero_model::Bone, degrees: f32| {
-        let b = &mut pose.bones[bone.index()];
-        let calm = b.rotation.slerp(glam::Quat::IDENTITY, (hunch * 3.0).min(1.0));
-        b.rotation = glam::Quat::from_rotation_x((degrees * hunch).to_radians()) * calm;
-    };
-    bend(&mut pose, hero_model::Bone::Torso, 55.0);
-    bend(&mut pose, hero_model::Bone::Head, -35.0);
-    bend(&mut pose, hero_model::Bone::RightArm, 40.0);
-    bend(&mut pose, hero_model::Bone::LeftArm, 40.0);
-    bend(&mut pose, hero_model::Bone::RightLeg, -15.0);
-    bend(&mut pose, hero_model::Bone::LeftLeg, -15.0);
-    pose
 }

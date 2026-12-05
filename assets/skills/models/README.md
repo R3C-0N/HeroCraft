@@ -100,6 +100,6 @@ APERCU=formes.png APERCU_ESPECES=forestWolf,runicBear APERCU_CASE=260 cargo test
 python3 tools/modeles_competences/apercu.py planche.png assets/skills/models/*.gltf
 ```
 
-## Métamorphoses (`morphs.json`)
+## Métamorphoses
 
-Avant qu'un Druide prenne une forme complète, les pièces greffées de la bête lui poussent une à une, dans l'ordre de `morphs.json` (la patte, puis la fourrure…), pendant qu'il se voûte et grandit ; à l'impact, la bête prend sa place. Au retour, le héros reparaît avec ses pièces, qui tombent dans l'ordre inverse.
+Quand un Druide prend une forme complète, il s'illumine, puis sa silhouette de lumière se déforme en bête : chaque membre devient un pavé blanc qui s'étire vers l'os de la bête qui lui correspond (les bras vers les pattes avant ou les ailes, les jambes vers les pattes arrière, le buste vers le corps, la tête vers la tête), un membre après l'autre. À l'impact, la bête paraît toute blanche et la lumière la quitte. Au retour, tout cela à l'envers. Les os sont lus dans le glTF de la bête (`legFR`, `wingR`, `head`…) : une nouvelle forme n'a rien à déclarer (`crates/client/src/morph_shape.rs`).
