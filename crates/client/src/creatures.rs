@@ -275,28 +275,45 @@ impl CreatureModels {
         self.rigs.get(species?)?.as_ref()
     }
 
-    /// Les pavés du corps de l'espèce `species` au repos, un par os (celui qui pèse le plus sur
-    /// chaque sommet) : son nom et ses coins, en tailles de bête, dans le repère de la bête
-    /// (x vers sa gauche, y vers le haut, z vers l'avant, pieds à zéro)
-    pub(crate) fn bone_boxes(&self, species: Option<usize>) -> Vec<(String, Vec3, Vec3)> {
-        let Some(rig) = self.get(species) else { return Vec::new() };
+    /// Les pavés du corps de l'espèce `species` posée au repos (`registry`), un par os (celui qui
+    /// pèse le plus sur chaque sommet) : son nom et ses 8 coins (bit 0 : x, bit 1 : y, bit 2 : z),
+    /// en tailles de bête, dans le repère de la bête (x vers sa gauche, y vers le haut, z vers
+    /// l'avant, pieds à zéro). Chaque pavé suit son os : une queue relevée donne un pavé penché.
+    pub(crate) fn bone_boxes(&self, registry: &CreatureRegistry, species: Option<usize>) -> Vec<(String, [Vec3; 8])> {
+        let (Some(rig), Some(def)) = (self.get(species), species.and_then(|s| registry.get(s))) else { return Vec::new() };
         let model = &rig.model;
+        let clip = rig.resolve(CreatureAction::Repos.animation_name(def)).and_then(|name| rig.clip(name, 0.0));
+        let matrices = model.posed_matrices(clip.map(|(a, _)| a), clip.map_or(0.0, |(_, t)| t), &[]);
         let lift = Vec3::Y * model.feet_height;
+        // Pavé de chaque os dans la pose de liaison, puis emporté par son os
         let mut boxes: Vec<(u16, Vec3, Vec3)> = Vec::new();
         for v in &model.vertices {
             let heaviest = (0..4).max_by(|&a, &b| v.weights[a].total_cmp(&v.weights[b])).unwrap_or(0);
             let joint = v.joints[heaviest];
-            let p = v.position + lift;
             match boxes.iter_mut().find(|b| b.0 == joint) {
                 Some(b) => {
-                    b.1 = b.1.min(p);
-                    b.2 = b.2.max(p);
+                    b.1 = b.1.min(v.position);
+                    b.2 = b.2.max(v.position);
                 }
-                None => boxes.push((joint, p, p)),
+                None => boxes.push((joint, v.position, v.position)),
             }
         }
         boxes.sort_by_key(|b| b.0);
-        boxes.into_iter().map(|(j, lo, hi)| (model.joint_name(j).unwrap_or("").to_string(), lo, hi)).collect()
+        boxes
+            .into_iter()
+            .map(|(j, lo, hi)| {
+                let m = matrices.get(j as usize).copied().unwrap_or(glam::Mat4::IDENTITY);
+                let corners = std::array::from_fn(|i| {
+                    let p = Vec3::new(
+                        if i & 1 == 0 { lo.x } else { hi.x },
+                        if i & 2 == 0 { lo.y } else { hi.y },
+                        if i & 4 == 0 { lo.z } else { hi.z },
+                    );
+                    m.transform_point3(p) + lift
+                });
+                (model.joint_name(j).unwrap_or("").to_string(), corners)
+            })
+            .collect()
     }
 
     /// Pour chaque espèce, la distance de ses pieds au plus lointain de ses sommets au repos, en
@@ -844,6 +861,29 @@ mod tests {
         let (models, textures) = CreatureModels::load(&registry);
         assert!(registry.iter().zip(&textures).all(|(s, t)| s.humanoid || t.is_some()));
         (registry, models)
+    }
+
+    #[test]
+    fn bone_boxes_wrap_the_beast_as_it_stands() {
+        let (registry, models) = setup();
+        for form in ["forestWolf", "runicBear"] {
+            let species = registry.find(form);
+            let boxes = models.bone_boxes(&registry, species);
+            for joint in ["root", "head", "tail", "legFR", "legBL"] {
+                assert!(boxes.iter().any(|b| b.0 == joint), "{form} : {joint}");
+            }
+            // Mêmes limites que la bête dessinée au repos, à quelques pixels près
+            let rig = models.get(species).unwrap();
+            let def = registry.get(species.unwrap()).unwrap();
+            let clip = rig.resolve(CreatureAction::Repos.animation_name(def)).and_then(|n| rig.clip(n, 0.0));
+            let m = rig.model.posed_matrices(clip.map(|(a, _)| a), clip.map_or(0.0, |(_, t)| t), &[]);
+            let lift = Vec3::Y * rig.model.feet_height;
+            let drawn = rig.model.vertices.iter().map(|v| skin_point(&m, v, v.position) + lift);
+            let (lo, hi) = drawn.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
+            let corners = boxes.iter().flat_map(|b| b.1);
+            let (blo, bhi) = corners.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
+            assert!(blo.abs_diff_eq(lo, 0.15) && bhi.abs_diff_eq(hi, 0.15), "{form} : {blo} {bhi} / {lo} {hi}");
+        }
     }
 
     /// Mesure : `cargo test --release -p herocraft_client bench_build_frame -- --ignored --nocapture`

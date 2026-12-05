@@ -418,7 +418,7 @@ impl App {
                           feet: glam::Vec3,
                           yaw: f32| {
             let hero = morph_shape::hero_boxes(cfg, figure, pose);
-            let beast = creature_models.bone_boxes(creature_registry.find(form));
+            let beast = creature_models.bone_boxes(creature_registry, creature_registry.find(form));
             morph_shape::push(frame, &morph_shape::pieces(&hero, &beast, 1.0), s, feet, yaw, block);
         };
         // Le héros, vu de dehors à la troisième personne, avec le geste de sa compétence
