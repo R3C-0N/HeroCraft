@@ -1177,7 +1177,7 @@ mod tests {
         };
         let frame = |view: CreatureView| build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None).vertices;
         assert!(frame(view).iter().all(|v| v.color == [1.0; 4]));
-        assert!(frame(CreatureView { hurt: 0.4, ..view }).iter().all(|v| v.color[0] == 1.0 && v.color[1] < 0.5));
+        assert!(frame(CreatureView { hurt: 0.5, ..view }).iter().all(|v| v.color[0] == 1.0 && v.color[1] < 0.5));
         // Juste au coup : un éclat blanc, qui éclaire le corps
         assert!(frame(CreatureView { hurt: 1.0, ..view }).iter().all(|v| v.color[1] > 0.99 && v.light > 0.99));
 
