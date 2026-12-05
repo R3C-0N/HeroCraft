@@ -71,6 +71,11 @@
       "anchor": "body",
       "from": "impact",
       "to": "effectEnd"
+    },
+    {
+      "effect": "legionRise",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

@@ -1,0 +1,9 @@
+{
+  "description": "Miasme : dans la brume, des crânes verts apparaissent çà et là, montent lentement et se dissipent.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"loop": true, "particles": {"rate": 4, "origin": "disc", "origin_radius": 0.8, "offset": [0, 0.6, 0], "direction": "up", "speed": [0.2, 0.4],
+     "life": [1.4, 2.0], "size": [0.12, 0.2], "color": ["#C8FFD8A0", "#8CFFB400"], "glow": 2, "texture": "skull.png"}}
+  ]
+}

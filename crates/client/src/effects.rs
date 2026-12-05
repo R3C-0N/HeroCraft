@@ -27,7 +27,7 @@ const TEXTURE_SIZE: u32 = 256;
 /// Niveaux de détail des textures : 256, 128, … 4 px
 const TEXTURE_MIPS: u32 = 7;
 /// Noms des textures, dans l'ordre des couches du tableau (`TEXTURES[i]` est la couche `i`)
-const TEXTURES: [&str; 15] = [
+const TEXTURES: [&str; 18] = [
     "soft.png",
     "spark.png",
     "flame.png",
@@ -43,6 +43,9 @@ const TEXTURES: [&str; 15] = [
     "crossFlare.png",
     "lightRays.png",
     "hammer.png",
+    "skull.png",
+    "wisp.png",
+    "necroSigil.png",
 ];
 /// Aucune texture : tache ronde calculée par le shader
 pub(crate) const NO_TEXTURE: u32 = 255;
@@ -1540,7 +1543,7 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
         let (library, errors) = EffectLibrary::load_dir(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(library.effects.len(), 83);
+        assert_eq!(library.effects.len(), 98);
         let ring = &library.effects["shockRing"];
         assert!(ring.area_unit);
         assert!((ring.natural_seconds() - 1.1).abs() < 1e-4, "{}", ring.natural_seconds());

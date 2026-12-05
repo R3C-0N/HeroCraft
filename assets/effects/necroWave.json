@@ -1,0 +1,13 @@
+{
+  "description": "Onde du Nécromancien : une vague de fumée noire roule au sol jusqu'au bord de la zone, bordée d'un liseré vert, et des feux follets s'en élèvent.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"particles": {"count": 60, "origin": "ring", "origin_radius": 0.2, "direction": "outward", "speed": [5, 7], "drag": 4,
+     "life": [0.6, 1.0], "size": [0.6, 1.4], "color": ["#100C14D0", "#100C1400"], "texture": "smoke.png"}},
+    {"shape": "ring", "on_ground": true, "duration": 0.5, "radius": [0.15, 1.0], "thickness": 0.06, "color": ["#E8FFF0", "#8CFFB400"], "glow": 3.5},
+    {"shape": "disc", "on_ground": true, "duration": 0.7, "radius": [0.3, 0.9], "spin": -40, "texture": "necroSigil.png", "color": ["#C8FFD8D0", "#8CFFB400"], "glow": 2.5},
+    {"delay": 0.25, "particles": {"count": 18, "origin": "ring", "origin_radius": 0.9, "direction": "up", "speed": [1.5, 3], "drag": 0.6,
+     "life": [0.6, 1.0], "size": [0.4, 0.1], "color": ["#E8FFF0", "#8CFFB400"], "glow": 3, "texture": "wisp.png"}}
+  ]
+}

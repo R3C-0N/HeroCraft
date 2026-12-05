@@ -1,0 +1,11 @@
+{
+  "description": "Serviteur squelette : des os jaillissent du portail et tournent en montant, puis un crâne flamboyant apparaît là où le squelette se dresse.",
+  "class_tint": true,
+  "layers": [
+    {"particles": {"count": 18, "origin": "ring", "origin_radius": 0.6, "direction": "up", "orbit": 300, "speed": [1.5, 2.5], "drag": 1,
+     "life": [0.6, 0.8], "size": [0.24, 0.12], "spin": [-300, 300], "color": ["#EDE6D6", "#EDE6D600"], "texture": "shard.png"}},
+    {"shape": "sprite", "delay": 0.35, "duration": 0.6, "offset": [0, 1.9, 0], "size": [0.4, 1.2], "texture": "skull.png", "color": ["#E8FFF0FF", "#8CFFB400"], "glow": 3.5},
+    {"delay": 0.35, "particles": {"count": 8, "offset": [0, 1.9, 0], "origin": "point", "direction": "up", "spread": 30, "speed": [1, 2],
+     "life": [0.4, 0.7], "size": [0.35, 0.1], "color": ["#E8FFF0", "#8CFFB400"], "glow": 3, "texture": "wisp.png"}}
+  ]
+}

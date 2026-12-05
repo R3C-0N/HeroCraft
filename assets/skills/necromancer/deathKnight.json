@@ -51,6 +51,11 @@
       "effect": "shadowSmoke",
       "anchor": "aimed",
       "from": "impact"
+    },
+    {
+      "effect": "deathBrand",
+      "anchor": "aimed",
+      "from": "impact"
     }
   ]
 }

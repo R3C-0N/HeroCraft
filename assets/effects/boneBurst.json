@@ -1,0 +1,11 @@
+{
+  "description": "Le sol crache des os : éclats blancs et mottes de terre, avec une bouffée de fumée noire.",
+  "layers": [
+    {"particles": {"count": 16, "origin": "disc", "origin_radius": 0.5, "direction": "up", "spread": 35, "speed": [3, 6], "gravity": 14,
+     "life": [0.6, 0.9], "size": [0.22, 0.16], "spin": [-400, 400], "color": ["#EDE6D6", "#EDE6D600"], "texture": "shard.png"}},
+    {"particles": {"count": 12, "cube": true, "origin": "disc", "origin_radius": 0.6, "direction": "up", "spread": 40, "speed": [2, 5], "gravity": 14,
+     "life": [0.6, 1.0], "size": [0.16, 0.12], "spin": [-200, 200], "color": ["#FFFFFF", "#FFFFFF"], "block_color": true}},
+    {"particles": {"count": 10, "origin": "disc", "origin_radius": 0.5, "direction": "up", "speed": [0.5, 1.2], "gravity": -0.3,
+     "life": [0.7, 1.1], "size": [0.5, 1.2], "color": ["#120E16B0", "#120E1600"], "texture": "smoke.png"}}
+  ]
+}

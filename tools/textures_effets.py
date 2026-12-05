@@ -329,6 +329,72 @@ def hammer():
     return from_mask(m, 2.0)
 
 
+
+def skull():
+    """Crâne de face : calotte, orbites et cavité nasale creusées, mâchoire à dents"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    d.ellipse([c - 330, BIG * 0.08, c + 330, BIG * 0.70], fill=255)
+    d.rounded_rectangle([c - 210, BIG * 0.55, c + 210, BIG * 0.86], radius=60, fill=255)
+    # Orbites, nez, joues creusées
+    for side in (-1, 1):
+        x = c + side * 150
+        # Orbites anguleuses, le coin intérieur plus bas : un regard mauvais
+        d.polygon([(c + side * 40, BIG * 0.47), (c + side * 255, BIG * 0.37), (c + side * 245, BIG * 0.56), (c + side * 150, BIG * 0.60), (c + side * 55, BIG * 0.53)], fill=0)
+        d.polygon([(c + side * 330, BIG * 0.52), (c + side * 230, BIG * 0.66), (c + side * 340, BIG * 0.70)], fill=0)
+    d.polygon([(c, BIG * 0.58), (c - 45, BIG * 0.68), (c + 45, BIG * 0.68)], fill=0)
+    # Dents : des fentes verticales dans la mâchoire
+    for i in range(-3, 4):
+        x = c + i * 52
+        d.rectangle([x - 6, BIG * 0.73, x + 6, BIG * 0.86], fill=0)
+    d.rectangle([c - 210, BIG * 0.78, c + 210, BIG * 0.795], fill=0)
+    return from_mask(m, 2.0)
+
+
+def wisp():
+    """Feu follet : une tête ronde et lumineuse, une traînée qui ondule et s'effile vers le bas"""
+    x, y = grid()
+    head = np.exp(-((np.hypot(x, y + 0.45) / 0.22) ** 2))
+    t = np.clip((y + 0.45) / 1.4, 0, 1)  # 0 à la tête, 1 au bout de la traînée
+    centre = 0.12 * np.sin(t * 7.0) * t
+    width = 0.2 * (1 - t) ** 1.2 + 0.01
+    tail = np.exp(-(((x - centre) / width) ** 2)) * (1 - t) ** 0.8 * np.clip((y + 0.6) / 0.2, 0, 1)
+    return white(np.clip(head * 1.2 + tail * 0.8, 0, 1))
+
+
+def necro_sigil():
+    """Sceau du Nécromancien : anneau dentelé de pointes tournées vers le centre, crâne au milieu,
+    croissants et petits os entre deux anneaux"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+
+    def ring(r, w):
+        d.ellipse([c - r, c - r, c + r, c + r], outline=255, width=w)
+
+    ring(BIG * 0.48, 12)
+    ring(BIG * 0.40, 8)
+    # Pointes qui mordent vers l'intérieur, comme une mâchoire
+    for i in range(28):
+        a = i * math.tau / 28
+        w = math.tau / 28 * 0.35
+        r0, r1 = BIG * 0.40, BIG * (0.31 if i % 2 else 0.34)
+        d.polygon([(c + math.cos(a - w) * r0, c + math.sin(a - w) * r0), (c + math.cos(a + w) * r0, c + math.sin(a + w) * r0), (c + math.cos(a) * r1, c + math.sin(a) * r1)], fill=255)
+    # Croissants entre les anneaux
+    for i in range(8):
+        a = i * math.tau / 8 + math.tau / 16
+        x, y = c + math.cos(a) * BIG * 0.44, c + math.sin(a) * BIG * 0.44
+        d.ellipse([x - 22, y - 22, x + 22, y + 22], fill=255)
+        ox, oy = x + math.cos(a) * 9, y + math.sin(a) * 9
+        d.ellipse([ox - 18, oy - 18, ox + 18, oy + 18], fill=0)
+    # Crâne au centre
+    sk = np.asarray(skull().resize((int(BIG * 0.38), int(BIG * 0.38)), Image.LANCZOS))[..., 3]
+    m.paste(Image.fromarray(sk, "L"), (int(c - BIG * 0.19), int(c - BIG * 0.2)), Image.fromarray(sk, "L"))
+    ring(BIG * 0.25, 5)
+    return from_mask(m, 1.2)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -345,6 +411,9 @@ TEXTURES = {
     "crossFlare": cross_flare,
     "lightRays": light_rays,
     "hammer": hammer,
+    "skull": skull,
+    "wisp": wisp,
+    "necroSigil": necro_sigil,
 }
 
 

@@ -7,5 +7,15 @@
     "castCircle": "holyCastCircle",
     "chargeGather": "holyGather",
     "dustPuff": "holyDust"
+  },
+  "necromancer": {
+    "impactSpark": "soulImpact",
+    "shockRing": "necroWave",
+    "summonPortal": "graveRift",
+    "castCircle": "necroCastCircle",
+    "chargeGather": "soulGather",
+    "bodyAura": "necroAura",
+    "healSparkles": "soulMotes",
+    "groundBurst": "boneBurst"
   }
 }

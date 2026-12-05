@@ -1,0 +1,11 @@
+{
+  "description": "Aura du Nécromancien pendant un geste : une fumée noire lèche le corps, des feux follets tournent autour de lui et son ombre s'étend au sol.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.2, "particles": {"rate": 30, "origin": "cylinder", "origin_radius": 0.45, "origin_height": 1.8, "direction": "up",
+     "speed": [0.4, 1.0], "gravity": -0.5, "life": [0.6, 1.0], "size": [0.4, 0.9], "color": ["#120E16A0", "#120E1600"], "texture": "smoke.png"}},
+    {"loop": true, "fade_in": 0.1, "fade_out": 0.2, "particles": {"rate": 6, "origin": "ring", "origin_radius": 0.8, "direction": "up", "speed": [0.3, 0.6], "orbit": 200,
+     "life": [0.8, 1.2], "size": [0.3, 0.1], "color": ["#E8FFF0", "#8CFFB400"], "glow": 3, "texture": "wisp.png"}},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.3, "texture": "soft.png", "color": ["#08050AB0", "#08050AB0"], "fade_in": 0.1, "fade_out": 0.2}
+  ]
+}

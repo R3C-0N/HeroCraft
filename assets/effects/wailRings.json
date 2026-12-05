@@ -1,0 +1,9 @@
+{
+  "description": "Poltergeist : le cri du spectre sort de la lanterne en anneaux verts qui s'élargissent vers l'avant.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "ring", "upright": true, "duration": 0.35, "radius": [0.2, 1.2], "thickness": 0.12, "color": ["#E8FFF0E0", "#8CFFB400"], "glow": 3},
+    {"shape": "ring", "upright": true, "delay": 0.08, "duration": 0.35, "radius": [0.2, 1.6], "thickness": 0.1, "color": ["#E8FFF0C0", "#8CFFB400"], "glow": 3},
+    {"shape": "ring", "upright": true, "delay": 0.16, "duration": 0.35, "radius": [0.2, 2.0], "thickness": 0.08, "color": ["#E8FFF0A0", "#8CFFB400"], "glow": 3}
+  ]
+}

@@ -45,6 +45,11 @@
       "effect": "soulBlast",
       "anchor": "area",
       "from": "impact"
+    },
+    {
+      "effect": "wailRings",
+      "anchor": "rightHand",
+      "from": "impact"
     }
   ]
 }

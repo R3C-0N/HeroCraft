@@ -115,6 +115,9 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `crossFlare.png` | éclat en croix, longue branche verticale : lumière sacrée qui frappe |
 | `lightRays.png` | rayons de lumière qui partent du centre |
 | `hammer.png` | silhouette de marteau de guerre |
+| `skull.png` | crâne de face, regard mauvais : Nécromancien |
+| `wisp.png` | feu follet : tête lumineuse et traînée qui ondule |
+| `necroSigil.png` | sceau à crâne, anneau de pointes : Nécromancien |
 
 ## Liste des effets
 
@@ -192,6 +195,21 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `hallowedRunes` | Marteau Sanctifié : sceaux qui tournent autour de l'arme |
 | `purifyingTide` | Vague Purificatrice : marée de rayons et plumes de lumière |
 | `hallowedHammerSlam` | Marteau Sanctifié : marteau de lumière qui tombe du ciel et frappe le sol |
+| `soulImpact` | impact : crâne qui surgit, fumée noire, feux follets (Nécromancien) |
+| `necroWave` | vague de fumée noire au liseré vert (Nécromancien) |
+| `graveRift` | portail : sceau à crâne, ombre, colonne verte (Nécromancien) |
+| `necroCastCircle` | cercle d'incantation à crâne (Nécromancien) |
+| `soulGather` | âmes aspirées vers la main (Nécromancien) |
+| `necroAura` | fumée noire et feux follets autour du corps (Nécromancien) |
+| `soulMotes` | âmes qui reviennent au lanceur (Nécromancien) |
+| `boneBurst` | os et terre qui jaillissent (Nécromancien) |
+| `boneRise` | Serviteur squelette : os qui tournent, crâne qui flambe |
+| `deathBrand` | Chevalier de la mort : éclair vert, flamme, grand crâne |
+| `lichCrown` | Seigneur liche : couronne de crânes qui tourne |
+| `wailRings` | Poltergeist : anneaux du cri du spectre |
+| `soulVortex` | Tempête d'âmes : tourbillon de fumée, crânes et feux follets |
+| `miasmaSkulls` | Miasme : crânes qui montent dans la brume |
+| `legionRise` | Légion du Néant : armée d'âmes qui surgit de toute la zone |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |
