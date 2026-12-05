@@ -52,6 +52,8 @@ pub(crate) struct CameraUniform {
     pub frozen: [f32; 4],
     /// Temps figé : position du héros, d'où partent les veines du Néant
     pub frozen_center: [f32; 4],
+    /// Lumière des sorts : 4 fois la position et la portée, puis la couleur (`Effects::lights`)
+    pub spell_lights: [[f32; 4]; 8],
 }
 
 /// Part de vue orbitale (0 au sol, 1 en orbite haute), la même pour tout l'écran : l'eau y lisse
@@ -129,6 +131,8 @@ pub(crate) struct State {
     pub queue: wgpu::Queue,
     pub config: wgpu::SurfaceConfiguration,
     pub size: winit::dpi::PhysicalSize<u32>,
+    /// Lumière des sorts en cours, recopiée dans l'uniforme de la caméra
+    pub(crate) spell_lights: [[f32; 4]; 8],
     /// Effets d'écran des compétences (éclat, bords teintés, lignes de vitesse)
     pub(crate) screen_fx: herocraft_render::post::ScreenFx,
     /// Captures d'écran à prendre à la prochaine image (`capture`)
@@ -581,6 +585,7 @@ impl State {
             season: [0.0; 4],
             frozen: [0.0; 4],
             frozen_center: [0.0; 4],
+            spell_lights: [[0.0; 4]; 8],
         };
 
         let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -689,6 +694,7 @@ impl State {
             size,
             capture_requests: Vec::new(),
             screen_fx: Default::default(),
+            spell_lights: [[0.0; 4]; 8],
             capture_supported,
             sky_pipeline: scene_pipelines.sky,
             cloud_pipeline: scene_pipelines.cloud,
@@ -919,6 +925,7 @@ impl State {
             season: weather.season,
             frozen: [self.frozen, self.frozen_clock, 0.0, 0.0],
             frozen_center: [camera.player_pos.x, camera.player_pos.y, camera.player_pos.z, 0.0],
+            spell_lights: self.spell_lights,
         };
         self.terrain_cull = Some(crate::terrain_cull::TerrainCull::new(view_proj, eye, sea_radius, uniform.flatten, block));
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
@@ -1599,7 +1606,7 @@ mod tests {
 
     #[test]
     fn test_camera_uniform_size_and_alignment() {
-        assert_eq!(std::mem::size_of::<CameraUniform>(), 336);
+        assert_eq!(std::mem::size_of::<CameraUniform>(), 464);
         assert_eq!(std::mem::align_of::<CameraUniform>(), 16);
     }
 

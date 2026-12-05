@@ -422,7 +422,7 @@ impl App {
 
     /// Les effets des compétences, accrochés au héros, aux joueurs et aux créatures
     fn update_skill_effects(&mut self, anim_dt: f32, block: f32, hero_anchors: hero_model::HeroAnchors) {
-        let Self { effect_quads, skill_effects, camera, net, creature_views, skill_play, .. } = self;
+        let Self { effect_quads, skill_effects, camera, net, creature_views, skill_play, state, .. } = self;
         effect_quads.clear();
         if !skill_effects.is_empty() {
             let up = camera.player_pos.normalize_or_zero();
@@ -444,6 +444,8 @@ impl App {
             };
             skill_effects.update(anim_dt, &world, effect_quads);
         }
+        // Les sorts éclairent le relief et les créatures autour d'eux
+        state.spell_lights = if skill_effects.is_empty() { [[0.0; 4]; 8] } else { skill_effects.light_uniform(camera.eye_position()) };
     }
 
     /// Pierres du Néant posées près du joueur, puis le tutoriel de la vision : ses étapes, sa

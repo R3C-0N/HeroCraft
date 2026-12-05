@@ -503,16 +503,49 @@ pub(crate) struct Effects {
     library: EffectLibrary,
     running: Vec<Running>,
     next_seed: u32,
+    /// Lumières jetées par les effets à cette image
+    lights: Vec<SpellLight>,
 }
+
+/// Lumière qu'un effet jette sur la scène
+#[derive(Debug, Clone, Copy)]
+struct SpellLight {
+    pos: Vec3,
+    color: [f32; 3],
+    strength: f32,
+    radius: f32,
+}
+
+/// Lumières des sorts envoyées au rendu au plus (`spell_lights` de common.wgsl)
+const MAX_SPELL_LIGHTS: usize = 4;
+/// Portée de la lumière d'un sort, en blocs (à l'échelle 1)
+const SPELL_LIGHT_BLOCKS: f32 = 7.0;
+/// Force d'une lumière de sort à pleine puissance
+const SPELL_LIGHT_POWER: f32 = 2.2;
 
 impl Default for Effects {
     fn default() -> Self {
-        Self { library: EffectLibrary::load_default(), running: Vec::new(), next_seed: 1 }
+        Self { library: EffectLibrary::load_default(), running: Vec::new(), next_seed: 1, lights: Vec::new() }
     }
 }
 
 impl Effects {
     /// Arrêt sur image : les effets en cours ne passent pas ces `dt` secondes
+    /// Les lumières les plus fortes vues de `eye`, telles que l'uniforme de la caméra les lit :
+    /// position et portée, puis couleur multipliée par la force
+    pub(crate) fn light_uniform(&self, eye: Vec3) -> [[f32; 4]; 8] {
+        let mut lights = self.lights.clone();
+        let weight = |l: &SpellLight| l.strength / (1.0 + l.pos.distance(eye) / (l.radius * 4.0).max(1e-3));
+        lights.sort_by(|a, b| weight(b).total_cmp(&weight(a)));
+        let mut uniform = [[0.0; 4]; 8];
+        for (k, l) in lights.iter().take(MAX_SPELL_LIGHTS).enumerate() {
+            let power = l.strength * SPELL_LIGHT_POWER;
+            uniform[k * 2] = [l.pos.x, l.pos.y, l.pos.z, l.radius];
+            uniform[k * 2 + 1] = [l.color[0] * power, l.color[1] * power, l.color[2] * power, 0.0];
+        }
+        uniform
+    }
+
     pub(crate) fn hold_still(&mut self, dt: f32) {
         let pause = std::time::Duration::from_secs_f32(dt.max(0.0));
         for run in &mut self.running {
@@ -581,6 +614,7 @@ impl Effects {
     /// Avance de `dt` secondes et écrit les quadrilatères de l'image dans `out`
     pub(crate) fn update(&mut self, dt: f32, world: &AnchorWorld, out: &mut Vec<EffectQuad>) {
         out.clear();
+        self.lights.clear();
         let now = Instant::now();
         self.running.retain(|r| now.duration_since(r.started).as_secs_f32() < r.seconds + 2.0);
         for run in &mut self.running {
@@ -603,7 +637,16 @@ impl Effects {
             let scale = world.block * if run.def.area_unit { run.cue.area_blocks.max(0.1) } else { 1.0 };
             run.history.push((t, anchor));
             run.history.retain(|h| h.0 >= t - TRAIL_MEMORY);
-            simulate(run, t, dt, anchor, forward, scale, world, out);
+            if let Some((color, strength)) = simulate(run, t, dt, anchor, forward, scale, world, out) {
+                let up = anchor.normalize_or_zero();
+                let size = run.cue.style.scale * if run.def.area_unit { run.cue.area_blocks.clamp(1.0, 3.0) } else { 1.0 };
+                self.lights.push(SpellLight {
+                    pos: anchor + up * world.block * 1.2,
+                    color,
+                    strength,
+                    radius: SPELL_LIGHT_BLOCKS * world.block * size,
+                });
+            }
             if out.len() >= MAX_QUADS {
                 out.truncate(MAX_QUADS);
                 break;
@@ -649,7 +692,19 @@ fn anchor_of(cue: &VisualCue, world: &AnchorWorld, t: f32) -> Option<(Option<Vec
     Some((point, forward))
 }
 
-fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, scale: f32, world: &AnchorWorld, out: &mut Vec<EffectQuad>) {
+/// Lumière qu'une couche qui luit jette autour d'elle : sa force (0 si elle ne luit pas assez)
+fn layer_light(glow: f32, alpha: f32) -> f32 {
+    ((glow - 1.5) / 3.0).clamp(0.0, 1.0) * alpha.clamp(0.0, 1.0)
+}
+
+/// Une image d'un effet : ses quadrilatères, et la lumière la plus forte qu'il jette (couleur, force)
+fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, scale: f32, world: &AnchorWorld, out: &mut Vec<EffectQuad>) -> Option<([f32; 3], f32)> {
+    let mut light: Option<([f32; 3], f32)> = None;
+    let mut shine = |c: [f32; 4], strength: f32| {
+        if strength > light.map_or(0.0, |l| l.1) {
+            light = Some(([c[0], c[1], c[2]], strength));
+        }
+    };
     let up = anchor.normalize_or_zero();
     let right = forward.cross(up).normalize_or_zero();
     let style = run.cue.style;
@@ -691,6 +746,7 @@ fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, sca
                 let pulse = if shape.pulse > 0.0 { 0.85 + 0.15 * (local * shape.pulse * std::f32::consts::TAU).sin() } else { 1.0 };
                 let painted = paint(c, layer.glow);
                 let rgb = [painted[0], painted[1], painted[2], painted[3] * fade];
+                shine(paint(c, 1.0), layer_light(layer.glow, c[3] * fade));
                 // Le chemin d'un sillage : de l'ancre à là où elle était il y a `life` secondes
                 let offset = origin - anchor;
                 let path: Vec<Vec3> = if shape.shape == Shape::Trail {
@@ -747,9 +803,13 @@ fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, sca
                     q.angle += q.spin.to_radians() * dt;
                 }
                 parts.retain(|q| q.age < q.life);
+                if !parts.is_empty() {
+                    let c = paint(layer.color[0], 1.0);
+                    shine(c, layer_light(layer.glow, c[3] * fade) * (parts.len() as f32 / 25.0).min(1.0));
+                }
                 for q in parts.iter() {
                     if out.len() >= MAX_QUADS {
-                        return;
+                        return light;
                     }
                     let s = q.age / q.life.max(1e-3);
                     let c = paint(mix4(layer.color[0], layer.color[1], s), layer.glow);
@@ -770,6 +830,7 @@ fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, sca
             }
         }
     }
+    light
 }
 
 fn spawn(p: &ParticleLayer, seed: u32, origin: Vec3, up: Vec3, forward: Vec3, right: Vec3, scale: f32, block: f32) -> Particle {
@@ -1308,7 +1369,7 @@ mod tests {
     fn a_running_effect_draws_quads_then_stops() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
         let (library, _) = EffectLibrary::load_dir(&dir);
-        let mut effects = Effects { library, running: Vec::new(), next_seed: 1 };
+        let mut effects = Effects { library, running: Vec::new(), next_seed: 1, lights: Vec::new() };
         let feet = Vec3::new(0.0, 1000.0, 0.0);
         let cue = VisualCue {
             effect: "shockRing".into(),
@@ -1341,6 +1402,10 @@ mod tests {
         effects.update(0.016, &world, &mut out);
         assert_eq!(out.len(), 1, "l'anneau seul avant les étincelles");
         assert_eq!(out[0].center[3] as u32, KIND_RING);
+        // L'anneau luit : il éclaire la scène autour de lui
+        let lights = effects.light_uniform(world.eye);
+        assert!(lights[0][3] > 0.0 && lights[1][0] > 0.0, "une lumière : {lights:?}");
+        assert_eq!(lights[2][3], 0.0, "une seule");
         // L'anneau s'étend vers le rayon de la zone (3 blocs)
         let radius = Vec3::from_slice(&out[0].axis_u[..3]).length();
         assert!(radius < 1.0, "{radius}");
@@ -1356,7 +1421,7 @@ mod tests {
     fn a_trail_follows_its_projectile_and_ends_with_it() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
         let (library, _) = EffectLibrary::load_dir(&dir);
-        let mut effects = Effects { library, running: Vec::new(), next_seed: 1 };
+        let mut effects = Effects { library, running: Vec::new(), next_seed: 1, lights: Vec::new() };
         let feet = Vec3::new(0.0, 1000.0, 0.0);
         let cue = VisualCue {
             effect: "arrowTrail".into(),

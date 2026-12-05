@@ -5,7 +5,7 @@
 // Les os sont déjà appliqués (creatures.rs) : les sommets arrivent dans le repère du monde.
 // =========================================================================
 
-#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, void_veins}
+#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, void_veins, spell_light}
 #import herocraft::atmosphere::{sun_light_at, sky_light, aerial_perspective_screen, apply_aerial_perspective, frozen_air}
 #import herocraft::shadow::sun_visibility
 
@@ -75,7 +75,7 @@ fn fs_creature(in: VertexOutput) -> @location(0) vec4<f32> {
     let sun_vis = select(1.0, sun_visibility(in.world_pos, n, l), day_factor > 0.0);
     let direct_level = mix(half_lambert, max(ndotl, 0.0), 0.65) * sun_vis;
     let light = night_ambient * night_factor + sky_light(in.world_pos, n, l) * 0.6 + sun_light_at(in.world_pos, l) * direct_level;
-    var lit_rgb = albedo * light;
+    var lit_rgb = albedo * (light + spell_light(in.world_pos, n));
 
     // Temps figé de la vision : les créatures aussi s'assombrissent et les veines les parcourent
     if camera.frozen.x > 0.0 {
