@@ -1299,7 +1299,7 @@ impl SkillPlay {
                 style: VisualStyle {
                     class_tint: crate::effects::class_tint(&class),
                     class: Some(crate::effects::intern(&class)),
-                    scale: 0.7,
+                    scale: 1.2,
                     ..VisualStyle::default()
                 },
             });

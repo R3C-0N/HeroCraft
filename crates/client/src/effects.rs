@@ -970,7 +970,8 @@ fn spawn(p: &ParticleLayer, seed: u32, origin: Vec3, up: Vec3, forward: Vec3, ri
         age: 0.0,
         life: p.life.pick(r(9)).max(0.05),
         spin: p.spin.pick(r(10)),
-        angle: p.angle.unwrap_or(r(11) * std::f32::consts::TAU),
+        // Un angle fixe se compte depuis l'image telle que dessinée (le quad la montre à l'envers à 0)
+        angle: p.angle.map_or(r(11) * std::f32::consts::TAU, |a| a + std::f32::consts::PI),
         orbit,
     }
 }

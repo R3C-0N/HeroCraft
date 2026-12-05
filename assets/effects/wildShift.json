@@ -5,7 +5,7 @@
     {"particles": {"count": 40, "origin": "cylinder", "origin_radius": 0.9, "origin_height": 2.0, "direction": "up", "orbit": 420, "speed": [0.5, 1.5], "drag": 0.5,
      "life": [0.6, 1.0], "size": [0.28, 0.14], "spin": [-300, 300], "color": ["#D8F8B0", "#86E05A00"], "glow": 1.8, "texture": "leaf.png"}},
     {"shape": "disc", "upright": true, "duration": 0.6, "offset": [0, 1.1, -0.4], "radius": [0.4, 1.6], "spin": 90, "texture": "rootSigil.png", "color": ["#E0FFC8D0", "#86E05A00"], "glow": 2.5},
-    {"shape": "sprite", "duration": 0.18, "offset": [0, 1.0, 0], "size": [0.8, 3.0], "texture": "soft.png", "color": ["#F0FFE0FF", "#86E05A00"], "glow": 4},
+    {"shape": "sprite", "duration": 0.18, "offset": [0, 1.0, 0], "size": [0.8, 2.4], "texture": "soft.png", "color": ["#F8FFF0C0", "#86E05A00"], "glow": 2.5},
     {"delay": 0.3, "particles": {"count": 30, "offset": [0, 1.0, 0], "origin": "sphere", "origin_radius": 0.6, "direction": "outward", "speed": [3, 6], "drag": 2.5, "gravity": 1.5,
      "life": [0.6, 1.1], "size": [0.25, 0.15], "spin": [-400, 400], "color": ["#D8F8B0", "#86E05A00"], "glow": 1.6, "texture": "leaf.png"}}
   ]

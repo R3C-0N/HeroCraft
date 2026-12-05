@@ -1,13 +1,77 @@
 {
-  "description": "Écu de lumière (Paladin) : un grand écu à croix, net et peu lumineux pour qu'on en lise le blason, se dresse devant le héros et bat doucement ; des éclats jaillissent quand il se dresse.",
-  "class_tint": true,
-  "layers": [
-    {"shape": "disc", "upright": true, "duration": 0.2, "offset": [0, 1.1, 0.9], "radius": [0.3, 1.25],
-     "texture": "shieldCrest.png", "color": ["#FFFFFFFF", "#FFF2C8F0"], "glow": 2.2},
-    {"shape": "disc", "upright": true, "loop": true, "delay": 0.2, "offset": [0, 1.1, 0.9], "radius": 1.25, "pulse": 1.0,
-     "texture": "shieldCrest.png", "color": ["#FFE9A0F0", "#FFE9A0F0"], "glow": 1.8, "fade_out": 0.3},
-    {"particles": {"count": 16, "origin": "sphere", "origin_radius": 0.6, "offset": [0, 1.1, 0.9], "direction": "outward",
-     "speed": [2, 4], "drag": 2, "gravity": 3, "life": [0.3, 0.6], "size": [0.1, 0.0],
-     "color": ["#FFFDF0", "#FFC94A00"], "glow": 3.5, "texture": "spark.png"}}
-  ]
+ "description": "Écu de lumière (Paladin) : un grand écu à croix, net et peu lumineux pour qu'on en lise le blason, se dresse devant le héros et bat doucement ; des éclats jaillissent quand il se dresse.",
+ "class_tint": true,
+ "layers": [
+  {
+   "shape": "sprite",
+   "duration": 0.2,
+   "offset": [
+    0,
+    1.1,
+    0.8
+   ],
+   "texture": "shieldCrest.png",
+   "color": [
+    "#FFFFFFFF",
+    "#FFF2C8F0"
+   ],
+   "glow": 2.2,
+   "size": [
+    0.6,
+    2.5
+   ]
+  },
+  {
+   "shape": "sprite",
+   "loop": true,
+   "delay": 0.2,
+   "offset": [
+    0,
+    1.1,
+    0.8
+   ],
+   "pulse": 1.0,
+   "texture": "shieldCrest.png",
+   "color": [
+    "#FFE9A0F0",
+    "#FFE9A0F0"
+   ],
+   "glow": 1.8,
+   "fade_out": 0.3,
+   "size": 2.5
+  },
+  {
+   "particles": {
+    "count": 16,
+    "origin": "sphere",
+    "origin_radius": 0.6,
+    "offset": [
+     0,
+     1.1,
+     0.8
+    ],
+    "direction": "outward",
+    "speed": [
+     2,
+     4
+    ],
+    "drag": 2,
+    "gravity": 3,
+    "life": [
+     0.3,
+     0.6
+    ],
+    "size": [
+     0.1,
+     0.0
+    ],
+    "color": [
+     "#FFFDF0",
+     "#FFC94A00"
+    ],
+    "glow": 3.5,
+    "texture": "spark.png"
+   }
+  }
+ ]
 }
