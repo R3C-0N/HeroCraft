@@ -129,6 +129,8 @@ pub(crate) struct State {
     pub queue: wgpu::Queue,
     pub config: wgpu::SurfaceConfiguration,
     pub size: winit::dpi::PhysicalSize<u32>,
+    /// Effets d'écran des compétences (éclat, bords teintés, lignes de vitesse)
+    pub(crate) screen_fx: herocraft_render::post::ScreenFx,
     /// Captures d'écran à prendre à la prochaine image (`capture`)
     pub(crate) capture_requests: Vec<crate::capture::CaptureRequest>,
     /// La surface se copie : les captures sont possibles
@@ -686,6 +688,7 @@ impl State {
             config,
             size,
             capture_requests: Vec::new(),
+            screen_fx: Default::default(),
             capture_supported,
             sky_pipeline: scene_pipelines.sky,
             cloud_pipeline: scene_pipelines.cloud,
@@ -952,7 +955,7 @@ impl State {
     pub(crate) fn update_post(&mut self, settings: &PostSettings, overcast: f32) {
         self.bloom_enabled = settings.bloom_enabled && settings.bloom_intensity > 0.0;
         let aspect = self.config.width as f32 / self.config.height.max(1) as f32;
-        self.post.update(&self.queue, settings, overcast, [self.frozen, self.frozen_clock, aspect]);
+        self.post.update(&self.queue, settings, overcast, [self.frozen, self.frozen_clock, aspect], self.screen_fx);
     }
 
     /// Synchronise les buffers GPU avec les feuilles LOD affichées : seuls les nouveaux maillages

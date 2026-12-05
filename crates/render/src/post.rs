@@ -60,6 +60,25 @@ struct PostUniform {
     mode: [u32; 4],
     /// Temps figé : part de l'effet, horloge en secondes, largeur / hauteur
     frozen: [f32; 4],
+    /// Éclat de l'écran : couleur linéaire, part
+    flash: [f32; 4],
+    /// Bords de l'écran assombris et teintés : couleur linéaire, part
+    vignette: [f32; 4],
+    /// Lignes de vitesse : part, horloge en secondes
+    speed: [f32; 4],
+}
+
+/// Effets d'écran des compétences, appliqués après le tonemapper
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ScreenFx {
+    /// Éclat : couleur linéaire et part (0 à 1)
+    pub flash: [f32; 4],
+    /// Bords assombris et teintés : couleur linéaire et part (0 à 1)
+    pub vignette: [f32; 4],
+    /// Lignes de vitesse : part (0 à 1)
+    pub speed_lines: f32,
+    /// Horloge des lignes de vitesse, en secondes
+    pub clock: f32,
 }
 
 /// Textures dépendant de la taille de la fenêtre
@@ -125,7 +144,14 @@ impl PostProcess {
 
         let uniform_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Post Uniform Buffer"),
-            contents: bytemuck::cast_slice(&[PostUniform { params: [1.0, 0.0, 1.0, 0.5], mode: [1, 0, 0, 0], frozen: [0.0; 4] }]),
+            contents: bytemuck::cast_slice(&[PostUniform {
+                params: [1.0, 0.0, 1.0, 0.5],
+                mode: [1, 0, 0, 0],
+                frozen: [0.0; 4],
+                flash: [0.0; 4],
+                vignette: [0.0; 4],
+                speed: [0.0; 4],
+            }]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
@@ -346,12 +372,15 @@ impl PostProcess {
 
     /// `overcast` : ciel voilé par la météo (0 à 1), qui ternit les couleurs de toute l'image
     /// `frozen` : temps figé de la vision (part de l'effet, horloge en secondes, largeur / hauteur)
-    pub fn update(&self, queue: &wgpu::Queue, settings: &PostSettings, overcast: f32, frozen: [f32; 3]) {
+    pub fn update(&self, queue: &wgpu::Queue, settings: &PostSettings, overcast: f32, frozen: [f32; 3], fx: ScreenFx) {
         let bloom = if settings.bloom_enabled { settings.bloom_intensity } else { 0.0 };
         let uniform = PostUniform {
             params: [2f32.powf(settings.exposure_ev), bloom, settings.bloom_threshold, settings.bloom_knee],
             mode: [settings.tonemapper.shader_index(), u32::from(!self.output_is_srgb), overcast.clamp(0.0, 1.0).to_bits(), 0],
             frozen: [frozen[0].clamp(0.0, 1.0), frozen[1], frozen[2], 0.0],
+            flash: [fx.flash[0], fx.flash[1], fx.flash[2], fx.flash[3].clamp(0.0, 1.0)],
+            vignette: [fx.vignette[0], fx.vignette[1], fx.vignette[2], fx.vignette[3].clamp(0.0, 1.0)],
+            speed: [fx.speed_lines.clamp(0.0, 1.0), fx.clock, frozen[2], 0.0],
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(&[uniform]));
     }

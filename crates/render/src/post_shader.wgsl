@@ -13,6 +13,12 @@ struct PostUniform {
     mode: vec4<u32>,
     // Temps figé (vision) : x part de l'effet (0 à 1), y horloge en secondes, z largeur / hauteur
     frozen: vec4<f32>,
+    // Éclat de l'écran après un gros coup : rgb couleur linéaire, a part
+    flash: vec4<f32>,
+    // Bords de l'écran assombris et teintés (ultimes) : rgb couleur linéaire, a part
+    vignette: vec4<f32>,
+    // Lignes de vitesse (ruées, bonds) : x part, y horloge en secondes, z largeur / hauteur
+    speed: vec4<f32>,
 };
 
 @group(0) @binding(0) var src_tex: texture_2d<f32>;
@@ -253,6 +259,37 @@ fn time_frozen(c: vec3<f32>, uv: vec2<f32>, pixel: vec2<f32>) -> vec3<f32> {
     return mix(c, clamp(v, vec3<f32>(0.0), vec3<f32>(1.0)), amount);
 }
 
+/// Effets d'écran des compétences : bords teintés d'une ultime, lignes de vitesse, éclat d'un
+/// gros coup (dans cet ordre, l'éclat par-dessus tout)
+fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
+    var c = c_in;
+    let p = (uv - 0.5) * vec2<f32>(post.speed.z, 1.0);
+    let r = length(p);
+    // Bords assombris, et la couleur de l'ultime qui monte des coins
+    if post.vignette.a > 0.0 {
+        let edge = smoothstep(0.35, 1.05, r) * post.vignette.a;
+        let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let tinted = mix(c, post.vignette.rgb * (0.25 + l), 0.6);
+        c = mix(c, tinted * (1.0 - 0.55 * edge), edge);
+    }
+    // Lignes de vitesse : des traits fins qui partent du centre, renouvelés sans cesse
+    if post.speed.x > 0.0 {
+        let angle = atan2(p.y, p.x);
+        let slot = floor(angle * 38.0);
+        let frame = floor(post.speed.y * 24.0);
+        let pick = frozen_hash(vec2<f32>(slot, frame));
+        let within = abs(fract(angle * 38.0) - 0.5);
+        let line = step(0.72, pick) * (1.0 - smoothstep(0.08, 0.22, within));
+        let reach = smoothstep(0.28 + 0.25 * frozen_hash(vec2<f32>(slot, frame + 7.0)), 0.95, r);
+        c = mix(c, vec3<f32>(1.0), line * reach * post.speed.x * 0.55);
+    }
+    // Éclat : l'image se noie un instant dans la couleur du coup
+    if post.flash.a > 0.0 {
+        c = mix(c, post.flash.rgb, post.flash.a * 0.75) + post.flash.rgb * post.flash.a * 0.25;
+    }
+    return clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
 @fragment
 fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
     var hdr = sanitize(textureSampleLevel(src_tex, src_sampler, in.uv, 0.0).rgb);
@@ -279,6 +316,7 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
     if post.frozen.x > 0.0 {
         mapped = time_frozen(mapped, in.uv, in.clip_pos.xy);
     }
+    mapped = skill_screen_fx(mapped, in.uv);
 
     // Tramage d'un demi-pas de quantification, appliqué dans l'espace encodé
     let noise = interleaved_gradient_noise(in.clip_pos.xy) - 0.5;

@@ -99,6 +99,10 @@ pub(crate) struct App {
     hitstop: f32,
     /// Éclat de l'écran après un gros coup, de 1 à 0
     screen_flash: f32,
+    /// Pieds du héros à l'image précédente, pour sa vitesse (lignes de vitesse)
+    last_player_pos: glam::Vec3,
+    /// Horloge des effets d'écran, en secondes
+    fx_clock: f32,
     /// Météo et saisons
     client_weather: weather::ClientWeather,
     column_tops: weather::ColumnTops,
@@ -315,6 +319,8 @@ impl App {
             skill_bench,
             hitstop: 0.0,
             screen_flash: 0.0,
+            last_player_pos: glam::Vec3::ZERO,
+            fx_clock: 0.0,
             client_weather,
             column_tops: weather::ColumnTops::default(),
             cursor_captured: false,

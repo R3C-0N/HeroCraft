@@ -82,6 +82,11 @@ struct LiveShot {
     since: Instant,
 }
 
+/// Palier de la roue des ultimes
+const ULTIMATE_TIER: u8 = 4;
+/// Durée la plus longue de la présence d'une ultime à l'écran, en secondes
+const ULTIMATE_MAX_SECONDS: f32 = 20.0;
+
 /// Secondes au plus qu'un visuel suit son projectile (il s'achève à son arrêt)
 const PROJECTILE_HOLD: f32 = 8.0;
 
@@ -199,6 +204,8 @@ pub(crate) struct SkillPlay {
     /// Coups du joueur local montrés depuis le dernier appel à `take_feel` : leur poids à
     /// l'écran, et s'ils ont touché quelqu'un
     feels: Vec<(herocraft_common::skills::Feel, bool)>,
+    /// Ultime du joueur local en cours : quand elle a commencé, jusqu'à quand elle dure
+    ultimate: Option<(Instant, Instant)>,
     /// Projectiles arrêtés dont les visuels doivent s'achever (`take_ended_projectiles`)
     ended: Vec<herocraft_common::ProjectileId>,
     /// Qui a tiré chaque projectile en vol, et par quelle compétence
@@ -226,6 +233,7 @@ impl Default for SkillPlay {
             live: HashMap::new(),
             ended: Vec::new(),
             feels: Vec::new(),
+            ultimate: None,
             shooters: HashMap::new(),
         }
     }
@@ -366,6 +374,17 @@ impl SkillPlay {
         Some(out)
     }
 
+    /// Part de l'ultime du joueur local à l'écran : monte en 0,4 s, tient, s'éteint en 0,8 s
+    pub(crate) fn ultimate_amount(&self, now: Instant) -> f32 {
+        let Some((start, end)) = self.ultimate else { return 0.0 };
+        let since = now.saturating_duration_since(start).as_secs_f32();
+        let left = end.saturating_duration_since(now).as_secs_f32();
+        if now >= end {
+            return 0.0;
+        }
+        (since / 0.4).min(1.0) * (left / 0.8).min(1.0)
+    }
+
     /// Arrêt sur image : les gestes en cours ne passent pas ces `dt` secondes
     pub(crate) fn hold_still(&mut self, dt: f32) {
         let pause = std::time::Duration::from_secs_f32(dt.max(0.0));
@@ -396,6 +415,7 @@ impl SkillPlay {
         self.motion = None;
         self.moves.clear();
         self.last_refusal = None;
+        self.ultimate = None;
     }
 
     /// Banc d'essai : chargeur plein et recharges oubliées, juste avant de relancer
@@ -591,6 +611,11 @@ impl SkillPlay {
         self.plays.retain(|p| p.player != player);
         self.plays.push(Play { player, skill: skill.to_string(), rank, started: now, aim, aimed, duration });
         let impact = catalog.impact_delay(cast);
+        // Une ultime du joueur local : l'écran la porte tant qu'elle dure
+        if player.is_none() && def.wheel.as_ref().is_some_and(|w| w.tier >= ULTIMATE_TIER) {
+            let seconds = (impact + lasting_seconds(cast, rank)).max(duration).clamp(1.5, ULTIMATE_MAX_SECONDS);
+            self.ultimate = Some((now, now + std::time::Duration::from_secs_f32(seconds)));
+        }
         // Transformation partielle du Druide : la pièce reste tant que durent ses effets
         if let Some(graft) = def.graft.as_ref() {
             let seconds = impact + effect_seconds(&cast.self_effects, rank).max(effect_seconds(&cast.effects, rank)).max(duration);

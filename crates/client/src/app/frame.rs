@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// Durée de l'éclat de l'écran après un gros coup, en secondes
+const SCREEN_FLASH_SECS: f32 = 0.22;
+/// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
+const ULTIMATE_TINT: [f32; 3] = [0.32, 0.06, 0.9];
+
 /// Ce que le réticule vise à cette image
 #[derive(Default)]
 struct Aim {
@@ -31,6 +36,7 @@ impl App {
         self.update_cinematics(dt);
         self.drive_skill_bench(dt);
         self.update_player(dt);
+        self.update_screen_fx(dt);
         self.update_weather_and_sky(dt);
 
         // Bloc visé par le réticule (souris capturée seulement) et bouton tenu enfoncé
@@ -121,6 +127,33 @@ impl App {
             }
             state.simulated_time = b.sun_time;
         }
+    }
+
+    /// Effets d'écran des compétences : éclat d'un gros coup, bords teintés d'une ultime, lignes
+    /// de vitesse d'une ruée ou d'un bond
+    fn update_screen_fx(&mut self, dt: f32) {
+        let Self { state, skill_play, camera, screen_flash, last_player_pos, fx_clock, ui_state, .. } = self;
+        let now = Instant::now();
+        *fx_clock += dt;
+        *screen_flash = (*screen_flash - dt / SCREEN_FLASH_SECS).max(0.0);
+        // La couleur de la classe du coup, éclaircie
+        let class = skill_play.local_play().and_then(|p| herocraft_common::skills::skills().get(&p.skill)).map(|d| d.class.clone());
+        let tint = class.as_deref().and_then(crate::effects::class_tint).unwrap_or([1.0, 0.85, 0.6]);
+        let flash_rgb = [0, 1, 2].map(|i| 0.55 + 0.45 * tint[i]);
+        let flash = *screen_flash * *screen_flash;
+        // Vitesse du héros, en blocs par seconde
+        let block = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
+        let speed = if dt > 0.0 { camera.player_pos.distance(*last_player_pos) / dt / block } else { 0.0 };
+        *last_player_pos = camera.player_pos;
+        let rushing = skill_play.local_play().is_some() && !ui_state.player.is_dead();
+        let lines = if rushing { ((speed - 9.0) / 12.0).clamp(0.0, 1.0) } else { 0.0 };
+        let ultimate = skill_play.ultimate_amount(now);
+        state.screen_fx = herocraft_render::post::ScreenFx {
+            flash: [flash_rgb[0], flash_rgb[1], flash_rgb[2], flash],
+            vignette: [ULTIMATE_TINT[0], ULTIMATE_TINT[1], ULTIMATE_TINT[2], ultimate * 0.85],
+            speed_lines: lines,
+            clock: *fx_clock,
+        };
     }
 
     /// Touches prises aux autres programmes par le crochet clavier depuis l'image précédente
