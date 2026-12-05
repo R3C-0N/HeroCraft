@@ -11,6 +11,8 @@ const SLOWMO_SECS: f32 = 0.3;
 const SLOWMO_SCALE: f32 = 0.3;
 /// Durée de l'image d'impact façon anime, en secondes (deux ou trois images)
 const IMPACT_FRAME_SECS: f32 = 0.06;
+/// Force de l'image d'impact hors des ultimes
+const IMPACT_FRAME_SOFT: f32 = 0.45;
 
 /// Une bête dessinée à la place d'un héros changé en bête (formes du Druide) : identifiant de
 /// dessin, espèce, pieds, cap et attaque en cours
@@ -331,6 +333,7 @@ impl App {
             impact_frame,
             aberration,
             audio,
+            ultimate_cam,
             ..
         } = self;
         let solo_skills =
@@ -358,8 +361,15 @@ impl App {
                 camera.fov_punch(wave);
                 *aberration = aberration.max(wave);
             }
+            // Image d'impact : pleine pour une ultime, en plan large (le gros plan est coupé net,
+            // façon anime) ; à demi pour les autres coups, sinon l'écran tourne au négatif
             if feel.flash.unwrap_or(0.0) >= 0.1 {
-                *impact_frame = impact_frame.max(IMPACT_FRAME_SECS);
+                let ultimate = ultimate_cam.is_some() || skill_play.ultimate_amount(std::time::Instant::now()) > 0.0;
+                if ultimate {
+                    *ultimate_cam = None;
+                }
+                let strength = if ultimate { 1.0 } else { IMPACT_FRAME_SOFT };
+                *impact_frame = (impact_frame.0.max(IMPACT_FRAME_SECS), impact_frame.1.max(strength));
             }
             camera.impact_shake(feel.shake.unwrap_or(0.0));
             *screen_flash = screen_flash.max(feel.flash.unwrap_or(0.0).clamp(0.0, 1.0));

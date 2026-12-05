@@ -229,13 +229,16 @@ impl App {
                 *shockwave = None;
             }
         }
-        let impact = if *impact_frame > 0.0 { 1.0 } else { 0.0 };
+        let impact = if impact_frame.0 > 0.0 { impact_frame.1 } else { 0.0 };
         // Pendant qu'un gros sort se prépare, le sol gronde
         let darken = skill_play.darkness(now);
         if darken > 0.0 {
             camera.impact_shake(0.07 * darken);
         }
-        *impact_frame = (*impact_frame - dt).max(0.0);
+        impact_frame.0 = (impact_frame.0 - dt).max(0.0);
+        if impact_frame.0 <= 0.0 {
+            impact_frame.1 = 0.0;
+        }
         let split = *aberration;
         *aberration = (*aberration - dt / ABERRATION_SECS).max(0.0);
         state.screen_fx = herocraft_render::post::ScreenFx {

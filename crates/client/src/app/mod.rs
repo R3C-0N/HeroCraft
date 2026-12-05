@@ -104,7 +104,8 @@ pub(crate) struct App {
     /// Ralenti après un gros coup : secondes qui restent
     slowmo: f32,
     /// Image d'impact façon anime : secondes qui restent
-    impact_frame: f32,
+    /// Image d'impact : secondes restantes, et sa force (pleine pour une ultime)
+    impact_frame: (f32, f32),
     /// Couleurs séparées et flou radial d'un gros coup (0 à 1)
     aberration: f32,
     /// Début de la dernière ultime déjà mise en scène
@@ -339,7 +340,7 @@ impl App {
             shockwave: None,
             ultimate_cam: None,
             slowmo: 0.0,
-            impact_frame: 0.0,
+            impact_frame: (0.0, 0.0),
             aberration: 0.0,
             ultimate_seen: None,
             screen_flash: 0.0,
