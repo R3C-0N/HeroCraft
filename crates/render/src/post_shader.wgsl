@@ -267,10 +267,12 @@ fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
     let r = length(p);
     // Bords assombris, et la couleur de l'ultime qui monte des coins
     if post.vignette.a > 0.0 {
-        let edge = smoothstep(0.35, 1.05, r) * post.vignette.a;
+        // Un cadre net : le milieu de l'image reste intact, les bords battent doucement
+        let beat = 0.92 + 0.08 * sin(post.speed.y * 5.0);
+        let edge = pow(smoothstep(0.52, 0.98, r * beat), 1.4) * post.vignette.a;
         let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
-        let tinted = mix(c, post.vignette.rgb * (0.25 + l), 0.6);
-        c = mix(c, tinted * (1.0 - 0.55 * edge), edge);
+        let tinted = post.vignette.rgb * (0.35 + 1.2 * l);
+        c = mix(c, tinted * (1.0 - 0.35 * edge), min(edge * 1.3, 1.0));
     }
     // Lignes de vitesse : des traits fins qui partent du centre, renouvelés sans cesse
     if post.speed.x > 0.0 {
@@ -281,7 +283,7 @@ fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
         let within = abs(fract(angle * 38.0) - 0.5);
         let line = step(0.72, pick) * (1.0 - smoothstep(0.08, 0.22, within));
         let reach = smoothstep(0.28 + 0.25 * frozen_hash(vec2<f32>(slot, frame + 7.0)), 0.95, r);
-        c = mix(c, vec3<f32>(1.0), line * reach * post.speed.x * 0.55);
+        c = mix(c, vec3<f32>(1.0), line * reach * post.speed.x * 0.8);
     }
     // Éclat : l'image se noie un instant dans la couleur du coup
     if post.flash.a > 0.0 {

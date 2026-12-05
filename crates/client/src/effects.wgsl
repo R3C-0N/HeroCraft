@@ -19,6 +19,16 @@ const KIND_DISC: u32 = 5u;
 // Pierre du Néant posée : le quadrilatère est tourné vers l'œil par le vertex shader, et le
 // fragment retrouve le cristal par lancer de rayon dans le repère du bloc
 const KIND_VOID: u32 = 6u;
+// Morceau d'une surface en volume (dôme, sphère, colonne, spirale, éclair, cube) : le quadrilatère
+// est une facette ; params.x dit comment la peindre (SURFACE_*)
+const KIND_SURFACE: u32 = 7u;
+// Énergie : transparente de face, vive sur les bords (le contour d'une bulle), avec des bandes
+// qui défilent (params.y : phase au centre, half_angle : phase gagnée d'un bord à l'autre)
+const SURFACE_ENERGY: u32 = 0u;
+// Face pleine d'un cube, éclairée par le soleil
+const SURFACE_SOLID: u32 = 1u;
+// Ruban : vif au milieu de sa largeur (le long de u), effacé sur ses bords
+const SURFACE_RIBBON: u32 = 2u;
 // Rayon de la sphère qui enveloppe le cristal, en hauteurs de bloc
 const STONE_RADIUS: f32 = 0.6;
 // Demi-largeur et demi-hauteur de la fenêtre, en blocs (le cristal fait 5/16 et 8/16)
@@ -94,6 +104,10 @@ fn vs_effect(
         out.stone_r0 = cross(ay, az) / det;
         out.stone_r1 = cross(az, ax) / det;
         out.stone_r2 = cross(ax, ay) / det;
+    }
+    if (u32(center.w + 0.5) == KIND_SURFACE) {
+        // Normale de la facette, pour l'éclairage et le contour
+        out.stone_r0 = normalize(cross(axis_u.xyz, axis_v.xyz));
     }
     out.quad = q;
     out.color = color;
@@ -288,6 +302,24 @@ fn fs_effect(in: VertexOutput) -> @location(0) vec4<f32> {
                 let t = sample_layer(layer, q, in.params.w);
                 shape *= t.a;
                 tint = t.rgb;
+            }
+        }
+        case KIND_SURFACE: {
+            let mode = u32(in.params.x + 0.5);
+            let n = in.stone_r0;
+            if (mode == SURFACE_SOLID) {
+                let light = 0.45 + 0.55 * max(dot(n, normalize(camera.light_dir)), 0.0);
+                // Arêtes assombries : on lit un bloc
+                let edge = max(abs(q.x), abs(q.y));
+                tint = vec3<f32>(light * mix(1.0, 0.72, smoothstep(0.78, 1.0, edge)));
+                shape = 1.0;
+            } else if (mode == SURFACE_RIBBON) {
+                shape = pow(max(1.0 - abs(q.x), 0.0), 1.5);
+            } else {
+                let view = normalize(camera.camera_pos - in.world);
+                let rim = pow(1.0 - abs(dot(n, view)), 2.0);
+                let bands = 0.72 + 0.28 * sin(in.params.y + q.y * in.half_angle);
+                shape = mix(0.12, 1.0, rim) * bands;
             }
         }
         default: {}

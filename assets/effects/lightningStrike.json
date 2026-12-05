@@ -1,0 +1,60 @@
+{
+  "description": "Éclair qui tombe du ciel sur l'ancre : un trait qui zigzague et se ramifie, un halo, une onde au sol et des étincelles.",
+  "layers": [
+    {
+      "shape": "lightning",
+      "from_sky": true,
+      "duration": 0.32,
+      "height": 14,
+      "width": [0.22, 0.08],
+      "strands": 3,
+      "flicker": 18,
+      "color": ["#F4FBFFFF", "#9AD4FF00"],
+      "glow": 7
+    },
+    {
+      "shape": "lightning",
+      "from_sky": true,
+      "delay": 0.12,
+      "duration": 0.2,
+      "height": 12,
+      "width": [0.14, 0.05],
+      "strands": 2,
+      "flicker": 24,
+      "color": ["#FFFFFFFF", "#B0E0FF00"],
+      "glow": 7
+    },
+    {
+      "shape": "sphere",
+      "duration": 0.25,
+      "radius": [0.3, 1.6],
+      "color": ["#DDF2FFC0", "#80C0FF00"],
+      "glow": 4
+    },
+    {
+      "shape": "ring",
+      "on_ground": true,
+      "duration": 0.4,
+      "radius": [0.4, 3.2],
+      "thickness": [0.4, 0.05],
+      "color": ["#E8F6FFFF", "#80C0FF00"],
+      "glow": 4
+    },
+    {
+      "particles": {
+        "count": 30,
+        "origin": "point",
+        "direction": "up",
+        "spread": 160,
+        "speed": [4, 10],
+        "drag": 3,
+        "gravity": 6,
+        "life": [0.2, 0.5],
+        "size": [0.1, 0.0],
+        "color": ["#F0FAFF", "#60C0FF00"],
+        "glow": 5,
+        "texture": "spark.png"
+      }
+    }
+  ]
+}

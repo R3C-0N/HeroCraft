@@ -1,0 +1,26 @@
+{
+  "description": "Traînée de lame : un ruban lumineux qui suit l'arme pendant le geste, s'amincit et s'efface derrière elle, à la couleur de la classe.",
+  "class_tint": true,
+  "layers": [
+    {
+      "shape": "trail",
+      "loop": true,
+      "life": 0.16,
+      "width": 0.7,
+      "color": ["#FFF6E0A0", "#FFF6E0A0"],
+      "glow": 3,
+      "fade_in": 0.05,
+      "fade_out": 0.15
+    },
+    {
+      "shape": "trail",
+      "loop": true,
+      "life": 0.1,
+      "width": 0.22,
+      "color": ["#FFFFFFE0", "#FFFFFFE0"],
+      "glow": 5,
+      "fade_in": 0.05,
+      "fade_out": 0.15
+    }
+  ]
+}

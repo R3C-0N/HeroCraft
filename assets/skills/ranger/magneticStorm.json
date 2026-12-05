@@ -65,7 +65,7 @@
       "from": "impact"
     },
     {
-      "effect": "lightningArc",
+      "effect": "lightningStrike",
       "anchor": "target",
       "from": "hit"
     },

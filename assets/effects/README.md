@@ -64,10 +64,13 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `disc` | `radius`, `spin` (degrés par seconde), `texture`, `on_ground` ou `upright` | sceau au sol, portail |
 | `arc` | `radius`, `angle` (degrés), `thickness`, `sweep` | traînée d'un coup de taille |
 | `streak` | `length`, `width` | trait d'un estoc, droit devant |
-| `dome` | `radius`, `pulse` | bouclier |
-| `column` | `radius`, `height` | colonne de lumière |
+| `dome` | `radius`, `pulse`, `spin` | bouclier : une demi-sphère en volume, transparente de face et vive sur son contour |
+| `sphere` | `radius`, `spin` | bulle entière autour de l'ancre, cœur d'une singularité |
+| `column` | `radius`, `height`, `taper` (rayon du sommet en part de la base), `spin` | colonne de lumière, monolithe, entonnoir de tornade (en volume, parcourue de bandes qui montent) |
+| `spiral` | `radius`, `height`, `turns`, `strands` (rubans), `width`, `taper`, `spin`, `sweep` | rubans qui s'enroulent autour du corps ou d'une tornade |
+| `lightning` | `length` (vers l'avant) ou `from_sky` et `height`, `width`, `strands` (branches), `flicker` (zigzags par seconde) | éclair ramifié |
 | `sprite` | `size`, `texture`, `spin` | cœur d'une boule de feu, éclair d'un impact |
-| `trail` | `width`, `life` (secondes de traînée gardées) | sillage d'un projectile |
+| `trail` | `width`, `life` (secondes de traînée gardées) | sillage d'un projectile, traînée d'une lame (un ruban qui suit le chemin de l'ancre et s'amincit) |
 
 - `on_ground` : la forme est couchée sur le sol sous l'ancre. `upright` : elle est debout, face à la direction visée. Sinon elle est à plat dans le plan du regard (arc, traînée) ou face à la caméra (sprite).
 - `sweep` (arc) : l'arc se dessine progressivement dans le sens du coup au lieu d'apparaître d'un bloc.
@@ -90,6 +93,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `spin` | Rotation de chaque particule, en degrés par seconde, tirée au hasard. |
 | `orbit` | Les particules tournent autour de l'origine à cette vitesse (degrés par seconde) : étoiles d'étourdissement. |
 | `offset` | Décalage `[gauche, haut, avant]` en blocs par rapport à l'ancre. |
+| `cube` | `true` : de petits cubes pleins, éclairés par le soleil (débris de blocs) au lieu de taches. |
 | `block_color` | `true` : la couleur est prise au bloc sous l'ancre (poussière d'herbe, de sable ou de neige) et `color` n'en garde que l'opacité. |
 
 ## Textures (`textures/`)
@@ -155,10 +159,11 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `bodyAura` | aura qui flambe autour du corps (accompagnement des gestes) |
 | `chargeGather` | énergie aspirée vers la main ou l'arme avant le coup (accompagnement des gestes) |
 | `eyeGlow` | les yeux qui s'allument (cris, invocations, ultimes) |
+| `bladeTrail` | traînée de lumière derrière l'arme (accompagnement des coups d'arme) |
+| `lightningStrike` | éclair ramifié qui tombe du ciel |
+| `energyPillar` | monolithe d'énergie qui jaillit du sol, avec débris en cubes |
+| `singularityCore` | sphère qui se resserre en aspirant la lumière |
 
-## Accompagnement des gestes
-
-`flourishes/gestures.json` donne, pour chaque geste du héros, des effets joués en plus des visuels de la compétence, avec les mêmes champs qu'un visuel (`effect`, `anchor`, `from`, `to`, `color`, `scale`, `glow`) : l'énergie qui se rassemble avant un coup, l'aura du corps, le cercle d'incantation, le regard qui s'allume. Ils prennent la teinte de la classe. Une compétence s'en passe avec `"flourish": false`. Une ultime garde son aura et son regard tant qu'elle dure.
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |
 | `mistCloud` | brume au sol |
@@ -169,3 +174,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `soulOrb` | orbe d'âme du Seigneur Liche en vol |
 | `soulBlast` | explosion d'un orbe d'âme |
 | `shadowBolt` | trait d'ombre du Barrage Illusoire |
+
+## Accompagnement des gestes
+
+`flourishes/gestures.json` donne, pour chaque geste du héros, des effets joués en plus des visuels de la compétence, avec les mêmes champs qu'un visuel (`effect`, `anchor`, `from`, `to`, `color`, `scale`, `glow`) : l'énergie qui se rassemble avant un coup, l'aura du corps, le cercle d'incantation, le regard qui s'allume. Ils prennent la teinte de la classe. Une compétence s'en passe avec `"flourish": false`. Une ultime garde son aura et son regard tant qu'elle dure.

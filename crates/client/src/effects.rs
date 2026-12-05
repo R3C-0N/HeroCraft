@@ -37,12 +37,19 @@ const TRAIL_MEMORY: f32 = 0.6;
 pub(crate) const KIND_SPRITE: u32 = 0;
 const KIND_RING: u32 = 1;
 const KIND_ARC: u32 = 2;
-const KIND_DOME: u32 = 3;
 const KIND_BEAM: u32 = 4;
 const KIND_DISC: u32 = 5;
 /// Fenêtre sur le néant (le cœur d'une Pierre du Néant posée) : un losange qui montre un ciel
 /// noir étoilé, fixe dans le monde (`void_stones`)
 pub(crate) const KIND_VOID: u32 = 6;
+/// Facette d'une forme en volume (dôme, sphère, colonne, spirale, éclair, cube)
+const KIND_SURFACE: u32 = 7;
+/// Facette d'énergie : transparente de face, vive sur les bords
+const SURFACE_ENERGY: f32 = 0.0;
+/// Face pleine d'un cube, éclairée par le soleil
+const SURFACE_SOLID: f32 = 1.0;
+/// Ruban : vif au milieu de sa largeur
+const SURFACE_RIBBON: f32 = 2.0;
 
 // ------------------------------------------------------------------------------------------------
 // Format
@@ -151,6 +158,9 @@ enum Shape {
     Column,
     Sprite,
     Trail,
+    Sphere,
+    Spiral,
+    Lightning,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,6 +201,16 @@ struct ShapeLayer {
     texture: u32,
     /// Sillage (`trail`) : secondes de trajet qu'il couvre derrière l'ancre
     life: f32,
+    /// Spirale : tours de la base au sommet
+    turns: f32,
+    /// Spirale : nombre de rubans ; éclair : nombre de branches
+    strands: u32,
+    /// Colonne et spirale : rayon du sommet, en part du rayon de la base
+    taper: f32,
+    /// Éclair : tombe du ciel sur l'ancre (sinon, part de l'ancre vers l'avant)
+    from_sky: bool,
+    /// Éclair : nouveaux zigzags par seconde
+    flicker: f32,
 }
 
 #[derive(Debug, Clone)]
@@ -212,6 +232,8 @@ struct ParticleLayer {
     spin: Pair,
     orbit: f32,
     texture: u32,
+    /// Des petits cubes pleins (débris de blocs) au lieu de taches
+    cube: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -293,6 +315,7 @@ impl EffectDef {
                     spin: pair(p.get("spin"), 0.0),
                     orbit: pn("orbit", 0.0),
                     texture: texture_layer(p.get("texture")),
+                    cube: p.get("cube").and_then(Value::as_bool).unwrap_or(false),
                 };
                 (LayerKind::Particles(layer), p.clone())
             } else {
@@ -305,6 +328,9 @@ impl EffectDef {
                     "column" => Shape::Column,
                     "sprite" => Shape::Sprite,
                     "trail" => Shape::Trail,
+                    "sphere" => Shape::Sphere,
+                    "spiral" => Shape::Spiral,
+                    "lightning" => Shape::Lightning,
                     other => anyhow::bail!("forme inconnue {other}"),
                 };
                 let layer = ShapeLayer {
@@ -323,6 +349,11 @@ impl EffectDef {
                     upright: flag("upright"),
                     texture: texture_layer(l.get("texture")),
                     life: num("life", 0.2),
+                    turns: num("turns", 2.0),
+                    strands: num("strands", if shape == Shape::Lightning { 2.0 } else { 1.0 }) as u32,
+                    taper: num("taper", 1.0),
+                    from_sky: flag("from_sky"),
+                    flicker: num("flicker", 16.0),
                 };
                 (LayerKind::Shape(layer), l.clone())
             };
@@ -660,10 +691,18 @@ fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, sca
                 let pulse = if shape.pulse > 0.0 { 0.85 + 0.15 * (local * shape.pulse * std::f32::consts::TAU).sin() } else { 1.0 };
                 let painted = paint(c, layer.glow);
                 let rgb = [painted[0], painted[1], painted[2], painted[3] * fade];
-                // Le bout d'un sillage : là où était l'ancre il y a `life` secondes
+                // Le chemin d'un sillage : de l'ancre à là où elle était il y a `life` secondes
                 let offset = origin - anchor;
-                let tail = run.history.iter().find(|h| h.0 >= t - shape.life).map_or(origin, |h| h.1 + offset);
-                push_shape(shape, s, local, origin, tail, up, forward, right, scale * pulse, block, world.eye, rgb, additive, out);
+                let path: Vec<Vec3> = if shape.shape == Shape::Trail {
+                    std::iter::once(origin)
+                        .chain(run.history.iter().rev().take_while(|h| h.0 >= t - shape.life).map(|h| h.1 + offset))
+                        .collect()
+                } else {
+                    Vec::new()
+                };
+                let seed = run.seed.wrapping_add(i as u32 * 7919);
+                let frame = Frame { origin, up, forward, right, eye: world.eye };
+                push_shape(shape, s, local, &frame, &path, seed, scale * pulse, block, rgb, additive, out);
             }
             LayerKind::Particles(p) => {
                 let parts = &mut run.particles[i];
@@ -715,6 +754,10 @@ fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, sca
                     let s = q.age / q.life.max(1e-3);
                     let c = paint(mix4(layer.color[0], layer.color[1], s), layer.glow);
                     let size = p.size.at(s) * block * 0.5;
+                    if p.cube {
+                        push_cube(q.pos, q.angle, size, right, up, forward, world.eye, [c[0], c[1], c[2], c[3] * fade], out);
+                        continue;
+                    }
                     let (u, v) = billboard(q.pos, world.eye, up, size);
                     out.push(EffectQuad {
                         center: [q.pos.x, q.pos.y, q.pos.z, KIND_SPRITE as f32],
@@ -786,22 +829,153 @@ fn billboard(center: Vec3, eye: Vec3, up: Vec3, half: f32) -> (Vec3, Vec3) {
     (u * half, v * half)
 }
 
+/// Repère d'une forme : son origine, le haut, la visée, la droite, et l'œil
+struct Frame {
+    origin: Vec3,
+    up: Vec3,
+    forward: Vec3,
+    right: Vec3,
+    eye: Vec3,
+}
+
+/// Une facette de surface, du quadrilatère `c00 c10 c11 c01` (un parallélogramme approché)
+fn facet(c00: Vec3, c10: Vec3, c01: Vec3, c11: Vec3, rgb: [f32; 4], additive: f32, mode: f32, phase: f32, phase_span: f32) -> EffectQuad {
+    let center = (c00 + c10 + c01 + c11) * 0.25;
+    let u = (c10 + c11 - c00 - c01) * 0.25;
+    let v = (c01 + c11 - c00 - c10) * 0.25;
+    EffectQuad {
+        center: [center.x, center.y, center.z, KIND_SURFACE as f32],
+        axis_u: [u.x, u.y, u.z, mode],
+        axis_v: [v.x, v.y, v.z, phase],
+        color: rgb,
+        extra: [NO_TEXTURE as f32, additive, phase_span, 0.0],
+    }
+}
+
+/// Une surface en volume découpée en `nu` × `nv` facettes d'énergie : `at(a, b)` donne le point
+/// de la surface (a, b de 0 à 1), `phase(b)` la phase des bandes qui défilent
+fn surface(out: &mut Vec<EffectQuad>, nu: usize, nv: usize, at: impl Fn(f32, f32) -> Vec3, phase: impl Fn(f32) -> f32, rgb: [f32; 4], additive: f32) {
+    for j in 0..nv {
+        let (b0, b1) = (j as f32 / nv as f32, (j + 1) as f32 / nv as f32);
+        let (p0, p1) = (phase(b0), phase(b1));
+        for i in 0..nu {
+            if out.len() >= MAX_QUADS {
+                return;
+            }
+            let (a0, a1) = (i as f32 / nu as f32, (i + 1) as f32 / nu as f32);
+            out.push(facet(at(a0, b0), at(a1, b0), at(a0, b1), at(a1, b1), rgb, additive, SURFACE_ENERGY, (p0 + p1) * 0.5, (p1 - p0) * 0.5));
+        }
+    }
+}
+
+/// Un ruban le long d'un chemin, tourné vers l'œil : `width(k)` et `alpha(k)` pour le segment k
+fn ribbon(out: &mut Vec<EffectQuad>, path: &[Vec3], eye: Vec3, up: Vec3, rgb: [f32; 4], additive: f32, width: impl Fn(usize) -> f32, alpha: impl Fn(usize) -> f32) {
+    for (k, pair) in path.windows(2).enumerate() {
+        if out.len() >= MAX_QUADS {
+            return;
+        }
+        let (a, b) = (pair[0], pair[1]);
+        let along = b - a;
+        let length = along.length();
+        if length < 1e-5 {
+            continue;
+        }
+        let center = (a + b) * 0.5;
+        let dir = along / length;
+        let across = dir.cross((eye - center).normalize_or(up)).normalize_or(up.cross(dir).normalize_or(up));
+        // Un peu plus long que le segment : pas de jour entre deux segments
+        let u = across * width(k) * 0.5;
+        let v = dir * (length * 0.5 + width(k) * 0.15);
+        out.push(EffectQuad {
+            center: [center.x, center.y, center.z, KIND_SURFACE as f32],
+            axis_u: [u.x, u.y, u.z, SURFACE_RIBBON],
+            axis_v: [v.x, v.y, v.z, 0.0],
+            color: [rgb[0], rgb[1], rgb[2], rgb[3] * alpha(k)],
+            extra: [NO_TEXTURE as f32, additive, 0.0, 0.0],
+        });
+    }
+}
+
+/// Un cube plein (débris de bloc) : ses faces tournées vers l'œil
+#[allow(clippy::too_many_arguments)]
+fn push_cube(center: Vec3, angle: f32, half: f32, right: Vec3, up: Vec3, forward: Vec3, eye: Vec3, rgb: [f32; 4], out: &mut Vec<EffectQuad>) {
+    let turn = glam::Quat::from_axis_angle(up, angle) * glam::Quat::from_axis_angle(right, angle * 0.7);
+    let axes = [turn * right, turn * up, turn * forward];
+    for k in 0..3 {
+        for sign in [1.0f32, -1.0] {
+            let n = axes[k] * sign;
+            let face = center + n * half;
+            if n.dot(eye - face) <= 0.0 || out.len() >= MAX_QUADS {
+                continue;
+            }
+            let u = axes[(k + 1) % 3] * half;
+            let mut v = axes[(k + 2) % 3] * half;
+            // La normale (u × v) sort du cube
+            if u.cross(v).dot(n) < 0.0 {
+                v = -v;
+            }
+            out.push(EffectQuad {
+                center: [face.x, face.y, face.z, KIND_SURFACE as f32],
+                axis_u: [u.x, u.y, u.z, SURFACE_SOLID],
+                axis_v: [v.x, v.y, v.z, 0.0],
+                color: [rgb[0], rgb[1], rgb[2], rgb[3]],
+                extra: [NO_TEXTURE as f32, 0.0, 0.0, 0.0],
+            });
+        }
+    }
+}
+
+/// Un éclair qui zigzague de `from` à `to`, et ses branches ; les zigzags changent `flicker` fois
+/// par seconde
+#[allow(clippy::too_many_arguments)]
+fn lightning(out: &mut Vec<EffectQuad>, from: Vec3, to: Vec3, branches: u32, seed: u32, width: f32, eye: Vec3, up: Vec3, rgb: [f32; 4], additive: f32) {
+    let r = |k: u32| hash(seed.wrapping_mul(2654435761).wrapping_add(k));
+    let bolt = |from: Vec3, to: Vec3, segments: u32, key: u32| -> Vec<Vec3> {
+        let along = to - from;
+        let length = along.length();
+        let dir = along.normalize_or(up);
+        let a = dir.any_orthonormal_vector();
+        let b = dir.cross(a);
+        (0..=segments)
+            .map(|i| {
+                let t = i as f32 / segments as f32;
+                // Les bouts restent en place, le milieu s'écarte le plus
+                let swing = (t * std::f32::consts::PI).sin() * length * 0.12;
+                let (x, y) = (r(key + i * 2) * 2.0 - 1.0, r(key + i * 2 + 1) * 2.0 - 1.0);
+                from + along * t + (a * x + b * y) * swing
+            })
+            .collect()
+    };
+    let main = bolt(from, to, 10, 0);
+    let n = main.len();
+    // Halo large et pâle, puis le trait vif
+    ribbon(out, &main, eye, up, [rgb[0], rgb[1], rgb[2], rgb[3] * 0.3], additive, |_| width * 4.0, |_| 1.0);
+    ribbon(out, &main, eye, up, rgb, additive, |_| width, |_| 1.0);
+    for k in 0..branches {
+        let start = main[2 + (r(100 + k) * (n - 4) as f32) as usize];
+        let length = (to - from).length() * (0.25 + 0.2 * r(110 + k));
+        let dir = ((to - from).normalize_or(up) + (Vec3::new(r(120 + k), r(130 + k), r(140 + k)) * 2.0 - 1.0) * 0.9).normalize_or(up);
+        let branch = bolt(start, start + dir * length, 5, 200 + k * 20);
+        let m = branch.len();
+        ribbon(out, &branch, eye, up, rgb, additive, |_| width * 0.55, |i| 1.0 - i as f32 / m as f32);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn push_shape(
     shape: &ShapeLayer,
     s: f32,
     local: f32,
-    origin: Vec3,
-    tail: Vec3,
-    up: Vec3,
-    forward: Vec3,
-    right: Vec3,
+    frame: &Frame,
+    path: &[Vec3],
+    seed: u32,
     scale: f32,
     block: f32,
-    eye: Vec3,
     rgb: [f32; 4],
     additive: f32,
     out: &mut Vec<EffectQuad>,
 ) {
+    let Frame { origin, up, forward, right, eye } = *frame;
     let quad = |center: Vec3, u: Vec3, v: Vec3, kind: u32, p0: f32, p1: f32, texture: u32, rotation: f32| EffectQuad {
         center: [center.x, center.y, center.z, kind as f32],
         axis_u: [u.x, u.y, u.z, p0],
@@ -817,14 +991,19 @@ fn push_shape(
     } else {
         (right, forward, Vec3::ZERO)
     };
+    let spin = shape.spin.to_radians() * local;
+    // Direction autour du haut, à l'angle `a` (en tours)
+    let around = |a: f32| {
+        let theta = a * std::f32::consts::TAU + spin;
+        right * theta.cos() + forward * theta.sin()
+    };
     match shape.shape {
         Shape::Ring | Shape::Disc => {
             let radius = shape.radius.at(s) * scale;
             let thickness = (shape.thickness.at(s) * scale).min(radius);
             let inner = if radius > 0.0 { 1.0 - thickness / radius } else { 0.0 };
             let (kind, p0) = if shape.shape == Shape::Ring { (KIND_RING, inner) } else { (KIND_DISC, 0.0) };
-            let rotation = shape.spin.to_radians() * local;
-            out.push(quad(origin + lift, pa * radius, pb * radius, kind, p0, 0.0, shape.texture, rotation));
+            out.push(quad(origin + lift, pa * radius, pb * radius, kind, p0, 0.0, shape.texture, spin));
         }
         Shape::Arc => {
             let radius = shape.radius.at(s) * scale;
@@ -843,34 +1022,70 @@ fn push_shape(
             let across = forward.cross((eye - center).normalize_or(up)).normalize_or(right);
             out.push(quad(center, across * width * 0.5, forward * length * 0.5, KIND_BEAM, 0.0, 0.0, NO_TEXTURE, 0.0));
         }
+        // Un fût en volume, droit ou évasé (`taper`), parcouru de bandes qui montent
         Shape::Column => {
             let radius = shape.radius.at(s) * scale;
             let height = shape.height.at(s) * scale;
-            let center = origin + up * height * 0.5;
-            let across = up.cross((eye - center).normalize_or(forward)).normalize_or(right);
-            out.push(quad(center, across * radius, up * height * 0.5, KIND_BEAM, 0.0, 0.0, NO_TEXTURE, 0.0));
+            let at = |a: f32, b: f32| origin + around(a) * radius * (1.0 + (shape.taper - 1.0) * b) + up * height * b;
+            surface(out, 14, 4, at, |b| b * 9.0 - local * 7.0, rgb, additive);
         }
+        // Une demi-sphère posée sur l'ancre : une bulle, vive sur son contour
         Shape::Dome => {
             let radius = shape.radius.at(s) * scale;
-            let (u, v) = billboard(origin, eye, up, radius);
-            out.push(quad(origin, u, v, KIND_DOME, 0.0, 0.0, NO_TEXTURE, 0.0));
+            let at = |a: f32, b: f32| {
+                let phi = b * std::f32::consts::FRAC_PI_2;
+                origin + around(a) * radius * phi.cos() + up * radius * phi.sin()
+            };
+            surface(out, 18, 6, at, |b| b * 7.0 - local * 3.0, rgb, additive);
+        }
+        // Une sphère entière autour de l'ancre
+        Shape::Sphere => {
+            let radius = shape.radius.at(s) * scale;
+            let at = |a: f32, b: f32| {
+                let phi = (b - 0.5) * std::f32::consts::PI;
+                origin + around(a) * radius * phi.cos() + up * radius * phi.sin()
+            };
+            surface(out, 16, 9, at, |b| b * 10.0 - local * 4.0, rgb, additive);
+        }
+        // Des rubans qui montent en hélice autour de l'ancre ; avec `sweep`, ils se déroulent
+        Shape::Spiral => {
+            let radius = shape.radius.at(s) * scale;
+            let height = shape.height.at(s) * scale;
+            let width = shape.width.at(s) * scale;
+            let reveal = if shape.sweep { (s * 2.0).min(1.0) } else { 1.0 };
+            let strands = shape.strands.max(1);
+            let steps = (24.0 * shape.turns.max(0.5)).clamp(12.0, 64.0) as usize;
+            for k in 0..strands {
+                let start = k as f32 / strands as f32;
+                let path: Vec<Vec3> = (0..=steps)
+                    .map(|i| i as f32 / steps as f32 * reveal)
+                    .map(|b| origin + around(start + b * shape.turns) * radius * (1.0 + (shape.taper - 1.0) * b) + up * height * b)
+                    .collect();
+                // Plus vif vers sa tête
+                ribbon(out, &path, eye, up, rgb, additive, |_| width, |i| 0.3 + 0.7 * i as f32 / steps as f32);
+            }
+        }
+        // Un éclair, du ciel jusqu'à l'ancre, ou de l'ancre vers l'avant
+        Shape::Lightning => {
+            let width = shape.width.at(s) * scale;
+            let (from, to) = if shape.from_sky {
+                (origin + up * shape.height.at(s) * scale, origin)
+            } else {
+                (origin, origin + forward * shape.length.at(s) * scale)
+            };
+            let flash = (local * shape.flicker.max(1.0)) as u32;
+            lightning(out, from, to, shape.strands, seed.wrapping_add(flash.wrapping_mul(977)), width, eye, up, rgb, additive);
         }
         Shape::Sprite => {
             let half = shape.size.at(s) * scale * 0.5;
             let (u, v) = billboard(origin, eye, up, half);
-            out.push(quad(origin, u, v, KIND_SPRITE, 0.0, 0.0, shape.texture, shape.spin.to_radians() * local));
+            out.push(quad(origin, u, v, KIND_SPRITE, 0.0, 0.0, shape.texture, spin));
         }
-        // Le sillage d'un projectile : un ruban de l'ancre à là où elle était un instant plus tôt
+        // Un sillage : un ruban le long du chemin récent de l'ancre, qui s'amincit et s'efface
         Shape::Trail => {
-            let along = origin - tail;
-            let length = along.length();
-            if length > 1e-3 * block {
-                let width = shape.width.at(0.0) * scale;
-                let center = (origin + tail) * 0.5;
-                let dir = along / length;
-                let across = dir.cross((eye - center).normalize_or(up)).normalize_or(right);
-                out.push(quad(center, across * width * 0.5, dir * length * 0.5, KIND_BEAM, 0.0, 0.0, NO_TEXTURE, 0.0));
-            }
+            let width = shape.width.at(0.0) * scale;
+            let n = path.len().max(2) as f32;
+            ribbon(out, path, eye, up, rgb, additive, |k| width * (1.0 - k as f32 / n), |k| 1.0 - k as f32 / n);
         }
     }
 }
@@ -1083,7 +1298,7 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
         let (library, errors) = EffectLibrary::load_dir(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(library.effects.len(), 58);
+        assert_eq!(library.effects.len(), 62);
         let ring = &library.effects["shockRing"];
         assert!(ring.area_unit);
         assert!((ring.natural_seconds() - 1.1).abs() < 1e-4, "{}", ring.natural_seconds());
@@ -1177,9 +1392,9 @@ mod tests {
             effects.update(0.05, &world, &mut out);
         }
         assert_eq!(out.len(), 1, "un ruban");
-        assert_eq!(out[0].center[3] as u32, KIND_BEAM);
+        assert_eq!(out[0].center[3] as u32, KIND_SURFACE);
         let half = Vec3::from_slice(&out[0].axis_v[..3]).length();
-        assert!((half - 1.0).abs() < 0.05, "le ruban couvre les 2 blocs parcourus : {half}");
+        assert!((half - 1.0).abs() < 0.1, "le ruban couvre les 2 blocs parcourus : {half}");
         // Le projectile s'arrête : le visuel s'achève
         effects.end_projectile(ProjectileId(3));
         effects.running[0].started -= std::time::Duration::from_secs(3);

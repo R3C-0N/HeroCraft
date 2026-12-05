@@ -1,5 +1,5 @@
 {
-  "description": "Aura qui flambe autour du corps le temps du geste : des flammèches qui montent le long du héros et un halo à ses pieds, à la couleur de sa classe.",
+  "description": "Aura qui flambe autour du corps le temps du geste : une gaine de lumière en volume, deux rubans qui tournent en spirale, des flammèches qui montent le long du héros et un halo à ses pieds, à la couleur de sa classe.",
   "class_tint": true,
   "layers": [
     {
@@ -41,6 +41,33 @@
         "glow": 4,
         "texture": "spark.png"
       }
+    },
+    {
+      "shape": "column",
+      "loop": true,
+      "radius": 0.55,
+      "height": 2.1,
+      "taper": 0.7,
+      "spin": 40,
+      "color": ["#FFE6A048", "#FFE6A048"],
+      "glow": 2,
+      "fade_in": 0.12,
+      "fade_out": 0.3
+    },
+    {
+      "shape": "spiral",
+      "loop": true,
+      "radius": 0.62,
+      "height": 2.2,
+      "taper": 0.6,
+      "turns": 1.25,
+      "strands": 2,
+      "width": 0.09,
+      "spin": 300,
+      "color": ["#FFF4D0C0", "#FFF4D0C0"],
+      "glow": 3,
+      "fade_in": 0.12,
+      "fade_out": 0.3
     },
     {
       "shape": "disc",

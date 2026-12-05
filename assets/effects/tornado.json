@@ -1,7 +1,34 @@
 {
-  "description": "Tornade de vent et de poussière qui tourne sur place.",
+  "description": "Tornade de vent et de poussière qui tourne sur place : un entonnoir en volume, des rubans en spirale qui s'évasent vers le haut, de la fumée et des débris.",
   "unit": "area",
   "layers": [
+    {
+      "shape": "spiral",
+      "loop": true,
+      "radius": 0.22,
+      "height": 2.2,
+      "taper": 2.6,
+      "turns": 3,
+      "strands": 3,
+      "width": 0.05,
+      "spin": 720,
+      "color": ["#F0F8FFB0", "#F0F8FFB0"],
+      "glow": 2,
+      "fade_in": 0.2,
+      "fade_out": 0.3
+    },
+    {
+      "shape": "column",
+      "loop": true,
+      "radius": 0.2,
+      "height": 2.2,
+      "taper": 2.4,
+      "spin": 500,
+      "color": ["#DCE8F050", "#DCE8F050"],
+      "glow": 1.5,
+      "fade_in": 0.2,
+      "fade_out": 0.3
+    },
     {
       "loop": true,
       "particles": {

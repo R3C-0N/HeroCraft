@@ -1,0 +1,53 @@
+{
+  "description": "Singularité qui se resserre : une sphère sombre qui rétrécit en aspirant la lumière, des rubans qui s'enroulent vers son cœur, puis rien qu'un point brillant.",
+  "unit": "area",
+  "layers": [
+    {
+      "shape": "sphere",
+      "loop": true,
+      "radius": [0.55, 0.55],
+      "offset": [0, 4, 0],
+      "spin": 120,
+      "color": ["#C8A0FF90", "#C8A0FF90"],
+      "glow": 3,
+      "fade_in": 0.3,
+      "fade_out": 0.2
+    },
+    {
+      "shape": "sphere",
+      "duration": 2.5,
+      "radius": [0.8, 0.12],
+      "offset": [0, 4, 0],
+      "spin": -200,
+      "color": ["#7A40FF60", "#FFFFFFFF"],
+      "glow": 3
+    },
+    {
+      "shape": "sprite",
+      "loop": true,
+      "offset": [0, 4, 0],
+      "size": 0.35,
+      "color": ["#000000E0", "#000000E0"],
+      "texture": "soft.png",
+      "fade_in": 0.3,
+      "fade_out": 0.2
+    },
+    {
+      "loop": true,
+      "particles": {
+        "offset": [0, 4, 0],
+        "rate": 80,
+        "origin": "sphere",
+        "origin_radius": 0.9,
+        "direction": "inward",
+        "spread": 10,
+        "speed": [2, 4],
+        "life": [0.25, 0.45],
+        "size": [0.12, 0.02],
+        "color": ["#E8D8FFFF", "#8050FF00"],
+        "glow": 4,
+        "texture": "spark.png"
+      }
+    }
+  ]
+}

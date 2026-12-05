@@ -146,7 +146,8 @@ impl App {
         let speed = if dt > 0.0 { camera.player_pos.distance(*last_player_pos) / dt / block } else { 0.0 };
         *last_player_pos = camera.player_pos;
         let rushing = skill_play.local_play().is_some() && !ui_state.player.is_dead();
-        let lines = if rushing { ((speed - 9.0) / 12.0).clamp(0.0, 1.0) } else { 0.0 };
+        // Le héros file pendant un geste, ou un gros coup vient de porter (traits d'impact)
+        let lines = if rushing { ((speed - 5.0) / 8.0).clamp(0.0, 1.0).max(*screen_flash * 0.9) } else { 0.0 };
         let ultimate = skill_play.ultimate_amount(now);
         state.screen_fx = herocraft_render::post::ScreenFx {
             flash: [flash_rgb[0], flash_rgb[1], flash_rgb[2], flash],

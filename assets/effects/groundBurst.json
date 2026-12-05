@@ -1,9 +1,10 @@
 {
-  "description": "Éclats de terre et de pierre projetés du sol.",
+  "description": "Éclats de terre et de pierre projetés du sol : de petits cubes pleins qui retombent, et de la poussière.",
   "layers": [
     {
       "particles": {
         "count": 24,
+        "cube": true,
         "origin": "disc",
         "origin_radius": 0.6,
         "direction": "up",
@@ -11,7 +12,7 @@
         "speed": [3, 6],
         "gravity": 18,
         "life": [0.5, 0.9],
-        "size": [0.14, 0.1],
+        "size": [0.24, 0.18],
         "color": ["#7A5A3A", "#5A422AFF"],
         "spin": [-360, 360],
         "texture": "shard.png",

@@ -93,14 +93,15 @@ impl CreatureView {
 /// Rouge d'une bête qui vient d'être frappée, multiplié à sa texture
 const HURT_TINT: [f32; 3] = [1.0, 0.35, 0.35];
 /// Part du temps de la blessure (depuis le coup) où le corps luit en blanc
-const HURT_FLASH: f32 = 0.25;
+const HURT_FLASH: f32 = 0.45;
 /// Recul du corps au coup, en blocs (pour un adulte)
 const HURT_RECOIL: f32 = 0.18;
 
 /// Éclat blanc d'une créature touchée, de 1 au coup à 0 (`hurt` va de 1 au coup à 0)
 pub(crate) fn hurt_flash(hurt: f32) -> f32 {
     let t = ((hurt - (1.0 - HURT_FLASH)) / HURT_FLASH).clamp(0.0, 1.0);
-    t * t
+    // Plein blanc pendant la première moitié, puis il s'efface
+    (t * 2.0).min(1.0)
 }
 
 /// Recul d'une créature touchée, en blocs : il part vite et revient doucement
@@ -1176,7 +1177,7 @@ mod tests {
         };
         let frame = |view: CreatureView| build_frame(&[view], &registry, &models, &animator, 1.0, Skinning::Cpu, None).vertices;
         assert!(frame(view).iter().all(|v| v.color == [1.0; 4]));
-        assert!(frame(CreatureView { hurt: 0.75, ..view }).iter().all(|v| v.color[0] == 1.0 && v.color[1] < 0.5));
+        assert!(frame(CreatureView { hurt: 0.4, ..view }).iter().all(|v| v.color[0] == 1.0 && v.color[1] < 0.5));
         // Juste au coup : un éclat blanc, qui éclaire le corps
         assert!(frame(CreatureView { hurt: 1.0, ..view }).iter().all(|v| v.color[1] > 0.99 && v.light > 0.99));
 
