@@ -1,0 +1,10 @@
+{
+  "description": "Coup Vertueux : une grande croix de lumière s'imprime au sol sous la cible et reste un instant, comme un verdict.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.9, "radius": [1.0, 2.2],
+     "texture": "crossFlare.png", "color": ["#FFFFFFFF", "#FFD06000"], "glow": 4},
+    {"shape": "ring", "on_ground": true, "duration": 0.35, "radius": [0.3, 1.6], "thickness": 0.1,
+     "color": ["#FFFFFF", "#FFE0A000"], "glow": 4}
+  ]
+}

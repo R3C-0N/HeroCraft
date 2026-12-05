@@ -27,7 +27,7 @@ const TEXTURE_SIZE: u32 = 256;
 /// Niveaux de détail des textures : 256, 128, … 4 px
 const TEXTURE_MIPS: u32 = 7;
 /// Noms des textures, dans l'ordre des couches du tableau (`TEXTURES[i]` est la couche `i`)
-const TEXTURES: [&str; 11] = [
+const TEXTURES: [&str; 14] = [
     "soft.png",
     "spark.png",
     "flame.png",
@@ -39,6 +39,9 @@ const TEXTURES: [&str; 11] = [
     "scorch.png",
     "impactStar.png",
     "shockLines.png",
+    "holySigil.png",
+    "crossFlare.png",
+    "lightRays.png",
 ];
 /// Aucune texture : tache ronde calculée par le shader
 pub(crate) const NO_TEXTURE: u32 = 255;
@@ -144,6 +147,40 @@ pub(crate) fn class_tint(class: &str) -> Option<[f32; 3]> {
         map.into_iter().filter_map(|(k, v)| v.as_str().filter(|s| s.starts_with('#')).map(|s| (k, linear_rgb(s)))).collect()
     });
     palettes.get(class).copied()
+}
+
+/// L'effet propre à la classe `class` qui remplace l'effet commun `effect`, lu dans
+/// `assets/effects/palettes/vocabulary.json` ; `None` : la classe garde l'effet commun
+pub(crate) fn class_vocabulary(class: &str, effect: &str) -> Option<String> {
+    static VOCABULARY: std::sync::OnceLock<HashMap<String, HashMap<String, String>>> = std::sync::OnceLock::new();
+    let vocabulary = VOCABULARY.get_or_init(|| {
+        let Some(path) = herocraft_common::paths::asset_path("assets/effects/palettes/vocabulary.json") else { return HashMap::new() };
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let map: HashMap<String, Value> = serde_json::from_str(&text).unwrap_or_else(|e| {
+            log::warn!("{} : {e}", path.display());
+            HashMap::new()
+        });
+        map.into_iter()
+            .filter_map(|(class, words)| {
+                let words: HashMap<String, String> =
+                    words.as_object()?.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect();
+                Some((class, words))
+            })
+            .collect()
+    });
+    vocabulary.get(class)?.get(effect).cloned()
+}
+
+/// Une chaîne gardée pour toute la partie (les identifiants de classe, peu nombreux)
+pub(crate) fn intern(text: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let mut names = NAMES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(name) = names.iter().find(|n| **n == text) {
+        return name;
+    }
+    let name: &'static str = Box::leak(text.to_string().into_boxed_str());
+    names.push(name);
+    name
 }
 
 fn colors(v: Option<&Value>) -> [[f32; 4]; 2] {
@@ -1502,10 +1539,26 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
         let (library, errors) = EffectLibrary::load_dir(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(library.effects.len(), 68);
+        assert_eq!(library.effects.len(), 82);
         let ring = &library.effects["shockRing"];
         assert!(ring.area_unit);
         assert!((ring.natural_seconds() - 1.1).abs() < 1e-4, "{}", ring.natural_seconds());
+    }
+
+    #[test]
+    fn the_class_vocabulary_names_existing_effects() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/effects");
+        let (library, _) = EffectLibrary::load_dir(&dir);
+        let text = std::fs::read_to_string(dir.join("palettes/vocabulary.json")).expect("vocabulaire");
+        let vocabulary: HashMap<String, Value> = serde_json::from_str(&text).expect("vocabulaire lisible");
+        for (class, words) in vocabulary.iter().filter(|(k, _)| !k.starts_with('_')) {
+            for (common, own) in words.as_object().expect("une table par classe") {
+                assert!(library.effects.contains_key(common), "{class} : {common} n'existe pas");
+                assert!(library.effects.contains_key(own.as_str().unwrap_or("")), "{class} : {own} n'existe pas");
+            }
+        }
+        assert_eq!(class_vocabulary("warPriest", "impactSpark").as_deref(), Some("holyImpact"));
+        assert_eq!(class_vocabulary("berserker", "impactSpark"), None);
     }
 
     #[test]

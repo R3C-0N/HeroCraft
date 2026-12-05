@@ -51,6 +51,12 @@
       "effect": "healSparkles",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "devotionHalo",
+      "anchor": "feet",
+      "from": "impact",
+      "to": "effectEnd"
     }
   ]
 }

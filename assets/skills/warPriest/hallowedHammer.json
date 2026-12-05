@@ -54,6 +54,12 @@
       "anchor": "weapon",
       "from": "start",
       "to": "effectEnd"
+    },
+    {
+      "effect": "hallowedRunes",
+      "anchor": "weapon",
+      "from": "start",
+      "to": "effectEnd"
     }
   ]
 }

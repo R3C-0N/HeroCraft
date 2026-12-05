@@ -1,0 +1,10 @@
+{
+  "description": "Aura de Dévotion : un sceau sacré tourne lentement sous les pieds tant que dure l'aura, avec ses rayons.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.6, "spin": 18,
+     "texture": "holySigil.png", "color": ["#FFF2C8A0", "#FFF2C8A0"], "glow": 2.4, "fade_in": 0.4, "fade_out": 0.6},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 2.4, "spin": -6,
+     "texture": "lightRays.png", "color": ["#FFE9A840", "#FFE9A840"], "glow": 2, "fade_in": 0.5, "fade_out": 0.6}
+  ]
+}

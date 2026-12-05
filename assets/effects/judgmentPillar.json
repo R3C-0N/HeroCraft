@@ -1,0 +1,13 @@
+{
+  "description": "Jugement, à l'impact : le sceau du ciel s'abat en une colonne de lumière large comme la zone, qui se resserre et s'éteint, et le sol garde un instant l'empreinte du sceau.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "column", "duration": 0.45, "radius": [1.0, 0.15], "height": 4.0,
+     "color": ["#FFFFFFF0", "#FFE9A800"], "glow": 5},
+    {"shape": "sprite", "duration": 0.18, "offset": [0, 1.5, 0], "size": [1.2, 3.0],
+     "texture": "crossFlare.png", "color": ["#FFFFFFFF", "#FFE8A000"], "glow": 7},
+    {"shape": "disc", "on_ground": true, "duration": 1.4, "radius": [1.0, 0.92], "spin": 10,
+     "texture": "holySigil.png", "color": ["#FFF6D8FF", "#FFD06000"], "glow": 3}
+  ]
+}

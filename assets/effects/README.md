@@ -111,6 +111,9 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `shard.png` | éclat en losange : terre, roche, glace |
 | `star.png` | étoile à cinq branches : soin, étourdissement |
 | `rune.png` | cercle de runes : sceaux, portails |
+| `holySigil.png` | sceau sacré (hexagramme, rayons courts) : Prêtre-guerrier |
+| `crossFlare.png` | éclat en croix, longue branche verticale : lumière sacrée qui frappe |
+| `lightRays.png` | rayons de lumière qui partent du centre |
 
 ## Liste des effets
 
@@ -173,6 +176,20 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `ultimateBuildup` | montée d'une ultime : air aspiré, cailloux soulevés, poussière qui roule vers le héros (joué par le jeu) |
 | `impactShockwave` | onde de choc à l'échelle de l'écran, avec un mur de poussière |
 | `afterimageStreak` | rémanence du corps pendant un bond ou une ruée |
+| `holyImpact` | impact de lumière sacrée : croix, sceau, rai venu d'en haut (Prêtre-guerrier) |
+| `radiantWave` | onde de rayons et de sceau au sol (Prêtre-guerrier) |
+| `holySeal` | sceau sacré persistant au sol (Prêtre-guerrier) |
+| `holyCastCircle` | cercle d'incantation sacré (Prêtre-guerrier) |
+| `holyGather` | lumière aspirée vers l'arme, en croix (Prêtre-guerrier) |
+| `holyDust` | poussière traversée de lumière (Prêtre-guerrier) |
+| `judgmentSigil` | Jugement : sceau qui s'ouvre dans le ciel |
+| `judgmentPillar` | Jugement : colonne de lumière qui s'abat sur la zone |
+| `verdictCross` | Coup Vertueux : croix de lumière imprimée au sol |
+| `condemnationSpears` | Condamnation : lances de lumière qui tombent en éventail |
+| `bastionWall` | Bastion de Lumière : mur de lumière qui monte autour de la zone |
+| `devotionHalo` | Aura de Dévotion : sceau sous les pieds |
+| `hallowedRunes` | Marteau Sanctifié : sceaux qui tournent autour de l'arme |
+| `purifyingTide` | Vague Purificatrice : marée de rayons et plumes de lumière |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |
@@ -188,3 +205,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 ## Accompagnement des gestes
 
 `flourishes/gestures.json` donne, pour chaque geste du héros, des effets joués en plus des visuels de la compétence, avec les mêmes champs qu'un visuel (`effect`, `anchor`, `from`, `to`, `color`, `scale`, `glow`) : l'énergie qui se rassemble avant un coup, l'aura du corps, le cercle d'incantation, le regard qui s'allume. Ils prennent la teinte de la classe. Une compétence s'en passe avec `"flourish": false`. Une ultime garde son aura et son regard tant qu'elle dure.
+
+## Vocabulaire des classes
+
+Chaque classe a ses formes, pas seulement sa couleur. `palettes/vocabulary.json` donne, classe par classe, l'effet propre qui remplace un effet commun pour toutes ses compétences et les accompagnements de leurs gestes : chez le Prêtre-guerrier, `impactSpark` devient `holyImpact`, `shockRing` devient `radiantWave`, `castCircle` devient `holyCastCircle`… Une compétence garde en plus ses effets signature, qu'elle cite elle-même.

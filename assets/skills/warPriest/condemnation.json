@@ -72,6 +72,11 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "condemnationSpears",
+      "anchor": "feet",
+      "from": "impact"
     }
   ],
   "special": "condemnation"

@@ -37,6 +37,11 @@
       "anchor": "body",
       "from": "impact",
       "to": "effectEnd"
+    },
+    {
+      "effect": "holyImpact",
+      "anchor": "body",
+      "from": "impact"
     }
   ]
 }

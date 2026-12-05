@@ -1,0 +1,15 @@
+{
+  "description": "Impact de lumière sacrée (Prêtre-guerrier) : un éclat en croix, un sceau qui s'ouvre sur la cible, un rai de lumière qui la frappe d'en haut, et des braises dorées qui montent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.22, "offset": [0, 1.0, 0], "size": [0.8, 3.4],
+     "texture": "crossFlare.png", "color": ["#FFFFFFFF", "#FFE8A000"], "glow": 6},
+    {"shape": "sprite", "duration": 0.45, "offset": [0, 1.0, 0], "size": [0.5, 2.2], "spin": 110,
+     "texture": "holySigil.png", "color": ["#FFF6D8F0", "#FFD06000"], "glow": 3},
+    {"shape": "column", "duration": 0.28, "radius": [0.45, 0.05], "height": 8,
+     "color": ["#FFF8E0D0", "#FFE9A800"], "glow": 4},
+    {"particles": {"count": 14, "offset": [0, 1.0, 0], "origin": "sphere", "origin_radius": 0.4,
+     "direction": "up", "spread": 40, "speed": [1.2, 2.8], "drag": 1.2, "life": [0.5, 0.9],
+     "size": [0.1, 0.0], "color": ["#FFF8E0", "#FFC04000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "_comment": "Vocabulaire de formes de chaque classe : l'effet commun (à gauche) est remplacé, pour toutes les compétences de la classe et les accompagnements de leurs gestes, par l'effet propre à la classe (à droite). Une compétence qui cite directement un effet propre le garde.",
+  "warPriest": {
+    "impactSpark": "holyImpact",
+    "shockRing": "radiantWave",
+    "runeCircle": "holySeal",
+    "castCircle": "holyCastCircle",
+    "chargeGather": "holyGather",
+    "dustPuff": "holyDust"
+  }
+}

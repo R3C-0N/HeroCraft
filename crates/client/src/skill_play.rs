@@ -157,11 +157,14 @@ pub(crate) struct VisualStyle {
     pub class_tint: Option<[f32; 3]>,
     pub scale: f32,
     pub glow: f32,
+    /// Classe de la compétence : ses effets passent par le vocabulaire de la classe
+    /// (`crate::effects::class_vocabulary`)
+    pub class: Option<&'static str>,
 }
 
 impl Default for VisualStyle {
     fn default() -> Self {
-        Self { tint: None, class_tint: None, scale: 1.0, glow: 1.0 }
+        Self { tint: None, class_tint: None, scale: 1.0, glow: 1.0, class: None }
     }
 }
 
@@ -176,6 +179,7 @@ impl VisualStyle {
             class_tint,
             scale: visual.scale.filter(|s| s.is_finite() && *s > 0.0).unwrap_or(1.0),
             glow: visual.glow.filter(|g| g.is_finite() && *g >= 0.0).unwrap_or(1.0),
+            class: Some(crate::effects::intern(&def.class)),
         }
     }
 }
@@ -817,7 +821,11 @@ impl SkillPlay {
         // Une ultime se prépare (l'air est aspiré vers le héros, le sol se soulève), puis son
         // impact souffle une onde de choc sur tout l'écran
         if ultimate {
-            let class_style = VisualStyle { class_tint: crate::effects::class_tint(&def.class), ..VisualStyle::default() };
+            let class_style = VisualStyle {
+                class_tint: crate::effects::class_tint(&def.class),
+                class: Some(crate::effects::intern(&def.class)),
+                ..VisualStyle::default()
+            };
             let base = VisualCue {
                 effect: "ultimateBuildup".into(),
                 anchor: Anchor::Feet,
@@ -1066,6 +1074,7 @@ impl SkillPlay {
                         projectile: None,
                         style: VisualStyle {
                             class_tint: crate::effects::class_tint(&def.class),
+                            class: Some(crate::effects::intern(&def.class)),
                             scale: 0.7 + 0.8 * weight.min(1.0),
                             ..Default::default()
                         },
@@ -1201,7 +1210,15 @@ impl SkillPlay {
         }
         self.plays.retain(|p| now.duration_since(p.started).as_secs_f32() < p.duration);
         self.ready_at.retain(|_, t| *t > now);
-        std::mem::take(&mut self.cues)
+        // Chaque classe a ses formes : l'onde commune devient, chez le Prêtre-guerrier, un sceau
+        // de lumière
+        let mut cues = std::mem::take(&mut self.cues);
+        for cue in &mut cues {
+            if let Some(own) = cue.style.class.and_then(|class| crate::effects::class_vocabulary(class, &cue.effect)) {
+                cue.effect = own;
+            }
+        }
+        cues
     }
 
     /// Vrai une fois si un saignement vient de tuer le joueur solo

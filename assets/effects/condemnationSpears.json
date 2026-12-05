@@ -1,0 +1,16 @@
+{
+  "description": "Condamnation : des lances de lumière tombent du ciel en éventail devant le Prêtre-guerrier, l'une après l'autre, et clouent le sol d'un éclat.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "lightning", "from_sky": true, "height": 10, "width": 0.18, "strands": 0, "flicker": 0, "duration": 0.22, "offset": [1.6, 0, 2.2], "color": ["#FFFFFF", "#FFE0A000"], "glow": 5},
+    {"shape": "lightning", "from_sky": true, "height": 10, "width": 0.18, "strands": 0, "flicker": 0, "duration": 0.22, "delay": 0.05, "offset": [0.8, 0, 3.2], "color": ["#FFFFFF", "#FFE0A000"], "glow": 5},
+    {"shape": "lightning", "from_sky": true, "height": 10, "width": 0.22, "strands": 0, "flicker": 0, "duration": 0.24, "delay": 0.1, "offset": [0, 0, 3.6], "color": ["#FFFFFF", "#FFE0A000"], "glow": 5},
+    {"shape": "lightning", "from_sky": true, "height": 10, "width": 0.18, "strands": 0, "flicker": 0, "duration": 0.22, "delay": 0.15, "offset": [-0.8, 0, 3.2], "color": ["#FFFFFF", "#FFE0A000"], "glow": 5},
+    {"shape": "lightning", "from_sky": true, "height": 10, "width": 0.18, "strands": 0, "flicker": 0, "duration": 0.22, "delay": 0.2, "offset": [-1.6, 0, 2.2], "color": ["#FFFFFF", "#FFE0A000"], "glow": 5},
+    {"shape": "disc", "on_ground": true, "duration": 0.5, "delay": 0.1, "offset": [0, 0, 3.0], "radius": [0.5, 2.4], "spin": 60,
+     "texture": "holySigil.png", "color": ["#FFF6D8E0", "#FFD06000"], "glow": 3},
+    {"delay": 0.1, "particles": {"count": 30, "offset": [0, 0.2, 3.0], "origin": "disc", "origin_radius": 1.8, "direction": "up",
+     "speed": [1.5, 3.5], "drag": 1.0, "life": [0.3, 0.6], "size": [0.1, 0.0],
+     "color": ["#FFF8E0", "#FFC04000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

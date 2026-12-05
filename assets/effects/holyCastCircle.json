@@ -1,0 +1,17 @@
+{
+  "description": "Cercle d'incantation du Prêtre-guerrier : un sceau sacré sous les pieds, ses rayons, deux sceaux plus petits qui montent en tournant, et une poussière de lumière.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.5, "spin": 35,
+     "texture": "holySigil.png", "color": ["#FFE6A0C0", "#FFE6A0C0"], "glow": 2.8, "fade_in": 0.15, "fade_out": 0.25},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 2.0, "spin": -15,
+     "texture": "lightRays.png", "color": ["#FFE6A050", "#FFE6A050"], "glow": 2, "fade_in": 0.2, "fade_out": 0.25},
+    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 0.5, 0], "radius": 0.9, "spin": -90,
+     "texture": "holySigil.png", "color": ["#FFF0C090", "#FFF0C090"], "glow": 2.3, "fade_in": 0.2, "fade_out": 0.25},
+    {"shape": "disc", "on_ground": true, "loop": true, "offset": [0, 1.0, 0], "radius": 0.45, "spin": 140,
+     "texture": "holySigil.png", "color": ["#FFF6D870", "#FFF6D870"], "glow": 2.0, "fade_in": 0.25, "fade_out": 0.25},
+    {"loop": true, "particles": {"rate": 50, "origin": "disc", "origin_radius": 1.4, "direction": "up",
+     "speed": [0.6, 1.8], "drag": 0.3, "life": [0.4, 0.9], "size": [0.06, 0.0],
+     "color": ["#FFF6D8", "#FFE6A000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

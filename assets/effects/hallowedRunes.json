@@ -1,0 +1,9 @@
+{
+  "description": "Marteau Sanctifié : de petits sceaux de lumière tournent autour de l'arme tant que dure la bénédiction.",
+  "class_tint": true,
+  "layers": [
+    {"loop": true, "particles": {"rate": 8, "origin": "ring", "origin_radius": 0.45, "upright": true, "direction": "none",
+     "orbit": 220, "life": [0.8, 1.0], "size": [0.22, 0.12], "spin": [60, 120],
+     "color": ["#FFF6D8E0", "#FFD06000"], "glow": 3, "texture": "holySigil.png"}}
+  ]
+}

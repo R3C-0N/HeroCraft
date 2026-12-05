@@ -1,0 +1,18 @@
+{
+  "description": "Sceau sacré au sol (Prêtre-guerrier) : un grand sceau qui tourne, ses rayons, un second sceau qui flotte au-dessus en sens contraire, et des grains de lumière qui montent du bord.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.0, "spin": 20,
+     "texture": "holySigil.png", "color": ["#FFF2C8D0", "#FFF2C8D0"], "glow": 2.6, "fade_in": 0.3, "fade_out": 0.4},
+    {"shape": "disc", "on_ground": true, "loop": true, "radius": 1.25, "spin": -8,
+     "texture": "lightRays.png", "color": ["#FFE9A860", "#FFE9A860"], "glow": 2, "fade_in": 0.4, "fade_out": 0.4},
+    {"shape": "disc", "on_ground": true, "loop": true, "delay": 0.15, "offset": [0, 1.2, 0], "radius": 0.45, "spin": -60,
+     "texture": "holySigil.png", "color": ["#FFF8E0A0", "#FFF8E0A0"], "glow": 2.2, "fade_in": 0.3, "fade_out": 0.3},
+    {"shape": "column", "loop": true, "radius": 1.0, "height": 2.2, "taper": 1.0,
+     "color": ["#FFE9A830", "#FFE9A830"], "glow": 1.5, "fade_in": 0.4, "fade_out": 0.4},
+    {"loop": true, "particles": {"rate": 45, "origin": "disc", "origin_radius": 1.0, "direction": "up",
+     "speed": [0.8, 1.8], "drag": 0.3, "life": [0.7, 1.2], "size": [0.08, 0.0],
+     "color": ["#FFF8E0", "#FFD06000"], "glow": 3, "texture": "spark.png"}}
+  ]
+}

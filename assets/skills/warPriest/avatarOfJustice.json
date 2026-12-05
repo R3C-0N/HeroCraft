@@ -89,6 +89,13 @@
       "effect": "groundBurst",
       "anchor": "feet",
       "from": "impact"
+    },
+    {
+      "effect": "judgmentSigil",
+      "anchor": "feet",
+      "from": "start",
+      "to": "impact",
+      "scale": 1.6
     }
   ],
   "special": "avatarOfJustice"

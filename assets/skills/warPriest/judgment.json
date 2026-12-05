@@ -69,6 +69,17 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "judgmentSigil",
+      "anchor": "feet",
+      "from": "start",
+      "to": "impact"
+    },
+    {
+      "effect": "judgmentPillar",
+      "anchor": "feet",
+      "from": "impact"
     }
   ],
   "sounds": {

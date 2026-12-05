@@ -249,6 +249,69 @@ def shock_lines():
     return from_mask(m, 1.0)
 
 
+def holy_sigil():
+    """Sceau sacré du Prêtre-guerrier : double anneau, hexagramme, rayons courts vers l'extérieur
+    et un losange au centre (plus géométrique, plus solaire que le cercle de runes)"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+
+    def ring(r, w):
+        d.ellipse([c - r, c - r, c + r, c + r], outline=255, width=w)
+
+    ring(BIG * 0.40, 14)
+    ring(BIG * 0.37, 5)
+    ring(BIG * 0.22, 8)
+    # Rayons courts, longs aux points cardinaux
+    for i in range(24):
+        a = i * math.tau / 24
+        r0 = BIG * 0.41
+        r1 = BIG * (0.495 if i % 6 == 0 else 0.455 if i % 2 == 0 else 0.435)
+        w = 12 if i % 6 == 0 else 6
+        d.line([(c + math.cos(a) * r0, c + math.sin(a) * r0), (c + math.cos(a) * r1, c + math.sin(a) * r1)], fill=255, width=w)
+    # Hexagramme : deux triangles inscrits dans l'anneau
+    r = BIG * 0.37
+    for k in range(2):
+        tri = [(c + math.cos(-math.pi / 2 + k * math.pi + i * math.tau / 3) * r, c + math.sin(-math.pi / 2 + k * math.pi + i * math.tau / 3) * r) for i in range(3)]
+        d.line(tri + [tri[0]], fill=255, width=9)
+    # Losange plein au centre, et petits cercles aux pointes de l'hexagramme
+    d.polygon([(c, c - BIG * 0.09), (c + BIG * 0.05, c), (c, c + BIG * 0.09), (c - BIG * 0.05, c)], fill=255)
+    for i in range(6):
+        a = -math.pi / 2 + i * math.tau / 6
+        x, y = c + math.cos(a) * r, c + math.sin(a) * r
+        d.ellipse([x - 16, y - 16, x + 16, y + 16], outline=255, width=6)
+    return from_mask(m, 1.2)
+
+
+def cross_flare():
+    """Éclat en croix : une longue branche verticale, une plus courte à l'horizontale, un cœur
+    lumineux (la lumière sacrée qui frappe)"""
+    x, y = grid()
+    r = np.hypot(x, y)
+    core = np.exp(-((r / 0.12) ** 2))
+    glow = np.exp(-((r / 0.35) ** 2)) * 0.3
+    vertical = np.exp(-((x / (0.05 * (1 - np.abs(y)) + 0.004)) ** 2)) * np.clip(1 - np.abs(y), 0, 1) ** 0.7
+    horizontal = np.exp(-((y / (0.04 * (1 - np.abs(x) / 0.7) + 0.004)) ** 2)) * np.clip(1 - np.abs(x) / 0.7, 0, 1) ** 0.9
+    return white(np.maximum.reduce([core, glow, vertical, horizontal]))
+
+
+def light_rays():
+    """Rayons de lumière qui partent du centre, de largeurs inégales, fondus vers le bord"""
+    x, y = grid()
+    r = np.hypot(x, y)
+    a = np.arctan2(y, x)
+    rng = np.random.default_rng(4)
+    rays = np.zeros_like(r)
+    for i in range(28):
+        at = -math.pi + (i + rng.uniform(-0.35, 0.35)) * math.tau / 28
+        width = rng.uniform(0.03, 0.09)
+        reach = rng.uniform(0.6, 1.0)
+        diff = np.angle(np.exp(1j * (a - at)))
+        rays = np.maximum(rays, np.exp(-((diff / width) ** 2)) * np.clip((reach - r) / 0.35, 0, 1) * rng.uniform(0.5, 1.0))
+    centre = np.exp(-((r / 0.18) ** 2))
+    return white(np.maximum(rays * np.clip(r / 0.08, 0, 1), centre))
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -261,6 +324,9 @@ TEXTURES = {
     "scorch": scorch,
     "impactStar": impact_star,
     "shockLines": shock_lines,
+    "holySigil": holy_sigil,
+    "crossFlare": cross_flare,
+    "lightRays": light_rays,
 }
 
 
