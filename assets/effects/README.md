@@ -253,6 +253,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `pulseRing` | onde hexagonale nette (Ranger) |
 | `bulletRing` | Danse des balles : couronne de traçantes |
 | `bulletRain` | Déluge du Néant : pluie de traçantes et viseurs au sol |
+| `tracerVolley` | Rafale : traçantes en éventail et éclairs de bouche (Ranger) |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |

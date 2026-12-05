@@ -177,7 +177,8 @@ impl App {
         let angle = (75.0 - 30.0 * ease).to_radians();
         let distance = (2.2 + 0.5 * ease) * size * block;
         let mut eye = head + (forward * angle.cos() + side * angle.sin()) * distance + up * ((-0.9 + 1.1 * ease) * size * block);
-        let mut target = head - up * (0.15 * block);
+        // Une bête géante : la caméra vise le milieu de son corps, pas sa tête
+        let mut target = head - up * ((0.15 + 0.8 * (size - 1.0)) * block);
         // Puis la caméra tourne autour du héros, en montant d'abord (au-dessus des cibles), jusqu'au
         // dessus de son épaule : le héros et ce qu'il frappe
         let back = ((t - ULTIMATE_CLOSE_PART) / (1.0 - ULTIMATE_CLOSE_PART)).clamp(0.0, 1.0);

@@ -1,0 +1,10 @@
+{
+  "description": "Rafale du Ranger : des traçantes cyan partent de l'arbalète en éventail vers l'avant, avec un éclair de bouche à chaque tir.",
+  "class_tint": true,
+  "layers": [
+    {"duration": 0.6, "particles": {"rate": 40, "origin": "point", "direction": "forward", "spread": 18, "speed": [26, 32], "life": [0.35, 0.4],
+     "size": [0.22, 0.14], "color": ["#F0FFFFFF", "#38E8FF60"], "glow": 4, "texture": "soft.png"}},
+    {"duration": 0.6, "particles": {"rate": 14, "origin": "point", "direction": "none", "life": [0.05, 0.07],
+     "size": [0.9, 0.5], "spin": [-400, 400], "color": ["#FFFFFFFF", "#38E8FF00"], "glow": 5, "texture": "muzzleFlash.png"}}
+  ]
+}

@@ -2,9 +2,57 @@
   "description": "Traçante du Ranger : un trait cyan vif et tendu derrière la balle magique, qui crépite d'étincelles.",
   "class_tint": true,
   "layers": [
-    {"shape": "trail", "loop": true, "width": [0.1, 0.0], "life": 0.22, "color": ["#F0FFFFFF", "#38E8FF00"], "glow": 4},
-    {"shape": "sprite", "loop": true, "size": 0.35, "texture": "soft.png", "color": ["#E8FFFFFF", "#E8FFFFFF"], "glow": 4},
-    {"loop": true, "particles": {"rate": 40, "origin": "point", "direction": "random", "speed": [0.5, 1.5], "drag": 3, "life": [0.12, 0.25],
-     "size": [0.05, 0.0], "color": ["#F0FFFF", "#38E8FF00"], "glow": 4, "texture": "spark.png"}}
+    {
+      "shape": "trail",
+      "loop": true,
+      "width": [
+        0.24,
+        0.0
+      ],
+      "life": 0.3,
+      "color": [
+        "#F0FFFFFF",
+        "#38E8FF00"
+      ],
+      "glow": 4
+    },
+    {
+      "shape": "sprite",
+      "loop": true,
+      "size": 0.6,
+      "texture": "soft.png",
+      "color": [
+        "#E8FFFFFF",
+        "#E8FFFFFF"
+      ],
+      "glow": 4
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 40,
+        "origin": "point",
+        "direction": "random",
+        "speed": [
+          0.5,
+          1.5
+        ],
+        "drag": 3,
+        "life": [
+          0.12,
+          0.25
+        ],
+        "size": [
+          0.05,
+          0.0
+        ],
+        "color": [
+          "#F0FFFF",
+          "#38E8FF00"
+        ],
+        "glow": 4,
+        "texture": "spark.png"
+      }
+    }
   ]
 }

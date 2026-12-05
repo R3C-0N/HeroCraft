@@ -2,8 +2,56 @@
   "description": "Traînée d'un carreau du Voleur : un fil violet sombre qui laisse derrière lui des volutes d'ombre.",
   "class_tint": true,
   "layers": [
-    {"shape": "trail", "loop": true, "width": [0.14, 0.0], "life": 0.3, "color": ["#E8D8FFD0", "#40107000"], "glow": 2.5},
-    {"loop": true, "particles": {"rate": 50, "origin": "point", "direction": "random", "speed": [0.1, 0.4], "drag": 1, "life": [0.3, 0.5],
-     "size": [0.15, 0.35], "color": ["#0C0814A0", "#0C081400"], "texture": "smoke.png"}}
+    {
+      "shape": "trail",
+      "loop": true,
+      "width": [
+        0.26,
+        0.0
+      ],
+      "life": 0.3,
+      "color": [
+        "#E8D8FFD0",
+        "#40107000"
+      ],
+      "glow": 2.5
+    },
+    {
+      "loop": true,
+      "particles": {
+        "rate": 50,
+        "origin": "point",
+        "direction": "random",
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "drag": 1,
+        "life": [
+          0.3,
+          0.5
+        ],
+        "size": [
+          0.15,
+          0.35
+        ],
+        "color": [
+          "#0C0814A0",
+          "#0C081400"
+        ],
+        "texture": "smoke.png"
+      }
+    },
+    {
+      "shape": "sprite",
+      "loop": true,
+      "size": 0.8,
+      "texture": "kunai.png",
+      "color": [
+        "#F4E8FFFF",
+        "#F4E8FFFF"
+      ],
+      "glow": 3.5
+    }
   ]
 }
