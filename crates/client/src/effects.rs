@@ -25,7 +25,8 @@ pub(crate) const MAX_QUADS: usize = 4000;
 /// Côté des textures, ramenées toutes à cette taille dans le tableau de textures
 const TEXTURE_SIZE: u32 = 64;
 /// Noms des textures, dans l'ordre des couches du tableau (`TEXTURES[i]` est la couche `i`)
-const TEXTURES: [&str; 9] = ["soft.png", "spark.png", "flame.png", "smoke.png", "shard.png", "star.png", "rune.png", "crack.png", "scorch.png"];
+const TEXTURES: [&str; 9] =
+    ["soft.png", "spark.png", "flame.png", "smoke.png", "shard.png", "star.png", "rune.png", "crack.png", "scorch.png"];
 /// Aucune texture : tache ronde calculée par le shader
 pub(crate) const NO_TEXTURE: u32 = 255;
 /// Durée d'une couche sans durée ni boucle, en secondes
@@ -704,7 +705,16 @@ fn layer_light(glow: f32, alpha: f32) -> f32 {
 }
 
 /// Une image d'un effet : ses quadrilatères, et la lumière la plus forte qu'il jette (couleur, force)
-fn simulate(run: &mut Running, t: f32, dt: f32, anchor: Vec3, forward: Vec3, scale: f32, world: &AnchorWorld, out: &mut Vec<EffectQuad>) -> Option<([f32; 3], f32)> {
+fn simulate(
+    run: &mut Running,
+    t: f32,
+    dt: f32,
+    anchor: Vec3,
+    forward: Vec3,
+    scale: f32,
+    world: &AnchorWorld,
+    out: &mut Vec<EffectQuad>,
+) -> Option<([f32; 3], f32)> {
     let mut light: Option<([f32; 3], f32)> = None;
     let mut shine = |c: [f32; 4], strength: f32| {
         if strength > light.map_or(0.0, |l| l.1) {
@@ -921,7 +931,15 @@ fn facet(c00: Vec3, c10: Vec3, c01: Vec3, c11: Vec3, rgb: [f32; 4], additive: f3
 
 /// Une surface en volume découpée en `nu` × `nv` facettes d'énergie : `at(a, b)` donne le point
 /// de la surface (a, b de 0 à 1), `phase(b)` la phase des bandes qui défilent
-fn surface(out: &mut Vec<EffectQuad>, nu: usize, nv: usize, at: impl Fn(f32, f32) -> Vec3, phase: impl Fn(f32) -> f32, rgb: [f32; 4], additive: f32) {
+fn surface(
+    out: &mut Vec<EffectQuad>,
+    nu: usize,
+    nv: usize,
+    at: impl Fn(f32, f32) -> Vec3,
+    phase: impl Fn(f32) -> f32,
+    rgb: [f32; 4],
+    additive: f32,
+) {
     for j in 0..nv {
         let (b0, b1) = (j as f32 / nv as f32, (j + 1) as f32 / nv as f32);
         let (p0, p1) = (phase(b0), phase(b1));
@@ -930,13 +948,32 @@ fn surface(out: &mut Vec<EffectQuad>, nu: usize, nv: usize, at: impl Fn(f32, f32
                 return;
             }
             let (a0, a1) = (i as f32 / nu as f32, (i + 1) as f32 / nu as f32);
-            out.push(facet(at(a0, b0), at(a1, b0), at(a0, b1), at(a1, b1), rgb, additive, SURFACE_ENERGY, (p0 + p1) * 0.5, (p1 - p0) * 0.5));
+            out.push(facet(
+                at(a0, b0),
+                at(a1, b0),
+                at(a0, b1),
+                at(a1, b1),
+                rgb,
+                additive,
+                SURFACE_ENERGY,
+                (p0 + p1) * 0.5,
+                (p1 - p0) * 0.5,
+            ));
         }
     }
 }
 
 /// Un ruban le long d'un chemin, tourné vers l'œil : `width(k)` et `alpha(k)` pour le segment k
-fn ribbon(out: &mut Vec<EffectQuad>, path: &[Vec3], eye: Vec3, up: Vec3, rgb: [f32; 4], additive: f32, width: impl Fn(usize) -> f32, alpha: impl Fn(usize) -> f32) {
+fn ribbon(
+    out: &mut Vec<EffectQuad>,
+    path: &[Vec3],
+    eye: Vec3,
+    up: Vec3,
+    rgb: [f32; 4],
+    additive: f32,
+    width: impl Fn(usize) -> f32,
+    alpha: impl Fn(usize) -> f32,
+) {
     for (k, pair) in path.windows(2).enumerate() {
         if out.len() >= MAX_QUADS {
             return;
@@ -965,7 +1002,17 @@ fn ribbon(out: &mut Vec<EffectQuad>, path: &[Vec3], eye: Vec3, up: Vec3, rgb: [f
 
 /// Un cube plein (débris de bloc) : ses faces tournées vers l'œil
 #[allow(clippy::too_many_arguments)]
-fn push_cube(center: Vec3, angle: f32, half: f32, right: Vec3, up: Vec3, forward: Vec3, eye: Vec3, rgb: [f32; 4], out: &mut Vec<EffectQuad>) {
+fn push_cube(
+    center: Vec3,
+    angle: f32,
+    half: f32,
+    right: Vec3,
+    up: Vec3,
+    forward: Vec3,
+    eye: Vec3,
+    rgb: [f32; 4],
+    out: &mut Vec<EffectQuad>,
+) {
     let turn = glam::Quat::from_axis_angle(up, angle) * glam::Quat::from_axis_angle(right, angle * 0.7);
     let axes = [turn * right, turn * up, turn * forward];
     for k in 0..3 {
@@ -995,7 +1042,18 @@ fn push_cube(center: Vec3, angle: f32, half: f32, right: Vec3, up: Vec3, forward
 /// Un éclair qui zigzague de `from` à `to`, et ses branches ; les zigzags changent `flicker` fois
 /// par seconde
 #[allow(clippy::too_many_arguments)]
-fn lightning(out: &mut Vec<EffectQuad>, from: Vec3, to: Vec3, branches: u32, seed: u32, width: f32, eye: Vec3, up: Vec3, rgb: [f32; 4], additive: f32) {
+fn lightning(
+    out: &mut Vec<EffectQuad>,
+    from: Vec3,
+    to: Vec3,
+    branches: u32,
+    seed: u32,
+    width: f32,
+    eye: Vec3,
+    up: Vec3,
+    rgb: [f32; 4],
+    additive: f32,
+) {
     let r = |k: u32| hash(seed.wrapping_mul(2654435761).wrapping_add(k));
     let bolt = |from: Vec3, to: Vec3, segments: u32, key: u32| -> Vec<Vec3> {
         let along = to - from;

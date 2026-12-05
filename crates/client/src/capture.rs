@@ -275,7 +275,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("herocraft-planche-{}", std::process::id()));
         let frames: Vec<PathBuf> = (0..3).map(|i| dir.join(format!("f{i}.png"))).collect();
         for (i, f) in frames.iter().enumerate() {
-            write_png(f, 8, 4, &vec![(i * 100) as u8; 8 * 4 * 3]).unwrap();
+            write_png(f, 8, 4, &[(i * 100) as u8; 8 * 4 * 3]).unwrap();
         }
         let out = dir.join("planche.png");
         write_sheet(&SheetRequest { frames, out: out.clone(), columns: 2, crop: 1.0, cell_width: 8 }).unwrap();
