@@ -269,7 +269,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `haloWave` | Chapelain : auréoles qui s'élargissent jusqu'au bord de la zone, plumes du bord |
 | `graceMotes` | Chapelain : auréole au-dessus de l'allié soigné, plumes et grains de lumière |
 | `haloCircle` | Chapelain : cercle d'incantation, trois auréoles étagées et plumes |
-| `morphVortex` | Druide : tourbillon de feuilles et lueur verte pendant que le héros rapetisse avant de devenir la bête (joué par toute forme complète) |
+| `morphVortex` | Druide : tourbillon de feuilles et lueur verte pendant que la bête pousse sur le héros (joué par toute forme complète) |
 | `featherBolt` | Chapelain : projectile blanc cerclé d'une auréole, qui sème des plumes (Châtiment céleste) |
 | `graceImpact` | Chapelain : éclat en croix, auréole, plumes arrachées |
 | `graceDome` | Chapelain : dôme doux ourlé d'une auréole, plumes qui tombent |

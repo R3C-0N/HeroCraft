@@ -99,3 +99,7 @@ APERCU=formes.png APERCU_ESPECES=forestWolf,runicBear APERCU_CASE=260 cargo test
 # Tous les glTF, hors jeu
 python3 tools/modeles_competences/apercu.py planche.png assets/skills/models/*.gltf
 ```
+
+## Métamorphoses (`morphs.json`)
+
+Avant qu'un Druide prenne une forme complète, les pièces greffées de la bête lui poussent une à une, dans l'ordre de `morphs.json` (la patte, puis la fourrure…), pendant qu'il se voûte et grandit ; à l'impact, la bête prend sa place. Au retour, le héros reparaît avec ses pièces, qui tombent dans l'ordre inverse.

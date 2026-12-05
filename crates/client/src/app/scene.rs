@@ -415,7 +415,8 @@ impl App {
             let drawn = block * hero_scale;
             state.set_hero_sheet(&legend.appearance);
             let figure = hero_figure.get(&legend.appearance);
-            let pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
+            let morph = skill_play.morph(None);
+            let pose = hunched(skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance)), morph.hunch);
             let key = legend.appearance.sheet_key();
             if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
                 hero_model::push_figure_skinned(
@@ -433,7 +434,9 @@ impl App {
                 hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, drawn);
             }
             // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
-            for graft in skill_play.hero_grafts().iter().filter_map(|g| skill_models::graft(g)) {
+            // … et, pendant la métamorphose, les pièces de la bête qui lui poussent
+            let grafts = skill_play.hero_grafts().into_iter().chain(morph.grafts);
+            for graft in grafts.filter_map(|g| skill_models::graft(&g)) {
                 let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
                 skill_models::push_graft(
                     frame,
@@ -463,14 +466,15 @@ impl App {
                 gait.update(feet, anim_dt, block);
                 let key = appearance.sheet_key();
                 let figure = villager_animator.hero_figure(appearance);
-                let pose = skill_play.pose_of(Some(id), gait.swing(), figure.units_per_block(appearance));
+                let morph = skill_play.morph(Some(id));
+                let pose = hunched(skill_play.pose_of(Some(id), gait.swing(), figure.units_per_block(appearance)), morph.hunch);
                 let slot = state.villager_texture(creature_render::SheetSource::Painted(appearance));
                 if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
                     hero_model::push_figure_skinned(frame, appearance, figure, &handle, feet, yaw, &pose, slot, drawn);
                 } else {
                     hero_model::push_figure(frame, appearance, figure, feet, yaw, &pose, slot, drawn);
                 }
-                for graft in skill_play.grafts_of(Some(id)).iter().filter_map(|g| skill_models::graft(g)) {
+                for graft in skill_play.grafts_of(Some(id)).into_iter().chain(morph.grafts).filter_map(|g| skill_models::graft(&g)) {
                     let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
                     skill_models::push_graft(frame, &graft.model, appearance, figure, feet, yaw, &pose, slot, drawn);
                 }
@@ -629,4 +633,23 @@ impl App {
             None => audio.set_whisper(0.0, &ui_state.audio_settings),
         }
     }
+}
+
+/// Le héros qui se change en bête se voûte : le buste penché en avant, les bras tendus vers le sol
+/// comme des pattes avant, la tête relevée pour regarder devant (`hunch` de 0 à 1)
+fn hunched(mut pose: hero_model::FigurePose, hunch: f32) -> hero_model::FigurePose {
+    if hunch <= 0.0 {
+        return pose;
+    }
+    let bend = |pose: &mut hero_model::FigurePose, bone: hero_model::Bone, degrees: f32| {
+        let b = &mut pose.bones[bone.index()];
+        b.rotation = glam::Quat::from_rotation_x((degrees * hunch).to_radians()) * b.rotation;
+    };
+    bend(&mut pose, hero_model::Bone::Torso, 45.0);
+    bend(&mut pose, hero_model::Bone::Head, -35.0);
+    bend(&mut pose, hero_model::Bone::RightArm, 40.0);
+    bend(&mut pose, hero_model::Bone::LeftArm, 40.0);
+    bend(&mut pose, hero_model::Bone::RightLeg, -15.0);
+    bend(&mut pose, hero_model::Bone::LeftLeg, -15.0);
+    pose
 }

@@ -1,5 +1,5 @@
 {
-  "description": "Métamorphose du Druide : un tourbillon de feuilles s'enroule autour du héros qui rapetisse, une lueur verte se resserre sur lui, et des filets de sève montent en spirale.",
+  "description": "Métamorphose du Druide : un tourbillon de feuilles s'enroule autour du héros pendant que la bête lui pousse membre par membre, une lueur verte se resserre sur lui, et des filets de sève montent en spirale.",
   "class_tint": true,
   "layers": [
     {"loop": true, "fade_in": 0.08, "fade_out": 0.15, "particles": {"rate": 70, "origin": "cylinder", "origin_radius": 1.1, "origin_height": 2.0, "direction": "inward", "orbit": 540,
