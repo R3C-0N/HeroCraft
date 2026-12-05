@@ -244,6 +244,8 @@ impl App {
             });
             ui_state.set_legend(Some(legend));
             ui_state.inventory = inventory::Inventory::bench_kit(None);
+            // Au sol, près du héros : le relief se détaille autour de lui
+            camera.set_view(3.0, None, None);
         }
         // Météo et saisons : l'horloge du ciel du monde solo reprend là où elle en était
         let mut client_weather = weather::ClientWeather::new(current_seed);

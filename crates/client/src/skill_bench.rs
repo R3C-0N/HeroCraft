@@ -331,7 +331,9 @@ impl SkillBench {
         let mut orders = BenchOrders::default();
         if !self.setup {
             self.setup = true;
-            orders.chat = ["/time set noon", "/time speed 0", "/weather clear"].map(String::from).to_vec();
+            // La caméra du jeu descend près du héros (le relief se détaille autour d'elle) ; celle du
+            // banc la remplace à l'écran
+            orders.chat = ["/time set noon", "/time speed 0", "/weather clear", "/camera 3"].map(String::from).to_vec();
         }
         self.run_commands(&mut orders);
 
