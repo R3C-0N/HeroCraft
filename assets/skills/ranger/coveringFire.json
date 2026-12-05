@@ -62,6 +62,16 @@
       "anchor": "target",
       "from": "hit",
       "to": "effectEnd"
+    },
+    {
+      "effect": "muzzleBlast",
+      "anchor": "rightHand",
+      "from": "impact"
+    },
+    {
+      "effect": "muzzleBlast",
+      "anchor": "leftHand",
+      "from": "impact"
     }
   ]
 }

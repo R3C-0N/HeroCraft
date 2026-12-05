@@ -1,0 +1,11 @@
+{
+  "description": "Onde du Ranger : un anneau hexagonal cyan s'étend au sol jusqu'au bord de la zone, net comme une impulsion, avec des étincelles.",
+  "class_tint": true,
+  "unit": "area",
+  "layers": [
+    {"shape": "disc", "on_ground": true, "duration": 0.4, "radius": [0.2, 1.05], "spin": 90, "texture": "reticle.png", "color": ["#F0FFFFF0", "#38E8FF00"], "glow": 3.5},
+    {"shape": "ring", "on_ground": true, "duration": 0.35, "radius": [0.1, 1.0], "thickness": 0.04, "color": ["#FFFFFF", "#38E8FF00"], "glow": 4},
+    {"delay": 0.2, "particles": {"count": 30, "origin": "ring", "origin_radius": 1.0, "direction": "up", "speed": [1.5, 3], "life": [0.3, 0.5],
+     "size": [0.02, 0.0], "color": ["#F0FFFF", "#38E8FF00"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

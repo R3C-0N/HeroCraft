@@ -580,6 +580,47 @@ def kunai():
     return from_mask(m, 1.5)
 
 
+
+def muzzle_flash():
+    """Éclair de bouche : une gerbe vers le haut (le sens du tir), deux pointes en biais, un cœur"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    def spike(a, length, width):
+        a = math.radians(a - 90)
+        tip = (c + math.cos(a) * length, c + math.sin(a) * length)
+        n = (math.cos(a + math.pi / 2) * width, math.sin(a + math.pi / 2) * width)
+        d.polygon([(c + n[0], c + n[1]), tip, (c - n[0], c - n[1])], fill=255)
+    spike(0, BIG * 0.48, 70)
+    for a, l, w in ((-35, 0.32, 45), (35, 0.32, 45), (-80, 0.2, 30), (80, 0.2, 30), (180, 0.14, 40), (-150, 0.12, 25), (150, 0.12, 25)):
+        spike(a, BIG * l, w)
+    d.ellipse([c - 90, c - 90, c + 90, c + 90], fill=255)
+    return from_mask(m, 2.0)
+
+
+def reticle():
+    """Viseur hexagonal : hexagone, quatre traits qui pointent le centre, coins en équerre, point central"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    r = BIG * 0.40
+    hexa = [(c + math.cos(math.radians(30 + 60 * i)) * r, c + math.sin(math.radians(30 + 60 * i)) * r) for i in range(6)]
+    d.line(hexa + [hexa[0]], fill=255, width=12)
+    r2 = BIG * 0.47
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        x, y = c + math.cos(a) * r2, c + math.sin(a) * r2
+        sx, sy = -math.copysign(1, math.cos(a)), -math.copysign(1, math.sin(a))
+        d.line([(x, y), (x + sx * 90, y)], fill=255, width=10)
+        d.line([(x, y), (x, y + sy * 90)], fill=255, width=10)
+    for k in range(4):
+        a = math.radians(90 * k)
+        d.line([(c + math.cos(a) * BIG * 0.30, c + math.sin(a) * BIG * 0.30), (c + math.cos(a) * BIG * 0.12, c + math.sin(a) * BIG * 0.12)], fill=255, width=10)
+    d.ellipse([c - 20, c - 20, c + 20, c + 20], fill=255)
+    d.ellipse([c - BIG * 0.22, c - BIG * 0.22, c + BIG * 0.22, c + BIG * 0.22], outline=255, width=5)
+    return from_mask(m, 1.2)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -606,6 +647,8 @@ TEXTURES = {
     "feather": feather,
     "crescent": crescent,
     "kunai": kunai,
+    "muzzleFlash": muzzle_flash,
+    "reticle": reticle,
 }
 
 

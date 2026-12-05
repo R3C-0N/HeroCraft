@@ -59,6 +59,16 @@
       "effect": "impactSpark",
       "anchor": "projectile",
       "from": "blocked"
+    },
+    {
+      "effect": "muzzleBlast",
+      "anchor": "rightHand",
+      "from": "impact"
+    },
+    {
+      "effect": "muzzleBlast",
+      "anchor": "leftHand",
+      "from": "impact"
     }
   ]
 }

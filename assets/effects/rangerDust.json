@@ -1,0 +1,10 @@
+{
+  "description": "Pas du Ranger : un peu de poussière du sol et des étincelles cyan qui rebondissent, comme des douilles.",
+  "class_tint": true,
+  "layers": [
+    {"particles": {"count": 10, "origin": "ring", "origin_radius": 0.4, "direction": "outward", "spread": 20, "speed": [0.8, 1.6], "gravity": -0.2, "drag": 2,
+     "life": [0.5, 0.9], "size": [0.35, 0.8], "color": ["#B8A68A99", "#B8A68A00"], "texture": "smoke.png", "block_color": true}},
+    {"particles": {"count": 8, "origin": "ring", "origin_radius": 0.3, "direction": "up", "spread": 50, "speed": [2, 4], "gravity": 14, "life": [0.4, 0.7],
+     "size": [0.05, 0.03], "color": ["#F0FFFF", "#38E8FF00"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

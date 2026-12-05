@@ -1,0 +1,9 @@
+{
+  "description": "Le Ranger vise : un viseur hexagonal se resserre sur l'arbalète en tournant, des étincelles cyan y convergent.",
+  "class_tint": true,
+  "layers": [
+    {"shape": "sprite", "duration": 0.6, "size": [1.4, 0.3], "spin": 200, "texture": "reticle.png", "color": ["#38E8FF60", "#F0FFFFF0"], "glow": 3.5},
+    {"loop": true, "fade_in": 0.05, "particles": {"rate": 60, "origin": "sphere", "origin_radius": 0.9, "direction": "inward", "speed": [2.4, 3.2],
+     "life": [0.25, 0.35], "size": [0.03, 0.07], "color": ["#F0FFFF40", "#38E8FFFF"], "glow": 3.5, "texture": "spark.png"}}
+  ]
+}

@@ -36,5 +36,13 @@
     "chargeGather": "shadowGather",
     "castCircle": "shadowCastCircle",
     "dustPuff": "shadowStep"
+  },
+  "ranger": {
+    "arrowTrail": "tracerTrail",
+    "impactSpark": "bulletHit",
+    "dustPuff": "rangerDust",
+    "castCircle": "reticleCircle",
+    "chargeGather": "rangerGather",
+    "shockRing": "pulseRing"
   }
 }

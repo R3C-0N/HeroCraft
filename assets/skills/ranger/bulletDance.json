@@ -69,6 +69,12 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "bulletRing",
+      "anchor": "feet",
+      "from": "start",
+      "to": "end"
     }
   ]
 }

@@ -125,6 +125,8 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `feather.png` | plume effilochée |
 | `crescent.png` | croissant fin et tranchant : trace d'une lame |
 | `kunai.png` | kunai, pointe en haut |
+| `muzzleFlash.png` | éclair de bouche d'une arme |
+| `reticle.png` | viseur hexagonal |
 
 ## Liste des effets
 
@@ -242,6 +244,15 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `kunaiVolley` | Barrage illusoire : volée de kunais d'ombre |
 | `smokeBank` | Écran de fumée : banc de fumée noire sur la zone |
 | `eclipse` | Éclipse du Néant : soleil noir et pluie de kunais |
+| `tracerTrail` | traçante cyan qui crépite (Ranger) |
+| `bulletHit` | impact : viseur qui se referme, éclat, ricochets (Ranger) |
+| `muzzleBlast` | éclair de bouche, fumée, étincelles au départ d'un tir (Ranger) |
+| `reticleCircle` | viseur hexagonal au sol (Ranger) |
+| `rangerGather` | viseur qui se resserre sur l'arme (Ranger) |
+| `rangerDust` | poussière et étincelles comme des douilles (Ranger) |
+| `pulseRing` | onde hexagonale nette (Ranger) |
+| `bulletRing` | Danse des balles : couronne de traçantes |
+| `bulletRain` | Déluge du Néant : pluie de traçantes et viseurs au sol |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |

@@ -71,6 +71,11 @@
       "effect": "impactSpark",
       "anchor": "target",
       "from": "hit"
+    },
+    {
+      "effect": "bulletRain",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

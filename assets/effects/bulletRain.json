@@ -1,0 +1,10 @@
+{
+  "description": "Déluge du Néant : une pluie de traçantes cyan tombe du ciel sur toute la zone, chacune marquée d'un viseur au sol.",
+  "class_tint": true,
+  "layers": [
+    {"particles": {"count": 80, "origin": "disc", "origin_radius": 11, "offset": [0, 14, 0], "direction": "none", "gravity": 120, "life": [0.45, 0.5],
+     "size": [0.25, 0.2], "color": ["#F0FFFFFF", "#38E8FFC0"], "glow": 4, "texture": "soft.png"}},
+    {"particles": {"count": 30, "origin": "disc", "origin_radius": 10, "offset": [0, 0.1, 0], "direction": "none", "life": [0.5, 0.8],
+     "size": [1.2, 0.3], "spin": [-300, 300], "color": ["#F0FFFFD0", "#38E8FF00"], "glow": 3, "texture": "reticle.png"}}
+  ]
+}
