@@ -2,8 +2,8 @@
   "description": "Sillage d'une flèche (Archer) : un trait fin et vif, une traînée d'air plus large et pâle autour, et quelques filets de vent arrachés au passage.",
   "class_tint": true,
   "layers": [
-    {"shape": "trail", "loop": true, "width": [0.12, 0.0], "life": 0.25, "color": ["#FFFFFFFF", "#DCE8F500"], "glow": 3},
-    {"shape": "trail", "loop": true, "width": [0.5, 0.1], "life": 0.4, "color": ["#DCE8F560", "#DCE8F500"], "glow": 1.5},
+    {"shape": "trail", "loop": true, "width": [0.22, 0.0], "life": 0.3, "color": ["#FFFFFFFF", "#DCE8F500"], "glow": 3.5},
+    {"shape": "trail", "loop": true, "width": [0.7, 0.1], "life": 0.45, "color": ["#DCE8F580", "#DCE8F500"], "glow": 1.8},
     {"loop": true, "particles": {"rate": 30, "origin": "point", "direction": "random", "speed": [0.3, 0.8], "drag": 3,
      "life": [0.2, 0.4], "size": [0.18, 0.05], "spin": [-200, 200], "color": ["#FFFFFF90", "#DCE8F500"], "glow": 1.5, "texture": "wisp.png"}}
   ]

@@ -76,7 +76,14 @@ impl App {
                     legend.class = class;
                 }
                 ui_state.player.stats.class = class;
-                let weapon = def.cast.as_ref().and_then(|c| c.weapons.first()).and_then(|kind| {
+                // L'arme demandée, sinon celle que le geste suppose : un tir à l'arc se montre l'arc en main
+                let gesture_weapon = |c: &herocraft_common::skills::Cast| match c.animation.as_str() {
+                    "bowShot" => Some(herocraft_common::WeaponKind::Bow),
+                    "crossbowShot" => Some(herocraft_common::WeaponKind::Crossbow),
+                    _ => None,
+                };
+                let wanted = def.cast.as_ref().and_then(|c| c.weapons.first().copied().or_else(|| gesture_weapon(c)));
+                let weapon = wanted.as_ref().and_then(|kind| {
                     herocraft_common::items().iter().find(|s| s.weapon.as_ref().is_some_and(|w| w.kind == *kind)).map(|s| s.item())
                 });
                 ui_state.inventory = inventory::Inventory::bench_kit(weapon);
