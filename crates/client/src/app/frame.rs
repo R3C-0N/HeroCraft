@@ -13,7 +13,7 @@ const ULTIMATE_CAM_SECS: f32 = 0.95;
 /// Part de la mini-cinématique en gros plan ; le reste recule pour montrer le héros et ses cibles
 const ULTIMATE_CLOSE_PART: f32 = 0.6;
 /// Recul de la caméra d'ouverture quand l'ultime change le héros en bête géante
-const ULTIMATE_GIANT_SCALE: f32 = 2.8;
+const ULTIMATE_GIANT_SCALE: f32 = 3.8;
 /// Durée de l'onde qui déforme l'air après un gros coup, en secondes
 const SHOCKWAVE_SECS: f32 = 0.45;
 /// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet

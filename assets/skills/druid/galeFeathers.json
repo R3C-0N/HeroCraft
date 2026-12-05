@@ -61,7 +61,8 @@
     {
       "effect": "featherGale",
       "anchor": "feet",
-      "from": "impact"
+      "from": "impact",
+      "color": "none"
     }
   ],
   "graft": "galeFeathers"

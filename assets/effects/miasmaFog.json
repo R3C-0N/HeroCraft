@@ -8,7 +8,7 @@
       "fade_in": 0.6,
       "fade_out": 0.8,
       "particles": {
-        "rate": 50,
+        "rate": 80,
         "origin": "disc",
         "origin_radius": 0.9,
         "direction": "random",
@@ -22,8 +22,8 @@
           3.0
         ],
         "size": [
-          0.4,
-          0.6
+          0.6,
+          0.85
         ],
         "spin": [
           -20,
@@ -37,7 +37,7 @@
         "texture": "smoke.png",
         "offset": [
           0,
-          0.9,
+          1.0,
           0
         ]
       }
@@ -47,7 +47,7 @@
       "fade_in": 0.6,
       "fade_out": 0.8,
       "particles": {
-        "rate": 25,
+        "rate": 30,
         "origin": "disc",
         "origin_radius": 0.8,
         "direction": "random",
@@ -60,8 +60,8 @@
           3.0
         ],
         "size": [
-          0.35,
-          0.5
+          0.5,
+          0.7
         ],
         "spin": [
           -20,
@@ -74,7 +74,7 @@
         "texture": "smoke.png",
         "offset": [
           0,
-          0.9,
+          1.2,
           0
         ]
       }
