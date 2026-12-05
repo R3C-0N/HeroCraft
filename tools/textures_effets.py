@@ -312,6 +312,23 @@ def light_rays():
     return white(np.maximum(rays * np.clip(r / 0.08, 0, 1), centre))
 
 
+
+def hammer():
+    """Silhouette d'un marteau de guerre, la tête en haut : le marteau de lumière du Prêtre-guerrier"""
+    m = mask_image()
+    d = ImageDraw.Draw(m)
+    c = BIG / 2
+    # Manche, pommeau, tête à deux faces avec un renflement au centre
+    d.rounded_rectangle([c - 34, BIG * 0.24, c + 34, BIG * 0.93], radius=20, fill=255)
+    d.ellipse([c - 60, BIG * 0.9 - 60, c + 60, BIG * 0.9 + 60], fill=255)
+    d.rounded_rectangle([BIG * 0.12, BIG * 0.08, BIG * 0.88, BIG * 0.34], radius=36, fill=255)
+    d.rounded_rectangle([c - 110, BIG * 0.04, c + 110, BIG * 0.38], radius=30, fill=255)
+    # Bandes creusées sur la tête : le dessin reste lisible même teinté et lumineux
+    for x in (BIG * 0.22, BIG * 0.78):
+        d.rectangle([x - 10, BIG * 0.12, x + 10, BIG * 0.30], fill=110)
+    return from_mask(m, 2.0)
+
+
 TEXTURES = {
     "soft": soft,
     "spark": spark,
@@ -327,6 +344,7 @@ TEXTURES = {
     "holySigil": holy_sigil,
     "crossFlare": cross_flare,
     "lightRays": light_rays,
+    "hammer": hammer,
 }
 
 

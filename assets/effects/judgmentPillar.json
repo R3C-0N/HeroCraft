@@ -5,10 +5,10 @@
   "layers": [
     {
       "shape": "column",
-      "duration": 0.3,
+      "duration": 0.2,
       "radius": [
-        0.42,
-        0.06
+        0.2,
+        0.03
       ],
       "height": 3.0,
       "color": [

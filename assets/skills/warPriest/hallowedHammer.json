@@ -60,6 +60,11 @@
       "anchor": "weapon",
       "from": "start",
       "to": "effectEnd"
+    },
+    {
+      "effect": "hallowedHammerSlam",
+      "anchor": "feet",
+      "from": "impact"
     }
   ]
 }

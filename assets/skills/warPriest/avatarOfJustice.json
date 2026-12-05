@@ -78,7 +78,8 @@
     {
       "effect": "holyBeam",
       "anchor": "feet",
-      "from": "start"
+      "from": "start",
+      "scale": 0.55
     },
     {
       "effect": "shockRing",

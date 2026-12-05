@@ -114,6 +114,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `holySigil.png` | sceau sacré (hexagramme, rayons courts) : Prêtre-guerrier |
 | `crossFlare.png` | éclat en croix, longue branche verticale : lumière sacrée qui frappe |
 | `lightRays.png` | rayons de lumière qui partent du centre |
+| `hammer.png` | silhouette de marteau de guerre |
 
 ## Liste des effets
 
@@ -190,6 +191,7 @@ Une valeur seule est constante. Une couleur s'écrit `#RRGGBB` ou `#RRGGBBAA` (l
 | `devotionHalo` | Aura de Dévotion : sceau sous les pieds |
 | `hallowedRunes` | Marteau Sanctifié : sceaux qui tournent autour de l'arme |
 | `purifyingTide` | Vague Purificatrice : marée de rayons et plumes de lumière |
+| `hallowedHammerSlam` | Marteau Sanctifié : marteau de lumière qui tombe du ciel et frappe le sol |
 
 | `steamBurst` | jet de vapeur |
 | `lavaPool` | flaque de lave |
