@@ -283,7 +283,8 @@ pub(crate) struct SkillPlay {
     live: HashMap<herocraft_common::ProjectileId, LiveShot>,
     /// Coups du joueur local montrés depuis le dernier appel à `take_feel` : leur poids à
     /// l'écran, et s'ils ont touché quelqu'un
-    feels: Vec<(herocraft_common::skills::Feel, bool, Vec3)>,
+    /// Avec l'instant où le coup se fait sentir
+    feels: Vec<(herocraft_common::skills::Feel, bool, Vec3, Instant)>,
     /// Sons des gestes du joueur local depuis le dernier appel à `take_sounds`
     sounds: Vec<SkillSound>,
     /// Ultime du joueur local en cours : quand elle a commencé, jusqu'à quand elle dure
@@ -455,13 +456,16 @@ impl SkillPlay {
     /// touché), secousse (à moitié s'ils n'ont rien touché) et éclat, les plus forts, et le centre
     /// du coup qui secoue le plus
     pub(crate) fn take_feel(&mut self) -> Option<(herocraft_common::skills::Feel, Vec3)> {
-        if self.feels.is_empty() {
+        let now = Instant::now();
+        if !self.feels.iter().any(|f| f.3 <= now) {
             return None;
         }
         let mut out = herocraft_common::skills::Feel::default();
         let max = |a: Option<f32>, b: f32| Some(a.unwrap_or(0.0).max(b));
         let mut at = (Vec3::ZERO, -1.0f32);
-        for (feel, touched, center) in std::mem::take(&mut self.feels) {
+        let (ready, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.feels).into_iter().partition(|f| f.3 <= now);
+        self.feels = later;
+        for (feel, touched, center, _) in ready {
             let weight = if touched { 1.0 } else { 0.5 };
             if feel.shake.unwrap_or(0.0) * weight > at.1 {
                 at = (center, feel.shake.unwrap_or(0.0) * weight);
@@ -752,7 +756,9 @@ impl SkillPlay {
         }
         if player.is_none() && tier >= DRAMA_TIER {
             let strength = if tier >= ULTIMATE_TIER { 1.0 } else { 0.55 };
-            self.drama = Some((now, now + std::time::Duration::from_secs_f32(impact.max(0.25)), strength));
+            // Une forme du Druide frappe quand la bête paraît
+            let reveal = if def.form.is_some() { impact.max(MORPH_GLOW + MORPH_SHAPE) } else { impact };
+            self.drama = Some((now, now + std::time::Duration::from_secs_f32(reveal.max(0.25)), strength));
         }
         // Une ultime du joueur local : l'écran la porte tant qu'elle dure
         if player.is_none() && def.wheel.as_ref().is_some_and(|w| w.tier >= ULTIMATE_TIER) {
@@ -1123,6 +1129,15 @@ impl SkillPlay {
         let catalog = skills();
         let Some(def) = catalog.get(&shown.skill) else { return };
         let Some(cast) = &def.cast else { return };
+        // Une forme du Druide frappe quand la bête paraît, au bout de la silhouette de lumière :
+        // ses visuels et le poids de son coup l'attendent
+        let form_wait = if def.form.is_some() {
+            let caster = shown.caster.filter(|&c| c != self.me);
+            let now = Instant::now();
+            self.forms.iter().find(|f| f.player == caster).map_or(std::time::Duration::ZERO, |f| f.swap.saturating_duration_since(now))
+        } else {
+            std::time::Duration::ZERO
+        };
         // Le poids du coup à l'écran, pour nos coups seulement
         if shown.caster.is_none_or(|c| c == self.me) {
             let touched = !shown.creatures.is_empty() || !shown.players.is_empty();
@@ -1152,7 +1167,7 @@ impl SkillPlay {
                     });
                 }
             }
-            self.feels.push((feel, touched, shown.center));
+            self.feels.push((feel, touched, shown.center, Instant::now() + form_wait));
         }
         // La touche d'un projectile en vol : ses visuels « hit » seuls, sur la cible touchée
         if shown.contact {
@@ -1231,7 +1246,7 @@ impl SkillPlay {
                 hold,
                 area_blocks: cast.area.size_blocks(shown.rank) * size,
                 travel: None,
-                delay: 0.0,
+                delay: form_wait.as_secs_f32(),
                 projectile: None,
                 style: VisualStyle::of(def, visual),
             };

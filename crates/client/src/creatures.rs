@@ -225,6 +225,18 @@ impl Rig {
         }
     }
 
+    /// Les matrices des os de la bête au repos, telle qu'elle paraît sans allure en cours
+    /// (`CreatureAnimator::pose` : le glTF, puis les mouvements posés par-dessus, la queue
+    /// pendante comprise)
+    fn rest_matrices(&self, species: &CreatureSpecies) -> Vec<glam::Mat4> {
+        let current = self.resolve(CreatureAction::Repos.animation_name(species)).unwrap_or("");
+        let mut pose = vec![(Vec3::ZERO, Vec3::ZERO); self.model.node_count()];
+        self.accumulate(current, 0.0, 1.0, &mut pose);
+        let offsets: Vec<(Quat, Vec3)> = pose.into_iter().map(|(a, t)| (Quat::from_euler(EulerRot::YXZ, a.y, a.x, a.z), t)).collect();
+        let clip = self.clip(current, 0.0);
+        self.model.posed_matrices(clip.map(|(a, _)| a), clip.map_or(0.0, |(_, t)| t), &offsets)
+    }
+
     /// Animation du glTF de l'animation `name`, et l'instant à jouer pour la fraction `phase`
     fn clip(&self, name: &str, phase: f32) -> Option<(&Animation, f32)> {
         let clip = self.model.animation(self.animations.get(name)?.clip.as_ref()?)?;
@@ -284,8 +296,7 @@ impl CreatureModels {
     pub(crate) fn bone_boxes(&self, registry: &CreatureRegistry, species: Option<usize>) -> Vec<(String, [Vec3; 8])> {
         let (Some(rig), Some(def)) = (self.get(species), species.and_then(|s| registry.get(s))) else { return Vec::new() };
         let model = &rig.model;
-        let clip = rig.resolve(CreatureAction::Repos.animation_name(def)).and_then(|name| rig.clip(name, 0.0));
-        let matrices = model.posed_matrices(clip.map(|(a, _)| a), clip.map_or(0.0, |(_, t)| t), &[]);
+        let matrices = rig.rest_matrices(def);
         let lift = Vec3::Y * model.feet_height;
         let heaviest =
             |v: &crate::skinned_model::ModelVertex| v.joints[(0..4).max_by(|&a, &b| v.weights[a].total_cmp(&v.weights[b])).unwrap_or(0)];
@@ -899,8 +910,7 @@ mod tests {
             // Mêmes limites que la bête dessinée au repos, à quelques pixels près
             let rig = models.get(species).unwrap();
             let def = registry.get(species.unwrap()).unwrap();
-            let clip = rig.resolve(CreatureAction::Repos.animation_name(def)).and_then(|n| rig.clip(n, 0.0));
-            let m = rig.model.posed_matrices(clip.map(|(a, _)| a), clip.map_or(0.0, |(_, t)| t), &[]);
+            let m = rig.rest_matrices(def);
             let lift = Vec3::Y * rig.model.feet_height;
             let drawn = rig.model.vertices.iter().map(|v| skin_point(&m, v, v.position) + lift);
             let (lo, hi) = drawn.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));

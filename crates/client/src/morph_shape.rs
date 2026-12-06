@@ -149,15 +149,16 @@ fn ease(t: f32) -> f32 {
 /// Écart entre deux rangs, en part de la métamorphose ; chaque pièce change pendant le reste
 const RANK_STEP: f32 = 0.14;
 
-/// Le pavé de la pièce à `s` (de 0 : sur le héros, à 1 : sur la bête). Il gonfle un peu en
-/// changeant, comme une lumière qui déborde de la forme
+/// Le pavé de la pièce à `s` (de 0 : sur le héros, à 1 : sur la bête)
 pub(crate) fn piece_at(piece: &Piece, s: f32) -> Cuboid {
     let span = 1.0 - (3.0 + LIMB_SPREAD) * RANK_STEP;
     let t = ease((s - piece.rank * RANK_STEP) / span);
     let corners: Cuboid = std::array::from_fn(|i| piece.from[i].lerp(piece.to[i], t));
     let middle = center(&corners);
-    let puff = 0.2 * t * (1.0 - t);
-    corners.map(|c| c + (c - middle).normalize_or_zero() * puff)
+    // En chemin, chaque pavé se resserre sur lui-même : des jours s'ouvrent entre eux et chaque
+    // membre se lit à part, au lieu d'une seule masse blanche
+    let shrink = 1.0 - 1.4 * t * (1.0 - t);
+    corners.map(|c| middle + (c - middle) * shrink)
 }
 
 /// Lueur des pavés : presque blanche, en gardant assez du soleil pour que chaque face, et donc
