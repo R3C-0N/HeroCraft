@@ -135,9 +135,14 @@ impl Placed {
         })
     }
 
-    /// Le même pavé, réduit à rien en son centre
-    fn seed(&self) -> Self {
-        Self { half: Vec3::ZERO, ..*self }
+    /// Le même pavé, réduit à rien contre `anchor` (le point de `anchor` le plus proche) : ce
+    /// qui pousse sort du corps ou de la tête, au lieu de flotter à côté
+    fn seed(&self, anchor: Option<&Placed>) -> Self {
+        let center = anchor.map_or(self.center, |a| {
+            let local = a.rotation.inverse() * (self.center - a.center);
+            a.center + a.rotation * local.clamp(-a.half, a.half)
+        });
+        Self { center, half: Vec3::ZERO, ..*self }
     }
 
     /// Ce pavé, vu dans l'orientation qui l'amène sur `to` en tournant le moins (et, à angle égal,
@@ -198,8 +203,8 @@ pub(crate) fn pieces(hero: &[Cuboid; 6], beast: &[(String, Cuboid)], scale: f32)
     let volume = |p: &Placed| p.half.x * p.half.y * p.half.z;
     let mut pieces = Vec::new();
     let mut grown = 0.0;
-    let mut grow = |to: Placed, pieces: &mut Vec<Piece>| {
-        pieces.push(Piece { from: to.seed(), to, start: (GROW_START + GROW_STEP * grown).min(1.0 - GROW), length: GROW });
+    let mut grow = |to: Placed, anchor: Option<Placed>, pieces: &mut Vec<Piece>| {
+        pieces.push(Piece { from: to.seed(anchor.as_ref()), to, start: (GROW_START + GROW_STEP * grown).min(1.0 - GROW), length: GROW });
         grown += 1.0;
     };
     let body = placed.iter().filter(|p| p.0 == Some(Limb::Torso)).map(|p| p.1).max_by(|a, b| volume(a).total_cmp(&volume(b)));
@@ -221,15 +226,19 @@ pub(crate) fn pieces(hero: &[Cuboid; 6], beast: &[(String, Cuboid)], scale: f32)
         }
     }
     // Ce qui pousse : d'abord les pièces des membres, puis ce que le héros n'a pas
+    // (contre la pièce principale de leur membre, la queue contre le corps)
     let mains: Vec<Placed> = pieces.iter().map(|p| p.to).collect();
+    let main_of = |limb: Limb| Limb::ALL.iter().position(|l| *l == limb).map(|i| mains[i]).filter(|m| m.half != Vec3::ZERO);
     for (limb, p) in &placed {
-        if limb.is_some() && !mains.contains(p) {
-            grow(*p, &mut pieces);
+        if let Some(limb) = limb
+            && !mains.contains(p)
+        {
+            grow(*p, main_of(*limb), &mut pieces);
         }
     }
     for (limb, p) in &placed {
         if limb.is_none() {
-            grow(*p, &mut pieces);
+            grow(*p, body, &mut pieces);
         }
     }
     pieces
@@ -321,6 +330,9 @@ mod tests {
         // La queue, que le héros n'a pas, pousse à la fin, à sa place
         let grown = pieces.last().unwrap();
         assert!(Placed::of(&piece_at(grown, 0.3)).half.length() < 1e-4);
+        // … collée au dos, pas flottante derrière
+        let seed = piece_at(grown, 0.0)[0];
+        assert!(seed.z >= -0.4 - 1e-4 && seed.z < -0.3, "{seed}");
         assert!(close(&piece_at(grown, 1.0), &tail));
     }
 }
