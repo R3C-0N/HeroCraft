@@ -294,7 +294,7 @@ def wendigo():
         # Jambe pliée : cuisse, tibia, long pied noir
         m.bone(leg, "root", P(0.17 * s, 1.56, -0.15))
         seg(leg, (0.17 * s, 1.56, -0.15), (0.22 * s, 0.92, 0.18), 0.16, pattern="fur", color=fur)
-        seg(leg, (0.22 * s, 0.92, 0.18), (0.24 * s, 0.2, -0.1), 0.12)
+        seg(leg, (0.22 * s, 0.92, 0.18), (0.24 * s, 0.06, -0.1), 0.12)
         m.box(leg, P(0.24 * s - 0.065, -0.001, -0.16), P(0.24 * s + 0.065, 0.09, 0.32), "#1a1614", "plain")
     # Reins, cage thoracique penchée en avant, mantelet sur les épaules, poils hérissés du dos
     m.bone("chest", "root", P(0, 1.62, -0.15))
