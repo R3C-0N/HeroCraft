@@ -1,13 +1,15 @@
-//! La silhouette de lumière de la métamorphose du Druide : le héros, devenu lumière, voit chacun
-//! de ses membres s'étirer vers la pièce de la bête qu'il devient (les bras vers les pattes avant
-//! ou les ailes, les jambes vers les pattes arrière, le buste vers le corps, la tête vers la tête),
-//! un membre après l'autre, puis la lumière retombe sur la bête.
+//! La silhouette de lumière de la métamorphose du Druide : le héros, devenu lumière, bascule et
+//! se change en bête. Le buste plonge en avant et devient le dos, les bras tournent vers le sol et
+//! deviennent les pattes avant (ou les ailes), les jambes les pattes arrière, la tête suit ; puis
+//! ce que le héros n'a pas (museau, oreilles, queue, crinière) pousse, et la lumière retombe sur
+//! la bête.
 //!
 //! Chaque membre est un pavé blanc, dans le repère commun du héros et de la bête (x vers sa
-//! gauche, y vers le haut, z vers l'avant, pieds à zéro, en blocs) : il part du pavé que le membre
-//! occupe sur le héros posé et finit sur celui de l'os de la bête au repos.
+//! gauche, y vers le haut, z vers l'avant, pieds à zéro, en blocs). Un pavé tourne plutôt que de
+//! s'écraser : son axe long sur le héros devient son axe long sur la bête (la hauteur du buste,
+//! la longueur du dos), et seule sa taille s'ajuste un peu en chemin.
 
-use glam::Vec3;
+use glam::{Mat3, Quat, Vec3};
 use herocraft_common::hero::Appearance;
 use herocraft_common::tangent_frame;
 
@@ -15,8 +17,7 @@ use crate::creatures::CreatureFrame;
 use crate::hero_model::{Bone, Figure, FigurePose};
 use crate::planet_mesh::PlanetVertex;
 
-/// Les membres du héros, dans l'ordre où ils changent : les bras d'abord, puis les jambes, le
-/// buste et la tête
+/// Les membres du héros
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Limb {
     RightArm,
@@ -41,28 +42,39 @@ impl Limb {
         }
     }
 
-    /// Le membre du héros qui devient l'os `name` de la bête (`legFR` : patte avant droite…)
-    fn of_beast_joint(name: &str) -> Limb {
+    /// Le membre du héros qui devient l'os `name` de la bête (`legFR` : patte avant droite…), ou
+    /// rien pour ce que le héros n'a pas (la queue)
+    fn of_beast_joint(name: &str) -> Option<Limb> {
         match name {
-            "legFR" | "armR" | "wingR" => Limb::RightArm,
-            "legFL" | "armL" | "wingL" => Limb::LeftArm,
-            "legBR" | "legR" => Limb::RightLeg,
-            "legBL" | "legL" => Limb::LeftLeg,
-            "head" => Limb::Head,
-            _ => Limb::Torso,
+            "legFR" | "armR" | "wingR" => Some(Limb::RightArm),
+            "legFL" | "armL" | "wingL" => Some(Limb::LeftArm),
+            "legBR" | "legR" => Some(Limb::RightLeg),
+            "legBL" | "legL" => Some(Limb::LeftLeg),
+            "head" => Some(Limb::Head),
+            "root" | "chest" | "body" => Some(Limb::Torso),
+            _ => None,
         }
     }
 
-    /// Rang de départ : les membres changent l'un après l'autre
-    fn rank(self) -> f32 {
+    /// Quand le membre se met à tourner, en part de la métamorphose : le buste plonge d'abord,
+    /// les bras et les jambes suivent, la tête vient en dernier
+    fn start(self) -> f32 {
         match self {
-            Limb::RightArm | Limb::LeftArm => 0.0,
-            Limb::RightLeg | Limb::LeftLeg => 1.0,
-            Limb::Torso => 2.0,
-            Limb::Head => 3.0,
+            Limb::Torso => 0.0,
+            Limb::RightArm | Limb::RightLeg => 0.1,
+            Limb::LeftArm | Limb::LeftLeg => 0.15,
+            Limb::Head => 0.25,
         }
     }
 }
+
+/// Part de la métamorphose que prend un membre pour tourner
+const TURN: f32 = 0.5;
+/// Ce que le héros n'a pas pousse ensuite, un pavé après l'autre, chacun en cette part
+const GROW: f32 = 0.3;
+/// Début et écart de la pousse
+const GROW_START: f32 = 0.55;
+const GROW_STEP: f32 = 0.04;
 
 /// Un pavé, par ses 8 coins (bit 0 : x, bit 1 : y, bit 2 : z) : un pavé penché garde ses faces
 pub(crate) type Cuboid = [Vec3; 8];
@@ -94,51 +106,134 @@ pub(crate) fn hero_boxes(cfg: &Appearance, figure: &Figure, pose: &FigurePose) -
     bounds.map(|b| if b.0.x > b.1.x { [middle; 8] } else { aligned(b.0, b.1) })
 }
 
-/// Une pièce de la silhouette : d'où elle part sur le héros, où elle finit sur la bête, et à quel
-/// rang elle change
+/// Un pavé posé : son centre, son orientation et ses demi-côtés
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Piece {
-    from: Cuboid,
-    to: Cuboid,
-    rank: f32,
+pub(crate) struct Placed {
+    center: Vec3,
+    rotation: Quat,
+    half: Vec3,
 }
 
-/// Les pièces qui mènent du héros (`hero`, de `hero_boxes`) à la bête (`beast`, ses os au repos,
-/// de `CreatureModels::bone_boxes`, à sa taille `scale`). Chaque os de la bête sort du membre
-/// qui lui correspond ; un membre du héros qu'aucun os ne prend se fond dans le corps de la bête.
+impl Placed {
+    /// Le pavé de coins `c` (bit 0 : x, bit 1 : y, bit 2 : z). Un pavé retourné en miroir garde
+    /// sa forme, avec un axe changé de sens
+    fn of(c: &Cuboid) -> Self {
+        let axes = [c[1] - c[0], c[2] - c[0], c[4] - c[0]];
+        let half = Vec3::new(axes[0].length(), axes[1].length(), axes[2].length()) * 0.5;
+        let unit = axes.map(|a| a.normalize_or(Vec3::ZERO));
+        let (x, y) = (unit[0].normalize_or(Vec3::X), unit[1].normalize_or(Vec3::Y));
+        let z = x.cross(y).normalize_or(Vec3::Z);
+        let y = z.cross(x);
+        Self { center: center(c), rotation: Quat::from_mat3(&Mat3::from_cols(x, y, z)).normalize(), half }
+    }
+
+    fn corners(&self) -> Cuboid {
+        std::array::from_fn(|i| {
+            let sign =
+                Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 });
+            self.center + self.rotation * (sign * self.half)
+        })
+    }
+
+    /// Le même pavé, réduit à rien en son centre
+    fn seed(&self) -> Self {
+        Self { half: Vec3::ZERO, ..*self }
+    }
+
+    /// Ce pavé, vu dans l'orientation qui l'amène sur `to` en tournant le moins (et, à angle égal,
+    /// en basculant le haut vers l'avant : le buste plonge, il ne se renverse pas) et en changeant
+    /// le moins de taille
+    fn facing(&self, to: &Placed) -> Self {
+        let mut best = (f32::MAX, *self);
+        for p in axis_rotations() {
+            let rotation = self.rotation * Quat::from_mat3(&p);
+            // Le pavé reste le même : ses demi-côtés suivent ses axes permutés
+            let half = (p.transpose() * self.half).abs();
+            let front = (rotation * (to.rotation.inverse() * Vec3::Z)).dot(Vec3::Y);
+            let cost = (half - to.half).length() + 0.04 * rotation.angle_between(to.rotation) - 0.02 * front;
+            if cost < best.0 {
+                best = (cost, Self { center: self.center, rotation, half });
+            }
+        }
+        best.1
+    }
+}
+
+/// Les 24 rotations qui mènent les axes sur les axes
+fn axis_rotations() -> Vec<Mat3> {
+    let mut out = Vec::new();
+    for (a, b, c) in [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)] {
+        for signs in 0..8 {
+            let axis = |k: usize, bit: usize| {
+                let mut v = Vec3::ZERO;
+                v[k] = if signs & bit == 0 { 1.0 } else { -1.0 };
+                v
+            };
+            let m = Mat3::from_cols(axis(a, 1), axis(b, 2), axis(c, 4));
+            if m.determinant() > 0.0 {
+                out.push(m);
+            }
+        }
+    }
+    out
+}
+
+/// Une pièce de la silhouette : d'où elle part, où elle finit, et quand elle change
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Piece {
+    from: Placed,
+    to: Placed,
+    start: f32,
+    length: f32,
+}
+
+/// Les pièces qui mènent du héros (`hero`, de `hero_boxes`) à la bête (`beast`, ses pavés au
+/// repos, de `CreatureModels::bone_boxes`, à sa taille `scale`). Le plus gros pavé de chaque
+/// membre de la bête vient du membre du héros en tournant ; ses autres pavés (museau, oreilles…)
+/// et ce que le héros n'a pas (la queue) poussent ensuite ; un membre du héros sans pendant se
+/// fond dans le corps de la bête.
 pub(crate) fn pieces(hero: &[Cuboid; 6], beast: &[(String, Cuboid)], scale: f32) -> Vec<Piece> {
-    let limbs: Vec<(Limb, f32)> = beast
-        .iter()
-        .map(|(name, _)| {
-            let limb = Limb::of_beast_joint(name);
-            // La queue et ce qui n'a pas d'équivalent pousse en dernier, avec la tête
-            let rank = if limb == Limb::Torso && !matches!(name.as_str(), "root" | "chest" | "body") { 3.0 } else { limb.rank() };
-            (limb, rank)
-        })
-        .collect();
-    let mut pieces: Vec<Piece> = beast
-        .iter()
-        .zip(&limbs)
-        .enumerate()
-        .map(|(k, ((_, corners), &(limb, rank)))| {
-            let i = Limb::ALL.iter().position(|l| *l == limb).unwrap_or(4);
-            // Les pavés d'un même membre se détachent l'un après l'autre
-            let same: Vec<usize> = (0..limbs.len()).filter(|&j| limbs[j] == (limb, rank)).collect();
-            let nth = same.iter().position(|&j| j == k).unwrap_or(0) as f32 / same.len() as f32;
-            Piece { from: hero[i], to: corners.map(|c| c * scale), rank: rank + LIMB_SPREAD * nth }
-        })
-        .collect();
-    let body = beast.iter().find(|b| b.0 == "root").or(beast.first()).map_or(Vec3::Y * 0.5, |b| center(&b.1) * scale);
+    let placed: Vec<(Option<Limb>, Placed)> =
+        beast.iter().map(|(name, c)| (Limb::of_beast_joint(name), Placed::of(&c.map(|p| p * scale)))).collect();
+    let volume = |p: &Placed| p.half.x * p.half.y * p.half.z;
+    let mut pieces = Vec::new();
+    let mut grown = 0.0;
+    let mut grow = |to: Placed, pieces: &mut Vec<Piece>| {
+        pieces.push(Piece { from: to.seed(), to, start: (GROW_START + GROW_STEP * grown).min(1.0 - GROW), length: GROW });
+        grown += 1.0;
+    };
+    let body = placed.iter().filter(|p| p.0 == Some(Limb::Torso)).map(|p| p.1).max_by(|a, b| volume(a).total_cmp(&volume(b)));
     for (i, limb) in Limb::ALL.iter().enumerate() {
-        if !limbs.iter().any(|l| l.0 == *limb) {
-            pieces.push(Piece { from: hero[i], to: [body; 8], rank: limb.rank() });
+        let from = Placed::of(&hero[i]);
+        let main = (0..placed.len())
+            .filter(|&k| placed[k].0 == Some(*limb))
+            .max_by(|&a, &b| volume(&placed[a].1).total_cmp(&volume(&placed[b].1)));
+        match main {
+            Some(k) => {
+                let to = placed[k].1;
+                pieces.push(Piece { from: from.facing(&to), to, start: limb.start(), length: TURN });
+            }
+            // Pas de pendant : le membre se fond dans le corps
+            None => {
+                let to = Placed { center: body.map_or(Vec3::Y * 0.5, |b| b.center), half: Vec3::ZERO, ..from };
+                pieces.push(Piece { from, to, start: limb.start(), length: TURN });
+            }
+        }
+    }
+    // Ce qui pousse : d'abord les pièces des membres, puis ce que le héros n'a pas
+    let mains: Vec<Placed> = pieces.iter().map(|p| p.to).collect();
+    for (limb, p) in &placed {
+        if limb.is_some() && !mains.contains(p) {
+            grow(*p, &mut pieces);
+        }
+    }
+    for (limb, p) in &placed {
+        if limb.is_none() {
+            grow(*p, &mut pieces);
         }
     }
     pieces
 }
-
-/// Écart, en rangs, entre le premier et le dernier pavé d'un même membre de la bête
-const LIMB_SPREAD: f32 = 0.4;
 
 /// Lissage d'un pas de 0 à 1
 fn ease(t: f32) -> f32 {
@@ -146,19 +241,17 @@ fn ease(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// Écart entre deux rangs, en part de la métamorphose ; chaque pièce change pendant le reste
-const RANK_STEP: f32 = 0.14;
-
 /// Le pavé de la pièce à `s` (de 0 : sur le héros, à 1 : sur la bête)
 pub(crate) fn piece_at(piece: &Piece, s: f32) -> Cuboid {
-    let span = 1.0 - (3.0 + LIMB_SPREAD) * RANK_STEP;
-    let t = ease((s - piece.rank * RANK_STEP) / span);
-    let corners: Cuboid = std::array::from_fn(|i| piece.from[i].lerp(piece.to[i], t));
-    let middle = center(&corners);
-    // En chemin, chaque pavé se resserre sur lui-même : des jours s'ouvrent entre eux et chaque
-    // membre se lit à part, au lieu d'une seule masse blanche
-    let shrink = 1.0 - 1.4 * t * (1.0 - t);
-    corners.map(|c| middle + (c - middle) * shrink)
+    let t = ease((s - piece.start) / piece.length);
+    // En chemin, chaque pavé se resserre un peu : des jours s'ouvrent entre les membres
+    let shrink = 1.0 - 0.6 * t * (1.0 - t);
+    Placed {
+        center: piece.from.center.lerp(piece.to.center, t),
+        rotation: piece.from.rotation.slerp(piece.to.rotation, t),
+        half: piece.from.half.lerp(piece.to.half, t) * shrink,
+    }
+    .corners()
 }
 
 /// Lueur des pavés : presque blanche, en gardant assez du soleil pour que chaque face, et donc
@@ -202,34 +295,32 @@ pub(crate) fn push(frame: &mut CreatureFrame, pieces: &[Piece], s: f32, feet: Ve
 mod tests {
     use super::*;
 
-    fn cube(c: Vec3) -> Cuboid {
-        aligned(c - Vec3::splat(0.1), c + Vec3::splat(0.1))
+    fn close(a: &Cuboid, b: &Cuboid) -> bool {
+        // Un même pavé, coins dans un ordre peut-être différent
+        a.iter().all(|p| b.iter().any(|q| p.abs_diff_eq(*q, 1e-4)))
     }
 
     #[test]
-    fn each_limb_stretches_to_its_beast_bone_one_after_another() {
-        let hero: [Cuboid; 6] = Limb::ALL.map(|l| cube(Vec3::Y * (1.0 + l.rank())));
-        let beast = vec![
-            ("root".to_string(), aligned(Vec3::new(-0.3, 0.4, -0.6), Vec3::new(0.3, 0.8, 0.6))),
-            ("head".to_string(), aligned(Vec3::new(-0.2, 0.6, 0.6), Vec3::new(0.2, 0.9, 0.9))),
-            ("legFR".to_string(), aligned(Vec3::new(-0.3, 0.0, 0.4), Vec3::new(-0.2, 0.4, 0.5))),
-            ("tail".to_string(), aligned(Vec3::new(-0.05, 0.6, -1.0), Vec3::new(0.05, 0.7, -0.6))),
-        ];
+    fn the_torso_tips_forward_into_the_back_instead_of_squashing() {
+        let torso = aligned(Vec3::new(-0.25, 0.8, -0.12), Vec3::new(0.25, 1.5, 0.12));
+        let hero: [Cuboid; 6] = std::array::from_fn(|i| if i == 4 { torso } else { aligned(Vec3::splat(-0.1), Vec3::splat(0.1)) });
+        let back = aligned(Vec3::new(-0.25, 0.5, -0.4), Vec3::new(0.25, 0.75, 0.4));
+        let tail = aligned(Vec3::new(-0.05, 0.6, -1.0), Vec3::new(0.05, 0.7, -0.4));
+        let beast = vec![("root".to_string(), back), ("tail".to_string(), tail)];
         let pieces = pieces(&hero, &beast, 1.0);
-        // 4 os, plus les 3 membres sans os (bras gauche, deux jambes) qui se fondent dans le corps
-        assert_eq!(pieces.len(), 7);
-        let leg = pieces[2];
-        assert_eq!(leg.from, hero[0], "la patte avant droite sort du bras droit");
-        assert_eq!(piece_at(&leg, 0.0), hero[0]);
-        let end = piece_at(&leg, 1.0);
-        assert!(end.iter().zip(beast[2].1).all(|(a, b)| a.abs_diff_eq(b, 1e-5)), "{end:?}");
-        // Le bras change avant que la tête ne bouge
-        let head = pieces[1];
-        assert_eq!(piece_at(&head, 0.3), hero[5]);
-        assert!(piece_at(&leg, 0.3)[7].distance(hero[0][7]) > 0.1);
-        assert_eq!(pieces[3].rank, 3.0, "la queue pousse en dernier");
-        // Deux pavés pour la même patte : le second part un peu après
-        let two = super::pieces(&hero, &[beast[2].clone(), beast[2].clone()], 1.0);
-        assert!(two[1].rank > two[0].rank);
+        let body = pieces[4];
+        assert!(close(&piece_at(&body, 0.0), &torso) && close(&piece_at(&body, 1.0), &back));
+        // Il tourne, sans changer de taille : à mi-chemin, son axe long n'est plus vertical
+        let mid = Placed::of(&piece_at(&body, TURN * 0.5));
+        let long = mid.rotation * Vec3::Z * mid.half.z;
+        assert!(mid.half.z > 0.3, "{mid:?}");
+        assert!(long.y.abs() > 0.1 && long.z.abs() > 0.1, "penché : {long}");
+        // Le haut du buste part vers l'avant, pas vers l'arrière
+        let top = piece_at(&body, TURN * 0.5).iter().copied().max_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+        assert!(top.z > 0.0, "{top}");
+        // La queue, que le héros n'a pas, pousse à la fin, à sa place
+        let grown = pieces.last().unwrap();
+        assert!(Placed::of(&piece_at(grown, 0.3)).half.length() < 1e-4);
+        assert!(close(&piece_at(grown, 1.0), &tail));
     }
 }
