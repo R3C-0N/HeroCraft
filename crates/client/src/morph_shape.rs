@@ -335,4 +335,29 @@ mod tests {
         assert!(seed.z >= -0.4 - 1e-4 && seed.z < -0.3, "{seed}");
         assert!(close(&piece_at(grown, 1.0), &tail));
     }
+
+    /// Les pièces de chaque forme du Druide, pour les revoir hors du jeu :
+    /// `MORPH_JSON=formes.json cargo test -p herocraft_client export_morphs -- --ignored`
+    #[test]
+    #[ignore]
+    fn export_morphs() {
+        let registry = herocraft_common::CreatureRegistry::load_default();
+        let (models, _) = crate::creatures::CreatureModels::load(&registry);
+        let cfg = Appearance::default();
+        let mut figures = crate::hero_model::FigureCache::default();
+        let figure = figures.get(&cfg);
+        let hero = hero_boxes(&cfg, figure, &FigurePose::default());
+        let placed = |p: &Placed| serde_json::json!({"c": p.center.to_array(), "q": p.rotation.to_array(), "h": p.half.to_array()});
+        let mut out = serde_json::Map::new();
+        for form in ["forestWolf", "runicBear", "ancientStag", "owlbear", "peregrineFalcon", "sylvanGriffin", "voidChimera", "wendigo"] {
+            let beast = models.bone_boxes(&registry, registry.find(form));
+            let list: Vec<_> = pieces(&hero, &beast, 1.0)
+                .iter()
+                .map(|p| serde_json::json!({"from": placed(&p.from), "to": placed(&p.to), "start": p.start, "length": p.length}))
+                .collect();
+            out.insert(form.to_string(), serde_json::Value::Array(list));
+        }
+        let path = std::env::var("MORPH_JSON").unwrap_or("formes.json".into());
+        std::fs::write(path, serde_json::to_string(&out).unwrap()).unwrap();
+    }
 }
