@@ -1156,7 +1156,7 @@ impl SkillPlay {
                         hold: None,
                         area_blocks: 1.0,
                         travel: None,
-                        delay: 0.0,
+                        delay: form_wait.as_secs_f32(),
                         projectile: None,
                         style: VisualStyle {
                             class_tint: crate::effects::class_tint(&def.class),
