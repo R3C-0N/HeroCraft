@@ -419,7 +419,7 @@ impl App {
                           yaw: f32| {
             let hero = morph_shape::hero_boxes(cfg, figure, pose);
             let beast = creature_models.bone_boxes(creature_registry, creature_registry.find(form));
-            morph_shape::push(frame, &morph_shape::pieces(&hero, &beast, 1.0), s, feet, yaw, block);
+            morph_shape::push(frame, &morph_shape::Morph::new(&hero, &beast, 1.0), s, feet, yaw, block);
         };
         // Le héros, vu de dehors à la troisième personne, avec le geste de sa compétence
         hero_gait.update(camera.player_pos, anim_dt, block);

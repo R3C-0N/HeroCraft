@@ -4,6 +4,8 @@ de leurs pièces (ours-hibou, wendigo, griffon) et la chimère de l'ultime.
 Os des quadrupèdes : `root` (le corps), `head`, `tail`, `legFR`, `legFL`, `legBR`, `legBL` (avant ou
 arrière, droite ou gauche). Les oiseaux et les ailés ont en plus `wingR` et `wingL`.
 """
+import numpy as np
+
 from boites import Model
 
 # Lueurs du druide
@@ -269,34 +271,61 @@ def owlbear():
 
 
 def wendigo():
-    """Wendigo : un grand être décharné, voûté, crâne de cerf et bois noircis, griffes interminables."""
+    """Wendigo : un grand être décharné, voûté, aux jambes pliées, aux bras qui pendent jusqu'au
+    sol en griffes interminables, au crâne de cerf baissé sous de grands bois noircis."""
     m = Model("wendigo")
     hide, fur, bone, eye = "#4e4740", "#2a2522", "#ddd3bd", "#ff3b2f"
-    m.bone("root", None, (0, 26, 0))
-    m.bone("legR", "root", (-3, 26, 0))
-    m.bone("legL", "root", (3, 26, 0))
-    for name, x in (("legR", -3), ("legL", 3)):
-        m.box(name, (x - 1.5, 4, -1.5), (x + 1.5, 26, 1.5), hide, "flesh", {"front": [("rect", 0, 8, 3, 3, "#3b352f")]})
-        m.box(name, (x - 2, 0, -2), (x + 2, 4, 2.5), "#1a1614", "plain")
-    m.box("root", (-4, 24, -2.5), (4, 28, 2.5), fur, "fur")
-    # Haut du corps voûté vers l'avant
-    m.push((0, 27, 0), (32, 0, 0))
-    m.bone("chest", "root", (0, 27, 0))
-    m.box("chest", (-4.5, 27, -2.5), (4.5, 41, 2.5), hide, "flesh", {
-        "front": [("rows", [3, 5, 7, 9], bone), ("col", 4, bone)], "back": [("col", 4, bone), ("pixels", [(4, k) for k in range(0, 14, 2)], "#f0e8d4")]})
-    # Mantelet de poils hirsutes
-    m.box("chest", (-6, 36, -3.5), (6, 42, 3.5), fur, "fur", {"sides": [("cut", [(x, 5) for x in range(0, 12, 2)])]})
-    m.bone("head", "chest", (0, 42, 1))
-    m.box("head", (-3, 42, -1.5), (3, 48, 4.5), bone, "bone", {
-        "front": [("mirror", ("rect", 0, 2, 2, 2, "#120c0a")), ("mirror", ("px", 1, 3, eye))]})
-    m.box("head", (-2, 42, 4.5), (2, 46, 10), bone, "bone", {"front": [("rect", 0, 2, 4, 2, "#2a2020")], "bottom": [("pixels", [(0, 1), (3, 1), (0, 3), (3, 3)], "#f8f4ea")]})
-    antlers(m, "head", (0, 48, 1.5), 1.4, 1.1, "#2d2621", tip="#4a3f36", thick=1.5)
-    for name, s in (("armR", -1), ("armL", 1)):
-        m.bone(name, "chest", (s * 5.5, 39, 0))
-        m.box(name, (s * 5.5 - 1.75, 16, -1.75), (s * 5.5 + 1.75, 40, 1.75), hide, "flesh", {"sides": [("rect", 0, 0, 99, 5, fur)]})
-        for k in (-1, 0, 1):
-            m.beam(name, (s * 5.5 + k * 1.0, 16.5, 0.5), (s * 5.5 + k * 1.3, 10, 2.5), 0.6, color=bone, pattern="bone")
-    m.pop()
+    horn, tip = "#2d2621", "#4a3f36"
+
+    def P(x, y, z):
+        """Un point donné en blocs (x vers sa gauche, y vers le haut, z vers l'avant)."""
+        return (x * 16, y * 16, z * 16)
+
+    def seg(bone_name, a, b, w, d=None, color=hide, pattern="flesh", decals=None):
+        """Un pavé tendu de `a` à `b` (en blocs), un peu prolongé pour que les articulations se
+        recouvrent."""
+        a, b = np.array(P(*a), float), np.array(P(*b), float)
+        u = (b - a) / np.linalg.norm(b - a)
+        m.beam(bone_name, a - u * 0.32, b + u * 0.32, w * 16, (d or w) * 16, color=color, pattern=pattern, decals=decals)
+
+    m.bone("root", None, P(0, 1.6, -0.15))
+    m.box("root", P(-0.24, 1.5, -0.27), P(0.24, 1.7, -0.03), fur, "fur")
+    for s, leg, arm in ((-1, "legR", "armR"), (1, "legL", "armL")):
+        # Jambe pliée : cuisse, tibia, long pied noir
+        m.bone(leg, "root", P(0.17 * s, 1.56, -0.15))
+        seg(leg, (0.17 * s, 1.56, -0.15), (0.22 * s, 0.92, 0.18), 0.16, pattern="fur", color=fur)
+        seg(leg, (0.22 * s, 0.92, 0.18), (0.24 * s, 0.2, -0.1), 0.12)
+        seg(leg, (0.24 * s, 0.16, -0.1), (0.24 * s, 0.05, 0.3), 0.13, 0.08, color="#1a1614", pattern="plain")
+    # Reins, cage thoracique penchée en avant, mantelet sur les épaules, poils hérissés du dos
+    m.bone("chest", "root", P(0, 1.62, -0.15))
+    seg("chest", (0, 1.62, -0.15), (0, 2.04, 0.04), 0.13, 0.11)
+    seg("chest", (0, 2.0, 0.04), (0, 2.4, 0.4), 0.44, 0.3, decals={
+        "front": [("rows", [1, 3, 5], bone), ("col", 3, bone)], "back": [("col", 3, bone)]})
+    m.box("chest", P(-0.35, 2.31, 0.34), P(0.35, 2.45, 0.5), fur, "fur", {"sides": [("cut", [(x, 1) for x in range(0, 4, 2)])]})
+    seg("chest", (0, 2.3, 0.2), (0, 2.52, 0.08), 0.05, color=fur, pattern="fur")
+    seg("chest", (0, 2.18, 0.08), (0, 2.38, -0.06), 0.05, color=fur, pattern="fur")
+    for s, arm in ((-1, "armR"), (1, "armL")):
+        # Bras qui pend devant, plus long que la jambe ; main aux trois griffes jusqu'au sol
+        m.bone(arm, "chest", P(0.33 * s, 2.36, 0.42))
+        seg(arm, (0.33 * s, 2.36, 0.42), (0.4 * s, 1.62, 0.52), 0.1, pattern="fur", color=fur)
+        seg(arm, (0.4 * s, 1.62, 0.52), (0.38 * s, 0.98, 0.68), 0.085)
+        seg(arm, (0.38 * s, 0.98, 0.68), (0.38 * s, 0.78, 0.76), 0.15, 0.06)
+        for f in (-1, 0, 1):
+            seg(arm, ((0.38 + 0.05 * f) * s, 0.8, 0.76), ((0.38 + 0.11 * f) * s, 0.32, 0.98), 0.03, color=bone, pattern="bone")
+    # Cou qui avance et plonge, crâne de cerf, museau tourné vers le sol, grands bois
+    m.bone("head", "chest", P(0, 2.42, 0.46))
+    seg("head", (0, 2.42, 0.46), (0, 2.38, 0.74), 0.1, color=fur, pattern="fur")
+    m.box("head", P(-0.12, 2.27, 0.72), P(0.12, 2.49, 0.96), bone, "bone", {
+        "front": [("mirror", ("rect", 0, 1, 1, 1, "#120c0a")), ("mirror", ("px", 0, 1, eye))]})
+    seg("head", (0, 2.34, 0.92), (0, 2.06, 1.1), 0.12, 0.09, color=bone, pattern="bone", decals={
+        "front": [("row", -1, "#2a2020")]})
+    for s in (-1, 1):
+        seg("head", (0.07 * s, 2.46, 0.84), (0.3 * s, 2.85, 0.76), 0.07, color=horn, pattern="bone")
+        seg("head", (0.3 * s, 2.85, 0.76), (0.46 * s, 3.22, 0.86), 0.06, color=horn, pattern="bone")
+        seg("head", (0.46 * s, 3.22, 0.86), (0.42 * s, 3.55, 1.02), 0.05, color=tip, pattern="bone")
+        seg("head", (0.3 * s, 2.85, 0.76), (0.52 * s, 2.98, 0.98), 0.05, color=tip, pattern="bone")
+        seg("head", (0.46 * s, 3.22, 0.86), (0.72 * s, 3.36, 0.8), 0.05, color=tip, pattern="bone")
+        seg("head", (0.46 * s, 3.22, 0.86), (0.36 * s, 3.42, 0.66), 0.045, color=tip, pattern="bone")
     return m
 
 
