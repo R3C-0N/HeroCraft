@@ -244,6 +244,20 @@ impl Rig {
     }
 }
 
+/// Le pavé de 24 sommets `c`, posé par `matrices` : ses axes sont ceux de ses faces (un pavé
+/// modelé penché, comme une queue, le reste), ses coins dans l'ordre bit 0 : x, bit 1 : y, bit 2 : z
+fn oriented(c: &[crate::skinned_model::ModelVertex], matrices: &[glam::Mat4], lift: Vec3) -> [Vec3; 8] {
+    let points: Vec<Vec3> = c.iter().map(|v| skin_point(matrices, v, v.position) + lift).collect();
+    let normals: Vec<Vec3> = c.iter().map(|v| skin_normal(matrices, v)).collect();
+    let a = normals.first().copied().unwrap_or(Vec3::X).normalize_or(Vec3::X);
+    let b = normals.iter().copied().find(|n| n.dot(a).abs() < 0.5).unwrap_or(a.any_orthonormal_vector());
+    let z = a.cross(b).normalize_or(a.any_orthonormal_vector());
+    let y = z.cross(a);
+    let axes = [a, y, z];
+    let span = axes.map(|axis| points.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| (lo.min(p.dot(axis)), hi.max(p.dot(axis)))));
+    std::array::from_fn(|i| (0..3).map(|k| axes[k] * if i & (1 << k) == 0 { span[k].0 } else { span[k].1 }).sum())
+}
+
 /// Les modèles des espèces du registre, dans son ordre (`None` : modèle illisible)
 pub(crate) struct CreatureModels {
     rigs: Vec<Option<Rig>>,
@@ -326,15 +340,7 @@ impl CreatureModels {
             corners.len() == 8
         };
         if !model.vertices.is_empty() && model.vertices.len().is_multiple_of(24) && model.vertices.chunks(24).all(is_box) {
-            return model
-                .vertices
-                .chunks(24)
-                .map(|c| {
-                    let (lo, hi) = bounds(c);
-                    let joint = heaviest(&c[0]);
-                    (name(joint), posed(c, lo, hi, joint))
-                })
-                .collect();
+            return model.vertices.chunks(24).map(|c| (name(heaviest(&c[0])), oriented(c, &matrices, lift))).collect();
         }
         let mut joints: Vec<u16> = model.vertices.iter().map(heaviest).collect();
         joints.sort_unstable();
@@ -904,6 +910,17 @@ mod tests {
             let boxes = models.bone_boxes(&registry, species);
             // Un pavé par pavé du modèle, pas un par os : la silhouette finit sur la bête exacte
             assert_eq!(boxes.len(), models.get(species).unwrap().model.vertices.len() / 24, "{form}");
+            // Chaque coin est un sommet de la bête posée : les pavés penchés (la queue) aussi
+            let drawn_points: Vec<Vec3> = {
+                let rig = models.get(species).unwrap();
+                let m = rig.rest_matrices(registry.get(species.unwrap()).unwrap());
+                rig.model.vertices.iter().map(|v| skin_point(&m, v, v.position) + Vec3::Y * rig.model.feet_height).collect()
+            };
+            for (name, corners) in &boxes {
+                for c in corners {
+                    assert!(drawn_points.iter().any(|p| p.distance(*c) < 1e-3), "{form} {name} : {c}");
+                }
+            }
             for joint in ["root", "head", "tail", "legFR", "legBL"] {
                 assert!(boxes.iter().any(|b| b.0 == joint), "{form} : {joint}");
             }
