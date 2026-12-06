@@ -384,12 +384,25 @@ impl Morph {
                 }
             }
         }
-        // Ce qui pousse attend la pièce qui le porte : une articulation après l'autre
-        let deepest = level.iter().copied().max().unwrap_or(0).max(1);
-        let step = GROW_SPAN / (deepest + 1) as f32;
+        // Ce qui pousse attend la pièce qui le porte : une articulation après l'autre, et ce qui
+        // pousse sur un membre du héros attend qu'il ait fait la moitié de son tour (les serres ne
+        // sortent pas d'un bras encore humain)
+        let mut base = vec![GROW_FROM; n];
+        for &b in &order {
+            if level[b] == 1 {
+                base[b] = match parts[index[parent[b]]] {
+                    Part::Limb { start, .. } => start + 0.5 * TURN,
+                    _ => GROW_FROM,
+                };
+            } else if level[b] > 1 {
+                base[b] = base[parent[b]];
+            }
+        }
+        let step =
+            order.iter().filter(|&&b| level[b] > 0).map(|&b| (1.0 - base[b]) / (level[b] + 1) as f32).fold(GROW_SPAN / 2.0, f32::min);
         for &b in &order {
             if let Part::Grown { start, length, .. } = &mut parts[index[b]] {
-                (*start, *length) = (GROW_FROM + (level[b] - 1) as f32 * step, 2.0 * step);
+                (*start, *length) = (base[b] + (level[b] - 1) as f32 * step, 2.0 * step);
             }
         }
         // Un membre du héros sans pendant chez la bête rentre dans le buste
@@ -434,7 +447,9 @@ impl Morph {
                     // Le membre garde son orientation dans le monde (les jambes restent sous le
                     // corps) et ne tourne que vers la sienne sur la bête
                     let rotation = from.rotation.slerp(to.rotation, t);
-                    let half = from.half.lerp(to.half, t);
+                    // Sa taille suit celle du buste : une petite tête ne reste pas grosse sur un
+                    // corps qui a déjà fondu
+                    let half = from.half.lerp(to.half, t.max(torso_turn));
                     Placed { center: pivot - rotation * (own_from.lerp(own_to, t) * half), rotation, half }
                 }
                 Part::Grown { parent, to, axis, sign, on_parent, turn, start, length } => {
@@ -609,6 +624,13 @@ mod tests {
                     && let Part::Grown { start: before, .. } = morph.parts[parent]
                 {
                     assert!(start > before, "{form}");
+                }
+                // … et ce qui pousse sur un membre du héros attend qu'il ait fait la moitié de son tour
+                if let Part::Grown { parent, start, length, .. } = *part {
+                    if let Part::Limb { start: turn, .. } = morph.parts[parent] {
+                        assert!(start >= turn + 0.5 * TURN - 1e-6, "{form}");
+                    }
+                    assert!(start + length <= 1.0 + 1e-6, "{form}");
                 }
             }
         }
