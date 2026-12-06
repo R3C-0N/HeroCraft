@@ -295,7 +295,7 @@ def wendigo():
         m.bone(leg, "root", P(0.17 * s, 1.56, -0.15))
         seg(leg, (0.17 * s, 1.56, -0.15), (0.22 * s, 0.92, 0.18), 0.16, pattern="fur", color=fur)
         seg(leg, (0.22 * s, 0.92, 0.18), (0.24 * s, 0.2, -0.1), 0.12)
-        seg(leg, (0.24 * s, 0.16, -0.1), (0.24 * s, 0.05, 0.3), 0.13, 0.08, color="#1a1614", pattern="plain")
+        m.box(leg, P(0.24 * s - 0.065, -0.001, -0.16), P(0.24 * s + 0.065, 0.09, 0.32), "#1a1614", "plain")
     # Reins, cage thoracique penchée en avant, mantelet sur les épaules, poils hérissés du dos
     m.bone("chest", "root", P(0, 1.62, -0.15))
     seg("chest", (0, 1.62, -0.15), (0, 2.04, 0.04), 0.13, 0.11)
