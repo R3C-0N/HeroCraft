@@ -4,15 +4,42 @@
 //! Ce module lit la ligne (`parse`), propose la suite au Tab (`complete`) et décrit chaque commande
 //! (`/help`). C'est la boucle de jeu qui les exécute (`main.rs`, `run_command`).
 
+/// Effet applicable via `/effect`
+#[derive(Debug, Clone, PartialEq)]
+pub enum EffectKind {
+    Heal,
+    Speed(f32),
+    Shield { amount: f32, duration: f32 },
+    Invisibility { duration: f32 },
+    Mana,
+    Stamina,
+    Feed,
+    Slow { fraction: f32, duration: f32 },
+    Stun { duration: f32 },
+    Clear,
+}
+
 /// Une commande lue dans le chat
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     /// Liste des commandes, ou détail de l'une d'elles
     Help(Option<String>),
     /// Téléportation au sol à cette latitude et longitude (degrés), `height` blocs au-dessus
-    TeleportLatLon { lat: f32, lon: f32, height: f32 },
+    TeleportLatLon {
+        lat: f32,
+        lon: f32,
+        height: f32,
+    },
     /// Téléportation près d'un autre joueur (en ligne)
     TeleportPlayer(String),
+    /// Téléportation vers le biome le plus proche
+    TeleportBiome(herocraft_world::BiomeType),
+    /// Téléportation vers la structure la plus proche
+    TeleportStructure(herocraft_world::StructureKind),
+    /// Localisation d'un biome, d'une structure ou d'un joueur (retour cliquable)
+    FindBiome(herocraft_world::BiomeType),
+    FindStructure(herocraft_world::StructureKind),
+    FindPlayer(String),
     /// Retour au point d'apparition
     Spawn,
     /// Position du joueur
@@ -28,21 +55,32 @@ pub enum Command {
     /// Nouvelle planète, de cette graine ou tirée au hasard (solo)
     Planet(Option<u64>),
     /// Donne `count` exemplaires d'un bloc ou d'un objet (identifiant de sa fiche)
-    Give { item: String, count: u16 },
+    Give {
+        item: String,
+        count: u16,
+    },
     /// Pose `count` exemplaires d'un bloc ou d'un objet au sol, devant le joueur (pour essayer
     /// le ramassage, une Pierre du Néant par exemple)
-    Drop { item: String, count: u16 },
+    Drop {
+        item: String,
+        count: u16,
+    },
     /// Vole ou cesse de voler
     Fly,
     /// Recule la caméra à `distance` blocs du héros (0 : première personne), tournée vers
     /// `yaw` degrés (0 : nord, 90 : est) et inclinée de `pitch` degrés (négatif : vers le bas)
-    Camera { distance: f32, yaw: Option<f32>, pitch: Option<f32> },
-    /// Multiplicateur de vitesse de déplacement
-    Speed(f32),
+    Camera {
+        distance: f32,
+        yaw: Option<f32>,
+        pitch: Option<f32>,
+    },
+    /// Effet sur le personnage (`/effect heal`, `/effect speed 3`, `/effect shield`…)
+    Effect(EffectKind),
     /// Fait apparaître `count` créatures devant le joueur (identifiant de l'espèce)
-    Summon { species: String, count: u32 },
-    /// Jauges pleines
-    Heal,
+    Summon {
+        species: String,
+        count: u32,
+    },
     /// Lance une compétence apprise (identifiant de son fichier)
     Cast(String),
     /// Points d'expérience gagnés
@@ -76,8 +114,13 @@ pub(crate) const COMMANDS: &[CommandHelp] = &[
     CommandHelp { name: "help", usage: "/help [command]", description: "List the commands, or explain one" },
     CommandHelp {
         name: "tp",
-        usage: "/tp <latitude> <longitude> [height] | /tp <player>",
-        description: "Teleport to the ground at a latitude and longitude (degrees), optionally some blocks above it, or next to a player",
+        usage: "/tp <latitude> <longitude> [height] | /tp <player> | /tp biome <biome> | /tp structure <structure>",
+        description: "Teleport to coordinates, a player, or the nearest biome or structure",
+    },
+    CommandHelp {
+        name: "find",
+        usage: "/find biome <biome> | /find structure <structure> | /find player <player>",
+        description: "Locate the nearest biome, structure, or a player (click the result in chat to teleport)",
     },
     CommandHelp { name: "spawn", usage: "/spawn", description: "Go back to the spawn point" },
     CommandHelp { name: "pos", usage: "/pos", description: "Show your latitude, longitude, altitude and block" },
@@ -118,9 +161,12 @@ pub(crate) const COMMANDS: &[CommandHelp] = &[
         usage: "/camera <distance> [yaw|~] [pitch|~]",
         description: "Put the camera some blocks behind the hero (0 = first person), facing yaw degrees (0 = north) and tilted pitch degrees (negative = down); ~ keeps the current angle",
     },
-    CommandHelp { name: "speed", usage: "/speed <factor>", description: "Movement speed multiplier (1 = normal, up to 20)" },
+    CommandHelp {
+        name: "effect",
+        usage: "/effect <heal|speed [factor]|shield [amount] [sec]|invisibility [sec]|mana|stamina|feed|slow [sec]|stun [sec]|clear>",
+        description: "Apply a status effect (heal, speed, shield, invisibility, mana, stamina, feed, slow, stun) or clear active effects",
+    },
     CommandHelp { name: "summon", usage: "/summon <creature> [count]", description: "Spawn creatures in front of you" },
-    CommandHelp { name: "heal", usage: "/heal", description: "Restore health, mana and stamina" },
     CommandHelp { name: "vision", usage: "/vision [end]", description: "Enter the vision of the nearest temple, or leave it" },
     CommandHelp { name: "cast", usage: "/cast <skill>", description: "Cast a learned skill (Tab completes the name)" },
     CommandHelp { name: "xp", usage: "/xp <amount>", description: "Gain experience points" },
@@ -152,9 +198,24 @@ pub fn parse(line: &str) -> Result<Command, String> {
     let usage = || COMMANDS.iter().find(|c| c.name == name).map_or(String::new(), |c| format!("Usage: {}", c.usage));
     let wrong = |what: &str| format!("{what}. {}", usage());
 
+    let parse_biome = |name: &str| {
+        herocraft_world::BiomeType::parse(name).ok_or_else(|| {
+            let names: Vec<_> = herocraft_world::BiomeType::ALL.iter().map(|b| b.command_name()).collect();
+            wrong(&format!("Unknown biome \"{name}\" ({})", names.join(", ")))
+        })
+    };
+    let parse_structure = |name: &str| {
+        herocraft_world::StructureKind::parse(name).ok_or_else(|| {
+            let names: Vec<_> = herocraft_world::StructureKind::ALL.iter().map(|s| s.command_name()).collect();
+            wrong(&format!("Unknown structure \"{name}\" ({})", names.join(", ")))
+        })
+    };
+
     let command = match (name.as_str(), args.as_slice()) {
         ("help" | "?", []) => Command::Help(None),
         ("help" | "?", [command]) => Command::Help(Some(command.trim_start_matches('/').to_lowercase())),
+        ("tp" | "teleport", [sub, target]) if sub.eq_ignore_ascii_case("biome") => Command::TeleportBiome(parse_biome(target)?),
+        ("tp" | "teleport", [sub, target]) if sub.eq_ignore_ascii_case("structure") => Command::TeleportStructure(parse_structure(target)?),
         ("tp" | "teleport", [player]) => Command::TeleportPlayer(player.to_string()),
         ("tp" | "teleport", [lat, lon, rest @ ..]) if rest.len() <= 1 => {
             let lat = number(lat).filter(|l| l.abs() <= 90.0).ok_or_else(|| wrong(&format!("Invalid latitude \"{lat}\" (-90 to 90)")))?;
@@ -168,6 +229,9 @@ pub fn parse(line: &str) -> Result<Command, String> {
             };
             Command::TeleportLatLon { lat, lon, height }
         }
+        ("find" | "locate", [sub, target]) if sub.eq_ignore_ascii_case("biome") => Command::FindBiome(parse_biome(target)?),
+        ("find" | "locate", [sub, target]) if sub.eq_ignore_ascii_case("structure") => Command::FindStructure(parse_structure(target)?),
+        ("find" | "locate", [sub, player]) if sub.eq_ignore_ascii_case("player") => Command::FindPlayer(player.to_string()),
         ("spawn", []) => Command::Spawn,
         ("pos" | "where", []) => Command::Position,
         ("time", []) | ("time", ["query"]) => Command::TimeQuery,
@@ -215,11 +279,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
             };
             Command::Camera { distance, yaw: angle(0, 360.0)?, pitch: angle(1, 89.0)? }
         }
-        ("speed", [factor]) => Command::Speed(
-            number(factor)
-                .filter(|f| (0.1..=MAX_SPEED).contains(f))
-                .ok_or_else(|| wrong(&format!("Invalid speed \"{factor}\" (0.1 to {MAX_SPEED})")))?,
-        ),
+        ("effect", [kind, rest @ ..]) => Command::Effect(parse_effect(kind, rest, &wrong)?),
         ("summon", [species, rest @ ..]) if rest.len() <= 1 => {
             let count = match rest.first() {
                 Some(n) => n
@@ -231,7 +291,6 @@ pub fn parse(line: &str) -> Result<Command, String> {
             };
             Command::Summon { species: species.to_string(), count }
         }
-        ("heal", []) => Command::Heal,
         ("vision", []) => Command::Vision(true),
         ("vision", ["end" | "leave" | "exit"]) => Command::Vision(false),
         ("cast", [skill]) => Command::Cast(skill.to_string()),
@@ -266,6 +325,47 @@ pub fn parse(line: &str) -> Result<Command, String> {
         (other, _) => return Err(format!("Unknown command /{other}. Type /help to list the commands")),
     };
     Ok(command)
+}
+
+/// Effets supportés par `/effect`
+const EFFECT_NAMES: &[&str] = &["clear", "feed", "heal", "invisibility", "mana", "shield", "slow", "speed", "stamina", "stun"];
+
+fn parse_effect(kind: &str, rest: &[&str], wrong: &dyn Fn(&str) -> String) -> Result<EffectKind, String> {
+    let duration = |arg: &str, max: f32| {
+        number(arg).filter(|d| (0.5..=max).contains(d)).ok_or_else(|| wrong(&format!("Invalid duration \"{arg}\" (0.5 to {max} s)")))
+    };
+    match (kind.to_lowercase().as_str(), rest) {
+        ("heal", []) => Ok(EffectKind::Heal),
+        ("speed", []) => Ok(EffectKind::Speed(2.0)),
+        ("speed", [factor]) => number(factor)
+            .filter(|f| (0.1..=MAX_SPEED).contains(f))
+            .map(EffectKind::Speed)
+            .ok_or_else(|| wrong(&format!("Invalid speed \"{factor}\" (0.1 to {MAX_SPEED})"))),
+        ("shield", []) => Ok(EffectKind::Shield { amount: 100.0, duration: 30.0 }),
+        ("shield", [amount]) => {
+            let amount = number(amount)
+                .filter(|a| (1.0..=100_000.0).contains(a))
+                .ok_or_else(|| wrong(&format!("Invalid shield \"{amount}\" (1 to 100000)")))?;
+            Ok(EffectKind::Shield { amount, duration: 30.0 })
+        }
+        ("shield", [amount, sec]) => {
+            let amount = number(amount)
+                .filter(|a| (1.0..=100_000.0).contains(a))
+                .ok_or_else(|| wrong(&format!("Invalid shield \"{amount}\" (1 to 100000)")))?;
+            Ok(EffectKind::Shield { amount, duration: duration(sec, 3600.0)? })
+        }
+        ("invisibility" | "invis" | "invisible", []) => Ok(EffectKind::Invisibility { duration: 30.0 }),
+        ("invisibility" | "invis" | "invisible", [sec]) => Ok(EffectKind::Invisibility { duration: duration(sec, 3600.0)? }),
+        ("mana", []) => Ok(EffectKind::Mana),
+        ("stamina", []) => Ok(EffectKind::Stamina),
+        ("feed" | "food" | "satiety", []) => Ok(EffectKind::Feed),
+        ("slow", []) => Ok(EffectKind::Slow { fraction: 0.5, duration: 10.0 }),
+        ("slow", [sec]) => Ok(EffectKind::Slow { fraction: 0.5, duration: duration(sec, 600.0)? }),
+        ("stun", []) => Ok(EffectKind::Stun { duration: 3.0 }),
+        ("stun", [sec]) => Ok(EffectKind::Stun { duration: duration(sec, 120.0)? }),
+        ("clear" | "reset", []) => Ok(EffectKind::Clear),
+        _ => Err(wrong(&format!("Unknown or invalid effect \"{kind}\""))),
+    }
 }
 
 /// Nombre décimal, virgule acceptée (« 45,5 »)
@@ -324,7 +424,13 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
             "give" | "drop" => sources.items.to_vec(),
             "summon" => sources.creatures.to_vec(),
             "cast" => herocraft_common::skills().iter().filter(|s| s.is_castable()).map(|s| s.id.clone()).collect(),
-            "tp" | "teleport" => sources.players.to_vec(),
+            "tp" | "teleport" => {
+                let mut opts = vec!["biome".to_string(), "structure".to_string()];
+                opts.extend(sources.players.iter().cloned());
+                opts
+            }
+            "find" | "locate" => ["biome", "player", "structure"].map(String::from).to_vec(),
+            "effect" => EFFECT_NAMES.iter().map(|s| s.to_string()).collect(),
             "help" | "?" => COMMANDS.iter().map(|c| c.name.to_string()).collect(),
             "time" => vec!["set".into(), "speed".into()],
             "weather" | "meteo" => ["clear", "cloudy", "rain", "storm", "snow", "auto"].map(String::from).to_vec(),
@@ -334,6 +440,29 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
         },
         [command, sub] if command.eq_ignore_ascii_case("time") && sub.eq_ignore_ascii_case("set") => {
             ["sunrise", "day", "noon", "sunset", "night", "midnight"].map(String::from).to_vec()
+        }
+        [command, sub]
+            if (command.eq_ignore_ascii_case("find")
+                || command.eq_ignore_ascii_case("locate")
+                || command.eq_ignore_ascii_case("tp")
+                || command.eq_ignore_ascii_case("teleport"))
+                && sub.eq_ignore_ascii_case("biome") =>
+        {
+            herocraft_world::BiomeType::ALL.iter().map(|b| b.command_name().to_string()).collect()
+        }
+        [command, sub]
+            if (command.eq_ignore_ascii_case("find")
+                || command.eq_ignore_ascii_case("locate")
+                || command.eq_ignore_ascii_case("tp")
+                || command.eq_ignore_ascii_case("teleport"))
+                && sub.eq_ignore_ascii_case("structure") =>
+        {
+            herocraft_world::StructureKind::ALL.iter().map(|s| s.command_name().to_string()).collect()
+        }
+        [command, sub]
+            if (command.eq_ignore_ascii_case("find") || command.eq_ignore_ascii_case("locate")) && sub.eq_ignore_ascii_case("player") =>
+        {
+            sources.players.to_vec()
         }
         _ => Vec::new(),
     };
@@ -380,7 +509,16 @@ mod tests {
         assert_eq!(parse("/give cobbleStone 64"), Ok(Command::Give { item: "cobbleStone".into(), count: 64 }));
         assert_eq!(parse("/give torch"), Ok(Command::Give { item: "torch".into(), count: 1 }));
         assert_eq!(parse("/summon loup 3"), Ok(Command::Summon { species: "loup".into(), count: 3 }));
-        assert_eq!(parse("  /speed 4 "), Ok(Command::Speed(4.0)));
+        assert_eq!(parse("/effect heal"), Ok(Command::Effect(EffectKind::Heal)));
+        assert_eq!(parse("  /effect speed 4 "), Ok(Command::Effect(EffectKind::Speed(4.0))));
+        assert_eq!(parse("/effect shield 250 15"), Ok(Command::Effect(EffectKind::Shield { amount: 250.0, duration: 15.0 })));
+        assert_eq!(parse("/effect invisibility 20"), Ok(Command::Effect(EffectKind::Invisibility { duration: 20.0 })));
+        assert_eq!(parse("/effect clear"), Ok(Command::Effect(EffectKind::Clear)));
+        assert_eq!(parse("/find biome forest"), Ok(Command::FindBiome(herocraft_world::BiomeType::Forest)));
+        assert_eq!(parse("/find structure temple"), Ok(Command::FindStructure(herocraft_world::StructureKind::Temple)));
+        assert_eq!(parse("/find player Mat"), Ok(Command::FindPlayer("Mat".into())));
+        assert_eq!(parse("/tp biome snow_peaks"), Ok(Command::TeleportBiome(herocraft_world::BiomeType::SnowPeaks)));
+        assert_eq!(parse("/tp structure capital"), Ok(Command::TeleportStructure(herocraft_world::StructureKind::Capital)));
         assert_eq!(parse("/fly"), Ok(Command::Fly));
         assert_eq!(parse("/camera 12 90 -30"), Ok(Command::Camera { distance: 12.0, yaw: Some(90.0), pitch: Some(-30.0) }));
         assert_eq!(parse("/camera 0"), Ok(Command::Camera { distance: 0.0, yaw: None, pitch: None }));
@@ -398,7 +536,11 @@ mod tests {
         assert!(parse("/tp 95 0").unwrap_err().contains("latitude"));
         assert!(parse("/give").unwrap_err().contains("Usage: /give"));
         assert!(parse("/summon loup 500").unwrap_err().contains("1 to 20"));
-        assert!(parse("/speed 0").is_err());
+        assert!(parse("/effect speed 0").is_err());
+        assert!(parse("/speed 4").is_err());
+        assert!(parse("/heal").is_err());
+        assert!(parse("/find biome unknown").is_err());
+        assert!(parse("/tp structure unknown").is_err());
         assert!(parse("/time set 25").is_err());
         assert!(parse("/dance").unwrap_err().contains("Unknown command /dance"));
         assert!(parse("/").is_err());
@@ -425,6 +567,12 @@ mod tests {
         assert_eq!(complete("/give COBB", &sources), vec!["/give cobbleStone"]);
         assert_eq!(complete("/summon lo", &sources), vec!["/summon loup"]);
         assert_eq!(complete("/tp m", &sources), vec!["/tp Mat"]);
+        assert_eq!(complete("/tp st", &sources), vec!["/tp structure"]);
+        assert_eq!(complete("/tp structure te", &sources), vec!["/tp structure temple"]);
+        assert_eq!(complete("/find bi", &sources), vec!["/find biome"]);
+        assert_eq!(complete("/find biome fo", &sources), vec!["/find biome forest"]);
+        assert_eq!(complete("/find player m", &sources), vec!["/find player Mat"]);
+        assert_eq!(complete("/effect sp", &sources), vec!["/effect speed"]);
         assert_eq!(complete("/time set n", &sources), vec!["/time set night", "/time set noon"]);
         assert!(complete("hello", &sources).is_empty());
         assert!(complete("/give stone 6", &sources).is_empty());
@@ -452,9 +600,7 @@ mod tests {
             assert!(help(Some(c.name)).is_ok());
         }
         // Chaque commande sans argument obligatoire se lit telle quelle
-        for name in
-            ["help", "spawn", "pos", "time", "seed", "planet", "fly", "heal", "vision", "list", "clear", "weather", "season", "cinematic"]
-        {
+        for name in ["help", "spawn", "pos", "time", "seed", "planet", "fly", "vision", "list", "clear", "weather", "season", "cinematic"] {
             assert!(parse(&format!("/{name}")).is_ok(), "/{name}");
         }
     }

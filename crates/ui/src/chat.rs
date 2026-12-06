@@ -47,6 +47,7 @@ pub struct ChatLine {
     pub sender: Option<String>,
     pub text: String,
     pub kind: LineKind,
+    pub command: Option<String>,
     pub at: Instant,
 }
 
@@ -95,7 +96,21 @@ impl Chat {
     }
 
     fn push(&mut self, sender: Option<String>, text: impl Into<String>, kind: LineKind) {
-        self.lines.push_back(ChatLine { sender, text: text.into(), kind, at: Instant::now() });
+        self.lines.push_back(ChatLine { sender, text: text.into(), kind, command: None, at: Instant::now() });
+        while self.lines.len() > MAX_LINES {
+            self.lines.pop_front();
+        }
+    }
+
+    /// Ligne d'information cliquable dans le chat : un clic exécute `command`
+    pub fn link(&mut self, text: impl Into<String>, command: impl Into<String>) {
+        self.lines.push_back(ChatLine {
+            sender: None,
+            text: text.into(),
+            kind: LineKind::Info,
+            command: Some(command.into()),
+            at: Instant::now(),
+        });
         while self.lines.len() > MAX_LINES {
             self.lines.pop_front();
         }
@@ -255,17 +270,34 @@ impl Chat {
             .show(ctx, |ui| {
                 ui.set_width(width);
                 if self.open {
+                    let mut clicked_command: Option<String> = None;
                     egui::Frame::NONE.fill(egui::Color32::from_black_alpha(150)).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
                         ui.set_width(width - 12.0);
                         egui::ScrollArea::vertical().max_height(CHAT_HISTORY_HEIGHT).stick_to_bottom(true).auto_shrink([false, true]).show(
                             ui,
                             |ui| {
                                 for line in &self.lines {
-                                    ui.label(line_text(line, 1.0));
+                                    let job = line_text(line, 1.0);
+                                    if let Some(cmd) = &line.command {
+                                        let resp = ui
+                                            .add(egui::Label::new(job).sense(egui::Sense::click()))
+                                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                            .on_hover_text(format!("Click to run {cmd}"));
+                                        if resp.clicked() {
+                                            clicked_command = Some(cmd.clone());
+                                        }
+                                    } else {
+                                        ui.label(job);
+                                    }
                                 }
                             },
                         );
                     });
+                    if let Some(cmd) = clicked_command {
+                        self.submitted.push(cmd);
+                        self.close();
+                        return;
+                    }
                     self.draw_suggestions(ui);
                     let response =
                         egui::Frame::NONE.fill(egui::Color32::from_black_alpha(190)).corner_radius(4.0).inner_margin(4.0).show(ui, |ui| {
@@ -357,12 +389,17 @@ fn line_text(line: &ChatLine, alpha: f32) -> egui::text::LayoutJob {
     let color = match line.kind {
         LineKind::Player => egui::Color32::WHITE,
         LineKind::Server => egui::Color32::from_rgb(255, 235, 120),
+        LineKind::Info if line.command.is_some() => egui::Color32::from_rgb(130, 225, 255),
         LineKind::Info => egui::Color32::from_rgb(170, 220, 255),
         LineKind::Error => egui::Color32::from_rgb(255, 110, 100),
         LineKind::Echo => egui::Color32::from_gray(190),
         LineKind::Villager => egui::Color32::from_rgb(225, 240, 210),
     };
-    job.append(&line.text, 0.0, format(color));
+    let mut text_format = format(color);
+    if line.command.is_some() {
+        text_format.underline = egui::Stroke::new(1.0, fade(color));
+    }
+    job.append(&line.text, 0.0, text_format);
     job
 }
 
@@ -443,5 +480,14 @@ mod tests {
         }
         assert_eq!(chat.lines().count(), MAX_LINES);
         assert_eq!(chat.lines().next().unwrap().text, "line 10");
+    }
+
+    #[test]
+    fn test_link_line_stores_command() {
+        let mut chat = Chat::default();
+        chat.link("Biome forest [Click]", "/tp 10.0 -20.0");
+        let last = chat.lines().last().unwrap();
+        assert_eq!(last.kind, LineKind::Info);
+        assert_eq!(last.command.as_deref(), Some("/tp 10.0 -20.0"));
     }
 }

@@ -987,18 +987,42 @@ fn season_english(season: herocraft_world::weather::Season) -> &'static str {
     }
 }
 
+/// Ligne renvoyée par une commande du chat, éventuellement cliquable
+struct ChatReply {
+    text: String,
+    command: Option<String>,
+}
+
+impl ChatReply {
+    fn text(text: impl Into<String>) -> Self {
+        Self { text: text.into(), command: None }
+    }
+
+    fn link(text: impl Into<String>, command: impl Into<String>) -> Self {
+        Self { text: text.into(), command: Some(command.into()) }
+    }
+}
+
 /// Exécute une commande du chat : renvoie les lignes de réponse, ou l'erreur à afficher
-fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<String>, String> {
-    use commands::{Command, format_hour};
+fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatReply>, String> {
+    use commands::{Command, EffectKind, format_hour};
     let block = herocraft_world::BlockGeometry::new(game.camera.base_radius as f64).block_height as f32;
     let online = game.ui.multiplayer.status != NetStatus::Solo;
-    let moves = matches!(command, Command::TeleportLatLon { .. } | Command::TeleportPlayer(_) | Command::Spawn | Command::Fly);
+    let moves = matches!(
+        command,
+        Command::TeleportLatLon { .. }
+            | Command::TeleportPlayer(_)
+            | Command::TeleportBiome(_)
+            | Command::TeleportStructure(_)
+            | Command::Spawn
+            | Command::Fly
+    );
     if moves && game.ui.player.is_dead() {
         return Err("You are dead".into());
     }
-    let one = |line: String| Ok(vec![line]);
+    let one = |line: String| Ok(vec![ChatReply::text(line)]);
     match command {
-        Command::Help(name) => commands::help(name.as_deref()),
+        Command::Help(name) => commands::help(name.as_deref()).map(|lines| lines.into_iter().map(ChatReply::text).collect()),
         Command::TeleportLatLon { lat, lon, height } => {
             let feet = game.camera.ground_point(lat.to_radians(), lon.to_radians(), height, game.generator);
             game.camera.teleport(feet, game.generator);
@@ -1013,6 +1037,86 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<String
             let (east, _) = crate::camera::tangent_frame(feet.normalize_or_zero());
             game.camera.teleport(feet + east * block, game.generator);
             one(format!("Teleported to {name}"))
+        }
+        Command::TeleportBiome(biome) => {
+            let origin = game.camera.player_pos.as_dvec3().normalize_or(glam::DVec3::Y);
+            let loc = game
+                .generator
+                .find_nearest_biome(origin, biome)
+                .ok_or_else(|| format!("No biome {} found on this planet", biome.command_name()))?;
+            let feet = game.camera.ground_point(loc.lat_deg.to_radians(), loc.lon_deg.to_radians(), 0.0, game.generator);
+            game.camera.teleport(feet, game.generator);
+            one(format!(
+                "Teleported to {} at {:.2}°, {:.2}° (~{:.0} blocks)",
+                biome.command_name(),
+                loc.lat_deg,
+                loc.lon_deg,
+                loc.distance_blocks
+            ))
+        }
+        Command::TeleportStructure(kind) => {
+            let origin = game.camera.player_pos.as_dvec3().normalize_or(glam::DVec3::Y);
+            let loc = game
+                .generator
+                .find_nearest_structure(origin, kind)
+                .ok_or_else(|| format!("No {} found on this planet", kind.command_name()))?;
+            let feet = game.camera.ground_point(loc.lat_deg.to_radians(), loc.lon_deg.to_radians(), 0.0, game.generator);
+            game.camera.teleport(feet, game.generator);
+            one(format!(
+                "Teleported to {} at {:.2}°, {:.2}° (~{:.0} blocks)",
+                kind.command_name(),
+                loc.lat_deg,
+                loc.lon_deg,
+                loc.distance_blocks
+            ))
+        }
+        Command::FindBiome(biome) => {
+            let origin = game.camera.player_pos.as_dvec3().normalize_or(glam::DVec3::Y);
+            let loc = game
+                .generator
+                .find_nearest_biome(origin, biome)
+                .ok_or_else(|| format!("No biome {} found on this planet", biome.command_name()))?;
+            Ok(vec![ChatReply::link(
+                format!(
+                    "Biome {} at {:.2}°, {:.2}° (~{:.0} blocks) [Click to teleport]",
+                    biome.command_name(),
+                    loc.lat_deg,
+                    loc.lon_deg,
+                    loc.distance_blocks
+                ),
+                format!("/tp {:.4} {:.4}", loc.lat_deg, loc.lon_deg),
+            )])
+        }
+        Command::FindStructure(kind) => {
+            let origin = game.camera.player_pos.as_dvec3().normalize_or(glam::DVec3::Y);
+            let loc = game
+                .generator
+                .find_nearest_structure(origin, kind)
+                .ok_or_else(|| format!("No {} found on this planet", kind.command_name()))?;
+            Ok(vec![ChatReply::link(
+                format!(
+                    "Structure {} at {:.2}°, {:.2}° (~{:.0} blocks) [Click to teleport]",
+                    kind.command_name(),
+                    loc.lat_deg,
+                    loc.lon_deg,
+                    loc.distance_blocks
+                ),
+                format!("/tp {:.4} {:.4}", loc.lat_deg, loc.lon_deg),
+            )])
+        }
+        Command::FindPlayer(name) => {
+            let client = game.net.as_deref().ok_or("No other players in single player")?;
+            let (name, feet) = client.player_position(&name).ok_or_else(|| format!("No player named {name}"))?;
+            let feet = feet.ok_or_else(|| format!("{name} has not moved yet"))?;
+            let dir = feet.as_dvec3().normalize_or(glam::DVec3::Y);
+            let (lat, lon) = herocraft_world::unit_sphere_to_lat_lon(dir);
+            let (lat_deg, lon_deg) = (lat.to_degrees() as f32, lon.to_degrees() as f32);
+            let origin = game.camera.player_pos.as_dvec3().normalize_or(glam::DVec3::Y);
+            let dist = (origin.angle_between(dir) * game.camera.base_radius as f64 / block as f64) as f32;
+            Ok(vec![ChatReply::link(
+                format!("Player {name} at {lat_deg:.2}°, {lon_deg:.2}° (~{dist:.0} blocks) [Click to teleport]"),
+                format!("/tp {name}"),
+            )])
         }
         Command::Spawn => {
             game.camera.spawn_on_ground(game.generator);
@@ -1029,7 +1133,7 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<String
             if let Some(b) = geometry.block_at_point((pos + up * 0.5 * block).as_dvec3()) {
                 lines.push(format!("Block: face {:?}, x {}, y {}, z {}", b.face, b.x, b.y, b.z));
             }
-            Ok(lines)
+            Ok(lines.into_iter().map(ChatReply::text).collect())
         }
         Command::TimeQuery => {
             let up = game.camera.player_pos.normalize_or_zero();
@@ -1095,10 +1199,88 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<String
             game.camera.set_view(distance, yaw, pitch);
             one(format!("Camera {distance} blocks behind"))
         }
-        Command::Speed(factor) => {
-            game.camera.speed_multiplier = factor;
-            one(format!("Movement speed × {factor}"))
-        }
+        Command::Effect(kind) => match kind {
+            EffectKind::Heal => match game.net.as_deref_mut() {
+                Some(client) => {
+                    client.send_heal();
+                    Ok(Vec::new())
+                }
+                None if game.ui.player.is_dead() => Err("You are dead".into()),
+                None => {
+                    game.ui.player.stats.revive();
+                    one("Healed".into())
+                }
+            },
+            EffectKind::Speed(factor) => {
+                game.camera.speed_multiplier = factor;
+                one(format!("Movement speed × {factor}"))
+            }
+            EffectKind::Shield { amount, duration } => {
+                if game.ui.player.is_dead() {
+                    return Err("You are dead".into());
+                }
+                let stats = &mut game.ui.player.stats;
+                stats.shield = stats.shield.max(amount);
+                stats.shield_time = stats.shield_time.max(duration);
+                stats.shield_kind = None;
+                one(format!("Shield +{amount:.0} for {duration:.0}s"))
+            }
+            EffectKind::Invisibility { duration } => {
+                if game.ui.player.is_dead() {
+                    return Err("You are dead".into());
+                }
+                game.ui.player.stats.invisible_time = game.ui.player.stats.invisible_time.max(duration);
+                one(format!("Invisibility for {duration:.0}s"))
+            }
+            EffectKind::Mana => {
+                if game.ui.player.is_dead() {
+                    return Err("You are dead".into());
+                }
+                game.ui.player.stats.mana = game.ui.player.stats.max_mana;
+                one("Mana restored".into())
+            }
+            EffectKind::Stamina => {
+                if game.ui.player.is_dead() {
+                    return Err("You are dead".into());
+                }
+                game.ui.player.stats.stamina = game.ui.player.stats.max_stamina;
+                one("Stamina restored".into())
+            }
+            EffectKind::Feed => {
+                if game.ui.player.is_dead() {
+                    return Err("You are dead".into());
+                }
+                game.ui.player.stats.satiety = game.ui.player.stats.max_satiety;
+                one("Satiety restored".into())
+            }
+            EffectKind::Slow { fraction, duration } => {
+                if game.ui.player.is_dead() {
+                    return Err("You are dead".into());
+                }
+                let stats = &mut game.ui.player.stats;
+                stats.slow = fraction;
+                stats.slow_time = duration;
+                one(format!("Slowed ({:.0}%) for {duration:.0}s", fraction * 100.0))
+            }
+            EffectKind::Stun { duration } => {
+                if game.ui.player.is_dead() {
+                    return Err("You are dead".into());
+                }
+                game.ui.player.stats.stun_time = game.ui.player.stats.stun_time.max(duration);
+                one(format!("Stunned for {duration:.1}s"))
+            }
+            EffectKind::Clear => {
+                game.camera.speed_multiplier = 1.0;
+                let stats = &mut game.ui.player.stats;
+                stats.shield = 0.0;
+                stats.shield_time = 0.0;
+                stats.slow = 0.0;
+                stats.slow_time = 0.0;
+                stats.stun_time = 0.0;
+                stats.invisible_time = 0.0;
+                one("All active effects cleared".into())
+            }
+        },
         Command::Summon { species, count } => {
             let index = game
                 .registry
@@ -1139,17 +1321,6 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<String
             None => {
                 game.pending_actions.push(UiAction::Vision(enter));
                 Ok(Vec::new())
-            }
-        },
-        Command::Heal => match game.net.as_deref_mut() {
-            Some(client) => {
-                client.send_heal();
-                Ok(Vec::new())
-            }
-            None if game.ui.player.is_dead() => Err("You are dead".into()),
-            None => {
-                game.ui.player.stats.revive();
-                one("Healed".into())
             }
         },
         // /xp : en ligne, le serveur fait foi (`Server::grant_experience`)
@@ -1227,9 +1398,9 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<String
         Command::Cinematic(None) => {
             let ids = game.cinematics.player.catalog.ids();
             if ids.is_empty() {
-                return Ok(vec!["No cinematics".into()]);
+                return Ok(vec![ChatReply::text("No cinematics")]);
             }
-            Ok(vec![format!("Cinematics: {}", ids.join(", "))])
+            Ok(vec![ChatReply::text(format!("Cinematics: {}", ids.join(", ")))])
         }
         Command::Cinematic(Some(id)) => {
             game.cinematics.player.play(&id).map_err(|e| e.to_string())?;
@@ -1240,7 +1411,7 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<String
             event.position = Some(game.camera.player_pos);
             game.sky.time_frozen = cinematic::frozen_after(&event, game.sky.time_frozen);
             let started = game.cinematics.notify(&event);
-            Ok(vec![format!("Event {} sent: {started} cinematic(s) triggered", event.name)])
+            Ok(vec![ChatReply::text(format!("Event {} sent: {started} cinematic(s) triggered", event.name))])
         }
     }
 }

@@ -1115,7 +1115,14 @@ impl App {
                     run_command(command, &mut game)
                 });
                 match result {
-                    Ok(lines) => lines.into_iter().for_each(|l| ui_state.chat.info(l)),
+                    Ok(lines) => {
+                        for reply in lines {
+                            match reply.command {
+                                Some(cmd) => ui_state.chat.link(reply.text, cmd),
+                                None => ui_state.chat.info(reply.text),
+                            }
+                        }
+                    }
                     Err(e) => ui_state.chat.error(e),
                 }
             } else if let Some(client) = net.as_mut() {

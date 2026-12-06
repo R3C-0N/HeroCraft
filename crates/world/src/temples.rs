@@ -100,7 +100,7 @@ pub struct TempleId {
 }
 
 impl TempleSite {
-    fn of(settlement: &Settlement) -> Option<TempleSite> {
+    pub(crate) fn of(settlement: &Settlement) -> Option<TempleSite> {
         if settlement.kind != SettlementKind::Ruins {
             return None;
         }

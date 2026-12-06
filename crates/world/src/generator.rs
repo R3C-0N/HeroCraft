@@ -88,6 +88,49 @@ impl BiomeType {
         BiomeType::ALL.into_iter().find(|b| format!("{b:?}") == name)
     }
 
+    /// Nom minuscule utilisé dans les commandes (`/find biome`, `/tp biome`)
+    pub fn command_name(self) -> &'static str {
+        match self {
+            BiomeType::DeepOcean => "deep_ocean",
+            BiomeType::Ocean => "ocean",
+            BiomeType::Sea => "sea",
+            BiomeType::Beach => "beach",
+            BiomeType::Plains => "plains",
+            BiomeType::Forest => "forest",
+            BiomeType::Desert => "desert",
+            BiomeType::Mountains => "mountains",
+            BiomeType::SnowPeaks => "snow_peaks",
+            BiomeType::Tundra => "tundra",
+            BiomeType::Taiga => "taiga",
+            BiomeType::Savanna => "savanna",
+            BiomeType::Jungle => "jungle",
+        }
+    }
+
+    /// Reconnaît un biome par son nom de commande, son nom exact (`SnowPeaks`), sans tiret bas, ou
+    /// quelques alias français courants
+    pub fn parse(input: &str) -> Option<BiomeType> {
+        let lower = input.trim().to_lowercase();
+        let compact = lower.replace(['_', '-'], "");
+        for b in BiomeType::ALL {
+            let cmd = b.command_name();
+            if lower == cmd || compact == cmd.replace('_', "") {
+                return Some(b);
+            }
+        }
+        match lower.as_str() {
+            "plaine" | "plaines" => Some(BiomeType::Plains),
+            "foret" | "forêt" => Some(BiomeType::Forest),
+            "montagne" | "montagnes" => Some(BiomeType::Mountains),
+            "neige" | "sommets" => Some(BiomeType::SnowPeaks),
+            "plage" => Some(BiomeType::Beach),
+            "mer" => Some(BiomeType::Sea),
+            "toundra" => Some(BiomeType::Tundra),
+            "savane" => Some(BiomeType::Savanna),
+            _ => None,
+        }
+    }
+
     pub fn is_water(&self) -> bool {
         matches!(self, BiomeType::DeepOcean | BiomeType::Ocean | BiomeType::Sea)
     }
