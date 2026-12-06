@@ -1442,16 +1442,19 @@ impl SkillPlay {
     }
 
     fn morph_at(&mut self, player: Option<herocraft_common::PlayerId>, now: Instant) -> Morph {
+        // Le héros et la bête s'illuminent autant que la silhouette
+        const LIGHT: f32 = crate::morph_shape::SHAPE_LIGHT;
         self.forget_shifts(now);
         let Some(shift) = self.forms.iter().find(|f| f.player == player) else { return Morph::hero(0.0) };
         let secs = |a: Instant, b: Instant| b.checked_duration_since(a).map_or(-a.duration_since(b).as_secs_f32(), |d| d.as_secs_f32());
         let to_swap = secs(now, shift.swap);
         let to_end = secs(now, shift.until);
         let Some(form) = skills().get(&shift.skill).and_then(|d| d.form.clone()) else { return Morph::hero(0.0) };
-        let shape = |s: f32| Morph { form: None, hero: false, glow: 1.0, shape: Some((form.clone(), s.clamp(0.0, 1.0))) };
-        let beast = |glow: f32| Morph { form: Some(form.clone()), hero: false, glow, shape: None };
+        let shape = |s: f32| Morph { form: None, hero: false, glow: LIGHT, shape: Some((form.clone(), s.clamp(0.0, 1.0))) };
+        let beast = |glow: f32| Morph { form: Some(form.clone()), hero: false, glow: glow * LIGHT, shape: None };
+        let hero = |glow: f32| Morph::hero(glow * LIGHT);
         if to_swap > MORPH_SHAPE {
-            Morph::hero(ease(1.0 - (to_swap - MORPH_SHAPE) / MORPH_GLOW))
+            hero(ease(1.0 - (to_swap - MORPH_SHAPE) / MORPH_GLOW))
         } else if to_swap > 0.0 {
             shape(1.0 - to_swap / MORPH_SHAPE)
         } else if to_end > MORPH_SETTLE {
@@ -1461,7 +1464,7 @@ impl SkillPlay {
         } else if to_end > -MORPH_SHAPE {
             shape(1.0 + to_end / MORPH_SHAPE)
         } else {
-            Morph::hero(ease((to_end + MORPH_SHAPE + MORPH_GLOW) / MORPH_GLOW))
+            hero(ease((to_end + MORPH_SHAPE + MORPH_GLOW) / MORPH_GLOW))
         }
     }
 
@@ -1595,7 +1598,7 @@ mod tests {
         // Avant : le héros, tel quel, puis qui s'illumine
         assert_eq!(play.morph_at(None, at(0.0)), Morph::hero(0.0));
         let lit = play.morph_at(None, at(1.0 - MORPH_SHAPE - 0.01));
-        assert!(lit.hero && lit.glow > 0.9, "{lit:?}");
+        assert!(lit.hero && lit.glow > 0.6, "{lit:?}");
         // Sa silhouette de lumière se déforme, sans héros ni bête dessinés
         let mid = play.morph_at(None, at(1.0 - MORPH_SHAPE * 0.5));
         assert!(!mid.hero && mid.form.is_none(), "{mid:?}");
@@ -1603,14 +1606,14 @@ mod tests {
         assert!(form == "forestWolf" && (s - 0.5).abs() < 0.01, "{mid:?}");
         // À l'impact, la bête paraît toute blanche, puis la lumière la quitte
         let born = play.morph_at(None, at(1.01));
-        assert!(born.form.as_deref() == Some("forestWolf") && born.glow > 0.9 && !born.hero, "{born:?}");
+        assert!(born.form.as_deref() == Some("forestWolf") && born.glow > 0.6 && !born.hero, "{born:?}");
         assert_eq!(play.morph_at(None, at(3.0)).glow, 0.0);
         // Au retour : la bête s'illumine, la silhouette redevient le héros, qui s'éteint
-        assert!(play.morph_at(None, at(5.0 - 0.01)).glow > 0.9);
+        assert!(play.morph_at(None, at(5.0 - 0.01)).glow > 0.6);
         let back = play.morph_at(None, at(5.0 + MORPH_SHAPE * 0.25));
         assert!((back.shape.unwrap().1 - 0.75).abs() < 0.01);
         let out = play.morph_at(None, at(5.0 + MORPH_SHAPE + 0.01));
-        assert!(out.hero && out.glow > 0.9, "{out:?}");
+        assert!(out.hero && out.glow > 0.6, "{out:?}");
         assert_eq!(play.morph_at(None, at(6.5)), Morph::hero(0.0));
     }
 

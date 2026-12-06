@@ -275,43 +275,65 @@ impl CreatureModels {
         self.rigs.get(species?)?.as_ref()
     }
 
-    /// Les pavés du corps de l'espèce `species` posée au repos (`registry`), un par os (celui qui
-    /// pèse le plus sur chaque sommet) : son nom et ses 8 coins (bit 0 : x, bit 1 : y, bit 2 : z),
-    /// en tailles de bête, dans le repère de la bête (x vers sa gauche, y vers le haut, z vers
-    /// l'avant, pieds à zéro). Chaque pavé suit son os : une queue relevée donne un pavé penché.
+    /// Les pavés du corps de l'espèce `species` posée au repos (`registry`) : pour chacun, le nom
+    /// de son os et ses 8 coins (bit 0 : x, bit 1 : y, bit 2 : z), en tailles de bête, dans le
+    /// repère de la bête (x vers sa gauche, y vers le haut, z vers l'avant, pieds à zéro). Les
+    /// bêtes sont faites de pavés de 24 sommets : chacun est repris tel quel, penché comme son os,
+    /// si bien que les pavés réunis dessinent la bête exacte. Un modèle fait autrement donne un
+    /// pavé par os, qui enveloppe ses sommets.
     pub(crate) fn bone_boxes(&self, registry: &CreatureRegistry, species: Option<usize>) -> Vec<(String, [Vec3; 8])> {
         let (Some(rig), Some(def)) = (self.get(species), species.and_then(|s| registry.get(s))) else { return Vec::new() };
         let model = &rig.model;
         let clip = rig.resolve(CreatureAction::Repos.animation_name(def)).and_then(|name| rig.clip(name, 0.0));
         let matrices = model.posed_matrices(clip.map(|(a, _)| a), clip.map_or(0.0, |(_, t)| t), &[]);
         let lift = Vec3::Y * model.feet_height;
-        // Pavé de chaque os dans la pose de liaison, puis emporté par son os
-        let mut boxes: Vec<(u16, Vec3, Vec3)> = Vec::new();
-        for v in &model.vertices {
-            let heaviest = (0..4).max_by(|&a, &b| v.weights[a].total_cmp(&v.weights[b])).unwrap_or(0);
-            let joint = v.joints[heaviest];
-            match boxes.iter_mut().find(|b| b.0 == joint) {
-                Some(b) => {
-                    b.1 = b.1.min(v.position);
-                    b.2 = b.2.max(v.position);
+        let heaviest =
+            |v: &crate::skinned_model::ModelVertex| v.joints[(0..4).max_by(|&a, &b| v.weights[a].total_cmp(&v.weights[b])).unwrap_or(0)];
+        let bounds = |vs: &[crate::skinned_model::ModelVertex]| {
+            vs.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), v| (lo.min(v.position), hi.max(v.position)))
+        };
+        // Chaque coin, emporté comme le sommet du pavé le plus proche (ou comme l'os du pavé)
+        let posed = |vs: &[crate::skinned_model::ModelVertex], lo: Vec3, hi: Vec3, joint: u16| -> [Vec3; 8] {
+            std::array::from_fn(|i| {
+                let p = Vec3::new(
+                    if i & 1 == 0 { lo.x } else { hi.x },
+                    if i & 2 == 0 { lo.y } else { hi.y },
+                    if i & 4 == 0 { lo.z } else { hi.z },
+                );
+                let near = vs.iter().min_by(|a, b| a.position.distance_squared(p).total_cmp(&b.position.distance_squared(p)));
+                match near.filter(|v| v.position.distance_squared(p) < 1e-6) {
+                    Some(v) => skin_point(&matrices, v, p) + lift,
+                    None => matrices.get(joint as usize).copied().unwrap_or(glam::Mat4::IDENTITY).transform_point3(p) + lift,
                 }
-                None => boxes.push((joint, v.position, v.position)),
-            }
+            })
+        };
+        let name = |joint: u16| model.joint_name(joint).unwrap_or("").to_string();
+        let is_box = |c: &[crate::skinned_model::ModelVertex]| {
+            let mut corners: Vec<[i32; 3]> = c.iter().map(|v| (v.position * 1024.0).round().as_ivec3().to_array()).collect();
+            corners.sort_unstable();
+            corners.dedup();
+            corners.len() == 8
+        };
+        if !model.vertices.is_empty() && model.vertices.len().is_multiple_of(24) && model.vertices.chunks(24).all(is_box) {
+            return model
+                .vertices
+                .chunks(24)
+                .map(|c| {
+                    let (lo, hi) = bounds(c);
+                    let joint = heaviest(&c[0]);
+                    (name(joint), posed(c, lo, hi, joint))
+                })
+                .collect();
         }
-        boxes.sort_by_key(|b| b.0);
-        boxes
+        let mut joints: Vec<u16> = model.vertices.iter().map(heaviest).collect();
+        joints.sort_unstable();
+        joints.dedup();
+        joints
             .into_iter()
-            .map(|(j, lo, hi)| {
-                let m = matrices.get(j as usize).copied().unwrap_or(glam::Mat4::IDENTITY);
-                let corners = std::array::from_fn(|i| {
-                    let p = Vec3::new(
-                        if i & 1 == 0 { lo.x } else { hi.x },
-                        if i & 2 == 0 { lo.y } else { hi.y },
-                        if i & 4 == 0 { lo.z } else { hi.z },
-                    );
-                    m.transform_point3(p) + lift
-                });
-                (model.joint_name(j).unwrap_or("").to_string(), corners)
+            .map(|j| {
+                let vs: Vec<_> = model.vertices.iter().filter(|v| heaviest(v) == j).copied().collect();
+                let (lo, hi) = bounds(&vs);
+                (name(j), posed(&[], lo, hi, j))
             })
             .collect()
     }
@@ -869,6 +891,8 @@ mod tests {
         for form in ["forestWolf", "runicBear"] {
             let species = registry.find(form);
             let boxes = models.bone_boxes(&registry, species);
+            // Un pavé par pavé du modèle, pas un par os : la silhouette finit sur la bête exacte
+            assert_eq!(boxes.len(), models.get(species).unwrap().model.vertices.len() / 24, "{form}");
             for joint in ["root", "head", "tail", "legFR", "legBL"] {
                 assert!(boxes.iter().any(|b| b.0 == joint), "{form} : {joint}");
             }
@@ -882,7 +906,7 @@ mod tests {
             let (lo, hi) = drawn.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
             let corners = boxes.iter().flat_map(|b| b.1);
             let (blo, bhi) = corners.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
-            assert!(blo.abs_diff_eq(lo, 0.15) && bhi.abs_diff_eq(hi, 0.15), "{form} : {blo} {bhi} / {lo} {hi}");
+            assert!(blo.abs_diff_eq(lo, 0.01) && bhi.abs_diff_eq(hi, 0.01), "{form} : {blo} {bhi} / {lo} {hi}");
         }
     }
 

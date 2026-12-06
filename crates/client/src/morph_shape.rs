@@ -107,24 +107,38 @@ pub(crate) struct Piece {
 /// de `CreatureModels::bone_boxes`, à sa taille `scale`). Chaque os de la bête sort du membre
 /// qui lui correspond ; un membre du héros qu'aucun os ne prend se fond dans le corps de la bête.
 pub(crate) fn pieces(hero: &[Cuboid; 6], beast: &[(String, Cuboid)], scale: f32) -> Vec<Piece> {
-    let mut pieces: Vec<Piece> = beast
+    let limbs: Vec<(Limb, f32)> = beast
         .iter()
-        .map(|(name, corners)| {
+        .map(|(name, _)| {
             let limb = Limb::of_beast_joint(name);
-            let i = Limb::ALL.iter().position(|l| *l == limb).unwrap_or(4);
             // La queue et ce qui n'a pas d'équivalent pousse en dernier, avec la tête
             let rank = if limb == Limb::Torso && !matches!(name.as_str(), "root" | "chest" | "body") { 3.0 } else { limb.rank() };
-            Piece { from: hero[i], to: corners.map(|c| c * scale), rank }
+            (limb, rank)
+        })
+        .collect();
+    let mut pieces: Vec<Piece> = beast
+        .iter()
+        .zip(&limbs)
+        .enumerate()
+        .map(|(k, ((_, corners), &(limb, rank)))| {
+            let i = Limb::ALL.iter().position(|l| *l == limb).unwrap_or(4);
+            // Les pavés d'un même membre se détachent l'un après l'autre
+            let same: Vec<usize> = (0..limbs.len()).filter(|&j| limbs[j] == (limb, rank)).collect();
+            let nth = same.iter().position(|&j| j == k).unwrap_or(0) as f32 / same.len() as f32;
+            Piece { from: hero[i], to: corners.map(|c| c * scale), rank: rank + LIMB_SPREAD * nth }
         })
         .collect();
     let body = beast.iter().find(|b| b.0 == "root").or(beast.first()).map_or(Vec3::Y * 0.5, |b| center(&b.1) * scale);
     for (i, limb) in Limb::ALL.iter().enumerate() {
-        if !beast.iter().any(|b| Limb::of_beast_joint(&b.0) == *limb) {
+        if !limbs.iter().any(|l| l.0 == *limb) {
             pieces.push(Piece { from: hero[i], to: [body; 8], rank: limb.rank() });
         }
     }
     pieces
 }
+
+/// Écart, en rangs, entre le premier et le dernier pavé d'un même membre de la bête
+const LIMB_SPREAD: f32 = 0.4;
 
 /// Lissage d'un pas de 0 à 1
 fn ease(t: f32) -> f32 {
@@ -133,12 +147,12 @@ fn ease(t: f32) -> f32 {
 }
 
 /// Écart entre deux rangs, en part de la métamorphose ; chaque pièce change pendant le reste
-const RANK_STEP: f32 = 0.18;
+const RANK_STEP: f32 = 0.14;
 
 /// Le pavé de la pièce à `s` (de 0 : sur le héros, à 1 : sur la bête). Il gonfle un peu en
 /// changeant, comme une lumière qui déborde de la forme
 pub(crate) fn piece_at(piece: &Piece, s: f32) -> Cuboid {
-    let span = 1.0 - 3.0 * RANK_STEP;
+    let span = 1.0 - (3.0 + LIMB_SPREAD) * RANK_STEP;
     let t = ease((s - piece.rank * RANK_STEP) / span);
     let corners: Cuboid = std::array::from_fn(|i| piece.from[i].lerp(piece.to[i], t));
     let middle = center(&corners);
@@ -147,8 +161,9 @@ pub(crate) fn piece_at(piece: &Piece, s: f32) -> Cuboid {
 }
 
 /// Lueur des pavés : presque blanche, en gardant assez du soleil pour que chaque face, et donc
-/// chaque membre, se lise
-const SHAPE_LIGHT: f32 = 0.7;
+/// chaque membre, se lise. Le héros et la bête montent à la même, pour passer sans saut de l'un
+/// à la silhouette.
+pub(crate) const SHAPE_LIGHT: f32 = 0.7;
 
 /// Dessine la silhouette à `s` aux pieds `feet`, tournée de `yaw`, sans texture : des pavés de
 /// lumière blanche (le rendu des créatures les éclaire à blanc et le flou lumineux les fait
@@ -212,5 +227,8 @@ mod tests {
         assert_eq!(piece_at(&head, 0.3), hero[5]);
         assert!(piece_at(&leg, 0.3)[7].distance(hero[0][7]) > 0.1);
         assert_eq!(pieces[3].rank, 3.0, "la queue pousse en dernier");
+        // Deux pavés pour la même patte : le second part un peu après
+        let two = super::pieces(&hero, &[beast[2].clone(), beast[2].clone()], 1.0);
+        assert!(two[1].rank > two[0].rank);
     }
 }
