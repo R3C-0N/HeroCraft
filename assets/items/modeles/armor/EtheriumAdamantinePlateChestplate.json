@@ -1,0 +1,2906 @@
+{
+ "id": "EtheriumAdamantinePlateChestplate",
+ "name": "Cuirasse en étherium (adamantine)",
+ "slot": "chest",
+ "material": "EtheriumAdamantine",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#2e2838",
+  "A": "#3b3348",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#17121e",
+  "i": "#06040a",
+  "g": "#b9a6e0",
+  "L": "#241d2d",
+  "N": "#120e18",
+  "m": "#201a2a",
+  "M": "#2b2338",
+  "h": "#b6a3e6",
+  "H": "#4e4270",
+  "o": "#3a3152",
+  "p": "#2e2742",
+  "d": "#221c31",
+  "D": "#0d0a14",
+  "e": "#ffe0ff",
+  "E": "#e14df5",
+  "t": "#a63ee2",
+  "q": "#5c1a8e",
+  "b": "#ffffff"
+ },
+ "cubes": [
+  {
+   "name": "torse",
+   "bone": "body",
+   "from": [
+    3.0,
+    12.2,
+    -1.0
+   ],
+   "to": [
+    13.0,
+    24.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHHHH",
+     "HppppppppH",
+     "HppppppppH",
+     "HppppppppH",
+     "HppppppppH",
+     "HHHHHHHHHH"
+    ],
+    "south": [
+     "hhhhhhhhhh",
+     "dppdoodpdd",
+     "dpppoodppd",
+     "dddpoopppd",
+     "dpppoopppd",
+     "ddppoopdpd",
+     "dpdpoopdpd",
+     "dpppooppdd",
+     "dpppoopdpd",
+     "dpppoodppd",
+     "dpppoodppd",
+     "dDDDDDDDDd"
+    ],
+    "north": [
+     "hhhhhhhhhh",
+     "dpppoopppd",
+     "dddpooppdd",
+     "ddddooppdd",
+     "ddppoopppd",
+     "dpppoopdpd",
+     "dddpoopppd",
+     "ddppoodpdd",
+     "dpppoopppd",
+     "dpdpoopppd",
+     "ddddoopppd",
+     "dDDDDDDDDd"
+    ],
+    "east": [
+     "hhhhhh",
+     "dpoopd",
+     "dpoopd",
+     "dpoopd",
+     "ddoopd",
+     "dpoopd",
+     "dpoodd",
+     "dpoopd",
+     "dpoopd",
+     "dpoopd",
+     "dpoopd",
+     "dDDDDd"
+    ],
+    "west": [
+     "hhhhhh",
+     "dpoodd",
+     "ddoodd",
+     "ddoopd",
+     "ddoopd",
+     "dpoopd",
+     "dpoodd",
+     "dpoopd",
+     "dpoodd",
+     "dpoopd",
+     "dpoodd",
+     "dDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "plastron",
+   "bone": "body",
+   "from": [
+    3.6,
+    14.0,
+    5.0
+   ],
+   "to": [
+    12.4,
+    23.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHHH"
+    ],
+    "south": [
+     "hhhhhhhhh",
+     "dpdoooppd",
+     "dpdoooppd",
+     "dppoooppd",
+     "ddpooodpd",
+     "dppooopdd",
+     "ddpoooppd",
+     "dppoooppd",
+     "ddpoooppd",
+     "dDDDDDDDd"
+    ],
+    "north": [
+     "hhhhhhhhh",
+     "dppoooppd",
+     "dppoooppd",
+     "dppooopdd",
+     "dppooopdd",
+     "ddpoooddd",
+     "ddpoooppd",
+     "dpdoooppd",
+     "dddoooppd",
+     "dDDDDDDDd"
+    ],
+    "east": [
+     "h",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_0",
+   "bone": "body",
+   "from": [
+    3.85,
+    22.1,
+    5.6
+   ],
+   "to": [
+    4.95,
+    23.3,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_1",
+   "bone": "body",
+   "from": [
+    4.775,
+    21.525,
+    5.6
+   ],
+   "to": [
+    5.875,
+    22.725,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "t"
+    ],
+    "east": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_2",
+   "bone": "body",
+   "from": [
+    5.7,
+    19.75,
+    5.6
+   ],
+   "to": [
+    6.8,
+    20.95,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "west": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_3",
+   "bone": "body",
+   "from": [
+    6.625,
+    19.175,
+    5.6
+   ],
+   "to": [
+    7.725,
+    20.375,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "east": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_4",
+   "bone": "body",
+   "from": [
+    7.55,
+    17.4,
+    5.6
+   ],
+   "to": [
+    8.65,
+    18.6,
+    6.0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "cicatrice_5",
+   "bone": "body",
+   "from": [
+    8.475,
+    16.825,
+    5.6
+   ],
+   "to": [
+    9.575,
+    18.025,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "east": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_6",
+   "bone": "body",
+   "from": [
+    9.4,
+    15.05,
+    5.6
+   ],
+   "to": [
+    10.5,
+    16.25,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "west": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_7",
+   "bone": "body",
+   "from": [
+    10.325,
+    14.475,
+    5.6
+   ],
+   "to": [
+    11.425,
+    15.675,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "east": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_8",
+   "bone": "body",
+   "from": [
+    11.25,
+    12.7,
+    5.6
+   ],
+   "to": [
+    12.35,
+    13.9,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "north": [
+     "t"
+    ],
+    "east": [
+     "t"
+    ],
+    "west": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_eclat",
+   "bone": "body",
+   "from": [
+    7.2,
+    17.4,
+    5.6
+   ],
+   "to": [
+    8.8,
+    19.0,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "EE"
+    ],
+    "east": [
+     "E",
+     "."
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_coeur",
+   "bone": "body",
+   "from": [
+    7.6,
+    17.8,
+    6.2
+   ],
+   "to": [
+    8.4,
+    18.6,
+    6.35
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_braise_3",
+   "bone": "body",
+   "from": [
+    6.925,
+    19.525,
+    6.0
+   ],
+   "to": [
+    7.425,
+    20.025,
+    6.12
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "cicatrice_braise_5",
+   "bone": "body",
+   "from": [
+    8.775,
+    17.175,
+    6.0
+   ],
+   "to": [
+    9.275,
+    17.675,
+    6.12
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    2.8,
+    12.0,
+    -1.2
+   ],
+   "to": [
+    13.2,
+    13.2,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhhhh"
+    ],
+    "east": [
+     "h.....h"
+    ],
+    "west": [
+     "h.....h"
+    ]
+   }
+  },
+  {
+   "name": "bloc_ext_g",
+   "bone": "armL",
+   "from": [
+    -2.8,
+    19.6,
+    -2.2
+   ],
+   "to": [
+    1.0,
+    25.4,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "HHHH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HHHH"
+    ],
+    "south": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "north": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "ddpooppd",
+     "ddpoodpd",
+     "dppooppd",
+     "ddpoopdd",
+     "dDDDDDDd"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "dppooddd",
+     "dppooppd",
+     "dpdoodpd",
+     "dppooppd",
+     "dDDDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "bloc_int_g",
+   "bone": "armL",
+   "from": [
+    1.8,
+    20.4,
+    -2.0
+   ],
+   "to": [
+    5.4,
+    26.0,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "HHHH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HHHH"
+    ],
+    "south": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "north": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "dpdoodpd",
+     "dppoodpd",
+     "dpdooppd",
+     "dpdooppd",
+     "dDDDDDDd"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "dppooppd",
+     "dpdooppd",
+     "dppooppd",
+     "dddoodpd",
+     "dDDDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "faille_g",
+   "bone": "armL",
+   "from": [
+    1.0,
+    20.6,
+    -1.4
+   ],
+   "to": [
+    1.8,
+    25.2,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E",
+     "E",
+     "E",
+     "E",
+     "E",
+     "E"
+    ],
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_0_0",
+   "bone": "armL",
+   "from": [
+    0.65,
+    25.45,
+    0.4
+   ],
+   "to": [
+    2.15,
+    26.95,
+    1.5
+   ],
+   "faces": {
+    "up": [
+     "E."
+    ],
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     "E",
+     "."
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_0_1",
+   "bone": "armL",
+   "from": [
+    1.055,
+    26.875,
+    0.4
+   ],
+   "to": [
+    2.105,
+    27.925,
+    1.5
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_0_2",
+   "bone": "armL",
+   "from": [
+    1.338,
+    27.873,
+    0.4
+   ],
+   "to": [
+    2.073,
+    28.608,
+    1.5
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_1_0",
+   "bone": "armL",
+   "from": [
+    1.4,
+    25.6,
+    2.6
+   ],
+   "to": [
+    2.6,
+    26.8,
+    3.7
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_1_1",
+   "bone": "armL",
+   "from": [
+    1.436,
+    26.74,
+    2.6
+   ],
+   "to": [
+    2.276,
+    27.58,
+    3.7
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_1_2",
+   "bone": "armL",
+   "from": [
+    1.461,
+    27.538,
+    2.6
+   ],
+   "to": [
+    2.049,
+    28.126,
+    3.7
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_2_0",
+   "bone": "armL",
+   "from": [
+    0.3,
+    25.6,
+    -1.4
+   ],
+   "to": [
+    1.5,
+    26.8,
+    -0.3
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_2_1",
+   "bone": "armL",
+   "from": [
+    0.624,
+    26.74,
+    -1.4
+   ],
+   "to": [
+    1.464,
+    27.58,
+    -0.3
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_2_2",
+   "bone": "armL",
+   "from": [
+    0.851,
+    27.538,
+    -1.4
+   ],
+   "to": [
+    1.439,
+    28.126,
+    -0.3
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_3_0",
+   "bone": "armL",
+   "from": [
+    0.5,
+    25.6,
+    4.4
+   ],
+   "to": [
+    1.7,
+    26.8,
+    5.5
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_3_1",
+   "bone": "armL",
+   "from": [
+    0.536,
+    26.74,
+    4.4
+   ],
+   "to": [
+    1.376,
+    27.58,
+    5.5
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_g_3_2",
+   "bone": "armL",
+   "from": [
+    0.561,
+    27.538,
+    4.4
+   ],
+   "to": [
+    1.149,
+    28.126,
+    5.5
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "brassard_g",
+   "bone": "armL",
+   "from": [
+    -0.5,
+    12.0,
+    -0.5
+   ],
+   "to": [
+    4.5,
+    19.6,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HHHHH"
+    ],
+    "south": [
+     "hhhhh",
+     "dpodd",
+     "dDDDd",
+     "dpopd",
+     "ddodd",
+     "dpodd",
+     "dpopd",
+     "dDDDd"
+    ],
+    "north": [
+     "hhhhh",
+     "dpodd",
+     "dDDDd",
+     "dpopd",
+     "dpopd",
+     "dpopd",
+     "dpopd",
+     "dDDDd"
+    ],
+    "east": [
+     "hhhhh",
+     "ddopd",
+     "dDDDd",
+     "dpopd",
+     "dpodd",
+     "dpopd",
+     "dpopd",
+     "dDDDd"
+    ],
+    "west": [
+     "hhhhh",
+     "ddopd",
+     "dDDDd",
+     "dpodd",
+     "ddopd",
+     "dpopd",
+     "dpopd",
+     "dDDDd"
+    ]
+   }
+  },
+  {
+   "name": "arete_g",
+   "bone": "armL",
+   "from": [
+    1.3,
+    13.0,
+    4.5
+   ],
+   "to": [
+    2.7,
+    18.6,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "bloc_ext_d",
+   "bone": "armR",
+   "from": [
+    15.0,
+    19.6,
+    -2.2
+   ],
+   "to": [
+    18.8,
+    25.4,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "HHHH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HHHH"
+    ],
+    "south": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "north": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "dddoodpd",
+     "dppooppd",
+     "dpdooppd",
+     "dppooppd",
+     "dDDDDDDd"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "dppooppd",
+     "dppooppd",
+     "dppooppd",
+     "dpdooppd",
+     "dDDDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "bloc_int_d",
+   "bone": "armR",
+   "from": [
+    10.6,
+    20.4,
+    -2.0
+   ],
+   "to": [
+    14.2,
+    26.0,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "HHHH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HHHH"
+    ],
+    "south": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "north": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "dddoodpd",
+     "dppoodpd",
+     "dppoopdd",
+     "ddpooppd",
+     "dDDDDDDd"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "dpdoopdd",
+     "dddooppd",
+     "dppooddd",
+     "dddooppd",
+     "dDDDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "faille_d",
+   "bone": "armR",
+   "from": [
+    14.2,
+    20.6,
+    -1.4
+   ],
+   "to": [
+    15.0,
+    25.2,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E",
+     "E",
+     "E",
+     "E",
+     "E",
+     "E"
+    ],
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_0_0",
+   "bone": "armR",
+   "from": [
+    13.85,
+    25.45,
+    0.4
+   ],
+   "to": [
+    15.35,
+    26.95,
+    1.5
+   ],
+   "faces": {
+    "up": [
+     ".E"
+    ],
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     "E",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_0_1",
+   "bone": "armR",
+   "from": [
+    13.895,
+    26.875,
+    0.4
+   ],
+   "to": [
+    14.945,
+    27.925,
+    1.5
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_0_2",
+   "bone": "armR",
+   "from": [
+    13.927,
+    27.873,
+    0.4
+   ],
+   "to": [
+    14.662,
+    28.608,
+    1.5
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_1_0",
+   "bone": "armR",
+   "from": [
+    13.4,
+    25.6,
+    2.6
+   ],
+   "to": [
+    14.6,
+    26.8,
+    3.7
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_1_1",
+   "bone": "armR",
+   "from": [
+    13.724,
+    26.74,
+    2.6
+   ],
+   "to": [
+    14.564,
+    27.58,
+    3.7
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_1_2",
+   "bone": "armR",
+   "from": [
+    13.951,
+    27.538,
+    2.6
+   ],
+   "to": [
+    14.539,
+    28.126,
+    3.7
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_2_0",
+   "bone": "armR",
+   "from": [
+    14.5,
+    25.6,
+    -1.4
+   ],
+   "to": [
+    15.7,
+    26.8,
+    -0.3
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_2_1",
+   "bone": "armR",
+   "from": [
+    14.536,
+    26.74,
+    -1.4
+   ],
+   "to": [
+    15.376,
+    27.58,
+    -0.3
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_2_2",
+   "bone": "armR",
+   "from": [
+    14.561,
+    27.538,
+    -1.4
+   ],
+   "to": [
+    15.149,
+    28.126,
+    -0.3
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_3_0",
+   "bone": "armR",
+   "from": [
+    14.3,
+    25.6,
+    4.4
+   ],
+   "to": [
+    15.5,
+    26.8,
+    5.5
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_3_1",
+   "bone": "armR",
+   "from": [
+    14.624,
+    26.74,
+    4.4
+   ],
+   "to": [
+    15.464,
+    27.58,
+    5.5
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "geyser_d_3_2",
+   "bone": "armR",
+   "from": [
+    14.851,
+    27.538,
+    4.4
+   ],
+   "to": [
+    15.439,
+    28.126,
+    5.5
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "brassard_d",
+   "bone": "armR",
+   "from": [
+    11.5,
+    12.0,
+    -0.5
+   ],
+   "to": [
+    16.5,
+    19.6,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HHHHH"
+    ],
+    "south": [
+     "hhhhh",
+     "ddodd",
+     "dDDDd",
+     "dpopd",
+     "dpodd",
+     "dpodd",
+     "ddopd",
+     "dDDDd"
+    ],
+    "north": [
+     "hhhhh",
+     "ddopd",
+     "dDDDd",
+     "dpopd",
+     "ddopd",
+     "dpopd",
+     "dpodd",
+     "dDDDd"
+    ],
+    "east": [
+     "hhhhh",
+     "dpopd",
+     "dDDDd",
+     "dpodd",
+     "dpopd",
+     "dpodd",
+     "dpodd",
+     "dDDDd"
+    ],
+    "west": [
+     "hhhhh",
+     "dpopd",
+     "dDDDd",
+     "dpodd",
+     "dpopd",
+     "ddopd",
+     "dpopd",
+     "dDDDd"
+    ]
+   }
+  },
+  {
+   "name": "arete_d",
+   "bone": "armR",
+   "from": [
+    13.3,
+    13.0,
+    4.5
+   ],
+   "to": [
+    14.7,
+    18.6,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "lame_0_0",
+   "bone": "body",
+   "from": [
+    13.657,
+    21.077,
+    -5.6
+   ],
+   "to": [
+    15.757,
+    23.177,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     ".",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "lame_0_1",
+   "bone": "body",
+   "from": [
+    15.347,
+    21.955,
+    -5.6
+   ],
+   "to": [
+    17.111,
+    23.719,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     ".",
+     "d"
+    ],
+    "west": [
+     "h",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "lame_0_2",
+   "bone": "body",
+   "from": [
+    16.767,
+    22.693,
+    -5.6
+   ],
+   "to": [
+    18.249,
+    24.175,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_0_3",
+   "bone": "body",
+   "from": [
+    17.96,
+    23.312,
+    -5.6
+   ],
+   "to": [
+    19.205,
+    24.557,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_0_4",
+   "bone": "body",
+   "from": [
+    18.962,
+    23.833,
+    -5.6
+   ],
+   "to": [
+    20.008,
+    24.878,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_0_5",
+   "bone": "body",
+   "from": [
+    19.804,
+    24.27,
+    -5.6
+   ],
+   "to": [
+    20.682,
+    25.148,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_1_0",
+   "bone": "body",
+   "from": [
+    11.194,
+    24.012,
+    -5.6
+   ],
+   "to": [
+    13.294,
+    26.112,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E."
+    ],
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     ".",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "lame_1_1",
+   "bone": "body",
+   "from": [
+    12.326,
+    25.556,
+    -5.6
+   ],
+   "to": [
+    14.09,
+    27.32,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E."
+    ],
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     ".",
+     "q"
+    ],
+    "west": [
+     "E",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "lame_1_2",
+   "bone": "body",
+   "from": [
+    13.277,
+    26.853,
+    -5.6
+   ],
+   "to": [
+    14.758,
+    28.335,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_1_3",
+   "bone": "body",
+   "from": [
+    14.075,
+    27.943,
+    -5.6
+   ],
+   "to": [
+    15.32,
+    29.187,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_1_4",
+   "bone": "body",
+   "from": [
+    14.746,
+    28.858,
+    -5.6
+   ],
+   "to": [
+    15.791,
+    29.903,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_1_5",
+   "bone": "body",
+   "from": [
+    15.309,
+    29.627,
+    -5.6
+   ],
+   "to": [
+    16.187,
+    30.505,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_2_0",
+   "bone": "body",
+   "from": [
+    7.83,
+    25.128,
+    -5.6
+   ],
+   "to": [
+    10.23,
+    27.528,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "lame_2_1",
+   "bone": "body",
+   "from": [
+    8.289,
+    27.221,
+    -5.6
+   ],
+   "to": [
+    10.305,
+    29.237,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "lame_2_2",
+   "bone": "body",
+   "from": [
+    8.675,
+    28.98,
+    -5.6
+   ],
+   "to": [
+    10.368,
+    30.673,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "lame_2_3",
+   "bone": "body",
+   "from": [
+    8.999,
+    30.457,
+    -5.6
+   ],
+   "to": [
+    10.421,
+    31.879,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_2_4",
+   "bone": "body",
+   "from": [
+    9.271,
+    31.697,
+    -5.6
+   ],
+   "to": [
+    10.466,
+    32.892,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_2_5",
+   "bone": "body",
+   "from": [
+    9.5,
+    32.74,
+    -5.6
+   ],
+   "to": [
+    10.503,
+    33.743,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_2_6",
+   "bone": "body",
+   "from": [
+    9.692,
+    33.615,
+    -5.6
+   ],
+   "to": [
+    10.535,
+    34.458,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_3_0",
+   "bone": "body",
+   "from": [
+    5.77,
+    25.128,
+    -5.6
+   ],
+   "to": [
+    8.17,
+    27.528,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "lame_3_1",
+   "bone": "body",
+   "from": [
+    5.695,
+    27.221,
+    -5.6
+   ],
+   "to": [
+    7.711,
+    29.237,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "lame_3_2",
+   "bone": "body",
+   "from": [
+    5.632,
+    28.98,
+    -5.6
+   ],
+   "to": [
+    7.325,
+    30.673,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "lame_3_3",
+   "bone": "body",
+   "from": [
+    5.579,
+    30.457,
+    -5.6
+   ],
+   "to": [
+    7.001,
+    31.879,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_3_4",
+   "bone": "body",
+   "from": [
+    5.534,
+    31.697,
+    -5.6
+   ],
+   "to": [
+    6.729,
+    32.892,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_3_5",
+   "bone": "body",
+   "from": [
+    5.497,
+    32.74,
+    -5.6
+   ],
+   "to": [
+    6.5,
+    33.743,
+    -4.4
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_3_6",
+   "bone": "body",
+   "from": [
+    5.465,
+    33.615,
+    -5.6
+   ],
+   "to": [
+    6.308,
+    34.458,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_4_0",
+   "bone": "body",
+   "from": [
+    2.706,
+    24.012,
+    -5.6
+   ],
+   "to": [
+    4.806,
+    26.112,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     ".H"
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     ".",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "lame_4_1",
+   "bone": "body",
+   "from": [
+    1.91,
+    25.556,
+    -5.6
+   ],
+   "to": [
+    3.674,
+    27.32,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     ".H"
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     "h",
+     "."
+    ],
+    "west": [
+     ".",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "lame_4_2",
+   "bone": "body",
+   "from": [
+    1.242,
+    26.853,
+    -5.6
+   ],
+   "to": [
+    2.723,
+    28.335,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_4_3",
+   "bone": "body",
+   "from": [
+    0.68,
+    27.943,
+    -5.6
+   ],
+   "to": [
+    1.925,
+    29.187,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_4_4",
+   "bone": "body",
+   "from": [
+    0.209,
+    28.858,
+    -5.6
+   ],
+   "to": [
+    1.254,
+    29.903,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_4_5",
+   "bone": "body",
+   "from": [
+    -0.187,
+    29.627,
+    -5.6
+   ],
+   "to": [
+    0.691,
+    30.505,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "lame_5_0",
+   "bone": "body",
+   "from": [
+    0.243,
+    21.077,
+    -5.6
+   ],
+   "to": [
+    2.343,
+    23.177,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "EE"
+    ],
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     ".",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "lame_5_1",
+   "bone": "body",
+   "from": [
+    -1.111,
+    21.955,
+    -5.6
+   ],
+   "to": [
+    0.653,
+    23.719,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "EE"
+    ],
+    "south": [
+     "EE",
+     "qq"
+    ],
+    "north": [
+     "EE",
+     "qq"
+    ],
+    "east": [
+     "E",
+     "."
+    ],
+    "west": [
+     ".",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "lame_5_2",
+   "bone": "body",
+   "from": [
+    -2.249,
+    22.693,
+    -5.6
+   ],
+   "to": [
+    -0.767,
+    24.175,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_5_3",
+   "bone": "body",
+   "from": [
+    -3.205,
+    23.312,
+    -5.6
+   ],
+   "to": [
+    -1.96,
+    24.557,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_5_4",
+   "bone": "body",
+   "from": [
+    -4.008,
+    23.833,
+    -5.6
+   ],
+   "to": [
+    -2.962,
+    24.878,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "lame_5_5",
+   "bone": "body",
+   "from": [
+    -4.682,
+    24.27,
+    -5.6
+   ],
+   "to": [
+    -3.804,
+    25.148,
+    -4.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#231c2e",
+  "#1c1625"
+ ]
+}

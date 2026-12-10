@@ -1,0 +1,432 @@
+{
+ "id": "PlankHelmet",
+ "name": "Casque en planches",
+ "slot": "head",
+ "material": "Plank",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#c99259",
+  "b": "#b98450",
+  "s": "#5a3216",
+  "l": "#dba56a",
+  "k": "#2a1608",
+  "v": "#6b8a35",
+  "w": "#4a6426",
+  "f": "#86ad42",
+  "U": "#4f4232",
+  "V": "#463a2c",
+  "X": "#3a3025"
+ },
+ "cubes": [
+  {
+   "name": "toit_0",
+   "bone": "head",
+   "from": [
+    3.4,
+    32,
+    -2.8
+   ],
+   "to": [
+    12.6,
+    33,
+    -0.1
+   ],
+   "faces": {
+    "up": [
+     "lllllllll",
+     "lllllllll",
+     "lllllllll"
+    ],
+    "south": [
+     "lllllllll"
+    ],
+    "north": [
+     "lllllllll"
+    ],
+    "east": [
+     "lll"
+    ],
+    "west": [
+     "lll"
+    ]
+   }
+  },
+  {
+   "name": "toit_1",
+   "bone": "head",
+   "from": [
+    3.4,
+    32,
+    0.2
+   ],
+   "to": [
+    12.6,
+    33,
+    3.1
+   ],
+   "faces": {
+    "up": [
+     "lllllllll",
+     "lllllllll",
+     "lllllllll"
+    ],
+    "south": [
+     "lllllllll"
+    ],
+    "north": [
+     "lllllllll"
+    ],
+    "east": [
+     "lll"
+    ],
+    "west": [
+     "lll"
+    ]
+   }
+  },
+  {
+   "name": "toit_2",
+   "bone": "head",
+   "from": [
+    3.4,
+    32,
+    3.4
+   ],
+   "to": [
+    12.6,
+    33,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "lllllllll",
+     "lllllllll",
+     "lllllllll"
+    ],
+    "south": [
+     "lllllllll"
+    ],
+    "north": [
+     "lllllllll"
+    ],
+    "east": [
+     "lll"
+    ],
+    "west": [
+     "lll"
+    ]
+   }
+  },
+  {
+   "name": "cote_g",
+   "bone": "head",
+   "from": [
+    3,
+    25.6,
+    -1.8
+   ],
+   "to": [
+    4,
+    32,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     ".",
+     "k",
+     "b",
+     "a",
+     "k",
+     "s"
+    ],
+    "north": [
+     ".",
+     "k",
+     "b",
+     "a",
+     "k",
+     "s"
+    ],
+    "east": [
+     "........",
+     "aaaaaaaa",
+     "bbbbbbbb",
+     "aaaaaaaa",
+     "aaaaaaaa",
+     "ssssssss"
+    ],
+    "west": [
+     "........",
+     "aaaaaaaa",
+     "bbbbbbbb",
+     "aaaaaaaa",
+     "aaaaaaaa",
+     "ssssssss"
+    ]
+   }
+  },
+  {
+   "name": "cote_d",
+   "bone": "head",
+   "from": [
+    12,
+    25.6,
+    -1.8
+   ],
+   "to": [
+    13,
+    32,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     ".",
+     "k",
+     "a",
+     "b",
+     "k",
+     "s"
+    ],
+    "north": [
+     ".",
+     "k",
+     "a",
+     "b",
+     "k",
+     "s"
+    ],
+    "east": [
+     "........",
+     "aaaaaaaa",
+     "aaaaaaaa",
+     "bbbbbbbb",
+     "aaaaaaaa",
+     "ssssssss"
+    ],
+    "west": [
+     "........",
+     "aaaaaaaa",
+     "aaaaaaaa",
+     "bbbbbbbb",
+     "aaaaaaaa",
+     "ssssssss"
+    ]
+   }
+  },
+  {
+   "name": "dos",
+   "bone": "head",
+   "from": [
+    4,
+    25.6,
+    -3
+   ],
+   "to": [
+    12,
+    32,
+    -2
+   ],
+   "faces": {
+    "south": [
+     "........",
+     "aaaakaaa",
+     "bbbbbbbb",
+     "aaaaaaaa",
+     "aaaakaaa",
+     "ssssssss"
+    ],
+    "north": [
+     "........",
+     "aaaakaaa",
+     "bbbbbbbb",
+     "aaaaaaaa",
+     "aaaakaaa",
+     "ssssssss"
+    ],
+    "east": [
+     ".",
+     "a",
+     "b",
+     "a",
+     "a",
+     "s"
+    ],
+    "west": [
+     ".",
+     "a",
+     "b",
+     "a",
+     "a",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "front",
+   "bone": "head",
+   "from": [
+    4,
+    30.4,
+    6
+   ],
+   "to": [
+    12,
+    32,
+    7
+   ],
+   "faces": {}
+  },
+  {
+   "name": "joue_g",
+   "bone": "head",
+   "from": [
+    4,
+    25.4,
+    6
+   ],
+   "to": [
+    5.6,
+    30.4,
+    7
+   ],
+   "faces": {
+    "south": [
+     "ll",
+     "ak",
+     "bb",
+     "ak",
+     "ss"
+    ],
+    "north": [
+     "ll",
+     "ak",
+     "bb",
+     "ak",
+     "ss"
+    ],
+    "east": [
+     "l",
+     "a",
+     "b",
+     "a",
+     "s"
+    ],
+    "west": [
+     "l",
+     "a",
+     "b",
+     "a",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "joue_d",
+   "bone": "head",
+   "from": [
+    10.4,
+    25.4,
+    6
+   ],
+   "to": [
+    12,
+    30.4,
+    7
+   ],
+   "faces": {
+    "south": [
+     "ll",
+     "ak",
+     "bb",
+     "ak",
+     "ss"
+    ],
+    "north": [
+     "ll",
+     "ak",
+     "bb",
+     "ak",
+     "ss"
+    ],
+    "east": [
+     "l",
+     "a",
+     "b",
+     "a",
+     "s"
+    ],
+    "west": [
+     "l",
+     "a",
+     "b",
+     "a",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "nasal",
+   "bone": "head",
+   "from": [
+    7.4,
+    27.0,
+    6.2
+   ],
+   "to": [
+    8.6,
+    30.4,
+    7.2
+   ],
+   "faces": {
+    "south": [
+     "l",
+     "k",
+     "s"
+    ],
+    "north": [
+     "l",
+     "k",
+     "s"
+    ],
+    "east": [
+     "l",
+     "a",
+     "s"
+    ],
+    "west": [
+     "l",
+     "a",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "liane",
+   "bone": "head",
+   "from": [
+    2.7,
+    30.8,
+    -3.3
+   ],
+   "to": [
+    13.3,
+    31.8,
+    7.3
+   ],
+   "faces": {
+    "south": [
+     "fwvwvwvwvwv"
+    ],
+    "north": [
+     "vwvwvwvwvwv"
+    ],
+    "east": [
+     "vwvwvwvwvwv"
+    ],
+    "west": [
+     "vwvwvwvwvwv"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,355 @@
+{
+ "id": "BoneStuddedLeggings",
+ "name": "Chausses de silex",
+ "slot": "legs",
+ "material": "BoneStudded",
+ "weight": "Moyen",
+ "palette": {
+  "k": "#101419",
+  "s": "#333b45",
+  "m": "#4f5b67",
+  "n": "#6b7884",
+  "e": "#aebbc6",
+  "w": "#bdbaa9",
+  "L": "#1c201a",
+  "N": "#262b23",
+  "O": "#454e3f",
+  "r": "#3a2616",
+  "R": "#24170d",
+  "y": "#8f8a6a",
+  "p": "#4a5664",
+  "o": "#56636f",
+  "t": "#6c7b8c",
+  "u": "#3f4956"
+ },
+ "cubes": [
+  {
+   "name": "chausse_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.0,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "LLNN",
+     "LLNN",
+     "LLNN",
+     "LLNN",
+     "NNLL"
+    ],
+    "south": [
+     "LLLL",
+     "LLLL",
+     "LLNN",
+     "LLNN",
+     "....",
+     "N..L",
+     "LLLL",
+     "kkkk"
+    ],
+    "north": [
+     "NNLL",
+     "NNLL",
+     "LLLL",
+     "LLLL",
+     "LLNN",
+     "LLNN",
+     "LLLL",
+     "kkkk"
+    ],
+    "west": [
+     "LLLLO",
+     "LLLLL",
+     "LLLLO",
+     "LLLLL",
+     "NNNNO",
+     "NNNNL",
+     "LLLLO",
+     "kkkkk"
+    ]
+   }
+  },
+  {
+   "name": "genou_g",
+   "bone": "legL",
+   "from": [
+    4.15,
+    6.2,
+    4.5
+   ],
+   "to": [
+    7.35,
+    8.6,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "e.e",
+     "s.s"
+    ],
+    "east": [
+     "e",
+     "s"
+    ],
+    "west": [
+     "e",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_g",
+   "bone": "legL",
+   "from": [
+    5.15,
+    6.8,
+    5.2
+   ],
+   "to": [
+    6.35,
+    8.0,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "genou_g_g",
+   "bone": "legL",
+   "from": [
+    3.75,
+    7.0,
+    4.5
+   ],
+   "to": [
+    4.15,
+    7.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "genou_d_g",
+   "bone": "legL",
+   "from": [
+    7.35,
+    7.0,
+    4.5
+   ],
+   "to": [
+    7.75,
+    7.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "chausse_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.0,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "LLNN"
+    ],
+    "south": [
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "....",
+     "L..L",
+     "LLNN",
+     "kkkk"
+    ],
+    "north": [
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "NNLL",
+     "NNLL",
+     "LLNN",
+     "kkkk"
+    ],
+    "east": [
+     "LLLLO",
+     "LLLLL",
+     "LLLLO",
+     "LLLLL",
+     "LLLLO",
+     "LLLLL",
+     "LLLLO",
+     "kkkkk"
+    ]
+   }
+  },
+  {
+   "name": "genou_d",
+   "bone": "legR",
+   "from": [
+    8.65,
+    6.2,
+    4.5
+   ],
+   "to": [
+    11.85,
+    8.6,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "e.e",
+     "s.s"
+    ],
+    "east": [
+     "e",
+     "s"
+    ],
+    "west": [
+     "e",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_d",
+   "bone": "legR",
+   "from": [
+    9.65,
+    6.8,
+    5.2
+   ],
+   "to": [
+    10.85,
+    8.0,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "genou_g_d",
+   "bone": "legR",
+   "from": [
+    8.25,
+    7.0,
+    4.5
+   ],
+   "to": [
+    8.65,
+    7.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "genou_d_d",
+   "bone": "legR",
+   "from": [
+    11.85,
+    7.0,
+    4.5
+   ],
+   "to": [
+    12.25,
+    7.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#22262a",
+  "#1c1f22"
+ ]
+}

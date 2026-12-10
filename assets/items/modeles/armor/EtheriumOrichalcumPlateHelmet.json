@@ -1,0 +1,691 @@
+{
+ "id": "EtheriumOrichalcumPlateHelmet",
+ "name": "Heaume en étherium (orichalque)",
+ "slot": "head",
+ "material": "EtheriumOrichalcum",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#5a1622",
+  "A": "#7a2433",
+  "K": "#2a0a10",
+  "i": "#12040a",
+  "g": "#f2c84b",
+  "L": "#2a1418",
+  "N": "#1a0b0e",
+  "m": "#4a1220",
+  "M": "#5e1a2a",
+  "h": "#fff6dc",
+  "H": "#ffe28a",
+  "o": "#f2c84b",
+  "p": "#dcaa30",
+  "d": "#a8741c",
+  "D": "#5e3a0c",
+  "b": "#ffffff",
+  "e": "#ffe0d8",
+  "E": "#e0203a",
+  "q": "#8e0c1e",
+  "t": "#c8102e"
+ },
+ "cubes": [
+  {
+   "name": "heaume",
+   "bone": "head",
+   "from": [
+    4.0,
+    23.4,
+    -3.0
+   ],
+   "to": [
+    12.0,
+    33.0,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "dddddddd",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "dHHHHHHd",
+     "dddddddd"
+    ],
+    "south": [
+     "dhhhhhhd",
+     "dpoHHopd",
+     "dpo..opd",
+     "dpoHHopd",
+     "d......d",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dddddddd"
+    ],
+    "north": [
+     "dhhhhhhd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dddddddd"
+    ],
+    "east": [
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d"
+    ],
+    "west": [
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d"
+    ]
+   }
+  },
+  {
+   "name": "heaume_cotes",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.4,
+    -2.0
+   ],
+   "to": [
+    13.0,
+    33.0,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "dddddddddd"
+    ],
+    "south": [
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d"
+    ],
+    "north": [
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d",
+     "d........d"
+    ],
+    "east": [
+     "dhhhhhhd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dddddddd"
+    ],
+    "west": [
+     "dhhhhhhd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dpoHHopd",
+     "dddddddd"
+    ]
+   }
+  },
+  {
+   "name": "dome",
+   "bone": "head",
+   "from": [
+    4.4,
+    33.0,
+    -1.6
+   ],
+   "to": [
+    11.6,
+    34.0,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "ddddddd",
+     "dHHHHHd",
+     "dHHHHHd",
+     "d.....d",
+     "dHHHHHd",
+     "dHHHHHd",
+     "ddddddd"
+    ],
+    "south": [
+     "ddddddd"
+    ],
+    "north": [
+     "ddddddd"
+    ],
+    "east": [
+     "ddddddd"
+    ],
+    "west": [
+     "ddddddd"
+    ]
+   }
+  },
+  {
+   "name": "joyau",
+   "bone": "head",
+   "from": [
+    7.3,
+    30.0,
+    7.2
+   ],
+   "to": [
+    8.7,
+    31.4,
+    7.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "rayon_0",
+   "bone": "head",
+   "from": [
+    4.0,
+    34.0,
+    1.6
+   ],
+   "to": [
+    4.8,
+    35.2,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "rayon_bout_0",
+   "bone": "head",
+   "from": [
+    4.15,
+    35.2,
+    1.8
+   ],
+   "to": [
+    4.65,
+    35.8,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "rayon_1",
+   "bone": "head",
+   "from": [
+    5.2,
+    34.0,
+    1.6
+   ],
+   "to": [
+    6.0,
+    36.0,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "h",
+     "d"
+    ],
+    "north": [
+     "h",
+     "d"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "rayon_bout_1",
+   "bone": "head",
+   "from": [
+    5.35,
+    36.0,
+    1.8
+   ],
+   "to": [
+    5.85,
+    36.6,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "rayon_2",
+   "bone": "head",
+   "from": [
+    6.4,
+    34.0,
+    1.6
+   ],
+   "to": [
+    7.2,
+    36.8,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "h",
+     "o",
+     "d"
+    ],
+    "north": [
+     "h",
+     "o",
+     "d"
+    ],
+    "east": [
+     "h",
+     "o",
+     "d"
+    ],
+    "west": [
+     "h",
+     "o",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "rayon_bout_2",
+   "bone": "head",
+   "from": [
+    6.55,
+    36.8,
+    1.8
+   ],
+   "to": [
+    7.05,
+    37.4,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "rayon_3",
+   "bone": "head",
+   "from": [
+    7.6,
+    34.0,
+    1.6
+   ],
+   "to": [
+    8.4,
+    37.4,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "h",
+     "o",
+     "d"
+    ],
+    "north": [
+     "h",
+     "o",
+     "d"
+    ],
+    "east": [
+     "h",
+     "o",
+     "d"
+    ],
+    "west": [
+     "h",
+     "o",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "rayon_bout_3",
+   "bone": "head",
+   "from": [
+    7.75,
+    37.4,
+    1.8
+   ],
+   "to": [
+    8.25,
+    38.0,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "rayon_4",
+   "bone": "head",
+   "from": [
+    8.8,
+    34.0,
+    1.6
+   ],
+   "to": [
+    9.6,
+    36.8,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "h",
+     "o",
+     "d"
+    ],
+    "north": [
+     "h",
+     "o",
+     "d"
+    ],
+    "east": [
+     "h",
+     "o",
+     "d"
+    ],
+    "west": [
+     "h",
+     "o",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "rayon_bout_4",
+   "bone": "head",
+   "from": [
+    8.95,
+    36.8,
+    1.8
+   ],
+   "to": [
+    9.45,
+    37.4,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "rayon_5",
+   "bone": "head",
+   "from": [
+    10.0,
+    34.0,
+    1.6
+   ],
+   "to": [
+    10.8,
+    36.0,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "h",
+     "d"
+    ],
+    "north": [
+     "h",
+     "d"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "rayon_bout_5",
+   "bone": "head",
+   "from": [
+    10.15,
+    36.0,
+    1.8
+   ],
+   "to": [
+    10.65,
+    36.6,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "rayon_6",
+   "bone": "head",
+   "from": [
+    11.2,
+    34.0,
+    1.6
+   ],
+   "to": [
+    12.0,
+    35.2,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "rayon_bout_6",
+   "bone": "head",
+   "from": [
+    11.35,
+    35.2,
+    1.8
+   ],
+   "to": [
+    11.85,
+    35.8,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  }
+ ]
+}

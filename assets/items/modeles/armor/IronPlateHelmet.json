@@ -1,0 +1,321 @@
+{
+ "id": "IronPlateHelmet",
+ "name": "Heaume en fer",
+ "slot": "head",
+ "material": "Iron",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#7e5236",
+  "A": "#91603f",
+  "c": "#71482f",
+  "C": "#553521",
+  "K": "#1b120c",
+  "r": "#a4553d",
+  "R": "#6b2a14",
+  "L": "#3a2410",
+  "N": "#24100a",
+  "s": "#2c2622",
+  "S": "#221d1a",
+  "h": "#e4eaee",
+  "H": "#d0d9de",
+  "o": "#a3adb3",
+  "p": "#929ca3",
+  "d": "#6b767e",
+  "D": "#363e44",
+  "b": "#eef2f4"
+ },
+ "cubes": [
+  {
+   "name": "timbre",
+   "bone": "head",
+   "from": [
+    4.0,
+    23.6,
+    -3.0
+   ],
+   "to": [
+    12.0,
+    32.6,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhh",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "hhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhh",
+     "oooHHooo",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "DDDDDDDD"
+    ],
+    "north": [
+     "hhhhhhhh",
+     "oopHHooo",
+     "oooHHoop",
+     "dopHHpoo",
+     "oppHHooo",
+     "pooHHopo",
+     "oooHHooo",
+     "popooopo",
+     "DDDDDDDD"
+    ],
+    "east": [
+     "h........h",
+     "o........o",
+     "p........o",
+     "o........p",
+     "o........d",
+     "o........o",
+     "o........p",
+     "o........o",
+     "D........D"
+    ],
+    "west": [
+     "h........h",
+     "o........o",
+     "o........o",
+     "p........o",
+     "o........p",
+     "o........o",
+     "p........o",
+     "o........o",
+     "D........D"
+    ]
+   }
+  },
+  {
+   "name": "timbre_cotes",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.6,
+    -2.0
+   ],
+   "to": [
+    13.0,
+    32.6,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h"
+    ],
+    "south": [
+     "h........h",
+     "o........o",
+     "o........o",
+     "o........o",
+     "o........o",
+     "d........o",
+     "o........o",
+     "p........o",
+     "D........D"
+    ],
+    "north": [
+     "h........h",
+     "d........o",
+     "o........o",
+     "p........o",
+     "o........o",
+     "p........o",
+     "o........p",
+     "o........o",
+     "D........D"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "poodoooo",
+     "oopdopop",
+     "oooooooo",
+     "opdooopo",
+     "dooooooo",
+     "oooooppo",
+     "oopddooo",
+     "DDDDDDDD"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "ooppoooo",
+     "oopoopoo",
+     "ooopoopo",
+     "dooooooo",
+     "poooooop",
+     "oopopppo",
+     "oooooppo",
+     "DDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "dome_1",
+   "bone": "head",
+   "from": [
+    4.0,
+    32.6,
+    -2.0
+   ],
+   "to": [
+    12.0,
+    33.6,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhh",
+     "h......h",
+     "h......h",
+     "h......h",
+     "h......h",
+     "h......h",
+     "h......h",
+     "hhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhh"
+    ],
+    "east": [
+     "hhhhhhhh"
+    ],
+    "west": [
+     "hhhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "dome_2",
+   "bone": "head",
+   "from": [
+    5.4,
+    33.6,
+    -0.6
+   ],
+   "to": [
+    10.6,
+    34.4,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh"
+    ],
+    "north": [
+     "hhhhh"
+    ],
+    "east": [
+     "hhhhh"
+    ],
+    "west": [
+     "hhhhh"
+    ]
+   }
+  },
+  {
+   "name": "visiere",
+   "bone": "head",
+   "from": [
+    3.8,
+    24.6,
+    7.0
+   ],
+   "to": [
+    12.2,
+    30.6,
+    8.0
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhh",
+     "pboooobo",
+     "dDDDDDDo",
+     "ooo..poo",
+     "pbp..oDp",
+     "DDD..DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p",
+     "p",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "visiere_bec",
+   "bone": "head",
+   "from": [
+    6.6,
+    25.0,
+    8.0
+   ],
+   "to": [
+    9.4,
+    28.0,
+    8.8
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "ooo",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "D"
+    ]
+   }
+  }
+ ]
+}

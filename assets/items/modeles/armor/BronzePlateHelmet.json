@@ -1,0 +1,268 @@
+{
+ "id": "BronzePlateHelmet",
+ "name": "Heaume en bronze",
+ "slot": "head",
+ "material": "Bronze",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "heaume",
+   "bone": "head",
+   "from": [
+    3.2,
+    23.4,
+    -3.0
+   ],
+   "to": [
+    12.8,
+    33.4,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "hhhh..hhhh",
+     "hHHH..HHHh",
+     "hHHH..HHHh",
+     "hHHH..HHHh",
+     "hHHH..HHHh",
+     "hHHH..HHHh",
+     "hHHH..HHHh",
+     "hHHH..HHHh",
+     "hHHH..HHHh",
+     "hhhh..hhhh"
+    ],
+    "south": [
+     "hhhhhhhhhh",
+     "oopopoopoo",
+     "dopoodpoop",
+     "oooopopodo",
+     "..........",
+     "p...oo...o",
+     "oo......po",
+     "ooop..ooop",
+     "..........",
+     ".........."
+    ],
+    "north": [
+     "hhhhhhhhhh",
+     "pooooooooo",
+     "oooooooopo",
+     "oopppooooo",
+     "ooopodoooo",
+     "popoopoooo",
+     "oopdopodoo",
+     "opoooooooo",
+     "opopooooop",
+     ".........."
+    ],
+    "east": [
+     "hhhhhhhhhh",
+     "oooooooooo",
+     "poopopppoo",
+     "poooooooop",
+     "opoooooooo",
+     "poooopoooo",
+     "ooopppoppo",
+     "oopoopoooo",
+     "..oopoopoo",
+     "..DDDD...."
+    ],
+    "west": [
+     "hhhhhhhhhh",
+     "poopoooppo",
+     "oopooooooo",
+     "popoopopoo",
+     "oooooopooo",
+     "opooooppoo",
+     "ooooooodpo",
+     "oooooooooo",
+     "opooooop..",
+     "....DDDD.."
+    ]
+   }
+  },
+  {
+   "name": "joues",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.0,
+    5.4
+   ],
+   "to": [
+    13.0,
+    25.8,
+    7.4
+   ],
+   "faces": {
+    "south": [
+     "hhhh..hhhh",
+     "oopo..ooop",
+     "DDDD..DDDD"
+    ],
+    "east": [
+     "hh",
+     "oo",
+     "DD"
+    ],
+    "west": [
+     "hh",
+     "oo",
+     "DD"
+    ]
+   }
+  },
+  {
+   "name": "couvre_nuque",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.0,
+    -3.6
+   ],
+   "to": [
+    13.0,
+    24.6,
+    1.0
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhhh",
+     "..........",
+     "..........",
+     "..........",
+     ".........."
+    ],
+    "north": [
+     "hhhhhhhhhh",
+     "DDDDDDDDDD"
+    ],
+    "east": [
+     "hhhhh",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhh",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "arcade",
+   "bone": "head",
+   "from": [
+    3.4,
+    28.6,
+    7.0
+   ],
+   "to": [
+    12.6,
+    29.4,
+    7.5
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhhh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "crete",
+   "bone": "head",
+   "from": [
+    7.3,
+    33.4,
+    -3.4
+   ],
+   "to": [
+    8.7,
+    35.4,
+    6.4
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "h",
+     "."
+    ],
+    "north": [
+     "h",
+     "D"
+    ],
+    "east": [
+     "hhhhhhhhhh",
+     ".........."
+    ],
+    "west": [
+     "hhhhhhhhhh",
+     ".........."
+    ]
+   }
+  },
+  {
+   "name": "crete_base",
+   "bone": "head",
+   "from": [
+    6.8,
+    33.4,
+    -3.0
+   ],
+   "to": [
+    9.2,
+    34.0,
+    6.6
+   ],
+   "faces": {
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "hhhhhhhhhh"
+    ],
+    "west": [
+     "hhhhhhhhhh"
+    ]
+   }
+  }
+ ]
+}

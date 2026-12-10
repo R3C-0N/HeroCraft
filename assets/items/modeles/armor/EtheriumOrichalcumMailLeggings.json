@@ -1,0 +1,515 @@
+{
+ "id": "EtheriumOrichalcumMailLeggings",
+ "name": "Braies en étherium (orichalque)",
+ "slot": "legs",
+ "material": "EtheriumOrichalcum",
+ "weight": "Léger",
+ "palette": {
+  "a": "#5a1622",
+  "A": "#7a2433",
+  "K": "#2a0a10",
+  "i": "#12040a",
+  "g": "#f2c84b",
+  "L": "#2a1418",
+  "N": "#1a0b0e",
+  "m": "#4a1220",
+  "M": "#5e1a2a",
+  "h": "#fff6dc",
+  "H": "#ffe28a",
+  "o": "#f2c84b",
+  "p": "#dcaa30",
+  "d": "#a8741c",
+  "D": "#5e3a0c",
+  "b": "#ffffff",
+  "e": "#ffe0d8",
+  "E": "#e0203a",
+  "q": "#8e0c1e",
+  "t": "#c8102e"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "Mm..",
+     "mm..",
+     "mm..",
+     "mm..",
+     "mM..",
+     "Mm..",
+     "mm..",
+     "KK.."
+    ],
+    "north": [
+     "..mm",
+     "..mm",
+     "..mM",
+     "..Mm",
+     "..mm",
+     "..mm",
+     "..mm",
+     "..KK"
+    ],
+    "west": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "..mm",
+     "..mm",
+     "..mM",
+     "..Mm",
+     "..mm",
+     "..mm",
+     "..mm",
+     "..KK"
+    ],
+    "north": [
+     "Mm..",
+     "mm..",
+     "mm..",
+     "mm..",
+     "mM..",
+     "Mm..",
+     "mm..",
+     "KK.."
+    ],
+    "east": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "tabard_av",
+   "bone": "body",
+   "from": [
+    6.3,
+    3.1,
+    4.5
+   ],
+   "to": [
+    9.7,
+    12.6,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "AAA",
+     "aaa",
+     "aaa",
+     "a.a",
+     "aaa",
+     "aaa",
+     "aaa",
+     "aaa",
+     "aaa",
+     "KKK"
+    ],
+    "north": [
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "KKK"
+    ]
+   }
+  },
+  {
+   "name": "tabard_av_g",
+   "bone": "body",
+   "from": [
+    5.85,
+    2.65,
+    4.45
+   ],
+   "to": [
+    6.3,
+    12.6,
+    5.15
+   ],
+   "faces": {
+    "south": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ],
+    "north": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "o",
+     "o"
+    ],
+    "west": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ]
+   }
+  },
+  {
+   "name": "tabard_av_d",
+   "bone": "body",
+   "from": [
+    9.7,
+    2.65,
+    4.45
+   ],
+   "to": [
+    10.15,
+    12.6,
+    5.15
+   ],
+   "faces": {
+    "south": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ],
+    "north": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "o",
+     "o"
+    ],
+    "east": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ]
+   }
+  },
+  {
+   "name": "tabard_av_bas",
+   "bone": "body",
+   "from": [
+    6.3,
+    2.65,
+    4.45
+   ],
+   "to": [
+    9.7,
+    3.1,
+    5.15
+   ],
+   "faces": {
+    "south": [
+     "ooo"
+    ],
+    "north": [
+     "ooo"
+    ]
+   }
+  },
+  {
+   "name": "tabard_dos",
+   "bone": "body",
+   "from": [
+    6.3,
+    3.9,
+    -1.1
+   ],
+   "to": [
+    9.7,
+    12.6,
+    -0.5
+   ],
+   "faces": {
+    "south": [
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "KKK"
+    ],
+    "north": [
+     "AAA",
+     "aaa",
+     "aaa",
+     "aaa",
+     "aaa",
+     "aaa",
+     "aaa",
+     "aaa",
+     "KKK"
+    ]
+   }
+  },
+  {
+   "name": "tabard_dos_g",
+   "bone": "body",
+   "from": [
+    5.85,
+    3.45,
+    -1.15
+   ],
+   "to": [
+    6.3,
+    12.6,
+    -0.45
+   ],
+   "faces": {
+    "south": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "o"
+    ],
+    "north": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ],
+    "west": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ]
+   }
+  },
+  {
+   "name": "tabard_dos_d",
+   "bone": "body",
+   "from": [
+    9.7,
+    3.45,
+    -1.15
+   ],
+   "to": [
+    10.15,
+    12.6,
+    -0.45
+   ],
+   "faces": {
+    "south": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "o"
+    ],
+    "north": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ],
+    "east": [
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o"
+    ]
+   }
+  },
+  {
+   "name": "tabard_dos_bas",
+   "bone": "body",
+   "from": [
+    6.3,
+    3.45,
+    -1.15
+   ],
+   "to": [
+    9.7,
+    3.9,
+    -0.45
+   ],
+   "faces": {
+    "south": [
+     "ooo"
+    ],
+    "north": [
+     "ooo"
+    ]
+   }
+  },
+  {
+   "name": "tabard_soleil",
+   "bone": "body",
+   "from": [
+    7.4,
+    8.4,
+    5.1
+   ],
+   "to": [
+    8.6,
+    9.6,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.1,
+    12.2,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    13.0,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "oooooooooo"
+    ],
+    "north": [
+     "ooo....ooo"
+    ],
+    "east": [
+     "oooooo"
+    ],
+    "west": [
+     "oooooo"
+    ],
+    "up": [
+     "hhhhhhhhhh",
+     "hhhhhhhhhh",
+     "hhhhhhhhhh",
+     "hhhhhhhhhh",
+     "hhhhhhhhhh",
+     "hhhhhhhhhh"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#3a1418",
+  "#2e1013"
+ ]
+}

@@ -1,0 +1,455 @@
+{
+ "id": "MithrilScaleHelmet",
+ "name": "Camail en mithril",
+ "slot": "head",
+ "material": "Mithril",
+ "weight": "Moyen",
+ "palette": {
+  "s": "#33527a",
+  "S": "#26405f",
+  "n": "#0b131e",
+  "h": "#ffffff",
+  "H": "#e6f5ff",
+  "o": "#b8d2ea",
+  "p": "#a5c2de",
+  "d": "#7099bc",
+  "D": "#33527a",
+  "b": "#bff4fa"
+ },
+ "cubes": [
+  {
+   "name": "calotte",
+   "bone": "head",
+   "from": [
+    3.4,
+    29.8,
+    -2.8
+   ],
+   "to": [
+    12.6,
+    33.0,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh.hhhh",
+     "hhhh.hhhh",
+     "hhhh.hhhh",
+     "hhhh.hhhh",
+     "hhhh.hhhh",
+     "hhhh.hhhh",
+     "hhhh.hhhh",
+     "hhhhhhhhh",
+     "hhhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhhh",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "north": [
+     "hhhhhhhhh",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "east": [
+     "hhhhhhhhh",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "west": [
+     "hhhhhhhhh",
+     "dooHHoood",
+     "ddddddddd"
+    ]
+   }
+  },
+  {
+   "name": "front_v",
+   "bone": "head",
+   "from": [
+    7.3,
+    28.6,
+    6.6
+   ],
+   "to": [
+    8.7,
+    29.8,
+    7.1
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "sourcil_g",
+   "bone": "head",
+   "from": [
+    3.4,
+    29.4,
+    6.6
+   ],
+   "to": [
+    6.2,
+    29.8,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh"
+    ],
+    "north": [
+     "hh."
+    ],
+    "east": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "sourcil_d",
+   "bone": "head",
+   "from": [
+    9.8,
+    29.4,
+    6.6
+   ],
+   "to": [
+    12.6,
+    29.8,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh"
+    ],
+    "north": [
+     ".hh"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "joue_g",
+   "bone": "head",
+   "from": [
+    3.0,
+    24.8,
+    1.8
+   ],
+   "to": [
+    4.2,
+    29.8,
+    6.8
+   ],
+   "faces": {
+    "south": [
+     "h",
+     "d",
+     "d",
+     ".",
+     "."
+    ],
+    "east": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     ".oHod",
+     ".dddd"
+    ],
+    "west": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "joue_courbe_g",
+   "bone": "head",
+   "from": [
+    3.2,
+    24.6,
+    5.8
+   ],
+   "to": [
+    4.8,
+    26.6,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     ".h"
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "h.",
+     "d."
+    ],
+    "east": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "joue_d",
+   "bone": "head",
+   "from": [
+    11.8,
+    24.8,
+    1.8
+   ],
+   "to": [
+    13.0,
+    29.8,
+    6.8
+   ],
+   "faces": {
+    "south": [
+     "h",
+     "d",
+     "d",
+     ".",
+     "."
+    ],
+    "east": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHo.",
+     "dddd."
+    ]
+   }
+  },
+  {
+   "name": "joue_courbe_d",
+   "bone": "head",
+   "from": [
+    11.2,
+    24.6,
+    5.8
+   ],
+   "to": [
+    12.8,
+    26.6,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "h."
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     ".h",
+     ".d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "couvre_nuque",
+   "bone": "head",
+   "from": [
+    3.0,
+    24.6,
+    -3.4
+   ],
+   "to": [
+    13.0,
+    29.8,
+    1.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhhh",
+     "..........",
+     "..........",
+     "..........",
+     ".........."
+    ],
+    "south": [
+     ".hhhhhhhh.",
+     ".ooHHHooo.",
+     ".ooHHHooo.",
+     ".ooHHHooo.",
+     ".dddddddd."
+    ],
+    "north": [
+     "hhhhhhhhhh",
+     "dooHHHoood",
+     "dooHHHoood",
+     "dooHHHoood",
+     "dddddddddd"
+    ],
+    "east": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "aileron",
+   "bone": "head",
+   "from": [
+    7.6,
+    33.0,
+    -3.0
+   ],
+   "to": [
+    8.4,
+    34.2,
+    4.0
+   ],
+   "faces": {
+    "up": [
+     ".",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "east": [
+     "hhhhhhh"
+    ],
+    "west": [
+     "hhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "aileron_haut",
+   "bone": "head",
+   "from": [
+    7.6,
+    33.6,
+    -4.6
+   ],
+   "to": [
+    8.4,
+    35.2,
+    -2.4
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h"
+    ],
+    "south": [
+     "h",
+     "."
+    ],
+    "north": [
+     "h",
+     "d"
+    ],
+    "east": [
+     "hh",
+     "dd"
+    ],
+    "west": [
+     "hh",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "gorgerin",
+   "bone": "head",
+   "from": [
+    3.4,
+    22.6,
+    -2.6
+   ],
+   "to": [
+    12.6,
+    24.6,
+    6.6
+   ],
+   "faces": {
+    "south": [
+     "SssssSsss",
+     "nnnnnnnnn"
+    ],
+    "north": [
+     "SssssSsss",
+     "nnnnnnnnn"
+    ],
+    "east": [
+     "SssssSsss",
+     "nnnnnnnnn"
+    ],
+    "west": [
+     "SssssSsss",
+     "nnnnnnnnn"
+    ],
+    "up": [
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     "sSssssSss",
+     "SssssSsss",
+     "ssssSssss",
+     "sssSssssS",
+     ".sSssssS."
+    ]
+   }
+  }
+ ]
+}

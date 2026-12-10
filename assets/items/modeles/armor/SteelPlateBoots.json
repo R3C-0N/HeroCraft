@@ -1,0 +1,341 @@
+{
+ "id": "SteelPlateBoots",
+ "name": "Solerets en acier",
+ "slot": "feet",
+ "material": "Steel",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#f2f7fb",
+  "H": "#dee8f2",
+  "o": "#b2bfcb",
+  "p": "#a1aebb",
+  "d": "#7a8998",
+  "D": "#3c4653",
+  "b": "#ffffff",
+  "g": "#f5c542",
+  "y": "#ffe08c",
+  "Y": "#4a2c0a"
+ },
+ "cubes": [
+  {
+   "name": "soleret_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    0,
+    -1.2
+   ],
+   "to": [
+    8.0,
+    2.6,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "d...d",
+     "D...D"
+    ],
+    "north": [
+     "hhhhh",
+     "dd.dd",
+     "DD.DD"
+    ],
+    "west": [
+     "hhhhhhh",
+     "ddddddd",
+     "DDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "pointe1_g",
+   "bone": "legL",
+   "from": [
+    3.6,
+    0,
+    5.6
+   ],
+   "to": [
+    7.4,
+    1.8,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "D..D"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_g",
+   "bone": "legL",
+   "from": [
+    4.7,
+    0,
+    6.8
+   ],
+   "to": [
+    6.3,
+    1.2,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "talon_g",
+   "bone": "legL",
+   "from": [
+    4.7,
+    0,
+    -2.0
+   ],
+   "to": [
+    6.3,
+    1.4,
+    -1.2
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "north": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "cheville_g",
+   "bone": "legL",
+   "from": [
+    2.7,
+    2.6,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    3.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhhh"
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "west": [
+     "hhhhhh"
+    ],
+    "up": [
+     "hhhhhh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "soleret_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -1.2
+   ],
+   "to": [
+    13.0,
+    2.6,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "d...d",
+     "D...D"
+    ],
+    "north": [
+     "hhhhh",
+     "dd.dd",
+     "DD.DD"
+    ],
+    "east": [
+     "hhhhhhh",
+     "ddddddd",
+     "DDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "pointe1_d",
+   "bone": "legR",
+   "from": [
+    8.6,
+    0,
+    5.6
+   ],
+   "to": [
+    12.4,
+    1.8,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "D..D"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_d",
+   "bone": "legR",
+   "from": [
+    9.7,
+    0,
+    6.8
+   ],
+   "to": [
+    11.3,
+    1.2,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "talon_d",
+   "bone": "legR",
+   "from": [
+    9.7,
+    0,
+    -2.0
+   ],
+   "to": [
+    11.3,
+    1.4,
+    -1.2
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "north": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "cheville_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    2.6,
+    -0.9
+   ],
+   "to": [
+    13.3,
+    3.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhhh"
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "east": [
+     "hhhhhh"
+    ],
+    "up": [
+     "hhhhhh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hhhhhh"
+    ]
+   }
+  }
+ ]
+}

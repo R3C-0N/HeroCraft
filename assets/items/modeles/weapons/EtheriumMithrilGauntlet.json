@@ -1,0 +1,478 @@
+{
+ "id": "EtheriumMithrilGauntlet",
+ "name": "Gantelet en étherium (mithril)",
+ "slot": "hand",
+ "material": "EtheriumMithril",
+ "weight": "",
+ "palette": {
+  "E": "#c8ffe6",
+  "B": "#ffffff",
+  "M": "#e6f0fa",
+  "S": "#b2c4d8",
+  "F": "#2ee6a0",
+  "w": "#1a2740",
+  "W": "#3fd6c0",
+  "G": "#eef6ff",
+  "g": "#a9c4dc",
+  "j": "#2ee6a0",
+  "e": "#2ee6a0",
+  "q": "#c8ffe6",
+  "r": "#2ee6a0",
+  "v": "#2ee6a0",
+  "l": "#1a2740"
+ },
+ "cubes": [
+  {
+   "name": "base",
+   "bone": "armR",
+   "from": [
+    11.3,
+    11.6,
+    -0.7
+   ],
+   "to": [
+    16.7,
+    18.0,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "south": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "north": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "east": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "west": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ]
+   }
+  },
+  {
+   "name": "manchette",
+   "bone": "armR",
+   "from": [
+    11.05,
+    17.8,
+    -0.95
+   ],
+   "to": [
+    16.95,
+    19.3,
+    4.95
+   ],
+   "faces": {
+    "up": [
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "south": [
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "north": [
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "east": [
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "west": [
+     "GGGGGG",
+     "GGGGGG"
+    ]
+   }
+  },
+  {
+   "name": "jointures",
+   "bone": "armR",
+   "from": [
+    11.7,
+    11.2,
+    4.6
+   ],
+   "to": [
+    16.3,
+    13.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "BBBBB"
+    ],
+    "south": [
+     "BBBBB",
+     "BBBBB"
+    ],
+    "east": [
+     "B",
+     "B"
+    ],
+    "west": [
+     "B",
+     "B"
+    ]
+   }
+  },
+  {
+   "name": "dos",
+   "bone": "armR",
+   "from": [
+    16.65,
+    13.1,
+    0.6
+   ],
+   "to": [
+    17.0,
+    17.0,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "S",
+     "S",
+     "S"
+    ],
+    "south": [
+     "S",
+     "S",
+     "S",
+     "S"
+    ],
+    "north": [
+     "S",
+     "S",
+     "S",
+     "S"
+    ],
+    "east": [
+     "S..",
+     "SSS",
+     "S.S",
+     "SSS"
+    ]
+   }
+  },
+  {
+   "name": "gemme",
+   "bone": "armR",
+   "from": [
+    16.6,
+    14.6,
+    1.6
+   ],
+   "to": [
+    17.0,
+    15.6,
+    2.4
+   ],
+   "faces": {}
+  },
+  {
+   "name": "fx_0",
+   "bone": "armR",
+   "from": [
+    13.7,
+    18.0,
+    1.4
+   ],
+   "to": [
+    14.3,
+    18.6,
+    2.0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "fx_1",
+   "bone": "armR",
+   "from": [
+    13.775,
+    18.9,
+    2.8
+   ],
+   "to": [
+    14.225,
+    19.35,
+    3.25
+   ],
+   "faces": {
+    "up": [
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "fx_2",
+   "bone": "armR",
+   "from": [
+    13.75,
+    12.0,
+    2.4
+   ],
+   "to": [
+    14.25,
+    12.5,
+    2.9
+   ],
+   "faces": {}
+  },
+  {
+   "name": "gx_0",
+   "bone": "armR",
+   "from": [
+    17.05,
+    16.4,
+    -0.2
+   ],
+   "to": [
+    17.35,
+    17.1,
+    2.6
+   ],
+   "faces": {
+    "up": [
+     "G",
+     ".",
+     "."
+    ],
+    "south": [
+     "G"
+    ],
+    "north": [
+     "G"
+    ],
+    "east": [
+     "GGG"
+    ],
+    "west": [
+     "G.."
+    ]
+   }
+  },
+  {
+   "name": "gx_1",
+   "bone": "armR",
+   "from": [
+    17.05,
+    17.15,
+    0.35
+   ],
+   "to": [
+    17.35,
+    17.85,
+    3.35
+   ],
+   "faces": {
+    "up": [
+     "g",
+     ".",
+     "."
+    ],
+    "south": [
+     "g"
+    ],
+    "north": [
+     "g"
+    ],
+    "east": [
+     "ggg"
+    ],
+    "west": [
+     "ggg"
+    ]
+   }
+  },
+  {
+   "name": "gx_2",
+   "bone": "armR",
+   "from": [
+    17.05,
+    17.9,
+    0.9
+   ],
+   "to": [
+    17.35,
+    18.6,
+    4.1
+   ],
+   "faces": {
+    "up": [
+     "G",
+     ".",
+     "."
+    ],
+    "south": [
+     "G"
+    ],
+    "north": [
+     "G"
+    ],
+    "east": [
+     "GGG"
+    ],
+    "west": [
+     "GGG"
+    ]
+   }
+  },
+  {
+   "name": "gx_3",
+   "bone": "armR",
+   "from": [
+    17.05,
+    18.65,
+    1.45
+   ],
+   "to": [
+    17.35,
+    19.35,
+    4.85
+   ],
+   "faces": {
+    "south": [
+     "g"
+    ],
+    "north": [
+     "g"
+    ],
+    "east": [
+     "ggg"
+    ],
+    "west": [
+     "ggg"
+    ]
+   }
+  },
+  {
+   "name": "gx_4",
+   "bone": "armR",
+   "from": [
+    17.05,
+    19.4,
+    2.0
+   ],
+   "to": [
+    17.35,
+    20.1,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "G",
+     ".",
+     ".",
+     "."
+    ],
+    "south": [
+     "G"
+    ],
+    "north": [
+     "G"
+    ],
+    "east": [
+     "GGGG"
+    ],
+    "west": [
+     "GGGG"
+    ]
+   }
+  },
+  {
+   "name": "gx_5",
+   "bone": "armR",
+   "from": [
+    17.05,
+    20.15,
+    2.55
+   ],
+   "to": [
+    17.35,
+    20.85,
+    6.35
+   ],
+   "faces": {
+    "up": [
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "south": [
+     "g"
+    ],
+    "north": [
+     "g"
+    ],
+    "east": [
+     "gggg"
+    ],
+    "west": [
+     "gggg"
+    ]
+   }
+  },
+  {
+   "name": "gx_6",
+   "bone": "armR",
+   "from": [
+    17.05,
+    14.3,
+    1.5
+   ],
+   "to": [
+    17.4,
+    15.3,
+    2.5
+   ],
+   "faces": {
+    "up": [
+     "q"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ]
+   }
+  }
+ ]
+}

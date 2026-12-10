@@ -1,0 +1,401 @@
+{
+ "id": "AdamantineMailHelmet",
+ "name": "Capuche en adamantine",
+ "slot": "head",
+ "material": "Adamantine",
+ "weight": "Léger",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "capuche",
+   "bone": "head",
+   "from": [
+    3.4,
+    24.4,
+    -2.6
+   ],
+   "to": [
+    12.6,
+    32.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA"
+    ],
+    "south": [
+     ".........",
+     ".........",
+     "a.......s",
+     "a.......s",
+     "A.......s",
+     "a.......s",
+     "a.......s",
+     "K.......K"
+    ],
+    "north": [
+     "AAAAAAAAA",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "east": [
+     "AAAAAAAAA",
+     "AaaAaaaAa",
+     "AaAaaaAaa",
+     "aAaaaAaaa",
+     "AaaaAaaaA",
+     "aaaAaaaAA",
+     "AaAaaaAaa",
+     "KKKKKKKKK"
+    ],
+    "west": [
+     "AAAAAAAAA",
+     "aaaAaAaAa",
+     "aaAaaAAaa",
+     "aAaaaAaaa",
+     "AaaaAaaaA",
+     "aaaAaaaAa",
+     "aAAaaaAaa",
+     "KKKKKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "fond",
+   "bone": "head",
+   "from": [
+    3.6,
+    24.4,
+    -3.4
+   ],
+   "to": [
+    12.4,
+    31.2,
+    -2.6
+   ],
+   "faces": {
+    "north": [
+     "AA.....AA",
+     "aa.....As",
+     "aa.....as",
+     "aAsAAsaas",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "east": [
+     "A",
+     "A",
+     "A",
+     "a",
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "A",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "marche_dos",
+   "bone": "head",
+   "from": [
+    3.8,
+    31.2,
+    -3.0
+   ],
+   "to": [
+    12.2,
+    32.2,
+    -2.6
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAA"
+    ],
+    "north": [
+     "AAAAAAAA"
+    ],
+    "east": [
+     "A"
+    ],
+    "west": [
+     "A"
+    ]
+   }
+  },
+  {
+   "name": "bas_dos",
+   "bone": "head",
+   "from": [
+    3.8,
+    24.4,
+    -3.9
+   ],
+   "to": [
+    12.2,
+    27.4,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAA"
+    ],
+    "north": [
+     "AA....AA",
+     "aasAasAA",
+     "KKKKKKKK"
+    ],
+    "east": [
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pli",
+   "bone": "head",
+   "from": [
+    5.2,
+    28.0,
+    -4.2
+   ],
+   "to": [
+    10.8,
+    31.8,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "AAAAAA"
+    ],
+    "south": [
+     "AAAAAA",
+     "......",
+     "......",
+     "......"
+    ],
+    "north": [
+     "AAAAAA",
+     "aasAas",
+     "aasaas",
+     "K....K"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pli_bas",
+   "bone": "head",
+   "from": [
+    6.2,
+    26.2,
+    -4.6
+   ],
+   "to": [
+    9.8,
+    28.8,
+    -3.9
+   ],
+   "faces": {
+    "up": [
+     "AAAA"
+    ],
+    "south": [
+     "....",
+     "aasA",
+     "...."
+    ],
+    "north": [
+     "AAAA",
+     "aasA",
+     "KKKK"
+    ],
+    "east": [
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "visiere_g",
+   "bone": "head",
+   "from": [
+    3.4,
+    30.2,
+    6.6
+   ],
+   "to": [
+    6.4,
+    32.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "KKK"
+    ],
+    "south": [
+     "aaa",
+     "aaa",
+     "vvv"
+    ],
+    "east": [
+     ".",
+     ".",
+     "v"
+    ],
+    "west": [
+     "a",
+     "a",
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "visiere_c",
+   "bone": "head",
+   "from": [
+    6.4,
+    30.9,
+    6.6
+   ],
+   "to": [
+    9.6,
+    32.8,
+    7.5
+   ],
+   "faces": {
+    "up": [
+     "KKK"
+    ],
+    "south": [
+     "aaa",
+     "vvv"
+    ]
+   }
+  },
+  {
+   "name": "visiere_d",
+   "bone": "head",
+   "from": [
+    9.6,
+    30.2,
+    6.6
+   ],
+   "to": [
+    12.6,
+    32.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "KKK"
+    ],
+    "south": [
+     "aaa",
+     "aaa",
+     "vvv"
+    ],
+    "east": [
+     "a",
+     "a",
+     "v"
+    ],
+    "west": [
+     ".",
+     ".",
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "col",
+   "bone": "body",
+   "from": [
+    3.3,
+    23.6,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    24.4,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "vvvvvvvvv"
+    ],
+    "north": [
+     "vvvvvvvvv"
+    ],
+    "east": [
+     "vvvvv"
+    ],
+    "west": [
+     "vvvvv"
+    ]
+   }
+  }
+ ]
+}

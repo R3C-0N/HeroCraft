@@ -1,0 +1,191 @@
+{
+ "id": "CopperGauntlet",
+ "name": "Gantelet en cuivre",
+ "slot": "hand",
+ "material": "Copper",
+ "weight": "",
+ "palette": {
+  "E": "#f6c48e",
+  "B": "#e09a58",
+  "M": "#c4733a",
+  "S": "#9a5226",
+  "F": "#d8884a",
+  "w": "#7a5230",
+  "W": "#5e3c20",
+  "G": "#8a4820",
+  "g": "#e8a868",
+  "j": "#e8a868",
+  "e": "#d8884a",
+  "q": "#f6c48e",
+  "r": "#d8884a",
+  "v": "#d8884a",
+  "l": "#5a3a22"
+ },
+ "cubes": [
+  {
+   "name": "base",
+   "bone": "armR",
+   "from": [
+    11.3,
+    11.6,
+    -0.7
+   ],
+   "to": [
+    16.7,
+    18.0,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "south": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "north": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "east": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "west": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ]
+   }
+  },
+  {
+   "name": "manchette",
+   "bone": "armR",
+   "from": [
+    11.05,
+    17.8,
+    -0.95
+   ],
+   "to": [
+    16.95,
+    19.3,
+    4.95
+   ],
+   "faces": {
+    "up": [
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "south": [
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "north": [
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "east": [
+     "GGGGGG",
+     "GGGGGG"
+    ],
+    "west": [
+     "GGGGGG",
+     "GGGGGG"
+    ]
+   }
+  },
+  {
+   "name": "jointures",
+   "bone": "armR",
+   "from": [
+    11.7,
+    11.2,
+    4.6
+   ],
+   "to": [
+    16.3,
+    13.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "BBBBB"
+    ],
+    "south": [
+     "BBBBB",
+     "BBBBB"
+    ],
+    "east": [
+     "B",
+     "B"
+    ],
+    "west": [
+     "B",
+     "B"
+    ]
+   }
+  },
+  {
+   "name": "dos",
+   "bone": "armR",
+   "from": [
+    16.65,
+    13.1,
+    0.6
+   ],
+   "to": [
+    17.0,
+    17.0,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "S",
+     "S",
+     "S"
+    ],
+    "south": [
+     "S",
+     "S",
+     "S",
+     "S"
+    ],
+    "north": [
+     "S",
+     "S",
+     "S",
+     "S"
+    ],
+    "east": [
+     "SSS",
+     "SSS",
+     "SSS",
+     "SSS"
+    ]
+   }
+  }
+ ]
+}

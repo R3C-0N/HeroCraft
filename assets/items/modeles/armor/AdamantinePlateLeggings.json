@@ -1,0 +1,364 @@
+{
+ "id": "AdamantinePlateLeggings",
+ "name": "Grèves en adamantine",
+ "slot": "legs",
+ "material": "Adamantine",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "cuissard_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hhhhh"
+    ],
+    "south": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "h...h"
+    ],
+    "north": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "hDDDh"
+    ],
+    "west": [
+     "HHHHHH",
+     "hdooph",
+     "hpooph",
+     "hDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "greve_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    7.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hhhhh"
+    ],
+    "south": [
+     "H...H",
+     "hpoph",
+     "hvvvh",
+     "hpoph",
+     "hvvvh",
+     "hDDDh"
+    ],
+    "north": [
+     "HHHHH",
+     "hpoph",
+     "hvvvh",
+     "hpodh",
+     "hvvvh",
+     "hDDDh"
+    ],
+    "east": [
+     "HHHHHH",
+     "hpooph",
+     "hvvvvh",
+     "hpooph",
+     "hvvvvh",
+     "hDDDDh"
+    ],
+    "west": [
+     "HHHHHH",
+     "hpooph",
+     "hvvvvh",
+     "hpoodh",
+     "hvvvvh",
+     "hDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    7.0,
+    4.7
+   ],
+   "to": [
+    7.3,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "h..h",
+     "hDDh"
+    ],
+    "north": [
+     "....",
+     "hovh",
+     "...."
+    ],
+    "east": [
+     "H",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_g",
+   "bone": "legL",
+   "from": [
+    4.9,
+    7.6,
+    5.8
+   ],
+   "to": [
+    6.1,
+    9.2,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "V"
+    ],
+    "south": [
+     "v",
+     "v"
+    ],
+    "east": [
+     "v",
+     "v"
+    ],
+    "west": [
+     "v",
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "cuissard_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    13.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hhhhh"
+    ],
+    "south": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "h...h"
+    ],
+    "north": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "hDDDh"
+    ],
+    "east": [
+     "HHHHHH",
+     "hpooph",
+     "hpooph",
+     "hDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "greve_d",
+   "bone": "legR",
+   "from": [
+    8.1,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    12.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hoooh",
+     "hhhhh"
+    ],
+    "south": [
+     "H...H",
+     "hpodh",
+     "hvvvh",
+     "hpoph",
+     "hvvvh",
+     "hDDDh"
+    ],
+    "north": [
+     "HHHHH",
+     "hpoph",
+     "hvvvh",
+     "hpoph",
+     "hvvvh",
+     "hDDDh"
+    ],
+    "east": [
+     "HHHHHH",
+     "hpooph",
+     "hvvvvh",
+     "hpooph",
+     "hvvvvh",
+     "hDDDDh"
+    ],
+    "west": [
+     "HHHHHH",
+     "hpooph",
+     "hvvvvh",
+     "hpoodh",
+     "hvvvvh",
+     "hDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_d",
+   "bone": "legR",
+   "from": [
+    8.7,
+    7.0,
+    4.7
+   ],
+   "to": [
+    12.3,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "h..h",
+     "hDDh"
+    ],
+    "north": [
+     "....",
+     "hovh",
+     "...."
+    ],
+    "east": [
+     "H",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_d",
+   "bone": "legR",
+   "from": [
+    9.9,
+    7.6,
+    5.8
+   ],
+   "to": [
+    11.1,
+    9.2,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "V"
+    ],
+    "south": [
+     "v",
+     "v"
+    ],
+    "east": [
+     "v",
+     "v"
+    ],
+    "west": [
+     "v",
+     "v"
+    ]
+   }
+  }
+ ]
+}

@@ -434,6 +434,10 @@ impl App {
             let figure = hero_figure.get(&legend.appearance);
             let mut pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
             pose.glow = local_morph.glow;
+            // L'armure portée et l'objet tenu, le bras qui le tient levé vers l'avant
+            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
+            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
+            outfit.raise_holding_arm(&mut pose);
             if let Some((form, s)) = &local_morph.shape {
                 silhouette(frame, form, *s, &legend.appearance, figure, &pose, camera.player_pos, camera.player_yaw);
             } else {
@@ -453,6 +457,8 @@ impl App {
                 } else {
                     hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
                 }
+                let place = hero_model::world_placement(&legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+                crate::equipment_models::push_outfit(frame, &legend.appearance, figure, &pose, &outfit, false, &place);
                 // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
                 for graft in skill_play.hero_grafts().into_iter().filter_map(|g| skill_models::graft(&g)) {
                     let slot = state.villager_texture(creature_render::SheetSource::Fixed(&graft.id, &graft.texture));
@@ -512,11 +518,22 @@ impl App {
             let figure = hero_figure.get(&legend.appearance);
             let pose = skill_play.hero_pose(0.0, figure.units_per_block(&legend.appearance));
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            // Un objet tenu (pas un bloc) fait l'arme ; sa couleur d'acier en attendant les vraies armes
-            let weapon = held.filter(|item| item.block().is_none()).map(|_| [0.72, 0.74, 0.78, 1.0]);
+            // L'objet tenu montre son modèle ; un objet qui n'en a pas (pas un bloc) fait une arme
+            // simple couleur d'acier
+            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
+            let weapon = held.filter(|item| item.block().is_none() && outfit.held.is_none()).map(|_| [0.72, 0.74, 0.78, 1.0]);
             let (_, _, _, look) = camera.look_vectors();
-            let (right, left) =
-                hero_model::push_first_person_arms(frame, &legend.appearance, figure, camera.eye_position(), look, &pose, weapon, block);
+            let (right, left) = hero_model::push_first_person_arms(
+                frame,
+                &legend.appearance,
+                figure,
+                camera.eye_position(),
+                look,
+                &pose,
+                weapon,
+                Some(&outfit),
+                block,
+            );
             hero_anchors.right_hand = right;
             hero_anchors.left_hand = left;
         }

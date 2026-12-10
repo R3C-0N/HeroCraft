@@ -1,0 +1,266 @@
+{
+ "id": "AdamantineScaleLeggings",
+ "name": "Chausses en adamantine",
+ "slot": "legs",
+ "material": "Adamantine",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "chausse_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "north": [
+     "AAAA",
+     "aasA",
+     "aasa",
+     "aAsa",
+     "Aasa",
+     "aasA",
+     "aasa",
+     "KKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aavAa",
+     "aaAaa",
+     "aAvaa",
+     "AavaA",
+     "aaaAa",
+     "AAvAa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "cuisse_g",
+   "bone": "legL",
+   "from": [
+    3.9,
+    8.6,
+    4.5
+   ],
+   "to": [
+    7.6,
+    12.2,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "tibia_g",
+   "bone": "legL",
+   "from": [
+    3.9,
+    4.6,
+    4.5
+   ],
+   "to": [
+    7.6,
+    8.2,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "chausse_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "north": [
+     "AAAA",
+     "aasA",
+     "aasa",
+     "aAsa",
+     "AAsa",
+     "AAsA",
+     "aasa",
+     "KKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "aAvAa",
+     "aaAaa",
+     "aAvaa",
+     "AavaA",
+     "aaaAa",
+     "aavaa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "cuisse_d",
+   "bone": "legR",
+   "from": [
+    8.4,
+    8.6,
+    4.5
+   ],
+   "to": [
+    12.1,
+    12.2,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "tibia_d",
+   "bone": "legR",
+   "from": [
+    8.4,
+    4.6,
+    4.5
+   ],
+   "to": [
+    12.1,
+    8.2,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2a272e",
+  "#232026"
+ ]
+}

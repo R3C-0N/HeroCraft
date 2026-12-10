@@ -1,0 +1,433 @@
+{
+ "id": "BoneLeggings",
+ "name": "Grèves en os",
+ "slot": "legs",
+ "material": "Bone",
+ "weight": "Lourd",
+ "palette": {
+  "i": "#f4eccd",
+  "b": "#d3c79e",
+  "c": "#c2b58a",
+  "d": "#9a8e6b",
+  "x": "#4a4130",
+  "r": "#3a2416",
+  "R": "#24100a",
+  "q": "#a4553d"
+ },
+ "cubes": [
+  {
+   "name": "tibia_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    3.4,
+    4.2
+   ],
+   "to": [
+    8.2,
+    11.6,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "bbbbb",
+     "iiiii"
+    ],
+    "south": [
+     "i...i",
+     "b...b",
+     ".....",
+     "cbxbb",
+     "bbxbb",
+     "bcbbb",
+     ".....",
+     "ddxdd"
+    ],
+    "north": [
+     "iiiii",
+     "bbbbb",
+     ".....",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     ".....",
+     "ddddd"
+    ],
+    "west": [
+     "ii",
+     "bb",
+     "..",
+     "bb",
+     "bb",
+     "bb",
+     "..",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "rotule_g",
+   "bone": "legL",
+   "from": [
+    4.3,
+    9.6,
+    5.8
+   ],
+   "to": [
+    7.3,
+    11.4,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "ibb"
+    ],
+    "south": [
+     "iii",
+     "ddd"
+    ],
+    "east": [
+     "i",
+     "d"
+    ],
+    "west": [
+     "i",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "plaque_cote_g",
+   "bone": "legL",
+   "from": [
+    2.4,
+    4.4,
+    0.2
+   ],
+   "to": [
+    3.4,
+    11.2,
+    3.8
+   ],
+   "faces": {
+    "up": [
+     "b",
+     "i",
+     "b",
+     "i"
+    ],
+    "south": [
+     "i",
+     "c",
+     ".",
+     "b",
+     "b",
+     "b",
+     "."
+    ],
+    "north": [
+     "i",
+     "b",
+     ".",
+     "b",
+     "b",
+     "b",
+     "."
+    ],
+    "east": [
+     "iiii",
+     "bbbb",
+     "....",
+     "bbxb",
+     "bbbb",
+     "bbxb",
+     "...."
+    ],
+    "west": [
+     "iiii",
+     "bbbb",
+     "....",
+     "bbbb",
+     "bbbb",
+     "dbbb",
+     "...."
+    ]
+   }
+  },
+  {
+   "name": "sangle_haut_g",
+   "bone": "legL",
+   "from": [
+    2.1,
+    8.2,
+    -0.4
+   ],
+   "to": [
+    8.3,
+    9.2,
+    6.1
+   ],
+   "faces": {
+    "south": [
+     "RrrrRr"
+    ],
+    "north": [
+     "RrrrRr"
+    ],
+    "west": [
+     "RrrrRr"
+    ],
+    "up": [
+     "RrrrRr",
+     ".rrRrr",
+     ".rRrrr",
+     ".RrrrR",
+     "R.....",
+     "r....."
+    ]
+   }
+  },
+  {
+   "name": "sangle_bas_g",
+   "bone": "legL",
+   "from": [
+    2.1,
+    4.6,
+    -0.4
+   ],
+   "to": [
+    8.3,
+    5.6,
+    6.1
+   ],
+   "faces": {
+    "south": [
+     "RrrrRr"
+    ],
+    "north": [
+     "RrrrRr"
+    ],
+    "west": [
+     "RrrrRr"
+    ],
+    "up": [
+     "RrrrRr",
+     ".rrRrr",
+     ".rRrrr",
+     ".RrrrR",
+     "R.....",
+     "r....."
+    ]
+   }
+  },
+  {
+   "name": "tibia_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    3.4,
+    4.2
+   ],
+   "to": [
+    12.6,
+    11.6,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "bibii",
+     "iiibi"
+    ],
+    "south": [
+     "i...i",
+     "b...b",
+     ".....",
+     "bbxbb",
+     "bbxbb",
+     "bbbbb",
+     ".....",
+     "ddxdd"
+    ],
+    "north": [
+     "iiiii",
+     "bbbbx",
+     ".....",
+     "bcbbx",
+     "bbbbx",
+     "bbbbb",
+     ".....",
+     "ddddd"
+    ],
+    "east": [
+     "ii",
+     "bb",
+     "..",
+     "bb",
+     "bb",
+     "bb",
+     "..",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "rotule_d",
+   "bone": "legR",
+   "from": [
+    8.7,
+    9.6,
+    5.8
+   ],
+   "to": [
+    11.7,
+    11.4,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "iib"
+    ],
+    "south": [
+     "iii",
+     "ddd"
+    ],
+    "east": [
+     "i",
+     "d"
+    ],
+    "west": [
+     "i",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "plaque_cote_d",
+   "bone": "legR",
+   "from": [
+    12.6,
+    4.4,
+    0.2
+   ],
+   "to": [
+    13.6,
+    11.2,
+    3.8
+   ],
+   "faces": {
+    "up": [
+     "i",
+     "b",
+     "b",
+     "b"
+    ],
+    "south": [
+     "i",
+     "b",
+     ".",
+     "b",
+     "b",
+     "b",
+     "."
+    ],
+    "north": [
+     "i",
+     "b",
+     ".",
+     "b",
+     "b",
+     "b",
+     "."
+    ],
+    "east": [
+     "iiii",
+     "xbbb",
+     "....",
+     "bbbb",
+     "xbbb",
+     "xbcb",
+     "...."
+    ],
+    "west": [
+     "iiii",
+     "bbbb",
+     "....",
+     "bbxb",
+     "bbbb",
+     "bbxb",
+     "...."
+    ]
+   }
+  },
+  {
+   "name": "sangle_haut_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    8.2,
+    -0.4
+   ],
+   "to": [
+    13.9,
+    9.2,
+    6.1
+   ],
+   "faces": {
+    "south": [
+     "RrrrRr"
+    ],
+    "north": [
+     "RrrrRr"
+    ],
+    "east": [
+     "RrrrRr"
+    ],
+    "up": [
+     "RrrrRr",
+     "rrrRr.",
+     "rrRrr.",
+     "rRrrr.",
+     ".....r",
+     ".....r"
+    ]
+   }
+  },
+  {
+   "name": "sangle_bas_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    4.6,
+    -0.4
+   ],
+   "to": [
+    13.9,
+    5.6,
+    6.1
+   ],
+   "faces": {
+    "south": [
+     "RrrrRr"
+    ],
+    "north": [
+     "RrrrRr"
+    ],
+    "east": [
+     "RrrrRr"
+    ],
+    "up": [
+     "RrrrRr",
+     "rrrRr.",
+     "rrRrr.",
+     "rRrrr.",
+     ".....r",
+     ".....r"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#4a2228",
+  "#3e1d22"
+ ]
+}

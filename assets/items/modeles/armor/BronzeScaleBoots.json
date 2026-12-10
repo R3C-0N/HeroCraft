@@ -1,0 +1,223 @@
+{
+ "id": "BronzeScaleBoots",
+ "name": "Bottes en bronze",
+ "slot": "feet",
+ "material": "Bronze",
+ "weight": "Moyen",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    5.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     ".....",
+     "ooHop",
+     ".....",
+     "poHoo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     ".....",
+     "ooHoo",
+     ".....",
+     "ppHpp",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhh",
+     ".....",
+     "ooooo",
+     ".....",
+     "ppoop",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "sangle_1_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    1.8,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    2.8,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "RRRRR"
+    ],
+    "north": [
+     "RRRRR"
+    ],
+    "west": [
+     "RRRRRR"
+    ]
+   }
+  },
+  {
+   "name": "sangle_2_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    4.0,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    5.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "RRRRR"
+    ],
+    "north": [
+     "RRRRR"
+    ],
+    "west": [
+     "RRRRRR"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    5.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     ".....",
+     "poHoo",
+     ".....",
+     "ooHoo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     ".....",
+     "poHop",
+     ".....",
+     "ooHoo",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhh",
+     ".....",
+     "ooooo",
+     ".....",
+     "odppp",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "sangle_1_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    1.8,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    2.8,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "RRRRR"
+    ],
+    "north": [
+     "RRRRR"
+    ],
+    "east": [
+     "RRRRRR"
+    ]
+   }
+  },
+  {
+   "name": "sangle_2_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    4.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    5.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "RRRRR"
+    ],
+    "north": [
+     "RRRRR"
+    ],
+    "east": [
+     "RRRRRR"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,1069 @@
+{
+ "id": "EtheriumMithrilScaleChestplate",
+ "name": "Brigandine en étherium (mithril)",
+ "slot": "chest",
+ "material": "EtheriumMithril",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#3a4658",
+  "A": "#4d5b70",
+  "K": "#1c2330",
+  "i": "#0a0e16",
+  "g": "#a9c4dc",
+  "L": "#222a36",
+  "N": "#151a23",
+  "m": "#1a2740",
+  "M": "#243656",
+  "h": "#ffffff",
+  "H": "#eef6ff",
+  "o": "#c6d6e8",
+  "p": "#b2c4d8",
+  "d": "#7f9cba",
+  "D": "#3a5578",
+  "b": "#d8fff0",
+  "e": "#c8ffe6",
+  "E": "#2ee6a0",
+  "q": "#0f8a68",
+  "t": "#3fd6c0"
+ },
+ "cubes": [
+  {
+   "name": "dessous",
+   "bone": "body",
+   "from": [
+    3.4,
+    11.0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    24.4,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "MmmmmMmmm",
+     "mmmmMmmmm",
+     "mmmMmmmmM",
+     "mmMmmmmMm",
+     "mMmmmmMmm"
+    ],
+    "south": [
+     "MmmmmMmmm",
+     "mmmmMmmmm",
+     "mmmMmmmmM",
+     "mmMmmmmMm",
+     "mMmmmmMmm",
+     "MmmmmMmmm",
+     "mmmmMmmmm",
+     "mmmMmmmmM",
+     "mmMmmmmMm",
+     "mMmmmmMmm",
+     "MmmmmMmmm",
+     "mmmmMmmmm",
+     "KKKKKKKKK"
+    ],
+    "north": [
+     "MmmmmMmmm",
+     "mmmmMmmmm",
+     "mmmMmmmmM",
+     "mmMmmmmMm",
+     "mMmmmmMmm",
+     "MmmmmMmmm",
+     "mmmmMmmmm",
+     "mmmMmmmmM",
+     "mmMmmmmMm",
+     "mMmmmmMmm",
+     "MmmmmMmmm",
+     "mmmmMmmmm",
+     "KKKKKKKKK"
+    ],
+    "east": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ],
+    "west": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    15.0,
+    4.6
+   ],
+   "to": [
+    5.8,
+    23.4,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "south": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    15.0,
+    -1.4
+   ],
+   "to": [
+    5.8,
+    23.4,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "north": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_1",
+   "bone": "body",
+   "from": [
+    5.9,
+    13.6,
+    4.6
+   ],
+   "to": [
+    7.8,
+    23.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "south": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "g.",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_1",
+   "bone": "body",
+   "from": [
+    5.9,
+    13.6,
+    -1.4
+   ],
+   "to": [
+    7.8,
+    23.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "north": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_2",
+   "bone": "body",
+   "from": [
+    8.2,
+    13.6,
+    4.6
+   ],
+   "to": [
+    10.1,
+    23.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "south": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     ".g",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_2",
+   "bone": "body",
+   "from": [
+    8.2,
+    13.6,
+    -1.4
+   ],
+   "to": [
+    10.1,
+    23.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "north": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_3",
+   "bone": "body",
+   "from": [
+    10.2,
+    15.0,
+    4.6
+   ],
+   "to": [
+    12.4,
+    23.4,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "south": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_3",
+   "bone": "body",
+   "from": [
+    10.2,
+    15.0,
+    -1.4
+   ],
+   "to": [
+    12.4,
+    23.4,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "gg"
+    ],
+    "north": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "noyau",
+   "bone": "body",
+   "from": [
+    7.0,
+    17.2,
+    5.6
+   ],
+   "to": [
+    9.0,
+    19.2,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "EE"
+    ],
+    "south": [
+     "EE",
+     "EE"
+    ],
+    "east": [
+     "E",
+     "E"
+    ],
+    "west": [
+     "E",
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.2,
+    12.4,
+    -1.0
+   ],
+   "to": [
+    12.8,
+    13.4,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "KKKKKKKKKK"
+    ],
+    "north": [
+     "KKKKKKKKKK"
+    ],
+    "east": [
+     "K....K"
+    ],
+    "west": [
+     "K....K"
+    ]
+   }
+  },
+  {
+   "name": "manche_g",
+   "bone": "armL",
+   "from": [
+    -0.2,
+    16.4,
+    -0.2
+   ],
+   "to": [
+    4.2,
+    21.2,
+    4.2
+   ],
+   "faces": {
+    "up": [
+     "Mmm.",
+     "mmm.",
+     "mmm.",
+     "mmM."
+    ],
+    "south": [
+     "Mmm.",
+     "mmm.",
+     "mmm.",
+     "mmM.",
+     "KKK."
+    ],
+    "north": [
+     ".mmm",
+     ".mmm",
+     ".mmM",
+     ".mMm",
+     ".KKK"
+    ],
+    "west": [
+     "Mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "KKKK"
+    ]
+   }
+  },
+  {
+   "name": "brassard_g",
+   "bone": "armL",
+   "from": [
+    -0.4,
+    12.0,
+    -0.4
+   ],
+   "to": [
+    4.4,
+    16.4,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     "thhh.",
+     "toHo.",
+     "toHo.",
+     "tttt."
+    ],
+    "north": [
+     ".hhht",
+     ".oHot",
+     ".oHot",
+     ".tttt"
+    ],
+    "west": [
+     "thhht",
+     "toHot",
+     "toHot",
+     "ttttt"
+    ]
+   }
+  },
+  {
+   "name": "manche_d",
+   "bone": "armR",
+   "from": [
+    11.8,
+    16.4,
+    -0.2
+   ],
+   "to": [
+    16.2,
+    21.2,
+    4.2
+   ],
+   "faces": {
+    "up": [
+     ".mmm",
+     ".mmm",
+     ".mmM",
+     ".mMm"
+    ],
+    "south": [
+     ".mmm",
+     ".mmm",
+     ".mmM",
+     ".mMm",
+     ".KKK"
+    ],
+    "north": [
+     "Mmm.",
+     "mmm.",
+     "mmm.",
+     "mmM.",
+     "KKK."
+    ],
+    "east": [
+     "Mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "KKKK"
+    ]
+   }
+  },
+  {
+   "name": "brassard_d",
+   "bone": "armR",
+   "from": [
+    11.6,
+    12.0,
+    -0.4
+   ],
+   "to": [
+    16.4,
+    16.4,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     ".hhht",
+     ".oHot",
+     ".oHot",
+     ".tttt"
+    ],
+    "north": [
+     "thhh.",
+     "toHo.",
+     "toHo.",
+     "tttt."
+    ],
+    "east": [
+     "thhht",
+     "toHot",
+     "toHot",
+     "ttttt"
+    ]
+   }
+  },
+  {
+   "name": "epaul_base_g",
+   "bone": "armL",
+   "from": [
+    -0.8,
+    22.4,
+    -0.8
+   ],
+   "to": [
+    4.8,
+    24.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "gggggg",
+     "...HHg",
+     "...HHg",
+     "...HHg",
+     "...HHg",
+     "gggggg"
+    ],
+    "south": [
+     "gh..hg",
+     "gg..g."
+    ],
+    "north": [
+     "ghhhhg",
+     ".ggggg"
+    ],
+    "west": [
+     "ghhhhg",
+     "gggggg"
+    ]
+   }
+  },
+  {
+   "name": "epaul_v_g_0",
+   "bone": "armL",
+   "from": [
+    -1.4,
+    24.4,
+    0.4
+   ],
+   "to": [
+    2.2,
+    25.8,
+    3.6
+   ],
+   "faces": {
+    "up": [
+     "..gg",
+     "..Hg",
+     "..gg"
+    ],
+    "south": [
+     "gggg"
+    ],
+    "north": [
+     "gggg"
+    ],
+    "east": [
+     "ggg"
+    ],
+    "west": [
+     "ggg"
+    ]
+   }
+  },
+  {
+   "name": "epaul_v_g_1",
+   "bone": "armL",
+   "from": [
+    -2.0,
+    25.8,
+    0.8
+   ],
+   "to": [
+    0.4,
+    27.2,
+    3.2
+   ],
+   "faces": {
+    "up": [
+     ".g",
+     ".g"
+    ],
+    "south": [
+     "gg"
+    ],
+    "north": [
+     "gg"
+    ],
+    "east": [
+     "gg"
+    ],
+    "west": [
+     "gg"
+    ]
+   }
+  },
+  {
+   "name": "epaul_v_g_2",
+   "bone": "armL",
+   "from": [
+    -2.6,
+    27.2,
+    1.2
+   ],
+   "to": [
+    -1.4,
+    28.6,
+    2.8
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "EE"
+    ],
+    "west": [
+     "EE"
+    ]
+   }
+  },
+  {
+   "name": "epaul_cristal_g",
+   "bone": "armL",
+   "from": [
+    1.4,
+    22.8,
+    4.8
+   ],
+   "to": [
+    2.6,
+    24.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "epaul_base_d",
+   "bone": "armR",
+   "from": [
+    11.2,
+    22.4,
+    -0.8
+   ],
+   "to": [
+    16.8,
+    24.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "gggggg",
+     "gHH...",
+     "gHH...",
+     "gHH...",
+     "gHH...",
+     "gggggg"
+    ],
+    "south": [
+     "gh..hg",
+     ".g..gg"
+    ],
+    "north": [
+     "ghhhhg",
+     "ggggg."
+    ],
+    "east": [
+     "ghhhhg",
+     "gggggg"
+    ]
+   }
+  },
+  {
+   "name": "epaul_v_d_0",
+   "bone": "armR",
+   "from": [
+    13.8,
+    24.4,
+    0.4
+   ],
+   "to": [
+    17.4,
+    25.8,
+    3.6
+   ],
+   "faces": {
+    "up": [
+     "gg..",
+     "gH..",
+     "gg.."
+    ],
+    "south": [
+     "gggg"
+    ],
+    "north": [
+     "gggg"
+    ],
+    "east": [
+     "ggg"
+    ],
+    "west": [
+     "ggg"
+    ]
+   }
+  },
+  {
+   "name": "epaul_v_d_1",
+   "bone": "armR",
+   "from": [
+    15.6,
+    25.8,
+    0.8
+   ],
+   "to": [
+    18.0,
+    27.2,
+    3.2
+   ],
+   "faces": {
+    "up": [
+     "g.",
+     "g."
+    ],
+    "south": [
+     "gg"
+    ],
+    "north": [
+     "gg"
+    ],
+    "east": [
+     "gg"
+    ],
+    "west": [
+     "gg"
+    ]
+   }
+  },
+  {
+   "name": "epaul_v_d_2",
+   "bone": "armR",
+   "from": [
+    17.4,
+    27.2,
+    1.2
+   ],
+   "to": [
+    18.6,
+    28.6,
+    2.8
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "EE"
+    ],
+    "west": [
+     "EE"
+    ]
+   }
+  },
+  {
+   "name": "epaul_cristal_d",
+   "bone": "armR",
+   "from": [
+    13.4,
+    22.8,
+    4.8
+   ],
+   "to": [
+    14.6,
+    24.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#142238",
+  "#101b2d"
+ ]
+}

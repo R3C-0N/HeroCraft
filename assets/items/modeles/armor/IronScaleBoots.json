@@ -1,0 +1,237 @@
+{
+ "id": "IronScaleBoots",
+ "name": "Bottes en fer",
+ "slot": "feet",
+ "material": "Iron",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#7e5236",
+  "A": "#91603f",
+  "c": "#71482f",
+  "C": "#553521",
+  "K": "#1b120c",
+  "r": "#a4553d",
+  "R": "#6b2a14",
+  "L": "#3a2410",
+  "N": "#24100a",
+  "s": "#2c2622",
+  "S": "#221d1a",
+  "h": "#6a757c",
+  "H": "#7f8a91",
+  "o": "#424b52",
+  "p": "#363e44",
+  "d": "#252c31",
+  "D": "#13181a",
+  "b": "#c2ccd2"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "hhhhh",
+     "opopo",
+     "pppoo",
+     "opppp",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "hhhhh",
+     "oooop",
+     "oopoo",
+     "doooo",
+     "oooop",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhh",
+     "opooo",
+     "opopo",
+     "oodoo",
+     "poooo",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    7.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "bbbbb"
+    ],
+    "north": [
+     "bbbbb"
+    ],
+    "west": [
+     "bbbbbb"
+    ],
+    "up": [
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb"
+    ]
+   }
+  },
+  {
+   "name": "bout_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    0,
+    4.8
+   ],
+   "to": [
+    7.7,
+    1.6,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "DDDD"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "hhhhh",
+     "poooo",
+     "oopop",
+     "ooppo",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "hhhhh",
+     "oooop",
+     "dodoo",
+     "ooooo",
+     "ooooo",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhh",
+     "oppoo",
+     "oopoo",
+     "ppood",
+     "ooppo",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    7.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "bbbbb"
+    ],
+    "north": [
+     "bbbbb"
+    ],
+    "east": [
+     "bbbbbb"
+    ],
+    "up": [
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb"
+    ]
+   }
+  },
+  {
+   "name": "bout_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    0,
+    4.8
+   ],
+   "to": [
+    12.3,
+    1.6,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "DDDD"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  }
+ ]
+}

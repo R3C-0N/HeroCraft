@@ -1,0 +1,701 @@
+{
+ "id": "EtheriumOrichalcumPlateLeggings",
+ "name": "Grèves en étherium (orichalque)",
+ "slot": "legs",
+ "material": "EtheriumOrichalcum",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#5a1622",
+  "A": "#7a2433",
+  "K": "#2a0a10",
+  "i": "#12040a",
+  "g": "#f2c84b",
+  "L": "#2a1418",
+  "N": "#1a0b0e",
+  "m": "#4a1220",
+  "M": "#5e1a2a",
+  "h": "#fff6dc",
+  "H": "#ffe28a",
+  "o": "#f2c84b",
+  "p": "#dcaa30",
+  "d": "#a8741c",
+  "D": "#5e3a0c",
+  "b": "#ffffff",
+  "e": "#ffe0d8",
+  "E": "#e0203a",
+  "q": "#8e0c1e",
+  "t": "#c8102e"
+ },
+ "cubes": [
+  {
+   "name": "cuissard_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "ddddd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "ddddd"
+    ],
+    "south": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "d...d"
+    ],
+    "north": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "dhhhhd",
+     "doHHod",
+     "doH..d",
+     "dd...."
+    ]
+   }
+  },
+  {
+   "name": "greve_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    7.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "ddddd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "ddddd"
+    ],
+    "south": [
+     "d...d",
+     "do.od",
+     "dd.dd",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "dhhhd",
+     "doHod",
+     "ddddd",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "east": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd",
+     "......",
+     "......",
+     "......"
+    ],
+    "west": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd",
+     "......",
+     "......",
+     "......"
+    ]
+   }
+  },
+  {
+   "name": "nervure_g",
+   "bone": "legL",
+   "from": [
+    5.1,
+    2.4,
+    4.8
+   ],
+   "to": [
+    5.9,
+    7.0,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "e",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     "E",
+     "e",
+     ".",
+     ".",
+     "."
+    ],
+    "west": [
+     "E",
+     "e",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "genouillere_g",
+   "bone": "legL",
+   "from": [
+    3.8,
+    7.0,
+    4.7
+   ],
+   "to": [
+    7.2,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "ddd"
+    ],
+    "south": [
+     "d.d",
+     "d.d",
+     "ddd"
+    ],
+    "north": [
+     "...",
+     "dHd",
+     "..."
+    ],
+    "east": [
+     "d",
+     "d",
+     "d"
+    ],
+    "west": [
+     "d",
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "aile_g",
+   "bone": "legL",
+   "from": [
+    2.1,
+    7.4,
+    1.0
+   ],
+   "to": [
+    3.0,
+    9.6,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "d",
+     ".",
+     ".",
+     "d"
+    ],
+    "south": [
+     "d",
+     "d"
+    ],
+    "north": [
+     "d",
+     "d"
+    ],
+    "east": [
+     "....",
+     "dddd"
+    ],
+    "west": [
+     "dhhd",
+     "dddd"
+    ]
+   }
+  },
+  {
+   "name": "aile_pointe_g",
+   "bone": "legL",
+   "from": [
+    2.1,
+    9.6,
+    1.8
+   ],
+   "to": [
+    3.0,
+    11.0,
+    3.8
+   ],
+   "faces": {
+    "up": [
+     "d",
+     "d"
+    ],
+    "south": [
+     "d"
+    ],
+    "north": [
+     "d"
+    ],
+    "west": [
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "cuissard_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    13.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "ddddd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "ddddd"
+    ],
+    "south": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "d...d"
+    ],
+    "north": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "east": [
+     "dhhhhd",
+     "doHHod",
+     "d..Hod",
+     "....dd"
+    ]
+   }
+  },
+  {
+   "name": "greve_d",
+   "bone": "legR",
+   "from": [
+    8.1,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    12.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "ddddd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "ddddd"
+    ],
+    "south": [
+     "d...d",
+     "do.od",
+     "dd.dd",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "dhhhd",
+     "doHod",
+     "ddddd",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "east": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd",
+     "......",
+     "......",
+     "......"
+    ],
+    "west": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd",
+     "......",
+     "......",
+     "......"
+    ]
+   }
+  },
+  {
+   "name": "nervure_d",
+   "bone": "legR",
+   "from": [
+    10.1,
+    2.4,
+    4.8
+   ],
+   "to": [
+    10.9,
+    7.0,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "e",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     "E",
+     "e",
+     ".",
+     ".",
+     "."
+    ],
+    "west": [
+     "E",
+     "e",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "genouillere_d",
+   "bone": "legR",
+   "from": [
+    8.8,
+    7.0,
+    4.7
+   ],
+   "to": [
+    12.2,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "ddd"
+    ],
+    "south": [
+     "d.d",
+     "d.d",
+     "ddd"
+    ],
+    "north": [
+     "...",
+     "dHd",
+     "..."
+    ],
+    "east": [
+     "d",
+     "d",
+     "d"
+    ],
+    "west": [
+     "d",
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "aile_d",
+   "bone": "legR",
+   "from": [
+    13.0,
+    7.4,
+    1.0
+   ],
+   "to": [
+    13.9,
+    9.6,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "d",
+     ".",
+     ".",
+     "d"
+    ],
+    "south": [
+     "d",
+     "d"
+    ],
+    "north": [
+     "d",
+     "d"
+    ],
+    "east": [
+     "dhhd",
+     "dddd"
+    ],
+    "west": [
+     "....",
+     "dddd"
+    ]
+   }
+  },
+  {
+   "name": "aile_pointe_d",
+   "bone": "legR",
+   "from": [
+    13.0,
+    9.6,
+    1.8
+   ],
+   "to": [
+    13.9,
+    11.0,
+    3.8
+   ],
+   "faces": {
+    "up": [
+     "d",
+     "d"
+    ],
+    "south": [
+     "d"
+    ],
+    "north": [
+     "d"
+    ],
+    "east": [
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "evasement_g",
+   "bone": "legL",
+   "from": [
+    2.5,
+    2.2,
+    -1.1
+   ],
+   "to": [
+    8.5,
+    4.8,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "d....d",
+     "d....d",
+     "d....d",
+     "d....d",
+     "d....d",
+     "d....d"
+    ],
+    "south": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "north": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "west": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "genou_avance_g",
+   "bone": "legL",
+   "from": [
+    4.8,
+    7.6,
+    5.8
+   ],
+   "to": [
+    6.2,
+    9.4,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "genou_bout_g",
+   "bone": "legL",
+   "from": [
+    5.15,
+    8.0,
+    7.0
+   ],
+   "to": [
+    5.85,
+    9.0,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "evasement_d",
+   "bone": "legR",
+   "from": [
+    7.5,
+    2.2,
+    -1.1
+   ],
+   "to": [
+    13.5,
+    4.8,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "d....d",
+     "d....d",
+     "d....d",
+     "d....d",
+     "d....d",
+     "d....d"
+    ],
+    "south": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "north": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "east": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "genou_avance_d",
+   "bone": "legR",
+   "from": [
+    9.8,
+    7.6,
+    5.8
+   ],
+   "to": [
+    11.2,
+    9.4,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "genou_bout_d",
+   "bone": "legR",
+   "from": [
+    10.15,
+    8.0,
+    7.0
+   ],
+   "to": [
+    10.85,
+    9.0,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  }
+ ]
+}

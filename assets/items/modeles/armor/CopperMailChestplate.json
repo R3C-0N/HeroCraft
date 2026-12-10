@@ -1,0 +1,408 @@
+{
+ "id": "CopperMailChestplate",
+ "name": "Pourpoint en cuivre",
+ "slot": "chest",
+ "material": "Copper",
+ "weight": "Léger",
+ "palette": {
+  "h": "#efb073",
+  "H": "#d98e4e",
+  "o": "#b86a30",
+  "p": "#a35a26",
+  "d": "#8a4820",
+  "D": "#6b2a14",
+  "k": "#3b1b08",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "N": "#1c201a",
+  "r": "#3a2410",
+  "R": "#24100a",
+  "b": "#e6d08e",
+  "i": "#2a2f26"
+ },
+ "cubes": [
+  {
+   "name": "tunique",
+   "bone": "body",
+   "from": [
+    3.5,
+    11.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    24.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     ".qqgqqgq.",
+     ".qgqqgqq.",
+     ".gqqgqqg.",
+     ".qqgqqgq.",
+     ".qgqqgqq."
+    ],
+    "south": [
+     "ggggggggg",
+     "qGqqqGGGG",
+     "q...G...G",
+     "G...G...G",
+     "G...G...q",
+     "G...G...G",
+     "qGGGGnGGq",
+     "GGqqqGGGq",
+     "GGGGGnGGG",
+     "GGGGGGGGq",
+     "GGGGqnGqG",
+     ".........",
+     "nnnnnnnnn"
+    ],
+    "north": [
+     "ggggggggg",
+     "GGGGGGGGq",
+     "qGGGqnGGq",
+     "GGqqGGqqq",
+     "GqGGGnqGG",
+     "GGGGqqGGG",
+     "qGGGGnGGG",
+     "GGGGGGGGG",
+     "GGqGGnGGG",
+     "GGGGGGGGq",
+     "GGGGGnGGG",
+     ".........",
+     "nnnnnnnnn"
+    ],
+    "east": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "GGqGG",
+     "qGGGq",
+     "qGGGG",
+     "GqGGq",
+     "qqGqG",
+     ".....",
+     ".....",
+     "nnnnn"
+    ],
+    "west": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "qGGGG",
+     "GGGqG",
+     "qqGGG",
+     "GGGGG",
+     "GGGGG",
+     ".....",
+     ".....",
+     "nnnnn"
+    ]
+   }
+  },
+  {
+   "name": "manche_g",
+   "bone": "armL",
+   "from": [
+    -0.5,
+    19.4,
+    -0.5
+   ],
+   "to": [
+    4.5,
+    24.5,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "gqqgq",
+     "qqgqq",
+     "qgqqg",
+     "gqqgq",
+     "qqgqq"
+    ],
+    "south": [
+     "ggggg",
+     "GqGGq",
+     "GGGGG",
+     "GGGGG",
+     "nnnnn"
+    ],
+    "north": [
+     "ggggg",
+     "GGGGq",
+     "GGGGq",
+     "GqGGq",
+     "nnnnn"
+    ],
+    "west": [
+     "ggggg",
+     "GGGGq",
+     "GGGGq",
+     "GGGGq",
+     "nnnnn"
+    ]
+   }
+  },
+  {
+   "name": "bracelet_g",
+   "bone": "armL",
+   "from": [
+    -0.3,
+    12.2,
+    -0.3
+   ],
+   "to": [
+    4.3,
+    14.8,
+    4.3
+   ],
+   "faces": {
+    "up": [
+     "hhhh.",
+     "hHHH.",
+     "hHHH.",
+     "hHHH.",
+     "hhhh."
+    ],
+    "south": [
+     "hhhh.",
+     "pbob.",
+     "DDDD."
+    ],
+    "north": [
+     ".hhhh",
+     ".bpbo",
+     ".DDDD"
+    ],
+    "west": [
+     "hhhhh",
+     "dbobp",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "manche_d",
+   "bone": "armR",
+   "from": [
+    11.5,
+    19.4,
+    -0.5
+   ],
+   "to": [
+    16.5,
+    24.5,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "gqqgq",
+     "qqgqq",
+     "qgqqg",
+     "gqqgq",
+     "qqgqq"
+    ],
+    "south": [
+     "ggggg",
+     "GGGGG",
+     "qGqGG",
+     "GqqGG",
+     "nnnnn"
+    ],
+    "north": [
+     "ggggg",
+     "GGGGG",
+     "GGGGG",
+     "GGGGG",
+     "nnnnn"
+    ],
+    "east": [
+     "ggggg",
+     "GqGGG",
+     "GqGGG",
+     "GGGGq",
+     "nnnnn"
+    ]
+   }
+  },
+  {
+   "name": "bracelet_d",
+   "bone": "armR",
+   "from": [
+    11.7,
+    12.2,
+    -0.3
+   ],
+   "to": [
+    16.3,
+    14.8,
+    4.3
+   ],
+   "faces": {
+    "up": [
+     ".hhhh",
+     ".HHHh",
+     ".HHHh",
+     ".HHHh",
+     ".hhhh"
+    ],
+    "south": [
+     ".hhhh",
+     ".bpbo",
+     ".DDDD"
+    ],
+    "north": [
+     "hhhh.",
+     "dbob.",
+     "DDDD."
+    ],
+    "east": [
+     "hhhhh",
+     "pbpbp",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "pectoral_g",
+   "bone": "body",
+   "from": [
+    4.2,
+    18.6,
+    4.5
+   ],
+   "to": [
+    7.6,
+    22.8,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "pbo",
+     "obo",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "pectoral_d",
+   "bone": "body",
+   "from": [
+    8.4,
+    18.6,
+    4.5
+   ],
+   "to": [
+    11.8,
+    22.8,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "obp",
+     "obo",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.2,
+    12.6,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    13.6,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "RRRR..RRRR"
+    ],
+    "north": [
+     "RRRRRRRRRR"
+    ],
+    "east": [
+     "R....R"
+    ],
+    "west": [
+     "R....R"
+    ]
+   }
+  },
+  {
+   "name": "boucle",
+   "bone": "body",
+   "from": [
+    7.2,
+    12.4,
+    4.8
+   ],
+   "to": [
+    8.8,
+    13.8,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#6b7660",
+  "#626d58"
+ ]
+}

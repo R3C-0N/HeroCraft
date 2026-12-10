@@ -1,0 +1,217 @@
+{
+ "id": "CopperMailBoots",
+ "name": "Bottines en cuivre",
+ "slot": "feet",
+ "material": "Copper",
+ "weight": "Léger",
+ "palette": {
+  "h": "#efb073",
+  "H": "#d98e4e",
+  "o": "#b86a30",
+  "p": "#a35a26",
+  "d": "#8a4820",
+  "D": "#6b2a14",
+  "k": "#3b1b08",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "N": "#1c201a",
+  "r": "#3a2410",
+  "R": "#24100a",
+  "b": "#e6d08e",
+  "i": "#2a2f26"
+ },
+ "cubes": [
+  {
+   "name": "bottine_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    3.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "Rrrrr",
+     "rrrrR",
+     "rrrRr",
+     "....."
+    ],
+    "north": [
+     "Rrrrr",
+     "rrrrR",
+     "rrrRr",
+     "RRRRR"
+    ],
+    "west": [
+     "Rrrrr",
+     "rrrrR",
+     "rrrRr",
+     "RRRRR"
+    ]
+   }
+  },
+  {
+   "name": "bout_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    0,
+    4.7
+   ],
+   "to": [
+    7.7,
+    1.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    3.6,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    4.4,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhhhh"
+    ],
+    "north": [
+     "hhhhh"
+    ],
+    "west": [
+     "hhhhhh"
+    ],
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ]
+   }
+  },
+  {
+   "name": "bottine_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    3.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "Rrrrr",
+     "rrrrR",
+     "rrrRr",
+     "....."
+    ],
+    "north": [
+     "Rrrrr",
+     "rrrrR",
+     "rrrRr",
+     "RRRRR"
+    ],
+    "east": [
+     "Rrrrr",
+     "rrrrR",
+     "rrrRr",
+     "RRRRR"
+    ]
+   }
+  },
+  {
+   "name": "bout_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    0,
+    4.7
+   ],
+   "to": [
+    12.3,
+    1.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    3.6,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    4.4,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhhhh"
+    ],
+    "north": [
+     "hhhhh"
+    ],
+    "east": [
+     "hhhhhh"
+    ],
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ]
+   }
+  }
+ ]
+}

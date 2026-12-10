@@ -1,0 +1,271 @@
+{
+ "id": "WickerLeggings",
+ "name": "Braies en osier",
+ "slot": "legs",
+ "material": "Wicker",
+ "weight": "Léger",
+ "palette": {
+  "a": "#c9953e",
+  "b": "#b07f2f",
+  "c": "#6e4a1c",
+  "l": "#ddb25a",
+  "p": "#b89a6a",
+  "q": "#8a6e48",
+  "r": "#5a3a22",
+  "R": "#432a18",
+  "m": "#5f7a2e",
+  "M": "#48602a"
+ },
+ "cubes": [
+  {
+   "name": "tassette_avant_g",
+   "bone": "legL",
+   "from": [
+    4.2,
+    6.8,
+    4.1
+   ],
+   "to": [
+    7.8,
+    12.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "aaba"
+    ],
+    "south": [
+     "....",
+     "balb",
+     "bbcb",
+     "balb",
+     "aaba",
+     "cccc"
+    ],
+    "north": [
+     "....",
+     "baab",
+     "bbcb",
+     "baab",
+     "aaba",
+     "cccc"
+    ],
+    "east": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ],
+    "west": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "tassette_cote_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    6.4,
+    -0.2
+   ],
+   "to": [
+    4.0,
+    12.4,
+    4.2
+   ],
+   "faces": {
+    "up": [
+     "a",
+     "b",
+     "a",
+     "b"
+    ],
+    "south": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ],
+    "north": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ],
+    "east": [
+     "....",
+     "baab",
+     "bbcb",
+     "baab",
+     "laba",
+     "cccc"
+    ],
+    "west": [
+     "....",
+     "baab",
+     "bbcb",
+     "baab",
+     "aabl",
+     "cccc"
+    ]
+   }
+  },
+  {
+   "name": "tassette_avant_d",
+   "bone": "legR",
+   "from": [
+    8.2,
+    6.8,
+    4.1
+   ],
+   "to": [
+    11.8,
+    12.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "aaba"
+    ],
+    "south": [
+     "....",
+     "baab",
+     "bbcb",
+     "baab",
+     "aaba",
+     "cccc"
+    ],
+    "north": [
+     "....",
+     "baab",
+     "bbcb",
+     "baab",
+     "aaba",
+     "cccc"
+    ],
+    "east": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ],
+    "west": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "tassette_cote_d",
+   "bone": "legR",
+   "from": [
+    12.0,
+    6.4,
+    -0.2
+   ],
+   "to": [
+    13.0,
+    12.4,
+    4.2
+   ],
+   "faces": {
+    "up": [
+     "a",
+     "b",
+     "a",
+     "b"
+    ],
+    "south": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ],
+    "north": [
+     ".",
+     "b",
+     "b",
+     "b",
+     "a",
+     "c"
+    ],
+    "east": [
+     "....",
+     "baab",
+     "bbcb",
+     "baab",
+     "alba",
+     "cccc"
+    ],
+    "west": [
+     "....",
+     "baab",
+     "bbcb",
+     "balb",
+     "aaba",
+     "cccc"
+    ]
+   }
+  },
+  {
+   "name": "cordon_hanches",
+   "bone": "body",
+   "from": [
+    2.8,
+    11.6,
+    -0.6
+   ],
+   "to": [
+    13.2,
+    12.4,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "pqpqpqpqpq"
+    ],
+    "north": [
+     "pqpqpqpqpq"
+    ],
+    "east": [
+     "pqpqpq"
+    ],
+    "west": [
+     "pqpqpq"
+    ],
+    "up": [
+     "pqpqpqpqpq",
+     "qpqpqpqpqp",
+     "pqpqpqpqpq",
+     "qpqpqpqpqp",
+     "pqpqpqpqpq",
+     "qpqpqpqpqp"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2f3b2a",
+  "#283224"
+ ]
+}

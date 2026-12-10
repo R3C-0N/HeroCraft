@@ -1,0 +1,1211 @@
+{
+ "id": "EtheriumMithrilMailHelmetMasque",
+ "name": "Capuche en étherium (mithril) (masquée)",
+ "slot": "head",
+ "material": "EtheriumMithril",
+ "weight": "Léger",
+ "palette": {
+  "a": "#3a4658",
+  "A": "#4d5b70",
+  "K": "#1c2330",
+  "i": "#0a0e16",
+  "g": "#a9c4dc",
+  "L": "#222a36",
+  "N": "#151a23",
+  "m": "#1a2740",
+  "M": "#243656",
+  "h": "#ffffff",
+  "H": "#eef6ff",
+  "o": "#c6d6e8",
+  "p": "#b2c4d8",
+  "d": "#7f9cba",
+  "D": "#3a5578",
+  "b": "#d8fff0",
+  "e": "#c8ffe6",
+  "E": "#2ee6a0",
+  "q": "#0f8a68",
+  "t": "#3fd6c0"
+ },
+ "cubes": [
+  {
+   "name": "paroi_g",
+   "bone": "head",
+   "from": [
+    2.8,
+    24.2,
+    -2.4
+   ],
+   "to": [
+    3.8,
+    33.0,
+    8.2
+   ],
+   "faces": {
+    "north": [
+     "A",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii"
+    ],
+    "west": [
+     "AAAAAAAAAA.",
+     "aaaAaaaaAa.",
+     "aAaaaaAaaa.",
+     "aaaaAaaaaA.",
+     "aaAaaaaAaa.",
+     "AaaaaAaaaa.",
+     "aaaAaaaaAa.",
+     "aAaaaaAaaa.",
+     "KKKKKKKKKK."
+    ]
+   }
+  },
+  {
+   "name": "paroi_d",
+   "bone": "head",
+   "from": [
+    12.2,
+    24.2,
+    -2.4
+   ],
+   "to": [
+    13.2,
+    33.0,
+    8.2
+   ],
+   "faces": {
+    "north": [
+     "A",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     ".AAAAAAAAAA",
+     ".aaAaaaaAaa",
+     ".AaaaaAaaaa",
+     ".aaaAaaaaAa",
+     ".aAaaaaAaaa",
+     ".aaaaAaaaaA",
+     ".aaAaaaaAaa",
+     ".AaaaaAaaaa",
+     ".KKKKKKKKKK"
+    ],
+    "west": [
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii"
+    ]
+   }
+  },
+  {
+   "name": "dessus",
+   "bone": "head",
+   "from": [
+    3.2,
+    33.0,
+    -2.0
+   ],
+   "to": [
+    12.8,
+    34.0,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     "AA......AA",
+     "AA......AA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     ".........."
+    ],
+    "north": [
+     "AA......AA"
+    ],
+    "east": [
+     ".AAAAAAAAA"
+    ],
+    "west": [
+     "AAAAAAAAA."
+    ]
+   }
+  },
+  {
+   "name": "fond",
+   "bone": "head",
+   "from": [
+    3.2,
+    24.2,
+    -3.4
+   ],
+   "to": [
+    12.8,
+    32.4,
+    -2.4
+   ],
+   "faces": {
+    "south": [
+     ".AAAAAAAA.",
+     ".aaAaaaaA.",
+     ".AaaaaAaa.",
+     ".aaaAaaaa.",
+     ".aAaaaaAa.",
+     ".aaaaAaaa.",
+     ".aaAaaaaA.",
+     ".KKKKKKKK."
+    ],
+    "north": [
+     "AA......AA",
+     "aa......Aa",
+     "aA......aa",
+     "aaaaAaaaaA",
+     "aaAaaaaAaa",
+     "AaaaaAaaaa",
+     "aaaAaaaaAa",
+     "KKKKKKKKKK"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "A",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "marche_dos",
+   "bone": "head",
+   "from": [
+    3.6,
+    32.4,
+    -3.0
+   ],
+   "to": [
+    12.4,
+    33.4,
+    -2.0
+   ],
+   "faces": {
+    "up": [
+     "A.......A"
+    ],
+    "south": [
+     "AAAAAAAAA"
+    ],
+    "north": [
+     "AA.....AA"
+    ],
+    "east": [
+     "A"
+    ],
+    "west": [
+     "A"
+    ]
+   }
+  },
+  {
+   "name": "pli",
+   "bone": "head",
+   "from": [
+    5.2,
+    29.2,
+    -4.2
+   ],
+   "to": [
+    10.8,
+    33.0,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "A....A"
+    ],
+    "south": [
+     "AAAAAA",
+     "......",
+     "......",
+     "......"
+    ],
+    "north": [
+     "A....A",
+     "a....a",
+     "aAaaaa",
+     "K....K"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pli_bas",
+   "bone": "head",
+   "from": [
+    6.2,
+    27.4,
+    -4.6
+   ],
+   "to": [
+    9.8,
+    30.0,
+    -3.9
+   ],
+   "faces": {
+    "up": [
+     "AAAA"
+    ],
+    "south": [
+     "....",
+     "aaaA",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaaA",
+     "KKKK"
+    ],
+    "east": [
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_g",
+   "bone": "head",
+   "from": [
+    2.6,
+    24.2,
+    8.2
+   ],
+   "to": [
+    3.6,
+    33.0,
+    8.8
+   ],
+   "faces": {
+    "up": [
+     "A"
+    ],
+    "south": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "A",
+     "a",
+     "a",
+     "K"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "A",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_d",
+   "bone": "head",
+   "from": [
+    12.4,
+    24.2,
+    8.2
+   ],
+   "to": [
+    13.4,
+    33.0,
+    8.8
+   ],
+   "faces": {
+    "up": [
+     "A"
+    ],
+    "south": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "A",
+     "a",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "A",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "gorge",
+   "bone": "body",
+   "from": [
+    2.8,
+    22.6,
+    -2.4
+   ],
+   "to": [
+    13.2,
+    24.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA."
+    ],
+    "south": [
+     "..AAAAAA..",
+     ".........."
+    ],
+    "north": [
+     "AAAAAAAAAA",
+     "KKKKKKKKKK"
+    ],
+    "east": [
+     "AAAAAAA",
+     "KKKKKKK"
+    ],
+    "west": [
+     "AAAAAAA",
+     "KKKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "gorge_g",
+   "bone": "body",
+   "from": [
+    2.8,
+    22.6,
+    5.0
+   ],
+   "to": [
+    5.2,
+    24.4,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     ".A",
+     "..",
+     ".A"
+    ],
+    "south": [
+     "AA",
+     "KK"
+    ],
+    "east": [
+     "iii",
+     "i.."
+    ],
+    "west": [
+     "AAA",
+     "KKK"
+    ]
+   }
+  },
+  {
+   "name": "gorge_d",
+   "bone": "body",
+   "from": [
+    10.8,
+    22.6,
+    5.0
+   ],
+   "to": [
+    13.2,
+    24.4,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     "A.",
+     "..",
+     "A."
+    ],
+    "south": [
+     "AA",
+     "KK"
+    ],
+    "east": [
+     "AAA",
+     "KKK"
+    ],
+    "west": [
+     "iii",
+     "..i"
+    ]
+   }
+  },
+  {
+   "name": "gorge_v",
+   "bone": "body",
+   "from": [
+    5.2,
+    22.0,
+    5.0
+   ],
+   "to": [
+    10.8,
+    23.2,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "AAAAAA",
+     "AAAAAA"
+    ],
+    "south": [
+     "AAAAAA"
+    ]
+   }
+  },
+  {
+   "name": "diademe",
+   "bone": "head",
+   "from": [
+    3.9,
+    30.0,
+    6.0
+   ],
+   "to": [
+    12.1,
+    30.6,
+    6.5
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhh"
+    ],
+    "south": [
+     "hhh..hhh"
+    ],
+    "north": [
+     "hhhhhhhh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "gemme",
+   "bone": "head",
+   "from": [
+    7.4,
+    30.0,
+    6.5
+   ],
+   "to": [
+    8.6,
+    31.2,
+    6.9
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "broderie_g",
+   "bone": "head",
+   "from": [
+    3.6,
+    24.6,
+    8.8
+   ],
+   "to": [
+    3.9,
+    31.8,
+    9.0
+   ],
+   "faces": {
+    "up": [
+     "t"
+    ],
+    "south": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ],
+    "north": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ],
+    "east": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ],
+    "west": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "broderie_d",
+   "bone": "head",
+   "from": [
+    12.1,
+    24.6,
+    8.8
+   ],
+   "to": [
+    12.4,
+    31.8,
+    9.0
+   ],
+   "faces": {
+    "up": [
+     "t"
+    ],
+    "south": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ],
+    "north": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ],
+    "east": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ],
+    "west": [
+     "t",
+     "g",
+     "t",
+     "g",
+     "t",
+     "g",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cone_0",
+   "bone": "head",
+   "from": [
+    5.0,
+    33.4,
+    -3.0
+   ],
+   "to": [
+    11.0,
+    34.8,
+    0.4
+   ],
+   "faces": {
+    "up": [
+     "AAAAAA",
+     "AAAAAA",
+     "AAAAAA"
+    ],
+    "south": [
+     "AAAAAA"
+    ],
+    "north": [
+     "A....A"
+    ],
+    "east": [
+     "AAA"
+    ],
+    "west": [
+     "AAA"
+    ]
+   }
+  },
+  {
+   "name": "cone_1",
+   "bone": "head",
+   "from": [
+    5.8,
+    32.6,
+    -4.8
+   ],
+   "to": [
+    10.2,
+    34.2,
+    -2.4
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "...."
+    ],
+    "north": [
+     "AAAA",
+     "K..K"
+    ],
+    "east": [
+     ".A",
+     ".."
+    ],
+    "west": [
+     "A.",
+     ".."
+    ]
+   }
+  },
+  {
+   "name": "cone_2",
+   "bone": "head",
+   "from": [
+    6.6,
+    31.4,
+    -6.4
+   ],
+   "to": [
+    9.4,
+    33.2,
+    -4.2
+   ],
+   "faces": {
+    "up": [
+     "AAA",
+     "..."
+    ],
+    "north": [
+     "AAA",
+     "KKK"
+    ],
+    "east": [
+     ".A",
+     "KK"
+    ],
+    "west": [
+     "A.",
+     "KK"
+    ]
+   }
+  },
+  {
+   "name": "cone_3",
+   "bone": "head",
+   "from": [
+    7.2,
+    30.0,
+    -7.8
+   ],
+   "to": [
+    8.8,
+    31.8,
+    -5.8
+   ],
+   "faces": {
+    "up": [
+     "AA",
+     ".."
+    ],
+    "south": [
+     "AA",
+     "KK"
+    ],
+    "north": [
+     "AA",
+     "KK"
+    ],
+    "east": [
+     "AA",
+     "KK"
+    ],
+    "west": [
+     "AA",
+     "KK"
+    ]
+   }
+  },
+  {
+   "name": "cone_4",
+   "bone": "head",
+   "from": [
+    7.6,
+    28.6,
+    -8.8
+   ],
+   "to": [
+    8.4,
+    30.2,
+    -7.2
+   ],
+   "faces": {
+    "up": [
+     "A",
+     "."
+    ],
+    "south": [
+     "A",
+     "K"
+    ],
+    "north": [
+     "A",
+     "K"
+    ],
+    "east": [
+     "AA",
+     "KK"
+    ],
+    "west": [
+     "AA",
+     "KK"
+    ]
+   }
+  },
+  {
+   "name": "drape_g",
+   "bone": "head",
+   "from": [
+    2.0,
+    24.0,
+    7.0
+   ],
+   "to": [
+    2.8,
+    33.4,
+    9.2
+   ],
+   "faces": {
+    "south": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ],
+    "north": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ],
+    "west": [
+     "AA",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "KK"
+    ]
+   }
+  },
+  {
+   "name": "drape_d",
+   "bone": "head",
+   "from": [
+    13.2,
+    24.0,
+    7.0
+   ],
+   "to": [
+    14.0,
+    33.4,
+    9.2
+   ],
+   "faces": {
+    "south": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ],
+    "north": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ],
+    "east": [
+     "AA",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "aa",
+     "KK"
+    ]
+   }
+  },
+  {
+   "name": "drape_haut",
+   "bone": "head",
+   "from": [
+    2.0,
+    33.4,
+    7.0
+   ],
+   "to": [
+    14.0,
+    34.2,
+    9.2
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAAAAAA",
+     "AAAAAAAAAAAA"
+    ],
+    "south": [
+     "AAAAAAAAAAAA"
+    ],
+    "north": [
+     "A..........A"
+    ],
+    "east": [
+     "AA"
+    ],
+    "west": [
+     "AA"
+    ]
+   }
+  },
+  {
+   "name": "masque",
+   "bone": "head",
+   "from": [
+    3.9,
+    24.0,
+    6.0
+   ],
+   "to": [
+    12.1,
+    27.6,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHH"
+    ],
+    "south": [
+     "HHHHHHHH",
+     "DpoooopD",
+     "DpoooopD",
+     "DDDDDDDD"
+    ],
+    "north": [
+     "HHHHHHHH",
+     "DpoooopD",
+     "DpoooopD",
+     "DDDDDDDD"
+    ],
+    "east": [
+     "H",
+     "D",
+     "D",
+     "D"
+    ],
+    "west": [
+     "H",
+     "D",
+     "D",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "masque_nez",
+   "bone": "head",
+   "from": [
+    7.3,
+    26.4,
+    6.0
+   ],
+   "to": [
+    8.7,
+    28.0,
+    6.9
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "H",
+     "o"
+    ],
+    "north": [
+     "H",
+     "o"
+    ],
+    "east": [
+     "H",
+     "o"
+    ],
+    "west": [
+     "H",
+     "o"
+    ]
+   }
+  },
+  {
+   "name": "masque_menton",
+   "bone": "head",
+   "from": [
+    6.8,
+    23.4,
+    6.0
+   ],
+   "to": [
+    9.2,
+    24.0,
+    6.7
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH"
+    ],
+    "north": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "rune_joue_g",
+   "bone": "head",
+   "from": [
+    4.6,
+    25.6,
+    6.6
+   ],
+   "to": [
+    5.4,
+    27.0,
+    6.75
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "rune_joue_d",
+   "bone": "head",
+   "from": [
+    10.6,
+    25.6,
+    6.6
+   ],
+   "to": [
+    11.4,
+    27.0,
+    6.75
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "fil_menthe",
+   "bone": "head",
+   "from": [
+    7.7,
+    24.2,
+    6.6
+   ],
+   "to": [
+    8.3,
+    26.2,
+    6.75
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E",
+     "E"
+    ],
+    "east": [
+     "E",
+     "E"
+    ],
+    "west": [
+     "E",
+     "E"
+    ]
+   }
+  }
+ ]
+}

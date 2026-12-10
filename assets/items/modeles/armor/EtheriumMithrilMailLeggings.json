@@ -1,0 +1,368 @@
+{
+ "id": "EtheriumMithrilMailLeggings",
+ "name": "Braies en étherium (mithril)",
+ "slot": "legs",
+ "material": "EtheriumMithril",
+ "weight": "Léger",
+ "palette": {
+  "a": "#3a4658",
+  "A": "#4d5b70",
+  "K": "#1c2330",
+  "i": "#0a0e16",
+  "g": "#a9c4dc",
+  "L": "#222a36",
+  "N": "#151a23",
+  "m": "#1a2740",
+  "M": "#243656",
+  "h": "#ffffff",
+  "H": "#eef6ff",
+  "o": "#c6d6e8",
+  "p": "#b2c4d8",
+  "d": "#7f9cba",
+  "D": "#3a5578",
+  "b": "#d8fff0",
+  "e": "#c8ffe6",
+  "E": "#2ee6a0",
+  "q": "#0f8a68",
+  "t": "#3fd6c0"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "....",
+     "....",
+     "....",
+     "....",
+     "m..m",
+     "M..m",
+     "mmmm",
+     "KKKK"
+    ],
+    "north": [
+     "Mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "mmmm",
+     "KKKK"
+    ],
+    "west": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_g",
+   "bone": "legL",
+   "from": [
+    4.35,
+    6.8,
+    4.5
+   ],
+   "to": [
+    7.15,
+    9.2,
+    5.3
+   ],
+   "faces": {
+    "south": [
+     "dhd",
+     "ddd"
+    ],
+    "east": [
+     ".",
+     "d"
+    ],
+    "west": [
+     ".",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "genou_point_g",
+   "bone": "legL",
+   "from": [
+    5.35,
+    7.6,
+    5.3
+   ],
+   "to": [
+    6.15,
+    8.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "M...",
+     "m...",
+     "mmmM",
+     "m..m",
+     "m..m",
+     "M..m",
+     "mmmm",
+     "KKKK"
+    ],
+    "north": [
+     "Mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "mmmm",
+     "KKKK"
+    ],
+    "east": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_d",
+   "bone": "legR",
+   "from": [
+    8.85,
+    6.8,
+    4.5
+   ],
+   "to": [
+    11.65,
+    9.2,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "ddd"
+    ],
+    "south": [
+     "dhd",
+     "ddd"
+    ],
+    "east": [
+     "d",
+     "d"
+    ],
+    "west": [
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "genou_point_d",
+   "bone": "legR",
+   "from": [
+    9.85,
+    7.6,
+    5.3
+   ],
+   "to": [
+    10.65,
+    8.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "tassette_g",
+   "bone": "body",
+   "from": [
+    3.6,
+    8.6,
+    4.5
+   ],
+   "to": [
+    7.6,
+    12.4,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "AAAA",
+     "aaaA",
+     "aAaa",
+     "K..."
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "tassette_d",
+   "bone": "body",
+   "from": [
+    8.6,
+    10.0,
+    4.5
+   ],
+   "to": [
+    12.4,
+    12.4,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "AAAA",
+     "KKKK"
+    ],
+    "east": [
+     "A",
+     "K"
+    ],
+    "west": [
+     "A",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.1,
+    12.2,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    13.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "hhhh..hhhh"
+    ],
+    "north": [
+     "hhhhhhhhhh"
+    ],
+    "east": [
+     "hhhhhh"
+    ],
+    "west": [
+     "hhhhhh"
+    ],
+    "up": [
+     "hhhhhhhhhh",
+     "oooooooooo",
+     "oooooooooo",
+     "oooooooooo",
+     "oooooooooo",
+     "oooooooooo"
+    ]
+   }
+  },
+  {
+   "name": "boucle",
+   "bone": "body",
+   "from": [
+    7.2,
+    12.0,
+    5.2
+   ],
+   "to": [
+    8.8,
+    13.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#142238",
+  "#101b2d"
+ ]
+}

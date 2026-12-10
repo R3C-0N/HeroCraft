@@ -1,0 +1,191 @@
+{
+ "id": "WoodenGauntlet",
+ "name": "Gantelet en bois",
+ "slot": "hand",
+ "material": "Wooden",
+ "weight": "",
+ "palette": {
+  "E": "#c99a62",
+  "B": "#b5844e",
+  "M": "#9a6b3f",
+  "S": "#7e532d",
+  "F": "#6b4823",
+  "w": "#8a6234",
+  "W": "#5e3c20",
+  "G": "#c8b083",
+  "g": "#9a8458",
+  "j": "#c8b083",
+  "e": "#6b4823",
+  "q": "#c99a62",
+  "r": "#6b4823",
+  "v": "#6b4823",
+  "l": "#5a3a22"
+ },
+ "cubes": [
+  {
+   "name": "base",
+   "bone": "armR",
+   "from": [
+    11.3,
+    11.6,
+    -0.7
+   ],
+   "to": [
+    16.7,
+    18.0,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "south": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "north": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "east": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "west": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ]
+   }
+  },
+  {
+   "name": "manchette",
+   "bone": "armR",
+   "from": [
+    11.05,
+    17.8,
+    -0.95
+   ],
+   "to": [
+    16.95,
+    19.3,
+    4.95
+   ],
+   "faces": {
+    "up": [
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "south": [
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "north": [
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "east": [
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "west": [
+     "WWWWWW",
+     "WWWWWW"
+    ]
+   }
+  },
+  {
+   "name": "jointures",
+   "bone": "armR",
+   "from": [
+    11.7,
+    11.2,
+    4.6
+   ],
+   "to": [
+    16.3,
+    13.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "ggggg"
+    ],
+    "south": [
+     "ggggg",
+     "ggggg"
+    ],
+    "east": [
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "dos",
+   "bone": "armR",
+   "from": [
+    16.65,
+    13.1,
+    0.6
+   ],
+   "to": [
+    17.0,
+    17.0,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "W",
+     "W",
+     "W"
+    ],
+    "south": [
+     "W",
+     "W",
+     "W",
+     "W"
+    ],
+    "north": [
+     "W",
+     "W",
+     "W",
+     "W"
+    ],
+    "east": [
+     "WWW",
+     "WWW",
+     "WWW",
+     "WWW"
+    ]
+   }
+  }
+ ]
+}

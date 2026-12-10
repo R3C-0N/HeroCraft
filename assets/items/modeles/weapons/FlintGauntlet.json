@@ -1,0 +1,221 @@
+{
+ "id": "FlintGauntlet",
+ "name": "Gantelet de silex",
+ "slot": "hand",
+ "material": "Flint",
+ "weight": "",
+ "palette": {
+  "E": "#c9d2da",
+  "B": "#8b97a3",
+  "M": "#5f6b77",
+  "S": "#3d4550",
+  "F": "#77848f",
+  "w": "#8a6234",
+  "W": "#6b4823",
+  "G": "#c2a46c",
+  "g": "#8f7346",
+  "j": "#c9d2da",
+  "e": "#77848f",
+  "q": "#c9d2da",
+  "r": "#77848f",
+  "v": "#77848f",
+  "l": "#5a3a22"
+ },
+ "cubes": [
+  {
+   "name": "base",
+   "bone": "armR",
+   "from": [
+    11.3,
+    11.6,
+    -0.7
+   ],
+   "to": [
+    16.7,
+    18.0,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "south": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "north": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "east": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ],
+    "west": [
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww",
+     "wwwww"
+    ]
+   }
+  },
+  {
+   "name": "manchette",
+   "bone": "armR",
+   "from": [
+    11.05,
+    17.8,
+    -0.95
+   ],
+   "to": [
+    16.95,
+    19.3,
+    4.95
+   ],
+   "faces": {
+    "up": [
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "south": [
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "north": [
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "east": [
+     "WWWWWW",
+     "WWWWWW"
+    ],
+    "west": [
+     "WWWWWW",
+     "WWWWWW"
+    ]
+   }
+  },
+  {
+   "name": "jointures",
+   "bone": "armR",
+   "from": [
+    11.7,
+    11.2,
+    4.6
+   ],
+   "to": [
+    16.3,
+    13.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "ggggg"
+    ],
+    "south": [
+     "ggggg",
+     "ggggg"
+    ],
+    "east": [
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "dos",
+   "bone": "armR",
+   "from": [
+    16.65,
+    13.1,
+    0.6
+   ],
+   "to": [
+    17.0,
+    17.0,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "W",
+     "W",
+     "W"
+    ],
+    "south": [
+     "W",
+     "W",
+     "W",
+     "W"
+    ],
+    "north": [
+     "W",
+     "W",
+     "W",
+     "W"
+    ],
+    "east": [
+     "WWW",
+     "WWW",
+     "WWW",
+     "WWW"
+    ]
+   }
+  },
+  {
+   "name": "silex_0",
+   "bone": "armR",
+   "from": [
+    16.3,
+    13.0,
+    1.4
+   ],
+   "to": [
+    16.9,
+    13.8,
+    2.6
+   ],
+   "faces": {}
+  },
+  {
+   "name": "silex_1",
+   "bone": "armR",
+   "from": [
+    16.3,
+    15.0,
+    1.4
+   ],
+   "to": [
+    16.9,
+    15.8,
+    2.6
+   ],
+   "faces": {}
+  }
+ ]
+}
