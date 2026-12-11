@@ -878,7 +878,7 @@ pub(crate) fn push_first_person_arms(
     frame.draws.push((Some(HERO_TEXTURE), start..frame.indices.len() as u32));
     // Les manches de l'armure et l'objet tenu
     if let Some(outfit) = outfit {
-        crate::equipment_models::push_outfit(frame, cfg, figure, pose, outfit, true, &to_world);
+        crate::equipment_models::push_outfit(frame, cfg, figure, pose, outfit, crate::equipment_models::Shown::Arms, &to_world);
     }
 
     let frames = figure.bone_frames(pose);
@@ -1112,6 +1112,24 @@ pub(crate) fn push_figure_skinned(
     texture: usize,
     block: f32,
 ) {
+    push_figure_skinned_hiding(frame, cfg, figure, handle, feet, yaw, pose, texture, &[], block);
+}
+
+/// Comme `push_figure_skinned`, sans les os `hidden` : leurs matrices sont nulles, si bien que
+/// leurs sommets se réduisent à un point et ne dessinent rien (la tête à la première personne)
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn push_figure_skinned_hiding(
+    frame: &mut CreatureFrame,
+    cfg: &Appearance,
+    figure: &Figure,
+    handle: &FigureGpuHandle,
+    feet: Vec3,
+    yaw: f32,
+    pose: &FigurePose,
+    texture: usize,
+    hidden: &[Bone],
+    block: f32,
+) {
     let up = feet.normalize_or_zero();
     let (east, north) = tangent_frame(up);
     let forward = north * yaw.cos() + east * yaw.sin();
@@ -1119,7 +1137,11 @@ pub(crate) fn push_figure_skinned(
     let unit = cfg.taille as f32 / figure.body_height * block;
     let first_output = frame.skinned_vertices;
     let first_matrix = frame.bone_matrices.len() as u32;
-    frame.bone_matrices.extend(figure.gpu_bone_matrices(cfg, pose));
+    let mut matrices = figure.gpu_bone_matrices(cfg, pose);
+    for bone in hidden {
+        matrices[bone.index()] = [[0.0; 4]; 4];
+    }
+    frame.bone_matrices.extend(matrices);
     frame.skinned.push(SkinnedInstance {
         left: (left * unit).extend(0.0).to_array(),
         up: (up * unit).extend(0.0).to_array(),

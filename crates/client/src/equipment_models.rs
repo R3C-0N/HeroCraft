@@ -316,9 +316,32 @@ impl Fit {
     }
 }
 
+/// Ce que `push_outfit` dessine des modèles
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Shown {
+    /// Tout : le héros vu de dehors
+    All,
+    /// Ce que portent les bras et la main : les bras du geste, à la première personne
+    Arms,
+    /// Le corps vu à la première personne : tout sauf la tête (casque), et sans les bras ni l'objet
+    /// tenu quand `arms` est faux (ceux du geste les montrent alors)
+    Body { arms: bool },
+}
+
+impl Shown {
+    fn keeps(self, mount: Mount) -> bool {
+        let arm = matches!(mount, Mount::ArmR | Mount::ArmL | Mount::Hand);
+        match self {
+            Shown::All => true,
+            Shown::Arms => arm,
+            Shown::Body { arms } => mount != Mount::Head && (arms || !arm),
+        }
+    }
+}
+
 /// Ajoute les modèles de `outfit` au maillage des créatures, sur la figure `figure` posée en `pose`.
-/// `place` mène un point de la figure posée (élargie, soulevée) dans le monde ; `arms_only` ne
-/// garde que ce que portent les bras et la main (vue à la première personne).
+/// `place` mène un point de la figure posée (élargie, soulevée) dans le monde ; `shown` choisit
+/// les pièces dessinées.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_outfit(
     frame: &mut CreatureFrame,
@@ -326,7 +349,7 @@ pub(crate) fn push_outfit(
     figure: &Figure,
     pose: &FigurePose,
     outfit: &Outfit,
-    arms_only: bool,
+    shown: Shown,
     place: &dyn Fn(Vec3) -> Vec3,
 ) {
     if outfit.is_empty() {
@@ -349,7 +372,7 @@ pub(crate) fn push_outfit(
                 continue;
             }
             let bone = part.mount.bone();
-            if arms_only && !matches!(part.mount, Mount::ArmR | Mount::ArmL | Mount::Hand) {
+            if !shown.keeps(part.mount) {
                 continue;
             }
             let joints = figure.joints_of(bone);
@@ -391,6 +414,15 @@ mod tests {
 
     fn item(id: &str) -> ItemId {
         items().find(id).unwrap_or_else(|| panic!("objet {id} introuvable"))
+    }
+
+    #[test]
+    fn the_first_person_body_hides_the_helmet_and_the_arms_on_request() {
+        let body = Shown::Body { arms: true };
+        assert!(!body.keeps(Mount::Head) && body.keeps(Mount::Body) && body.keeps(Mount::LegL) && body.keeps(Mount::ArmR));
+        let without = Shown::Body { arms: false };
+        assert!(without.keeps(Mount::Body) && !without.keeps(Mount::ArmL) && !without.keeps(Mount::Hand));
+        assert!(Shown::Arms.keeps(Mount::Hand) && !Shown::Arms.keeps(Mount::Body));
     }
 
     #[test]
@@ -440,7 +472,7 @@ mod tests {
         let mut pose = FigurePose::default();
         outfit.raise_holding_arm(&mut pose);
         let mut frame = CreatureFrame::default();
-        push_outfit(&mut frame, &cfg, &f, &pose, &outfit, false, &|p| p);
+        push_outfit(&mut frame, &cfg, &f, &pose, &outfit, Shown::All, &|p| p);
         assert_eq!(frame.vertices.len(), outfit.quad_count() * 4);
         let points: Vec<Vec3> = frame.vertices.iter().map(|v| Vec3::from(v.position)).collect();
         let tip = points.iter().copied().fold(Vec3::splat(f32::MIN), |a, p| if p.z > a.z { p } else { a });
@@ -457,7 +489,7 @@ mod tests {
         let outfit = Outfit::new(worn, None);
         assert_eq!(outfit.worn.len(), 4);
         let mut frame = CreatureFrame::default();
-        push_outfit(&mut frame, &cfg, &f, &FigurePose::default(), &outfit, false, &|p| p);
+        push_outfit(&mut frame, &cfg, &f, &FigurePose::default(), &outfit, Shown::All, &|p| p);
         let (lo, hi) =
             frame.vertices.iter().map(|v| Vec3::from(v.position)).fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
         assert!(lo.y > -1.0 && hi.y < f.top + 3.0, "de la tête aux pieds : {lo} → {hi}");
@@ -468,8 +500,8 @@ mod tests {
             let with = Outfit { worn: vec![chest.clone()], held: None };
             let gauntlet = Outfit { worn: vec![chest], held: model(item("flintGauntlet")) };
             let (mut a, mut b) = (CreatureFrame::default(), CreatureFrame::default());
-            push_outfit(&mut a, &cfg, &f, &FigurePose::default(), &with, false, &|p| p);
-            push_outfit(&mut b, &cfg, &f, &FigurePose::default(), &gauntlet, false, &|p| p);
+            push_outfit(&mut a, &cfg, &f, &FigurePose::default(), &with, Shown::All, &|p| p);
+            push_outfit(&mut b, &cfg, &f, &FigurePose::default(), &gauntlet, Shown::All, &|p| p);
             let gauntlet_quads = gauntlet.held.as_ref().unwrap().quad_count();
             assert!(b.vertices.len() < a.vertices.len() + gauntlet_quads * 4, "les poignets s'effacent sous le gantelet");
         }
