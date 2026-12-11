@@ -274,7 +274,8 @@ impl App {
                 && !cinematics.is_playing();
             if let (true, Some(action)) = (in_game, ui_state.controls.action_for(hooked.key)) {
                 let first_press = hooked.pressed && !hooked.repeat;
-                game_key(action, hooked.pressed, first_press, camera, ui_state, pending_actions, jump_tap, zoom_modifier_held);
+                let ctrl = ui_state.controls.key(Action::Sprint) == winit::keyboard::KeyCode::ControlLeft && camera.is_sprinting;
+                game_key(action, hooked.pressed, first_press, camera, ui_state, pending_actions, jump_tap, zoom_modifier_held, ctrl);
             }
         }
     }
@@ -903,6 +904,14 @@ impl App {
             if !ui_state.is_settings_open {
                 let on_ground = camera.target_distance <= camera.base_radius;
                 let body = on_ground.then(|| camera.player_pos + camera.player_pos.normalize_or_zero() * 0.9 * h);
+                // Objets jetés : ils partent de devant les yeux, dans la direction du regard
+                let (up, _, _, look) = camera.look_vectors();
+                let from = camera.player_pos + up * 1.5 * h + look * 0.5 * h;
+                for stack in ui_state.thrown.drain(..) {
+                    for _ in 0..stack.count {
+                        dropped_items.throw(stack.item, from, look, h);
+                    }
+                }
                 dropped_items.update(dt, generator, collider, body, &mut ui_state.inventory);
             }
             for event in dropped_items.take_stone_events() {

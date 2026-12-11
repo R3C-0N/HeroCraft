@@ -20,6 +20,10 @@ const ITEM_SIZE: f32 = 0.28;
 const GRAVITY: f32 = 22.0;
 /// Délai avant de pouvoir ramasser un objet qui vient de tomber
 const PICKUP_DELAY: f32 = 0.4;
+/// Délai avant de pouvoir ramasser un objet jeté par le joueur : le temps qu'il s'éloigne
+const THROWN_PICKUP_DELAY: f32 = 2.0;
+/// Vitesse d'un objet jeté, en blocs par seconde
+const THROW_SPEED: f32 = 6.0;
 /// En deçà (en blocs, depuis le milieu du corps du joueur), l'objet est attiré vers le joueur
 const ATTRACT_RADIUS: f32 = 2.5;
 /// En deçà, l'objet entre dans l'inventaire
@@ -47,6 +51,8 @@ pub(crate) struct DroppedItem {
     /// Attiré par le joueur proche ; sinon (œuf pondu) il reste là où il est posé, et ne se
     /// ramasse qu'en marchant dessus
     attracted: bool,
+    /// Délai avant de pouvoir le ramasser
+    pickup_delay: f32,
 }
 
 #[derive(Default)]
@@ -90,6 +96,7 @@ impl DroppedItems {
             age: 0.0,
             phase,
             attracted: true,
+            pickup_delay: PICKUP_DELAY,
         });
         self.evict_oldest();
         self.dirty = true;
@@ -99,7 +106,15 @@ impl DroppedItems {
     /// sol et y reste, sans être attiré par le joueur qui passe près (il se ramasse en marchant dessus)
     pub(crate) fn lay(&mut self, item: impl Into<ItemId>, center: Vec3) {
         let phase = (center.x * 12.9898 + center.y * 78.233 + center.z * 37.719).sin().fract().abs() * std::f32::consts::TAU;
-        self.items.push(DroppedItem { item: item.into(), position: center, velocity: Vec3::ZERO, age: 0.0, phase, attracted: false });
+        self.items.push(DroppedItem {
+            item: item.into(),
+            position: center,
+            velocity: Vec3::ZERO,
+            age: 0.0,
+            phase,
+            attracted: false,
+            pickup_delay: PICKUP_DELAY,
+        });
         self.evict_oldest();
         self.dirty = true;
     }
@@ -108,7 +123,34 @@ impl DroppedItems {
     /// tombe droit au sol et s'attire vers le joueur qui s'approche, comme un butin
     pub(crate) fn place(&mut self, item: impl Into<ItemId>, center: Vec3) {
         let phase = (center.x * 12.9898 + center.y * 78.233 + center.z * 37.719).sin().fract().abs() * std::f32::consts::TAU;
-        self.items.push(DroppedItem { item: item.into(), position: center, velocity: Vec3::ZERO, age: 0.0, phase, attracted: true });
+        self.items.push(DroppedItem {
+            item: item.into(),
+            position: center,
+            velocity: Vec3::ZERO,
+            age: 0.0,
+            phase,
+            attracted: true,
+            pickup_delay: PICKUP_DELAY,
+        });
+        self.evict_oldest();
+        self.dirty = true;
+    }
+
+    /// Jette `item` depuis `from` (devant les yeux du joueur) dans la direction du regard `look`,
+    /// un peu vers le haut. Il ne se ramasse qu'au bout de quelques secondes, le temps de s'éloigner.
+    pub(crate) fn throw(&mut self, item: impl Into<ItemId>, from: Vec3, look: Vec3, block_height: f32) {
+        let up = from.normalize_or_zero();
+        let phase =
+            (from.x * 12.9898 + from.y * 78.233 + from.z * 37.719).sin().fract().abs() * std::f32::consts::TAU + self.items.len() as f32;
+        self.items.push(DroppedItem {
+            item: item.into(),
+            position: from,
+            velocity: (look.normalize_or_zero() * THROW_SPEED + up * 2.0) * block_height,
+            age: 0.0,
+            phase,
+            attracted: true,
+            pickup_delay: THROWN_PICKUP_DELAY,
+        });
         self.evict_oldest();
         self.dirty = true;
     }
@@ -156,7 +198,7 @@ impl DroppedItems {
             let up = item.position.normalize_or_zero();
 
             // Attiré par le joueur proche, à travers tout
-            if let Some(center) = player_center.filter(|_| item.age >= PICKUP_DELAY) {
+            if let Some(center) = player_center.filter(|_| item.age >= item.pickup_delay) {
                 let to_player = center - item.position;
                 let distance = to_player.length() / h;
                 if distance < PICKUP_RADIUS && inventory.add(item.item) {

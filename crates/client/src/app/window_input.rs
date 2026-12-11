@@ -298,8 +298,16 @@ impl App {
             // Écran d'inventaire : seule sa touche le referme, sauf pendant la saisie
             // d'une recherche dans les recettes
             let typing = ui_state.ctx.egui_wants_keyboard_input();
-            if is_pressed && !repeat && !typing && ui_state.controls.action_for(key_code) == Some(Action::OpenInventory) {
+            let action = if is_pressed && !repeat && !typing { ui_state.controls.action_for(key_code) } else { None };
+            if action == Some(Action::OpenInventory) {
                 ui_state.set_inventory_open(false);
+            } else if action == Some(Action::DropItem)
+                && ui_state.inventory.held().is_none()
+                && let Some(slot) = ui_state.hovered_slot
+            {
+                // Jeter (Ctrl + Jeter : toute la pile) l'objet de la case sous le curseur
+                let all = self.modifiers.contains(ModifiersState::CONTROL);
+                ui_state.thrown.extend(ui_state.inventory.take_from_slot(slot, all));
             }
         } else if ui_state.skills_open {
             // Roue des compétences : sa touche la referme
@@ -312,15 +320,18 @@ impl App {
                 ui_state.set_map_open(false);
             }
         } else if !ui_state.is_settings_open {
-            // En jeu normal (menu fermé) : barre d'objets (1 à 9), déplacements et
+            // En jeu normal (menu fermé) : barre d'objets (1 à 9, hors chiffres pris par une action), déplacements et
             // raccourcis selon les touches attribuées
-            if let Some(slot) = input::hotbar_slot_for(key_code) {
-                if is_pressed && ui_state.beast_attacks.is_none() {
+            // Une touche attribuée à une action (compétences sur &, é, ") passe avant la case de la barre
+            let Some(action) = ui_state.controls.action_for(key_code) else {
+                if let Some(slot) = input::hotbar_slot_for(key_code)
+                    && is_pressed
+                    && ui_state.beast_attacks.is_none()
+                {
                     ui_state.inventory.select(slot);
                 }
                 return;
-            }
-            let Some(action) = ui_state.controls.action_for(key_code) else { return };
+            };
             game_key(
                 action,
                 is_pressed,
@@ -330,6 +341,7 @@ impl App {
                 &mut self.pending_actions,
                 &mut self.jump_tap,
                 &mut self.zoom_modifier_held,
+                self.modifiers.contains(ModifiersState::CONTROL),
             );
         }
     }
