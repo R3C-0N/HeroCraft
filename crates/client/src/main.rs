@@ -34,6 +34,7 @@ mod creature_render;
 mod creatures;
 mod dropped_items;
 mod effects;
+mod equipment_models;
 mod first_person_body;
 mod gestures;
 mod gpu_timer;

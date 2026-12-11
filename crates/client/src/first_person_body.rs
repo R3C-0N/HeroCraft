@@ -7,15 +7,18 @@
 //! - **Accroupi.** Les genoux plient, les hanches descendent et le buste se penche vers l'avant
 //!   au même pas que l'œil (`OrbitCamera::crouch_blend`), qui passe devant les pieds pour voir ce
 //!   qu'il y a en dessous.
-//! - **Les bras** suivent le corps, sauf quand les bras du geste (`push_first_person_arms`) sont
-//!   dessinés devant l'œil : ceux du corps se cachent alors, pour ne pas en voir quatre.
+//! - **L'armure** portée habille le corps, sauf le casque.
+//! - **Les bras** suivent le corps, sauf quand les bras du geste ou de l'objet tenu
+//!   (`push_first_person_arms`) sont dessinés devant l'œil : ceux du corps se cachent alors, avec
+//!   leurs manches d'armure, pour ne pas en voir quatre.
 
 use glam::Vec3;
 use herocraft_common::hero::{Appearance, SHEET_SIZE};
 use herocraft_common::tangent_frame;
 
 use crate::creatures::CreatureFrame;
-use crate::hero_model::{Bone, Figure, FigureGpuHandle, FigurePose, HERO_TEXTURE, push_figure_skinned_hiding};
+use crate::equipment_models::{Outfit, Shown, push_outfit};
+use crate::hero_model::{Bone, Figure, FigureGpuHandle, FigurePose, HERO_TEXTURE, push_figure_skinned_hiding, world_placement};
 use crate::planet_mesh::PlanetVertex;
 
 /// Recul du corps derrière l'œil, en blocs
@@ -67,8 +70,8 @@ pub(crate) fn body_feet(player_pos: Vec3, yaw: f32, block: f32) -> Vec3 {
     player_pos - forward * BACK_OFFSET * block
 }
 
-/// Ajoute le corps du héros, sans la tête, au maillage des créatures. `arms` : dessiner aussi ses
-/// bras (faux quand ceux du geste sont devant l'œil). `handle` : le maillage GPU de la figure,
+/// Ajoute le corps du héros, sans la tête, au maillage des créatures, avec l'armure de `outfit`
+/// (sans le casque). `arms` : dessiner aussi ses bras (faux quand ceux du geste sont devant l'œil). `handle` : le maillage GPU de la figure,
 /// quand le skinning est là ; sinon, la figure est posée sur le processeur.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_body(
@@ -79,11 +82,14 @@ pub(crate) fn push_body(
     player_pos: Vec3,
     yaw: f32,
     pose: &FigurePose,
+    outfit: &Outfit,
     arms: bool,
     block: f32,
 ) {
     let hidden: &[Bone] = if arms { &HEAD } else { &HEAD_AND_ARMS };
     let feet = body_feet(player_pos, yaw, block);
+    let place = world_placement(cfg, figure, feet, yaw, pose, block);
+    push_outfit(frame, cfg, figure, pose, outfit, Shown::Body { arms }, &place);
     if let Some(handle) = handle {
         push_figure_skinned_hiding(frame, cfg, figure, handle, feet, yaw, pose, HERO_TEXTURE, hidden, block);
         return;
@@ -170,7 +176,7 @@ mod tests {
         let feet = Vec3::new(0.0, 1000.0, 0.0);
         let count = |arms| {
             let mut frame = CreatureFrame::default();
-            push_body(&mut frame, &cfg, &f, None, feet, 0.0, &FigurePose::default(), arms, 1.0);
+            push_body(&mut frame, &cfg, &f, None, feet, 0.0, &FigurePose::default(), &Outfit::default(), arms, 1.0);
             frame.indices.len() / 6
         };
         let all = f.quad_count();

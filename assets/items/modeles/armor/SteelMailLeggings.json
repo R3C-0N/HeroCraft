@@ -1,0 +1,320 @@
+{
+ "id": "SteelMailLeggings",
+ "name": "Braies en acier",
+ "slot": "legs",
+ "material": "Steel",
+ "weight": "Léger",
+ "palette": {
+  "a": "#c8bc9a",
+  "A": "#d8cdae",
+  "q": "#b9ad8a",
+  "c": "#9a8b67",
+  "C": "#6d6045",
+  "K": "#2b2519",
+  "L": "#3a2a1c",
+  "N": "#24180f",
+  "h": "#f2f7fb",
+  "H": "#dee8f2",
+  "o": "#b2bfcb",
+  "p": "#a1aebb",
+  "d": "#7a8998",
+  "D": "#3c4653",
+  "b": "#ffffff",
+  "i": "#2a2419",
+  "s": "#2b2a2c",
+  "S": "#1f1e20",
+  "M": "#4a3626"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaaa",
+     "aqaa",
+     "a..a",
+     "q..a",
+     "q..a",
+     "aaaa",
+     "CCCC"
+    ],
+    "north": [
+     "AAAA",
+     "qaaq",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaqa",
+     "aqaa",
+     "CCCC"
+    ],
+    "west": [
+     "AAAAA",
+     "aqqaa",
+     "aaaaa",
+     "aaqaa",
+     "qqaaa",
+     "qqaaa",
+     "aaaaa",
+     "CCCCC"
+    ]
+   }
+  },
+  {
+   "name": "sangle_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    10.0,
+    -0.7
+   ],
+   "to": [
+    8.2,
+    10.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "NNNNN"
+    ],
+    "north": [
+     "NNNNN"
+    ],
+    "west": [
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_g",
+   "bone": "legL",
+   "from": [
+    4.15,
+    6.6,
+    4.5
+   ],
+   "to": [
+    7.35,
+    9.6,
+    5.5
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "o.p",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_g",
+   "bone": "legL",
+   "from": [
+    5.15,
+    7.2,
+    5.5
+   ],
+   "to": [
+    6.35,
+    9.0,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "D"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaqa",
+     "aaaa",
+     "a..a",
+     "a..q",
+     "a..a",
+     "aaaa",
+     "CCCC"
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "aqaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "CCCC"
+    ],
+    "east": [
+     "AAAAA",
+     "aaaaa",
+     "qqqaa",
+     "aaaaa",
+     "aaaaa",
+     "aaaaa",
+     "qaqaa",
+     "CCCCC"
+    ]
+   }
+  },
+  {
+   "name": "sangle_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    10.0,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    10.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "NNNNN"
+    ],
+    "north": [
+     "NNNNN"
+    ],
+    "east": [
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_d",
+   "bone": "legR",
+   "from": [
+    8.65,
+    6.6,
+    4.5
+   ],
+   "to": [
+    11.85,
+    9.6,
+    5.5
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "o.o",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "p",
+     "D"
+    ],
+    "west": [
+     "h",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_d",
+   "bone": "legR",
+   "from": [
+    9.65,
+    7.2,
+    5.5
+   ],
+   "to": [
+    10.85,
+    9.0,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "D"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#9a8b67",
+  "#8d7f5d"
+ ]
+}

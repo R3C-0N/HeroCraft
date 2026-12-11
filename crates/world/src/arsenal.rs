@@ -291,14 +291,14 @@ mod tests {
     #[test]
     fn a_crossbow_reloads_after_each_bolt() {
         let mut arsenal = Arsenal::default();
-        arsenal.hold(PlayerId(1), item("handCrossbow"), PlayerClass::Adventurer);
+        arsenal.hold(PlayerId(1), item("ironCrossbow"), PlayerClass::Adventurer);
         assert_eq!(arsenal.fire(PlayerId(1)).unwrap_err(), CastError::Reloading, "prise en main : elle se charge d'abord");
-        arsenal.tick(0.85, |_| 1.0);
+        arsenal.tick(1.25, |_| 1.0);
         assert_eq!(arsenal.magazine(PlayerId(1)).unwrap().loaded, 1);
         assert!(arsenal.fire(PlayerId(1)).is_ok());
         arsenal.tick(0.3, |_| 1.0);
         assert_eq!(arsenal.fire(PlayerId(1)).unwrap_err(), CastError::Reloading);
-        arsenal.tick(0.6, |_| 1.0);
+        arsenal.tick(0.95, |_| 1.0);
         assert!(arsenal.fire(PlayerId(1)).is_ok());
         // Esquive tactique : rechargée d'un coup
         arsenal.tick(0.25, |_| 1.0);
@@ -309,7 +309,7 @@ mod tests {
     #[test]
     fn a_ranger_shoots_twice_before_reloading() {
         let mut arsenal = Arsenal::default();
-        arsenal.hold(PlayerId(1), item("handCrossbow"), PlayerClass::Ranger);
+        arsenal.hold(PlayerId(1), item("ironCrossbow"), PlayerClass::Ranger);
         arsenal.reload_now(PlayerId(1));
         assert!(arsenal.fire(PlayerId(1)).is_ok());
         arsenal.tick(MAGAZINE_GAP + 0.01, |_| 1.0);
@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn a_bow_must_be_drawn() {
         let mut arsenal = Arsenal::default();
-        arsenal.hold(PlayerId(1), item("shortBow"), PlayerClass::Adventurer);
+        arsenal.hold(PlayerId(1), item("ironBow"), PlayerClass::Adventurer);
         arsenal.begin_charge(PlayerId(1), None);
         arsenal.tick(0.1, |_| 1.0);
         assert_eq!(arsenal.fire(PlayerId(1)).unwrap_err(), CastError::NotCharged);
@@ -335,7 +335,7 @@ mod tests {
     #[test]
     fn special_ammo_rides_the_next_shots() {
         let mut arsenal = Arsenal::default();
-        arsenal.hold(PlayerId(1), item("shortBow"), PlayerClass::Adventurer);
+        arsenal.hold(PlayerId(1), item("ironBow"), PlayerClass::Adventurer);
         arsenal.load(PlayerId(1), Special { skill: "poisonBolt".into(), rank: 1, shots: 2, left: 10.0, radius: None, effects: Vec::new() });
         for expected in [Some("poisonBolt"), Some("poisonBolt"), None] {
             arsenal.begin_charge(PlayerId(1), None);

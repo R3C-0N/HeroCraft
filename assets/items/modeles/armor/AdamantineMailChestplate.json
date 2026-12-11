@@ -1,0 +1,690 @@
+{
+ "id": "AdamantineMailChestplate",
+ "name": "Pourpoint en adamantine",
+ "slot": "chest",
+ "material": "Adamantine",
+ "weight": "Léger",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "pourpoint",
+   "bone": "body",
+   "from": [
+    3.5,
+    11.0,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    24.2,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     ".AAAAAAA.",
+     ".AAAAAAA.",
+     ".AAAAAAA.",
+     ".AAAAAAA.",
+     ".AAAAAAA."
+    ],
+    "south": [
+     ".AAAAAAA.",
+     ".as......",
+     "aas......",
+     "aAs.....s",
+     "Aa......s",
+     "aa......s",
+     "a......as",
+     ".......as",
+     "......aas",
+     ".....saA.",
+     ".....sAA.",
+     ".........",
+     "KKKKKKKKK"
+    ],
+    "north": [
+     ".AAAAAAA.",
+     ".asAasaA.",
+     "aasaasAas",
+     "aAsaasaas",
+     "AasaAsaas",
+     "aasAasaAs",
+     "aAsaasAas",
+     "aAsaasaas",
+     "AasAAsaas",
+     ".asAAsaA.",
+     ".asaasAa.",
+     ".........",
+     "KKKKKKKKK"
+    ],
+    "east": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "KKKKK"
+    ],
+    "west": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "pan_0",
+   "bone": "body",
+   "from": [
+    7.0,
+    21.2,
+    4.5
+   ],
+   "to": [
+    12.6,
+    23.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "AAAAAA"
+    ],
+    "south": [
+     "vaaaaa",
+     "vaaaaa"
+    ],
+    "east": [
+     "a",
+     "a"
+    ],
+    "west": [
+     "a",
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "pan_1",
+   "bone": "body",
+   "from": [
+    6.2,
+    19.6,
+    4.5
+   ],
+   "to": [
+    11.8,
+    21.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "A....."
+    ],
+    "south": [
+     "vaaaaa",
+     "vaaaaa"
+    ],
+    "east": [
+     "a",
+     "a"
+    ],
+    "west": [
+     "a",
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "pan_2",
+   "bone": "body",
+   "from": [
+    5.4,
+    18.0,
+    4.5
+   ],
+   "to": [
+    11.0,
+    19.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "A....."
+    ],
+    "south": [
+     "vaaaaa",
+     "vaaaaa"
+    ],
+    "east": [
+     "a",
+     "a"
+    ],
+    "west": [
+     "a",
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "pan_3",
+   "bone": "body",
+   "from": [
+    4.6,
+    16.4,
+    4.5
+   ],
+   "to": [
+    10.2,
+    18.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "A....."
+    ],
+    "south": [
+     "vaaaaa",
+     "vaaaaa"
+    ],
+    "east": [
+     "a",
+     "a"
+    ],
+    "west": [
+     "a",
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "pan_4",
+   "bone": "body",
+   "from": [
+    3.4,
+    14.8,
+    4.5
+   ],
+   "to": [
+    9.4,
+    16.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "A....."
+    ],
+    "south": [
+     "vaaaaa",
+     "vaaaaa"
+    ],
+    "east": [
+     "a",
+     "a"
+    ],
+    "west": [
+     "a",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "pan_5",
+   "bone": "body",
+   "from": [
+    3.4,
+    13.2,
+    4.5
+   ],
+   "to": [
+    8.6,
+    15.0,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "vaaaa",
+     "vaaaa"
+    ],
+    "east": [
+     "a",
+     "a"
+    ],
+    "west": [
+     "a",
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.2,
+    11.8,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    12.8,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "KKKKKKK..K"
+    ],
+    "north": [
+     "KKKKKKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "boucle",
+   "bone": "body",
+   "from": [
+    10.2,
+    11.6,
+    4.8
+   ],
+   "to": [
+    11.8,
+    13.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "VV"
+    ],
+    "south": [
+     "VV"
+    ],
+    "east": [
+     "V"
+    ],
+    "west": [
+     "V"
+    ]
+   }
+  },
+  {
+   "name": "epaulette_g",
+   "bone": "armL",
+   "from": [
+    -0.6,
+    23.0,
+    -0.6
+   ],
+   "to": [
+    4.6,
+    24.6,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA"
+    ],
+    "south": [
+     "AAAAA",
+     "KKKKK"
+    ],
+    "north": [
+     "AAAAA",
+     "KKKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "manche_g",
+   "bone": "armL",
+   "from": [
+    -0.5,
+    12.0,
+    -0.5
+   ],
+   "to": [
+    4.5,
+    23.0,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     ".....",
+     "aasAa",
+     "aasaa",
+     "aAsaa",
+     "AasaA",
+     "aasAa",
+     "aasa.",
+     "aAsA.",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "north": [
+     ".....",
+     "aasAa",
+     "aasaa",
+     "aAsaa",
+     "AasaA",
+     "aasAa",
+     "aasaa",
+     "AAsaa",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "west": [
+     ".....",
+     "aaAAa",
+     "aaAAa",
+     "aAaaa",
+     "AaaaA",
+     "aaaAa",
+     "aaAaa",
+     "aAaaa",
+     ".....",
+     ".....",
+     "....."
+    ]
+   }
+  },
+  {
+   "name": "gant_g",
+   "bone": "armL",
+   "from": [
+    -0.6,
+    11.8,
+    -0.6
+   ],
+   "to": [
+    4.6,
+    14.8,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     "gggg.",
+     "gggg.",
+     "KKKK."
+    ],
+    "north": [
+     "ggggg",
+     "ggggg",
+     ".KKKK"
+    ],
+    "west": [
+     "ggggg",
+     "ggggg",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "revers_gant_g",
+   "bone": "armL",
+   "from": [
+    -0.8,
+    14.6,
+    -0.8
+   ],
+   "to": [
+    4.8,
+    15.3,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "VvvV.."
+    ],
+    "north": [
+     "VvvVvv"
+    ],
+    "west": [
+     "VvvVvv"
+    ]
+   }
+  },
+  {
+   "name": "ombre_epaule_g",
+   "bone": "armL",
+   "from": [
+    -0.55,
+    22.4,
+    -0.55
+   ],
+   "to": [
+    4.55,
+    23.0,
+    4.55
+   ],
+   "faces": {
+    "south": [
+     "KKKKK"
+    ],
+    "north": [
+     "KKKKK"
+    ],
+    "west": [
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "epaulette_d",
+   "bone": "armR",
+   "from": [
+    11.4,
+    23.0,
+    -0.6
+   ],
+   "to": [
+    16.6,
+    24.6,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA"
+    ],
+    "south": [
+     "AAAAA",
+     "KKKKK"
+    ],
+    "north": [
+     "AAAAA",
+     "KKKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "manche_d",
+   "bone": "armR",
+   "from": [
+    11.5,
+    12.0,
+    -0.5
+   ],
+   "to": [
+    16.5,
+    23.0,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     ".....",
+     ".asAa",
+     "aasaa",
+     "aAsaa",
+     "AasaA",
+     "aasAa",
+     "aasaa",
+     "aAsaa",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "north": [
+     ".....",
+     "aasAa",
+     "aasaa",
+     "aAsaa",
+     "AasaA",
+     "aasAA",
+     "aasAA",
+     "aAsaa",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "east": [
+     ".....",
+     "aAAAa",
+     "aAAaa",
+     "aAaaa",
+     "AaaaA",
+     "aaaAA",
+     "aaAAA",
+     "aAaaa",
+     ".....",
+     ".....",
+     "....."
+    ]
+   }
+  },
+  {
+   "name": "gant_d",
+   "bone": "armR",
+   "from": [
+    11.4,
+    11.8,
+    -0.6
+   ],
+   "to": [
+    16.6,
+    14.8,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     "ggggg",
+     "ggggg",
+     ".KKKK"
+    ],
+    "north": [
+     "ggggg",
+     "ggggg",
+     "KKKK."
+    ],
+    "east": [
+     "ggggg",
+     "ggggg",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "revers_gant_d",
+   "bone": "armR",
+   "from": [
+    11.2,
+    14.6,
+    -0.8
+   ],
+   "to": [
+    16.8,
+    15.3,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "VvvVvv"
+    ],
+    "north": [
+     "VvvVvv"
+    ],
+    "east": [
+     "VvvVvv"
+    ]
+   }
+  },
+  {
+   "name": "ombre_epaule_d",
+   "bone": "armR",
+   "from": [
+    11.45,
+    22.4,
+    -0.55
+   ],
+   "to": [
+    16.55,
+    23.0,
+    4.55
+   ],
+   "faces": {
+    "south": [
+     ".KKKK"
+    ],
+    "north": [
+     "KKKKK"
+    ],
+    "east": [
+     "KKKKK"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2a272e",
+  "#232026"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "numeric_id": 17007,
+  "name": "Arbalète d'étherium (orichalque)",
+  "category": "Armes",
+  "weapon": {"kind": "crossbow", "interval": 1.2, "ammo": "bolt"},
+  "max_stack": 1,
+  "icon": "icones/etheriumOrichalcumCrossbow.png",
+  "stats": {"Dégâts": 15, "Durabilité": 5000},
+  "recipes": [
+    {"station": "astralForge", "level": 2, "ingredients": {"etheriumOrichalcumIngot": 3, "plank": 2, "rope": 2}, "repair": {"etheriumOrichalcumIngot": 1}}
+  ]
+}

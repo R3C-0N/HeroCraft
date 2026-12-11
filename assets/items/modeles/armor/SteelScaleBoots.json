@@ -1,0 +1,228 @@
+{
+ "id": "SteelScaleBoots",
+ "name": "Bottes en acier",
+ "slot": "feet",
+ "material": "Steel",
+ "weight": "Moyen",
+ "palette": {
+  "h": "#b4c2d2",
+  "H": "#99a9bd",
+  "o": "#5f7192",
+  "p": "#52637f",
+  "d": "#2f3c52",
+  "D": "#151a1f",
+  "b": "#dee8f2",
+  "s": "#232a36",
+  "S": "#1a1f29"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "bout_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    0,
+    4.8
+   ],
+   "to": [
+    7.7,
+    1.6,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "dddd"
+    ],
+    "south": [
+     "dhhd",
+     "dddd"
+    ],
+    "east": [
+     "d",
+     "d"
+    ],
+    "west": [
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    7.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "bbbbb"
+    ],
+    "north": [
+     "bbbbb"
+    ],
+    "west": [
+     "bbbbbb"
+    ],
+    "up": [
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "east": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "bout_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    0,
+    4.8
+   ],
+   "to": [
+    12.3,
+    1.6,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "dddd"
+    ],
+    "south": [
+     "dhhd",
+     "dddd"
+    ],
+    "east": [
+     "d",
+     "d"
+    ],
+    "west": [
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    7.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "bbbbb"
+    ],
+    "north": [
+     "bbbbb"
+    ],
+    "east": [
+     "bbbbbb"
+    ],
+    "up": [
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb",
+     "bbbbb"
+    ]
+   }
+  }
+ ]
+}

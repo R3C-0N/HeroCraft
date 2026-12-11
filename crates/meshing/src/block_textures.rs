@@ -36,6 +36,9 @@ pub struct BlockTextureSet {
     /// Icônes des objets qui peuvent tomber au sol (`loot::droppable_items`), ajoutées en dernier :
     /// l'objet et sa couche
     icons: Vec<(ItemId, u16)>,
+    /// Texels visibles de chaque icône, rang par rang de haut en bas (bit `x` : colonne `x`),
+    /// dans l'ordre de `icons`
+    icon_masks: Vec<[u16; TEXTURE_SIZE as usize]>,
 }
 
 /// Bords d'une face reliés à un bloc du même genre (bits du masque d'une texture connectée), dans
@@ -83,23 +86,30 @@ impl BlockTextureSet {
         }
         // Icônes des objets qui tombent au sol (butin), dessinées sur une plaque tournante
         let mut icons = Vec::new();
+        let mut icon_masks = Vec::new();
         for &item in herocraft_common::loot::droppable_items() {
             let Some(sheet) = items().get(item) else { continue };
             let path = items().asset_path(&sheet.icon);
             match Texture::load(&path) {
                 Ok(image) => {
                     icons.push((item, layers.len() as u16));
+                    icon_masks.push(Layer::mask(&image));
                     layers.push(Layer::from_image(&image));
                 }
                 Err(e) => log::warn!("Icône {} illisible : {e}", path.display()),
             }
         }
-        Self { layers, connected, icons }
+        Self { layers, connected, icons, icon_masks }
     }
 
     /// Couche de l'icône d'un objet qui peut tomber au sol
     pub fn icon_layer(&self, item: ItemId) -> Option<u16> {
         self.icons.iter().find(|(i, _)| *i == item).map(|&(_, layer)| layer)
+    }
+
+    /// Texels visibles de l'icône d'un objet, rang par rang de haut en bas (bit `x` : colonne `x`)
+    pub fn icon_mask(&self, item: ItemId) -> Option<&[u16; TEXTURE_SIZE as usize]> {
+        self.icons.iter().position(|(i, _)| *i == item).and_then(|k| self.icon_masks.get(k))
     }
 
     /// Couche à montrer pour la texture `layer` d'un bloc connecté dont les bords `mask` touchent un
@@ -202,6 +212,13 @@ impl Layer {
             std::array::from_fn(|c| image.rgba.get(i + c).copied().unwrap_or(255) as f32 / 255.0)
         };
         (0..n * n).map(|i| texel(i % n, i / n)).collect()
+    }
+
+    /// Texels visibles (opacité d'au moins 1/2) d'une image ramenée à 16 × 16, rang par rang
+    fn mask(image: &Texture) -> [u16; TEXTURE_SIZE as usize] {
+        let n = TEXTURE_SIZE as usize;
+        let texels = Self::texels(image);
+        std::array::from_fn(|y| (0..n).filter(|&x| texels[y * n + x][3] >= 0.5).fold(0u16, |m, x| m | 1 << x))
     }
 
     fn from_image(image: &Texture) -> Self {

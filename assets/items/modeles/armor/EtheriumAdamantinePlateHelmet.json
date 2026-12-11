@@ -1,0 +1,1067 @@
+{
+ "id": "EtheriumAdamantinePlateHelmet",
+ "name": "Heaume en étherium (adamantine)",
+ "slot": "head",
+ "material": "EtheriumAdamantine",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#2e2838",
+  "A": "#3b3348",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#17121e",
+  "i": "#06040a",
+  "g": "#b9a6e0",
+  "L": "#241d2d",
+  "N": "#120e18",
+  "m": "#201a2a",
+  "M": "#2b2338",
+  "h": "#b6a3e6",
+  "H": "#4e4270",
+  "o": "#3a3152",
+  "p": "#2e2742",
+  "d": "#221c31",
+  "D": "#0d0a14",
+  "e": "#ffe0ff",
+  "E": "#e14df5",
+  "t": "#a63ee2",
+  "q": "#5c1a8e",
+  "b": "#ffffff"
+ },
+ "cubes": [
+  {
+   "name": "heaume",
+   "bone": "head",
+   "from": [
+    3.6,
+    23.2,
+    -3.0
+   ],
+   "to": [
+    12.4,
+    33.4,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHHH",
+     "HpppppppH",
+     "HpppppppH",
+     "HpppppppH",
+     "HpppppppH",
+     "HpppppppH",
+     "HpppppppH",
+     "HpppppppH",
+     "HpppppppH",
+     "HHHHHHHHH"
+    ],
+    "south": [
+     "hhhhhhhhh",
+     "dppooopdd",
+     "dp.oooppd",
+     "dp.ooopdd",
+     "d.......d",
+     "dd.ooopdd",
+     "dp.ooodpd",
+     "dp.oooppd",
+     "dppooodpd",
+     "dDDDDDDDd"
+    ],
+    "north": [
+     "hhhhhhhhh",
+     "dppooopdd",
+     "dppoooddd",
+     "dppooodpd",
+     "dppooodpd",
+     "dppoooppd",
+     "ddpooopdd",
+     "dddoooppd",
+     "dpdooodpd",
+     "dDDDDDDDd"
+    ],
+    "east": [
+     "hhhhhhhhhh",
+     "dppdoopdpd",
+     "dddpoopppd",
+     "dppdoopppd",
+     "ddpdoodppd",
+     "dppdoopppd",
+     "dddpoopppd",
+     "dddpooppdd",
+     "ddppoopdpd",
+     "dDDDDDDDDd"
+    ],
+    "west": [
+     "hhhhhhhhhh",
+     "dppdoodppd",
+     "dpppoopdpd",
+     "dpppoodpdd",
+     "dpppoopppd",
+     "dpppoopddd",
+     "dpppoopppd",
+     "dppdoopppd",
+     "dpppooppdd",
+     "dDDDDDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "lumiere",
+   "bone": "head",
+   "from": [
+    4.2,
+    25.2,
+    6.4
+   ],
+   "to": [
+    11.8,
+    31.6,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "EEEEEEEE"
+    ],
+    "south": [
+     "EEEEEEEE",
+     "EEEEEEEE",
+     "EEEEEEEE",
+     "EEeEEEEE",
+     "EEEEEEEE",
+     "EEEEEEEE"
+    ],
+    "north": [
+     "EEEEEEEE",
+     "EEEEEEEE",
+     "EEEEEEEE",
+     "EEeEEEEE",
+     "EEEEEEEE",
+     "EEEEEEEE"
+    ],
+    "east": [
+     "E",
+     "E",
+     "E",
+     "E",
+     "E",
+     "E"
+    ],
+    "west": [
+     "E",
+     "E",
+     "E",
+     "E",
+     "E",
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "heaume_cotes",
+   "bone": "head",
+   "from": [
+    2.8,
+    23.2,
+    -2.0
+   ],
+   "to": [
+    13.2,
+    33.0,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHHHH",
+     "HppppppppH",
+     "HppppppppH",
+     "HppppppppH",
+     "HppppppppH",
+     "HppppppppH",
+     "HppppppppH",
+     "HHHHHHHHHH"
+    ],
+    "south": [
+     "hhhhhhhhhh",
+     "dpdpoopppd",
+     "dpppoopppd",
+     "dpppoopppd",
+     "dpppoopppd",
+     "dpdpoopppd",
+     "dpdpoopppd",
+     "ddppoodppd",
+     "dppdooppdd",
+     "dDDDDDDDDd"
+    ],
+    "north": [
+     "hhhhhhhhhh",
+     "dddpoopddd",
+     "dpdpoodppd",
+     "dpppoopppd",
+     "ddppoodpdd",
+     "dppdooppdd",
+     "dpppoopppd",
+     "dpppoopppd",
+     "ddppooddpd",
+     "dDDDDDDDDd"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "dppooddd",
+     "ddpooppd",
+     "dpdooddd",
+     "dppoodpd",
+     "dppooppd",
+     "ddpoodpd",
+     "dpdooppd",
+     "ddpoopdd",
+     "dDDDDDDd"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "dpdooppd",
+     "dddoopdd",
+     "dddoopdd",
+     "dpdoopdd",
+     "dpdoopdd",
+     "dpdooppd",
+     "dpdooppd",
+     "dppooddd",
+     "dDDDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "dome",
+   "bone": "head",
+   "from": [
+    4.2,
+    33.4,
+    -1.8
+   ],
+   "to": [
+    11.8,
+    34.2,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "H.HHHHHH",
+     "Hppppp.H",
+     "Hp.p.ppH",
+     "Hppppp.H",
+     ".ppppppH",
+     "Hpp.pppH",
+     "H.ppp.pH",
+     "HHHHHHHH"
+    ],
+    "south": [
+     "hhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhh"
+    ],
+    "east": [
+     "hhhhhhhh"
+    ],
+    "west": [
+     "hhhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "epine_0",
+   "bone": "head",
+   "from": [
+    4.15,
+    34.2,
+    1.75
+   ],
+   "to": [
+    5.05,
+    35.6,
+    2.65
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_0",
+   "bone": "head",
+   "from": [
+    4.4,
+    35.6,
+    2.0
+   ],
+   "to": [
+    4.8,
+    36.2,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_1",
+   "bone": "head",
+   "from": [
+    5.15,
+    34.2,
+    3.95
+   ],
+   "to": [
+    6.05,
+    36.8,
+    4.85
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "q",
+     "q"
+    ],
+    "north": [
+     "E",
+     "q",
+     "q"
+    ],
+    "east": [
+     "E",
+     "q",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_1",
+   "bone": "head",
+   "from": [
+    5.4,
+    36.8,
+    4.2
+   ],
+   "to": [
+    5.8,
+    37.4,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_2",
+   "bone": "head",
+   "from": [
+    6.15,
+    34.2,
+    0.55
+   ],
+   "to": [
+    7.05,
+    36.0,
+    1.45
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "q"
+    ],
+    "north": [
+     "E",
+     "q"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_2",
+   "bone": "head",
+   "from": [
+    6.4,
+    36.0,
+    0.8
+   ],
+   "to": [
+    6.8,
+    36.6,
+    1.2
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_3",
+   "bone": "head",
+   "from": [
+    7.15,
+    34.2,
+    3.15
+   ],
+   "to": [
+    8.05,
+    38.0,
+    4.05
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "q",
+     "q",
+     "q"
+    ],
+    "north": [
+     "E",
+     "q",
+     "q",
+     "q"
+    ],
+    "east": [
+     "E",
+     "q",
+     "q",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q",
+     "q",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_3",
+   "bone": "head",
+   "from": [
+    7.4,
+    38.0,
+    3.4
+   ],
+   "to": [
+    7.8,
+    38.6,
+    3.8
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_4",
+   "bone": "head",
+   "from": [
+    8.15,
+    34.2,
+    -0.05
+   ],
+   "to": [
+    9.05,
+    36.4,
+    0.85
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "q"
+    ],
+    "north": [
+     "E",
+     "q"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_4",
+   "bone": "head",
+   "from": [
+    8.4,
+    36.4,
+    0.2
+   ],
+   "to": [
+    8.8,
+    37.0,
+    0.6
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_5",
+   "bone": "head",
+   "from": [
+    9.15,
+    34.2,
+    3.55
+   ],
+   "to": [
+    10.05,
+    37.2,
+    4.45
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "q",
+     "q"
+    ],
+    "north": [
+     "E",
+     "q",
+     "q"
+    ],
+    "east": [
+     "E",
+     "q",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_5",
+   "bone": "head",
+   "from": [
+    9.4,
+    37.2,
+    3.8
+   ],
+   "to": [
+    9.8,
+    37.8,
+    4.2
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_6",
+   "bone": "head",
+   "from": [
+    10.35,
+    34.2,
+    1.35
+   ],
+   "to": [
+    11.25,
+    35.8,
+    2.25
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "q"
+    ],
+    "north": [
+     "E",
+     "q"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_6",
+   "bone": "head",
+   "from": [
+    10.6,
+    35.8,
+    1.6
+   ],
+   "to": [
+    11.0,
+    36.4,
+    2.0
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_7",
+   "bone": "head",
+   "from": [
+    5.55,
+    34.2,
+    -1.45
+   ],
+   "to": [
+    6.45,
+    35.4,
+    -0.55
+   ],
+   "faces": {
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_7",
+   "bone": "head",
+   "from": [
+    5.8,
+    35.4,
+    -1.2
+   ],
+   "to": [
+    6.2,
+    36.0,
+    -0.8
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "epine_8",
+   "bone": "head",
+   "from": [
+    9.55,
+    34.2,
+    -1.25
+   ],
+   "to": [
+    10.45,
+    36.2,
+    -0.35
+   ],
+   "faces": {
+    "south": [
+     "E",
+     "q"
+    ],
+    "north": [
+     "E",
+     "q"
+    ],
+    "east": [
+     "E",
+     "q"
+    ],
+    "west": [
+     "E",
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "epine_bout_8",
+   "bone": "head",
+   "from": [
+    9.8,
+    36.2,
+    -1.0
+   ],
+   "to": [
+    10.2,
+    36.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "mandibule_g",
+   "bone": "head",
+   "from": [
+    2.4,
+    23.0,
+    4.0
+   ],
+   "to": [
+    4.4,
+    27.6,
+    8.0
+   ],
+   "faces": {
+    "up": [
+     "..",
+     "..",
+     "H.",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     "dd",
+     "..",
+     "..",
+     ".."
+    ],
+    "east": [
+     "h...",
+     "d...",
+     "d...",
+     "d...",
+     "d..."
+    ],
+    "west": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ]
+   }
+  },
+  {
+   "name": "mandibule_avant_g",
+   "bone": "head",
+   "from": [
+    2.8,
+    22.4,
+    8.0
+   ],
+   "to": [
+    4.2,
+    25.6,
+    9.2
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h",
+     "d",
+     "d"
+    ],
+    "north": [
+     ".",
+     ".",
+     "d"
+    ],
+    "east": [
+     "h",
+     "d",
+     "."
+    ],
+    "west": [
+     "h",
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "mandibule_croc_g",
+   "bone": "head",
+   "from": [
+    3.8,
+    22.0,
+    8.6
+   ],
+   "to": [
+    5.2,
+    23.2,
+    9.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "mandibule_d",
+   "bone": "head",
+   "from": [
+    11.6,
+    23.0,
+    4.0
+   ],
+   "to": [
+    13.6,
+    27.6,
+    8.0
+   ],
+   "faces": {
+    "up": [
+     "..",
+     "..",
+     ".H",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     "dd",
+     "..",
+     "..",
+     ".."
+    ],
+    "east": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd"
+    ],
+    "west": [
+     "...h",
+     "...d",
+     "...d",
+     "...d",
+     "...d"
+    ]
+   }
+  },
+  {
+   "name": "mandibule_avant_d",
+   "bone": "head",
+   "from": [
+    12.0,
+    22.4,
+    8.0
+   ],
+   "to": [
+    13.4,
+    25.6,
+    9.2
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h",
+     "d",
+     "d"
+    ],
+    "north": [
+     ".",
+     ".",
+     "d"
+    ],
+    "east": [
+     "h",
+     "d",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "mandibule_croc_d",
+   "bone": "head",
+   "from": [
+    10.8,
+    22.0,
+    8.6
+   ],
+   "to": [
+    12.2,
+    23.2,
+    9.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  }
+ ]
+}

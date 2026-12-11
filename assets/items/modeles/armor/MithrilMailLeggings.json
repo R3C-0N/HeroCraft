@@ -1,0 +1,255 @@
+{
+ "id": "MithrilMailLeggings",
+ "name": "Braies en mithril",
+ "slot": "legs",
+ "material": "Mithril",
+ "weight": "Léger",
+ "palette": {
+  "a": "#3c3558",
+  "A": "#5e5684",
+  "l": "#8f87b6",
+  "K": "#141122",
+  "i": "#0d0b18",
+  "c": "#37b5c4",
+  "C": "#bff4fa",
+  "h": "#ffffff",
+  "H": "#e6f5ff",
+  "o": "#b8d2ea",
+  "p": "#a5c2de",
+  "d": "#7099bc",
+  "D": "#33527a",
+  "b": "#bff4fa",
+  "L": "#1c1828",
+  "N": "#100d1a"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaaa",
+     "AAaa",
+     "A..a",
+     "a..a",
+     "a..a",
+     "aaaa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "KKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aacaa",
+     "aaAAA",
+     "aaAAA",
+     "AAcaa",
+     "AAaaa",
+     "aaaaa",
+     "KKcKK"
+    ]
+   }
+  },
+  {
+   "name": "genou_g",
+   "bone": "legL",
+   "from": [
+    4.35,
+    6.8,
+    4.5
+   ],
+   "to": [
+    7.15,
+    9.0,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "LLL"
+    ],
+    "south": [
+     "LLL",
+     "NNN"
+    ],
+    "east": [
+     "L",
+     "N"
+    ],
+    "west": [
+     "L",
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "genou_rune_g",
+   "bone": "legL",
+   "from": [
+    5.35,
+    7.4,
+    5.1
+   ],
+   "to": [
+    6.15,
+    8.4,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "C"
+    ],
+    "south": [
+     "C"
+    ],
+    "east": [
+     "C"
+    ],
+    "west": [
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaaa",
+     "aaaa",
+     "a..a",
+     "a..a",
+     "a..a",
+     "aaaa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "AAaa",
+     "AAaa",
+     "aaaa",
+     "KKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "aacaa",
+     "aaaaa",
+     "aaaaa",
+     "aacaa",
+     "aaaaa",
+     "Aaaaa",
+     "KKcKK"
+    ]
+   }
+  },
+  {
+   "name": "genou_d",
+   "bone": "legR",
+   "from": [
+    8.85,
+    6.8,
+    4.5
+   ],
+   "to": [
+    11.65,
+    9.0,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "LLL"
+    ],
+    "south": [
+     "LLL",
+     "NNN"
+    ],
+    "east": [
+     "L",
+     "N"
+    ],
+    "west": [
+     "L",
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "genou_rune_d",
+   "bone": "legR",
+   "from": [
+    9.85,
+    7.4,
+    5.1
+   ],
+   "to": [
+    10.65,
+    8.4,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "C"
+    ],
+    "south": [
+     "C"
+    ],
+    "east": [
+     "C"
+    ],
+    "west": [
+     "C"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#1f1a33",
+  "#19152a"
+ ]
+}

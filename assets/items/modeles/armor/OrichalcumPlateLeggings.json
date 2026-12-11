@@ -1,0 +1,358 @@
+{
+ "id": "OrichalcumPlateLeggings",
+ "name": "Grèves en orichalque",
+ "slot": "legs",
+ "material": "Orichalcum",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#173238",
+  "A": "#28545c",
+  "l": "#3f7f88",
+  "K": "#07161a",
+  "i": "#040c0e",
+  "c": "#a9be3c",
+  "C": "#e9fba4",
+  "L": "#0e1f22",
+  "N": "#07161a",
+  "h": "#f4ffc8",
+  "H": "#e9fba4",
+  "o": "#c4d65a",
+  "p": "#a9be3c",
+  "d": "#556b18",
+  "D": "#1b2408",
+  "b": "#fffbd0",
+  "g": "#d9542a"
+ },
+ "cubes": [
+  {
+   "name": "cuissard_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "DDDDD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DDDDD"
+    ],
+    "south": [
+     "DhhhD",
+     "DoHoD",
+     "DoHoD",
+     "D...D"
+    ],
+    "north": [
+     "DhhhD",
+     "DoHoD",
+     "DoHoD",
+     "DDDDD"
+    ],
+    "west": [
+     "DhhhhD",
+     "DoHHoD",
+     "DoHHoD",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "greve_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    7.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "DDDDD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DDDDD"
+    ],
+    "south": [
+     "D...D",
+     "DoHoD",
+     "DdddD",
+     "DoHoD",
+     "DdddD",
+     "DDDDD"
+    ],
+    "north": [
+     "DhhhD",
+     "DoHoD",
+     "DdddD",
+     "DoHoD",
+     "DdddD",
+     "DDDDD"
+    ],
+    "east": [
+     "DhhhhD",
+     "DoHHoD",
+     "DddddD",
+     "DoHHoD",
+     "DddddD",
+     "DDDDDD"
+    ],
+    "west": [
+     "DhhhhD",
+     "DoHHoD",
+     "DddddD",
+     "DoHHoD",
+     "DddddD",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    7.0,
+    4.7
+   ],
+   "to": [
+    7.3,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "DDDD"
+    ],
+    "south": [
+     "DhhD",
+     "DooD",
+     "DDDD"
+    ],
+    "north": [
+     "....",
+     "DooD",
+     "...."
+    ],
+    "east": [
+     "D",
+     "D",
+     "D"
+    ],
+    "west": [
+     "D",
+     "D",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_gemme_g",
+   "bone": "legL",
+   "from": [
+    5.1,
+    8.0,
+    5.8
+   ],
+   "to": [
+    5.9,
+    8.8,
+    6.1
+   ],
+   "faces": {
+    "up": [
+     "g"
+    ],
+    "south": [
+     "g"
+    ],
+    "east": [
+     "g"
+    ],
+    "west": [
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "cuissard_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    13.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "DDDDD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DDDDD"
+    ],
+    "south": [
+     "DhhhD",
+     "DoHoD",
+     "DoHoD",
+     "D...D"
+    ],
+    "north": [
+     "DhhhD",
+     "DoHoD",
+     "DoHoD",
+     "DDDDD"
+    ],
+    "east": [
+     "DhhhhD",
+     "DoHHoD",
+     "DoHHoD",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "greve_d",
+   "bone": "legR",
+   "from": [
+    8.1,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    12.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "DDDDD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DHHHD",
+     "DDDDD"
+    ],
+    "south": [
+     "D...D",
+     "DoHoD",
+     "DdddD",
+     "DoHoD",
+     "DdddD",
+     "DDDDD"
+    ],
+    "north": [
+     "DhhhD",
+     "DoHoD",
+     "DdddD",
+     "DoHoD",
+     "DdddD",
+     "DDDDD"
+    ],
+    "east": [
+     "DhhhhD",
+     "DoHHoD",
+     "DddddD",
+     "DoHHoD",
+     "DddddD",
+     "DDDDDD"
+    ],
+    "west": [
+     "DhhhhD",
+     "DoHHoD",
+     "DddddD",
+     "DoHHoD",
+     "DddddD",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_d",
+   "bone": "legR",
+   "from": [
+    8.7,
+    7.0,
+    4.7
+   ],
+   "to": [
+    12.3,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "DDDD"
+    ],
+    "south": [
+     "DhhD",
+     "DooD",
+     "DDDD"
+    ],
+    "north": [
+     "....",
+     "DooD",
+     "...."
+    ],
+    "east": [
+     "D",
+     "D",
+     "D"
+    ],
+    "west": [
+     "D",
+     "D",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_gemme_d",
+   "bone": "legR",
+   "from": [
+    10.1,
+    8.0,
+    5.8
+   ],
+   "to": [
+    10.9,
+    8.8,
+    6.1
+   ],
+   "faces": {
+    "up": [
+     "g"
+    ],
+    "south": [
+     "g"
+    ],
+    "east": [
+     "g"
+    ],
+    "west": [
+     "g"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,650 @@
+{
+ "id": "EtheriumAdamantineMailLeggings",
+ "name": "Braies en étherium (adamantine)",
+ "slot": "legs",
+ "material": "EtheriumAdamantine",
+ "weight": "Léger",
+ "palette": {
+  "a": "#2e2838",
+  "A": "#3b3348",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#17121e",
+  "i": "#06040a",
+  "g": "#b9a6e0",
+  "L": "#241d2d",
+  "N": "#120e18",
+  "m": "#201a2a",
+  "M": "#2b2338",
+  "h": "#b6a3e6",
+  "H": "#4e4270",
+  "o": "#3a3152",
+  "p": "#2e2742",
+  "d": "#221c31",
+  "D": "#0d0a14",
+  "e": "#ffe0ff",
+  "E": "#e14df5",
+  "t": "#a63ee2",
+  "q": "#5c1a8e",
+  "b": "#ffffff"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "Mmmm",
+     "mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm"
+    ],
+    "south": [
+     "Mmmm",
+     "mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "NNNN"
+    ],
+    "north": [
+     "Mmmm",
+     "mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "NNNN"
+    ],
+    "east": [
+     "Mmmmm",
+     "mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "NNNNN"
+    ],
+    "west": [
+     "Mmmmm",
+     "mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "genou_base_g",
+   "bone": "legL",
+   "from": [
+    4.55,
+    6.8,
+    4.5
+   ],
+   "to": [
+    6.95,
+    9.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_g",
+   "bone": "legL",
+   "from": [
+    5.15,
+    7.3,
+    5.0
+   ],
+   "to": [
+    6.35,
+    8.5,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "genou_bout_g",
+   "bone": "legL",
+   "from": [
+    5.5,
+    7.65,
+    5.6
+   ],
+   "to": [
+    6.0,
+    8.15,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "Mmmm",
+     "mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm"
+    ],
+    "south": [
+     "Mmmm",
+     "mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "NNNN"
+    ],
+    "north": [
+     "Mmmm",
+     "mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "NNNN"
+    ],
+    "east": [
+     "Mmmmm",
+     "mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "NNNNN"
+    ],
+    "west": [
+     "Mmmmm",
+     "mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "genou_base_d",
+   "bone": "legR",
+   "from": [
+    9.05,
+    6.8,
+    4.5
+   ],
+   "to": [
+    11.45,
+    9.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh",
+     "dd"
+    ],
+    "north": [
+     "hh",
+     "dd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_d",
+   "bone": "legR",
+   "from": [
+    9.65,
+    7.3,
+    5.0
+   ],
+   "to": [
+    10.85,
+    8.5,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "genou_bout_d",
+   "bone": "legR",
+   "from": [
+    10.0,
+    7.65,
+    5.6
+   ],
+   "to": [
+    10.5,
+    8.15,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "south": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "pan_court",
+   "bone": "body",
+   "from": [
+    3.8,
+    9.4,
+    4.5
+   ],
+   "to": [
+    7.9,
+    12.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "aaaA",
+     "aaaa",
+     "KKK."
+    ],
+    "west": [
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pan_court_frange",
+   "bone": "body",
+   "from": [
+    3.8,
+    9.0,
+    4.6
+   ],
+   "to": [
+    7.9,
+    9.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "tE.E"
+    ],
+    "north": [
+     "tE.E"
+    ],
+    "west": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "pan_long",
+   "bone": "body",
+   "from": [
+    8.1,
+    2.4,
+    -1.1
+   ],
+   "to": [
+    12.4,
+    12.6,
+    -0.6
+   ],
+   "faces": {
+    "south": [
+     "aaaa",
+     "AAKa",
+     "aaaK",
+     "AAaa",
+     "aaKa",
+     "aaAa",
+     "AKaa",
+     "aKaa",
+     "aaaa",
+     "KK.."
+    ],
+    "north": [
+     "aaaA",
+     "AaaA",
+     "aaaa",
+     "aaaA",
+     "aaaa",
+     "aaaa",
+     "aAaa",
+     "aAaK",
+     "aKaa",
+     "KK.."
+    ],
+    "east": [
+     "a",
+     "a",
+     "A",
+     "a",
+     "a",
+     "A",
+     "a",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pan_long_frange",
+   "bone": "body",
+   "from": [
+    8.1,
+    2.0,
+    -1.0
+   ],
+   "to": [
+    12.4,
+    2.4,
+    -0.7
+   ],
+   "faces": {
+    "south": [
+     "tE.."
+    ],
+    "north": [
+     "tE.."
+    ],
+    "east": [
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "pan_long_cote",
+   "bone": "body",
+   "from": [
+    12.5,
+    2.8,
+    -1.1
+   ],
+   "to": [
+    13.0,
+    12.6,
+    2.6
+   ],
+   "faces": {
+    "south": [
+     "a",
+     "a",
+     "K",
+     "a",
+     "a",
+     "A",
+     "A",
+     "a",
+     "a",
+     "K"
+    ],
+    "north": [
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "A",
+     "K"
+    ],
+    "east": [
+     "aKaa",
+     "aAAA",
+     "AAKa",
+     "aAaA",
+     "aaAA",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "KK.K"
+    ],
+    "west": [
+     "a...",
+     "a...",
+     "K...",
+     "a...",
+     "a...",
+     "a...",
+     "a...",
+     "a...",
+     "aaAa",
+     "KK.K"
+    ]
+   }
+  },
+  {
+   "name": "bord_court",
+   "bone": "body",
+   "from": [
+    7.9,
+    9.0,
+    4.5
+   ],
+   "to": [
+    8.3,
+    12.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "e",
+     "E",
+     "E",
+     "e"
+    ],
+    "east": [
+     "e",
+     "E",
+     "E",
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "bord_long",
+   "bone": "body",
+   "from": [
+    7.7,
+    2.0,
+    -1.1
+   ],
+   "to": [
+    8.1,
+    12.6,
+    -0.6
+   ],
+   "faces": {
+    "south": [
+     "e",
+     "E",
+     "E",
+     "e",
+     "E",
+     "E",
+     "e",
+     "E",
+     "E",
+     "e",
+     "E"
+    ],
+    "north": [
+     "e",
+     "E",
+     "E",
+     "e",
+     "E",
+     "E",
+     "e",
+     "E",
+     "E",
+     "e",
+     "E"
+    ],
+    "west": [
+     "e",
+     "E",
+     "E",
+     "e",
+     "E",
+     "E",
+     "e",
+     "E",
+     "E",
+     "e",
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.1,
+    12.2,
+    -1.2
+   ],
+   "to": [
+    12.9,
+    13.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "NNNNNNNNNN"
+    ],
+    "north": [
+     "NNNNNNNNNN"
+    ],
+    "east": [
+     "NN...."
+    ],
+    "west": [
+     "NNNNNN"
+    ],
+    "up": [
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#231c2e",
+  "#1c1625"
+ ]
+}

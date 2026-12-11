@@ -1,0 +1,421 @@
+{
+ "id": "BronzeMailChestplate",
+ "name": "Pourpoint en bronze",
+ "slot": "chest",
+ "material": "Bronze",
+ "weight": "Léger",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "pourpoint",
+   "bone": "body",
+   "from": [
+    3.5,
+    11.6,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    24.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     ".MMMMMMM.",
+     ".MMMMMMM.",
+     ".MMMMMMM.",
+     ".MMMMMMM.",
+     ".MMMMMMM."
+    ],
+    "south": [
+     "lMlMlMlMl",
+     ".........",
+     ".........",
+     ".........",
+     "LLLLLLLLL",
+     "LLLLLLLLL",
+     ".LLLLLLL.",
+     "LLLLMMLLL",
+     "LLLLMMLLL",
+     "LLLLMMLLM",
+     "LLLLMMLLM",
+     ".........",
+     "KKKKKKKKK"
+    ],
+    "north": [
+     "lMlMlMlMl",
+     "LLLLLLLLL",
+     "LLLLLLLLL",
+     "LLLLLLLLL",
+     "LLLLLLLMM",
+     "LLLLLLLMM",
+     ".LLLLLLM.",
+     "LMMLLLLLL",
+     "LMMLLLLLL",
+     "LLLMMMMLL",
+     "LLLMMMMLL",
+     ".........",
+     "KKKKKKKKK"
+    ],
+    "east": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "LLLLL",
+     "MLLMM",
+     "MLLMM",
+     ".....",
+     "KKKKK"
+    ],
+    "west": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "MMMML",
+     "LLLLL",
+     "LLLLL",
+     ".....",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "manche_g",
+   "bone": "armL",
+   "from": [
+    -0.5,
+    17.0,
+    -0.5
+   ],
+   "to": [
+    4.5,
+    24.5,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "south": [
+     "lMlMl",
+     "LLLL.",
+     "LLLL.",
+     "MMLL.",
+     "MMLL.",
+     "LLLLL",
+     ".....",
+     "KKKKK"
+    ],
+    "north": [
+     "lMlMl",
+     "LLLMM",
+     "LLLMM",
+     "LMMLL",
+     "LMMLL",
+     "LMMLL",
+     ".....",
+     "KKKKK"
+    ],
+    "west": [
+     "MMMMM",
+     "LLLLL",
+     "LLLLL",
+     "LLLLM",
+     "LLLLM",
+     "LLMML",
+     ".....",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "sangle_bras_g",
+   "bone": "armL",
+   "from": [
+    -0.7,
+    18.0,
+    -0.7
+   ],
+   "to": [
+    4.7,
+    18.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "rr.rr"
+    ],
+    "north": [
+     "rrrrr"
+    ],
+    "west": [
+     "rrrrr"
+    ]
+   }
+  },
+  {
+   "name": "boucle_bras_g",
+   "bone": "armL",
+   "from": [
+    1.1,
+    17.8,
+    4.7
+   ],
+   "to": [
+    2.9,
+    19.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "manche_d",
+   "bone": "armR",
+   "from": [
+    11.5,
+    17.0,
+    -0.5
+   ],
+   "to": [
+    16.5,
+    24.5,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM",
+     "MMMMM"
+    ],
+    "south": [
+     "lMlMl",
+     ".MLLM",
+     ".MLLM",
+     ".MLLL",
+     ".MLLL",
+     "LLLLL",
+     ".....",
+     "KKKKK"
+    ],
+    "north": [
+     "lMlMl",
+     "LLLMM",
+     "LLLMM",
+     "LLLLL",
+     "LLLLL",
+     "LMMLL",
+     ".....",
+     "KKKKK"
+    ],
+    "east": [
+     "MMMMM",
+     "MLLLL",
+     "MLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     ".....",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "sangle_bras_d",
+   "bone": "armR",
+   "from": [
+    11.3,
+    18.0,
+    -0.7
+   ],
+   "to": [
+    16.7,
+    18.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "rr.rr"
+    ],
+    "north": [
+     "rrrrr"
+    ],
+    "east": [
+     "rrrrr"
+    ]
+   }
+  },
+  {
+   "name": "boucle_bras_d",
+   "bone": "armR",
+   "from": [
+    13.1,
+    17.8,
+    4.7
+   ],
+   "to": [
+    14.9,
+    19.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "pectoral",
+   "bone": "body",
+   "from": [
+    3.8,
+    20.2,
+    4.5
+   ],
+   "to": [
+    12.2,
+    23.4,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhh",
+     "pbpHHdbo",
+     "DDDDDDDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.2,
+    12.4,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    13.6,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "RRRR..RRRR"
+    ],
+    "north": [
+     "RRRRRRRRRR"
+    ],
+    "east": [
+     "RRRRRR"
+    ],
+    "west": [
+     "RRRRRR"
+    ]
+   }
+  },
+  {
+   "name": "boucle",
+   "bone": "body",
+   "from": [
+    6.8,
+    12.1,
+    4.8
+   ],
+   "to": [
+    9.2,
+    13.9,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH",
+     "HH"
+    ],
+    "east": [
+     "H",
+     "H"
+    ],
+    "west": [
+     "H",
+     "H"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2c211b",
+  "#251b16"
+ ]
+}

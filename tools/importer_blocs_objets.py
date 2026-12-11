@@ -35,6 +35,11 @@ BLOCS = RACINE / "assets/blocks"
 OBJETS = RACINE / "assets/items"
 # Premier numéro d'objet : les blocs sont en dessous (`herocraft_common::FIRST_OBJECT_ID`)
 PREMIER_OBJET = 0x4000
+# Outils et armes de base, sans palier : retirés du jeu, ils se fabriquent à chaque palier
+OBJETS_RETIRES = {
+    "axe", "axeImproved", "club", "gooeysFist", "handCrossbow", "pickaxe", "pickaxeImproved",
+    "plankShield", "shortBow", "shovel", "shovelImproved", "tinkerKit", "warMallet",
+}
 
 # Blocs du générateur de terrain (`BlockId::STONE`…) : numéro et couleurs (dessus, côtés) actuels
 # Formes des fichiers .shape de develop -> formes en pavés de assets/blocks/shapes/
@@ -362,6 +367,8 @@ def importer_objets(racine):
             continue
         module = chemin.relative_to(racine).parts[0]
         identifiant = ident(chemin.stem)
+        if identifiant in OBJETS_RETIRES:
+            continue
         if identifiant in vus:
             print(f"Objet {module}:{chemin.stem} : identifiant déjà pris, ignoré")
             continue

@@ -1,0 +1,965 @@
+{
+ "id": "AdamantinePlateChestplate",
+ "name": "Cuirasse en adamantine",
+ "slot": "chest",
+ "material": "Adamantine",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "plastron",
+   "bone": "body",
+   "from": [
+    3.3,
+    12.4,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    24.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "..HHHHH..",
+     "..ooooo..",
+     "..ooooo..",
+     "..ooooo..",
+     "..hhhhh.."
+    ],
+    "south": [
+     "..HHHHH..",
+     ".........",
+     ".........",
+     "h.......h",
+     "h.......h",
+     "h.......h",
+     "h.......h",
+     "h.......h",
+     "h.......h",
+     "h.......h",
+     "h.......h",
+     "hDDDDDDDh"
+    ],
+    "north": [
+     "..HHHHH..",
+     "..pooop..",
+     "..pooop..",
+     "hppooopph",
+     "hppooopph",
+     "hppooopdh",
+     "hppooopph",
+     "hppooodph",
+     "hppooopph",
+     "hppooopph",
+     "hppooopph",
+     "hDDDDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "bombe",
+   "bone": "body",
+   "from": [
+    4.2,
+    13.8,
+    4.7
+   ],
+   "to": [
+    11.8,
+    23.0,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "..HHHH.."
+    ],
+    "south": [
+     "..HHHH..",
+     "..poo...",
+     "hpdo...h",
+     "hppo..ph",
+     "hpp..pph",
+     "hp..opdh",
+     "h..ooddh",
+     "..poopph",
+     "hDDDDDDh"
+    ],
+    "east": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "nervure_0",
+   "bone": "body",
+   "from": [
+    10.2,
+    21.6,
+    5.4
+   ],
+   "to": [
+    11.8,
+    23.0,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vv"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_joint_0",
+   "bone": "body",
+   "from": [
+    9.6,
+    21.2,
+    5.4
+   ],
+   "to": [
+    10.4,
+    22.0,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_1",
+   "bone": "body",
+   "from": [
+    9.2,
+    20.4,
+    5.4
+   ],
+   "to": [
+    10.8,
+    21.8,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vv"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_joint_1",
+   "bone": "body",
+   "from": [
+    8.6,
+    20.0,
+    5.4
+   ],
+   "to": [
+    9.4,
+    20.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_2",
+   "bone": "body",
+   "from": [
+    8.2,
+    19.2,
+    5.4
+   ],
+   "to": [
+    9.8,
+    20.6,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vv"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_joint_2",
+   "bone": "body",
+   "from": [
+    7.6,
+    18.8,
+    5.4
+   ],
+   "to": [
+    8.4,
+    19.6,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_3",
+   "bone": "body",
+   "from": [
+    7.2,
+    18.0,
+    5.4
+   ],
+   "to": [
+    8.8,
+    19.4,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vv"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_joint_3",
+   "bone": "body",
+   "from": [
+    6.6,
+    17.6,
+    5.4
+   ],
+   "to": [
+    7.4,
+    18.4,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_4",
+   "bone": "body",
+   "from": [
+    6.2,
+    16.8,
+    5.4
+   ],
+   "to": [
+    7.8,
+    18.2,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vv"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_joint_4",
+   "bone": "body",
+   "from": [
+    5.6,
+    16.4,
+    5.4
+   ],
+   "to": [
+    6.4,
+    17.2,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_5",
+   "bone": "body",
+   "from": [
+    5.2,
+    15.6,
+    5.4
+   ],
+   "to": [
+    6.8,
+    17.0,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vv"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_joint_5",
+   "bone": "body",
+   "from": [
+    4.6,
+    15.2,
+    5.4
+   ],
+   "to": [
+    5.4,
+    16.0,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "nervure_6",
+   "bone": "body",
+   "from": [
+    4.2,
+    14.4,
+    5.4
+   ],
+   "to": [
+    5.8,
+    15.8,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vv"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "faltes",
+   "bone": "body",
+   "from": [
+    3.1,
+    10.4,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "HHHHHHHHHH",
+     "hDDDDDDDDh"
+    ],
+    "north": [
+     "HHHHHHHHHH",
+     "hDDDDDDDDh"
+    ],
+    "east": [
+     "......",
+     "hDDDDh"
+    ],
+    "west": [
+     "......",
+     "hDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_g",
+   "bone": "armL",
+   "from": [
+    -2.0,
+    21.2,
+    -1.8
+   ],
+   "to": [
+    5.8,
+    25.6,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHH",
+     "hooooooh",
+     "hooooooh",
+     "h.o.oooh",
+     "h.o.oooh",
+     "hooooooh",
+     "hooooooh",
+     "hhhhhhhh"
+    ],
+    "south": [
+     "HHHHHHHH",
+     "hdpovpph",
+     "hppovpph",
+     "hDDDDDDh"
+    ],
+    "north": [
+     "HHHHHHHH",
+     "hppovpdh",
+     "hppovpph",
+     "hDDDDDDh"
+    ],
+    "east": [
+     "HHHHHHHH",
+     "h......h",
+     ".......h",
+     ".......h"
+    ],
+    "west": [
+     "HHHHHHHH",
+     "hdpoopph",
+     "hppoopph",
+     "hDDDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "pointe_g_0",
+   "bone": "armL",
+   "from": [
+    -1.5,
+    25.6,
+    1.0
+   ],
+   "to": [
+    -0.1,
+    27.0,
+    3.0
+   ],
+   "faces": {
+    "up": [
+     "V",
+     "V"
+    ],
+    "south": [
+     "V"
+    ],
+    "north": [
+     "V"
+    ],
+    "east": [
+     "VV"
+    ],
+    "west": [
+     "VV"
+    ]
+   }
+  },
+  {
+   "name": "pointe_bout_g_0",
+   "bone": "armL",
+   "from": [
+    -1.1,
+    27.0,
+    1.6
+   ],
+   "to": [
+    -0.5,
+    28.4,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "V"
+    ],
+    "south": [
+     "V"
+    ],
+    "north": [
+     "V"
+    ],
+    "east": [
+     "V"
+    ],
+    "west": [
+     "V"
+    ]
+   }
+  },
+  {
+   "name": "pointe_g_1",
+   "bone": "armL",
+   "from": [
+    0.9,
+    25.6,
+    1.0
+   ],
+   "to": [
+    2.3,
+    27.6,
+    3.0
+   ],
+   "faces": {
+    "up": [
+     "V",
+     "V"
+    ],
+    "south": [
+     "V",
+     "h"
+    ],
+    "north": [
+     "V",
+     "h"
+    ],
+    "east": [
+     "VV",
+     "hh"
+    ],
+    "west": [
+     "VV",
+     "hh"
+    ]
+   }
+  },
+  {
+   "name": "pointe_bout_g_1",
+   "bone": "armL",
+   "from": [
+    1.3,
+    27.6,
+    1.6
+   ],
+   "to": [
+    1.9,
+    29.2,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "V"
+    ],
+    "south": [
+     "V",
+     "h"
+    ],
+    "north": [
+     "V",
+     "h"
+    ],
+    "east": [
+     "V",
+     "h"
+    ],
+    "west": [
+     "V",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "gantelet_g",
+   "bone": "armL",
+   "from": [
+    -0.6,
+    11.6,
+    -0.6
+   ],
+   "to": [
+    4.6,
+    18.6,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     "HHHH.",
+     "hpod.",
+     "hvvv.",
+     "hpop.",
+     "hdod.",
+     "hvvv.",
+     "hDDD."
+    ],
+    "north": [
+     ".HHHH",
+     ".dodh",
+     ".vvvh",
+     ".poph",
+     ".poph",
+     ".vvvh",
+     ".DDDh"
+    ],
+    "west": [
+     "HHHHH",
+     "hpoph",
+     "hvvvh",
+     "hpoph",
+     "hdoph",
+     "hvvvh",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "sous_gant_g",
+   "bone": "armL",
+   "from": [
+    -0.3,
+    18.6,
+    -0.3
+   ],
+   "to": [
+    4.3,
+    21.4,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     "assa.",
+     "ssas.",
+     "sass."
+    ],
+    "north": [
+     ".ssas",
+     ".sass",
+     ".assa"
+    ],
+    "west": [
+     "assas",
+     "ssass",
+     "sassa"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_d",
+   "bone": "armR",
+   "from": [
+    10.2,
+    21.2,
+    -1.8
+   ],
+   "to": [
+    18.0,
+    25.6,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHH",
+     "hooooooh",
+     "hooooooh",
+     "hooo.o.h",
+     "hooo.o.h",
+     "hooooooh",
+     "hooooooh",
+     "hhhhhhhh"
+    ],
+    "south": [
+     "HHHHHHHH",
+     "hppovpph",
+     "..povpph",
+     "..DDDDDh"
+    ],
+    "north": [
+     "HHHHHHHH",
+     "hdpovpdh",
+     "hpdovpph",
+     "hDDDDDDh"
+    ],
+    "east": [
+     "HHHHHHHH",
+     "hdpoopph",
+     "hdpoopph",
+     "hDDDDDDh"
+    ],
+    "west": [
+     "HHHHHHHH",
+     "h......h",
+     "h.......",
+     "h......."
+    ]
+   }
+  },
+  {
+   "name": "pointe_d_0",
+   "bone": "armR",
+   "from": [
+    13.7,
+    25.6,
+    1.0
+   ],
+   "to": [
+    15.1,
+    27.0,
+    3.0
+   ],
+   "faces": {
+    "up": [
+     "V",
+     "V"
+    ],
+    "south": [
+     "V"
+    ],
+    "north": [
+     "V"
+    ],
+    "east": [
+     "VV"
+    ],
+    "west": [
+     "VV"
+    ]
+   }
+  },
+  {
+   "name": "pointe_bout_d_0",
+   "bone": "armR",
+   "from": [
+    14.1,
+    27.0,
+    1.6
+   ],
+   "to": [
+    14.7,
+    28.4,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "V"
+    ],
+    "south": [
+     "V"
+    ],
+    "north": [
+     "V"
+    ],
+    "east": [
+     "V"
+    ],
+    "west": [
+     "V"
+    ]
+   }
+  },
+  {
+   "name": "pointe_d_1",
+   "bone": "armR",
+   "from": [
+    16.1,
+    25.6,
+    1.0
+   ],
+   "to": [
+    17.5,
+    27.6,
+    3.0
+   ],
+   "faces": {
+    "up": [
+     "V",
+     "V"
+    ],
+    "south": [
+     "V",
+     "h"
+    ],
+    "north": [
+     "V",
+     "h"
+    ],
+    "east": [
+     "VV",
+     "hh"
+    ],
+    "west": [
+     "VV",
+     "hh"
+    ]
+   }
+  },
+  {
+   "name": "pointe_bout_d_1",
+   "bone": "armR",
+   "from": [
+    16.5,
+    27.6,
+    1.6
+   ],
+   "to": [
+    17.1,
+    29.2,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "V"
+    ],
+    "south": [
+     "V",
+     "h"
+    ],
+    "north": [
+     "V",
+     "h"
+    ],
+    "east": [
+     "V",
+     "h"
+    ],
+    "west": [
+     "V",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "gantelet_d",
+   "bone": "armR",
+   "from": [
+    11.4,
+    11.6,
+    -0.6
+   ],
+   "to": [
+    16.6,
+    18.6,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     ".HHHH",
+     ".poph",
+     ".vvvh",
+     ".poph",
+     ".poph",
+     ".vvvh",
+     ".DDDh"
+    ],
+    "north": [
+     "HHHH.",
+     "hpop.",
+     "hvvv.",
+     "hdop.",
+     "hdop.",
+     "hvvv.",
+     "hDDD."
+    ],
+    "east": [
+     "HHHHH",
+     "hpoph",
+     "hvvvh",
+     "hdoph",
+     "hdoph",
+     "hvvvh",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "sous_gant_d",
+   "bone": "armR",
+   "from": [
+    11.7,
+    18.6,
+    -0.3
+   ],
+   "to": [
+    16.3,
+    21.4,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     ".ssas",
+     ".sass",
+     ".assa"
+    ],
+    "north": [
+     "assa.",
+     "ssas.",
+     "sass."
+    ],
+    "east": [
+     "assas",
+     "ssass",
+     "sassa"
+    ]
+   }
+  }
+ ]
+}

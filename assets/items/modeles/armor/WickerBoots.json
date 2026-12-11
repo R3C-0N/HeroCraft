@@ -1,0 +1,201 @@
+{
+ "id": "WickerBoots",
+ "name": "Bottines en osier",
+ "slot": "feet",
+ "material": "Wicker",
+ "weight": "Léger",
+ "palette": {
+  "a": "#c9953e",
+  "b": "#b07f2f",
+  "c": "#6e4a1c",
+  "l": "#ddb25a",
+  "p": "#b89a6a",
+  "q": "#8a6e48",
+  "r": "#5a3a22",
+  "R": "#432a18",
+  "m": "#5f7a2e",
+  "M": "#48602a"
+ },
+ "cubes": [
+  {
+   "name": "bottine_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    8,
+    3.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "aabal",
+     "baabl",
+     "albaa",
+     "baaba",
+     "aabaa"
+    ],
+    "south": [
+     "ccccc",
+     ".....",
+     "ccccc"
+    ],
+    "north": [
+     "ccccc",
+     ".....",
+     "ccccc"
+    ],
+    "west": [
+     "ccccc",
+     ".....",
+     "ccccc"
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0,
+    -0.7
+   ],
+   "to": [
+    8.1,
+    0.8,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "RrrrR"
+    ],
+    "north": [
+     "RrrrR"
+    ],
+    "west": [
+     "RrrrRr"
+    ]
+   }
+  },
+  {
+   "name": "lien_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    2.0,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    3.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "pqpqp"
+    ],
+    "north": [
+     "pqpqp"
+    ],
+    "west": [
+     "pqpqpq"
+    ]
+   }
+  },
+  {
+   "name": "bottine_d",
+   "bone": "legR",
+   "from": [
+    8,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    3.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "aabaa",
+     "baaba",
+     "aabaa",
+     "balba",
+     "aabaa"
+    ],
+    "south": [
+     "ccccc",
+     ".....",
+     "ccccc"
+    ],
+    "north": [
+     "ccccc",
+     ".....",
+     "ccccc"
+    ],
+    "east": [
+     "ccccc",
+     ".....",
+     "ccccc"
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.9,
+    0,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    0.8,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "RrrrR"
+    ],
+    "north": [
+     "RrrrR"
+    ],
+    "east": [
+     "RrrrRr"
+    ]
+   }
+  },
+  {
+   "name": "lien_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    2.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    3.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "pqpqp"
+    ],
+    "north": [
+     "pqpqp"
+    ],
+    "east": [
+     "pqpqpq"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2f3b2a",
+  "#283224"
+ ]
+}

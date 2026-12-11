@@ -1,0 +1,841 @@
+{
+ "id": "HideHelmet",
+ "name": "Capuche de cuir",
+ "slot": "head",
+ "material": "Hide",
+ "weight": "Léger",
+ "palette": {
+  "a": "#7e5236",
+  "b": "#71482f",
+  "c": "#553521",
+  "d": "#2c2016",
+  "r": "#a4553d",
+  "q": "#6b2a14",
+  "f": "#cb8a63",
+  "g": "#dcc096",
+  "i": "#2e1c11",
+  "j": "#1f130b",
+  "k": "#8c6549",
+  "l": "#91603f",
+  "w": "#9a6e4e",
+  "A": "#4a3b31",
+  "B": "#43352c",
+  "C": "#30261f",
+  "L": "#5c4a3d",
+  "W": "#665446",
+  "z": "#22160e",
+  "Z": "#140d08",
+  "y": "#d4ab55",
+  "Y": "#9c7a33"
+ },
+ "cubes": [
+  {
+   "name": "paroi_g",
+   "bone": "head",
+   "from": [
+    2.8,
+    24.2,
+    -2.4
+   ],
+   "to": [
+    3.8,
+    33.0,
+    8.2
+   ],
+   "faces": {
+    "north": [
+     "l",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     "iiiiiijjjjj",
+     "iiiiiijjjjj",
+     "iiiiiijjjjj",
+     "iiiiiijjjjj",
+     "iiiiiijjjjj",
+     "iiiiiijjjjj",
+     "iiiiiijjjjj",
+     "iiiiiijjjjj",
+     "iiiiiijjjjj"
+    ],
+    "west": [
+     "lllllllllll",
+     "aaaaabbaabb",
+     "aaaaabbaabb",
+     "aabbbbbaabb",
+     "aabbbbbaabb",
+     "bbbbbbbaacb",
+     "bbbbbbbaabb",
+     "bbaaaaabbaa",
+     "ccccccccccc"
+    ]
+   }
+  },
+  {
+   "name": "paroi_d",
+   "bone": "head",
+   "from": [
+    12.2,
+    24.2,
+    -2.4
+   ],
+   "to": [
+    13.2,
+    33.0,
+    8.2
+   ],
+   "faces": {
+    "north": [
+     "l",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     "lllllllllll",
+     "bbaaaaaaaaa",
+     "bbaaaaaacaa",
+     "aaaaaaaaaaa",
+     "aaaaaaaaaaa",
+     "bbaaaaaaabb",
+     "bcaaaaaaabb",
+     "aaaabbaaaaa",
+     "ccccccccccc"
+    ],
+    "west": [
+     "jjjjjiiiiii",
+     "jjjjjiiiiii",
+     "jjjjjiiiiii",
+     "jjjjjiiiiii",
+     "jjjjjiiiiii",
+     "jjjjjiiiiii",
+     "jjjjjiiiiii",
+     "jjjjjiiiiii",
+     "jjjjjiiiiii"
+    ]
+   }
+  },
+  {
+   "name": "dessus",
+   "bone": "head",
+   "from": [
+    3.2,
+    33.0,
+    -2.0
+   ],
+   "to": [
+    12.8,
+    34.0,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     "lllllkllll",
+     "lbcaaacaal",
+     "lbbaakaaal",
+     "lbbaaaaaal",
+     "lbbaakaaal",
+     "lbbaaaacal",
+     "lcaaakaaal",
+     "laaaaaaaal",
+     "lbbbbkabbl",
+     "llllllllll"
+    ],
+    "north": [
+     "llllllllll"
+    ],
+    "east": [
+     "llllllllll"
+    ],
+    "west": [
+     "llllllllll"
+    ]
+   }
+  },
+  {
+   "name": "fond",
+   "bone": "head",
+   "from": [
+    3.2,
+    24.2,
+    -3.4
+   ],
+   "to": [
+    12.8,
+    32.4,
+    -2.4
+   ],
+   "faces": {
+    "south": [
+     ".llllllll.",
+     ".aaaaaaaa.",
+     ".aaaaaaaa.",
+     ".aaaaaaaa.",
+     ".bbaabbaa.",
+     ".bbaabbaa.",
+     ".aaaaacaa.",
+     ".cccccccc."
+    ],
+    "north": [
+     "ll......ll",
+     "aa......aa",
+     "ba......ac",
+     "baaaaaaaaa",
+     "aacbbaabba",
+     "..........",
+     "..........",
+     ".........."
+    ],
+    "east": [
+     "l",
+     "a",
+     "b",
+     "b",
+     "a",
+     "a",
+     "a",
+     "c"
+    ],
+    "west": [
+     "l",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "marche_dos",
+   "bone": "head",
+   "from": [
+    3.6,
+    32.4,
+    -3.0
+   ],
+   "to": [
+    12.4,
+    33.4,
+    -2.0
+   ],
+   "faces": {
+    "up": [
+     "lllllllll"
+    ],
+    "south": [
+     "lllllllll"
+    ],
+    "north": [
+     "lllllllll"
+    ],
+    "east": [
+     "l"
+    ],
+    "west": [
+     "l"
+    ]
+   }
+  },
+  {
+   "name": "bas_dos",
+   "bone": "head",
+   "from": [
+    3.6,
+    24.2,
+    -3.9
+   ],
+   "to": [
+    12.4,
+    27.4,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "lllllllll"
+    ],
+    "north": [
+     "lllllllll",
+     "aaaaaaabc",
+     "ccccccccc"
+    ],
+    "east": [
+     "l",
+     "a",
+     "c"
+    ],
+    "west": [
+     "l",
+     "a",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "pli",
+   "bone": "head",
+   "from": [
+    5.2,
+    29.2,
+    -4.2
+   ],
+   "to": [
+    10.8,
+    33.0,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "llllll"
+    ],
+    "south": [
+     "llllll",
+     "......",
+     "......",
+     "......"
+    ],
+    "north": [
+     "llllll",
+     "aaaaab",
+     "aaaaab",
+     "c....c"
+    ],
+    "east": [
+     "l",
+     "a",
+     "a",
+     "c"
+    ],
+    "west": [
+     "l",
+     "a",
+     "a",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "pli_bas",
+   "bone": "head",
+   "from": [
+    6.2,
+    27.4,
+    -4.6
+   ],
+   "to": [
+    9.8,
+    30.0,
+    -3.9
+   ],
+   "faces": {
+    "up": [
+     "llll"
+    ],
+    "south": [
+     "....",
+     "aaaa",
+     "cccc"
+    ],
+    "north": [
+     "llll",
+     "aabb",
+     "cccc"
+    ],
+    "east": [
+     "l",
+     "a",
+     "c"
+    ],
+    "west": [
+     "l",
+     "b",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_haut",
+   "bone": "head",
+   "from": [
+    2.6,
+    33.0,
+    8.2
+   ],
+   "to": [
+    13.4,
+    34.0,
+    8.8
+   ],
+   "faces": {
+    "up": [
+     "lllllllllll"
+    ],
+    "south": [
+     "klllklllkll"
+    ],
+    "north": [
+     "l.........l"
+    ],
+    "east": [
+     "l"
+    ],
+    "west": [
+     "l"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_arc",
+   "bone": "head",
+   "from": [
+    5.0,
+    32.4,
+    8.2
+   ],
+   "to": [
+    11.0,
+    33.0,
+    8.7
+   ],
+   "faces": {
+    "south": [
+     "klllkl"
+    ],
+    "north": [
+     "llllll"
+    ],
+    "east": [
+     "l"
+    ],
+    "west": [
+     "l"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_g",
+   "bone": "head",
+   "from": [
+    2.6,
+    24.2,
+    8.2
+   ],
+   "to": [
+    3.6,
+    33.0,
+    8.8
+   ],
+   "faces": {
+    "south": [
+     "k",
+     "l",
+     "l",
+     "l",
+     "k",
+     "l",
+     "l",
+     "l",
+     "k"
+    ],
+    "east": [
+     "l",
+     "b",
+     "b",
+     "a",
+     "a",
+     "a",
+     "a",
+     "b",
+     "c"
+    ],
+    "west": [
+     "l",
+     "b",
+     "b",
+     "a",
+     "a",
+     "a",
+     "a",
+     "b",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_d",
+   "bone": "head",
+   "from": [
+    12.4,
+    24.2,
+    8.2
+   ],
+   "to": [
+    13.4,
+    33.0,
+    8.8
+   ],
+   "faces": {
+    "south": [
+     "k",
+     "l",
+     "l",
+     "l",
+     "k",
+     "l",
+     "l",
+     "l",
+     "k"
+    ],
+    "east": [
+     "l",
+     "a",
+     "a",
+     "b",
+     "b",
+     "a",
+     "a",
+     "a",
+     "c"
+    ],
+    "west": [
+     "l",
+     "a",
+     "a",
+     "b",
+     "b",
+     "a",
+     "a",
+     "a",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "gorge",
+   "bone": "body",
+   "from": [
+    2.8,
+    22.6,
+    -2.4
+   ],
+   "to": [
+    13.2,
+    24.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     ".llllllll.",
+     ".aabbbbaa.",
+     ".aaaacaaa.",
+     ".aaaaacca.",
+     ".aabbaaaa.",
+     ".aabbaaaa.",
+     ".llllllll."
+    ],
+    "north": [
+     "llllllllll",
+     "cccccccccc"
+    ],
+    "east": [
+     "......l",
+     "......c"
+    ],
+    "west": [
+     "l......",
+     "c......"
+    ]
+   }
+  },
+  {
+   "name": "gorge_g",
+   "bone": "body",
+   "from": [
+    2.8,
+    22.6,
+    5.0
+   ],
+   "to": [
+    5.2,
+    24.4,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     ".l",
+     ".l",
+     ".l"
+    ],
+    "south": [
+     "ll",
+     "cc"
+    ],
+    "east": [
+     "ll.",
+     "c.."
+    ],
+    "west": [
+     ".ll",
+     ".cc"
+    ]
+   }
+  },
+  {
+   "name": "gorge_d",
+   "bone": "body",
+   "from": [
+    10.8,
+    22.6,
+    5.0
+   ],
+   "to": [
+    13.2,
+    24.4,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     "l.",
+     "l.",
+     "l."
+    ],
+    "south": [
+     "ll",
+     "cc"
+    ],
+    "east": [
+     "ll.",
+     "cc."
+    ],
+    "west": [
+     ".ll",
+     "..c"
+    ]
+   }
+  },
+  {
+   "name": "gorge_v",
+   "bone": "body",
+   "from": [
+    5.2,
+    22.0,
+    5.0
+   ],
+   "to": [
+    10.8,
+    23.2,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "......",
+     "llllll"
+    ],
+    "south": [
+     "llllll"
+    ]
+   }
+  },
+  {
+   "name": "pelerine",
+   "bone": "body",
+   "from": [
+    -0.6,
+    22.2,
+    -1.2
+   ],
+   "to": [
+    16.6,
+    24.2,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "lll...........lll",
+     "lbb...........aal",
+     "lbb...........aal",
+     "laa...........aal",
+     "laa...........aal",
+     "laa...........aal",
+     "lll...lllll...lll"
+    ],
+    "south": [
+     "lll...lllll...lll",
+     "kcc...........ckc"
+    ],
+    "north": [
+     "lll...........lll",
+     "kcc...........ckc"
+    ],
+    "east": [
+     "lllllll",
+     "kcckcck"
+    ],
+    "west": [
+     "lllllll",
+     "kcckcck"
+    ]
+   }
+  },
+  {
+   "name": "pelerine_avant",
+   "bone": "body",
+   "from": [
+    3.0,
+    20.6,
+    4.6
+   ],
+   "to": [
+    13.0,
+    22.2,
+    5.6
+   ],
+   "faces": {
+    "south": [
+     "llll..llll",
+     "kcck..kcck"
+    ],
+    "north": [
+     "llllllllll",
+     "kcckcckcck"
+    ],
+    "east": [
+     "l",
+     "k"
+    ],
+    "west": [
+     "l",
+     "k"
+    ]
+   }
+  },
+  {
+   "name": "pelerine_dos",
+   "bone": "body",
+   "from": [
+    3.0,
+    20.6,
+    -1.2
+   ],
+   "to": [
+    13.0,
+    22.2,
+    -0.2
+   ],
+   "faces": {
+    "south": [
+     "llllllllll",
+     "kcckcckcck"
+    ],
+    "north": [
+     "llllllllll",
+     "kcckcckcck"
+    ],
+    "east": [
+     "l",
+     "k"
+    ],
+    "west": [
+     "l",
+     "k"
+    ]
+   }
+  },
+  {
+   "name": "noeud",
+   "bone": "body",
+   "from": [
+    7.3,
+    21.4,
+    5.6
+   ],
+   "to": [
+    8.7,
+    22.4,
+    6.1
+   ],
+   "faces": {
+    "south": [
+     "q"
+    ],
+    "east": [
+     "q"
+    ],
+    "west": [
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "lacet_1",
+   "bone": "body",
+   "from": [
+    7.3,
+    19.8,
+    5.6
+   ],
+   "to": [
+    7.8,
+    21.4,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "q",
+     "r"
+    ],
+    "north": [
+     ".",
+     "r"
+    ],
+    "east": [
+     "q",
+     "r"
+    ],
+    "west": [
+     "q",
+     "r"
+    ]
+   }
+  },
+  {
+   "name": "lacet_2",
+   "bone": "body",
+   "from": [
+    8.2,
+    20.2,
+    5.6
+   ],
+   "to": [
+    8.7,
+    21.4,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "q"
+    ],
+    "east": [
+     "q"
+    ],
+    "west": [
+     "q"
+    ]
+   }
+  }
+ ]
+}

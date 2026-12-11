@@ -1,0 +1,138 @@
+{
+ "id": "AdamantineMailLeggings",
+ "name": "Braies en adamantine",
+ "slot": "legs",
+ "material": "Adamantine",
+ "weight": "Léger",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aasA",
+     "AAsa",
+     "AAsa",
+     "Aasa",
+     "aasA",
+     "aasa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aasA",
+     "aasa",
+     "aAsa",
+     "Aasa",
+     "aasA",
+     "aasa",
+     "KKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aavAa",
+     "aaAAA",
+     "aAvAA",
+     "AAvaA",
+     "AAaAa",
+     "aavaa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aasA",
+     "aasa",
+     "aAsa",
+     "Aasa",
+     "aasA",
+     "aasa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aasA",
+     "aasa",
+     "aAsa",
+     "Aasa",
+     "aasA",
+     "aasa",
+     "KKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "aavAa",
+     "aaAaa",
+     "aAvaa",
+     "AavaA",
+     "aaaAa",
+     "Aavaa",
+     "KKKKK"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2a272e",
+  "#232026"
+ ]
+}

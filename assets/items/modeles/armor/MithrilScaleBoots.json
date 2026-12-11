@@ -1,0 +1,223 @@
+{
+ "id": "MithrilScaleBoots",
+ "name": "Bottes en mithril",
+ "slot": "feet",
+ "material": "Mithril",
+ "weight": "Moyen",
+ "palette": {
+  "s": "#33527a",
+  "S": "#26405f",
+  "n": "#0b131e",
+  "h": "#ffffff",
+  "H": "#e6f5ff",
+  "o": "#b8d2ea",
+  "p": "#a5c2de",
+  "d": "#7099bc",
+  "D": "#33527a",
+  "b": "#bff4fa"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "d...d"
+    ],
+    "north": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "bout_g",
+   "bone": "legL",
+   "from": [
+    4.0,
+    0,
+    4.8
+   ],
+   "to": [
+    7.4,
+    1.4,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    7.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "nnnnn"
+    ],
+    "north": [
+     "nnnnn"
+    ],
+    "west": [
+     "nnnnnn"
+    ],
+    "up": [
+     "Sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "Sssss"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "d...d"
+    ],
+    "north": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "east": [
+     "hhhhh",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "bout_d",
+   "bone": "legR",
+   "from": [
+    8.6,
+    0,
+    4.8
+   ],
+   "to": [
+    12.0,
+    1.4,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    7.0,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "nnnnn"
+    ],
+    "north": [
+     "nnnnn"
+    ],
+    "east": [
+     "nnnnnn"
+    ],
+    "up": [
+     "Sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "Sssss"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,440 @@
+{
+ "id": "PlankLeggings",
+ "name": "Jambières en planches",
+ "slot": "legs",
+ "material": "Plank",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#8a5a32",
+  "b": "#7c4f2b",
+  "s": "#3a2010",
+  "l": "#9e6a3d",
+  "k": "#1e1006",
+  "v": "#6b8a35",
+  "w": "#4a6426",
+  "f": "#86ad42",
+  "U": "#4f4232",
+  "V": "#463a2c",
+  "X": "#3a3025"
+ },
+ "cubes": [
+  {
+   "name": "planche_avant_g",
+   "bone": "legL",
+   "from": [
+    4.3,
+    4.8,
+    4.2
+   ],
+   "to": [
+    7.7,
+    11.8,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "lll"
+    ],
+    "south": [
+     "lll",
+     "aka",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ],
+    "north": [
+     "lll",
+     "aka",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ],
+    "east": [
+     "l",
+     "a",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ],
+    "west": [
+     "l",
+     "a",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "planche_cote_g",
+   "bone": "legL",
+   "from": [
+    3,
+    5,
+    0.3
+   ],
+   "to": [
+    4,
+    11,
+    3.7
+   ],
+   "faces": {
+    "up": [
+     "l",
+     "l",
+     "l"
+    ],
+    "south": [
+     "l",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ],
+    "north": [
+     "l",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ],
+    "east": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ],
+    "west": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ]
+   }
+  },
+  {
+   "name": "planche_dos_g",
+   "bone": "legL",
+   "from": [
+    4.3,
+    5.5,
+    -1.2
+   ],
+   "to": [
+    7.7,
+    11.5,
+    -0.2
+   ],
+   "faces": {
+    "up": [
+     "lll"
+    ],
+    "south": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "aka",
+     "..."
+    ],
+    "north": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "aka",
+     "..."
+    ],
+    "east": [
+     "l",
+     ".",
+     "b",
+     "a",
+     "a",
+     "."
+    ],
+    "west": [
+     "l",
+     ".",
+     "b",
+     "a",
+     "a",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "liane_haut_g",
+   "bone": "legL",
+   "from": [
+    2.8,
+    9.2,
+    -1.4
+   ],
+   "to": [
+    8.2,
+    10.2,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "vwvwf"
+    ],
+    "north": [
+     "vwvwf"
+    ],
+    "west": [
+     "vwvwvwv"
+    ]
+   }
+  },
+  {
+   "name": "liane_bas_g",
+   "bone": "legL",
+   "from": [
+    2.8,
+    5.8,
+    -1.4
+   ],
+   "to": [
+    8.2,
+    6.8,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "vwvwf"
+    ],
+    "north": [
+     "vwvwf"
+    ],
+    "west": [
+     "vwvwvwv"
+    ]
+   }
+  },
+  {
+   "name": "planche_avant_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    4.8,
+    4.2
+   ],
+   "to": [
+    11.7,
+    11.8,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "lll"
+    ],
+    "south": [
+     "lll",
+     "aka",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ],
+    "north": [
+     "lll",
+     "aka",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ],
+    "east": [
+     "l",
+     "a",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ],
+    "west": [
+     "l",
+     "a",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "planche_cote_d",
+   "bone": "legR",
+   "from": [
+    12,
+    5,
+    0.3
+   ],
+   "to": [
+    13,
+    11,
+    3.7
+   ],
+   "faces": {
+    "up": [
+     "l",
+     "l",
+     "l"
+    ],
+    "south": [
+     "l",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ],
+    "north": [
+     "l",
+     ".",
+     "b",
+     "a",
+     ".",
+     "s"
+    ],
+    "east": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ],
+    "west": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "...",
+     "sss"
+    ]
+   }
+  },
+  {
+   "name": "planche_dos_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    5.5,
+    -1.2
+   ],
+   "to": [
+    11.7,
+    11.5,
+    -0.2
+   ],
+   "faces": {
+    "up": [
+     "lll"
+    ],
+    "south": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "aka",
+     "..."
+    ],
+    "north": [
+     "lll",
+     "...",
+     "bbb",
+     "aaa",
+     "aka",
+     "..."
+    ],
+    "east": [
+     "l",
+     ".",
+     "b",
+     "a",
+     "a",
+     "."
+    ],
+    "west": [
+     "l",
+     ".",
+     "b",
+     "a",
+     "a",
+     "."
+    ]
+   }
+  },
+  {
+   "name": "liane_haut_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    9.2,
+    -1.4
+   ],
+   "to": [
+    13.2,
+    10.2,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "vwvwv"
+    ],
+    "north": [
+     "vwvwv"
+    ],
+    "east": [
+     "vwvwvwv"
+    ]
+   }
+  },
+  {
+   "name": "liane_bas_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    5.8,
+    -1.4
+   ],
+   "to": [
+    13.2,
+    6.8,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "vwvwv"
+    ],
+    "north": [
+     "vwvwv"
+    ],
+    "east": [
+     "vwvwvwv"
+    ]
+   }
+  }
+ ]
+}

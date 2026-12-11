@@ -1,0 +1,177 @@
+{
+ "id": "BronzePlateBoots",
+ "name": "Solerets en bronze",
+ "slot": "feet",
+ "material": "Bronze",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "soleret_g",
+   "bone": "legL",
+   "from": [
+    2.8,
+    0,
+    -1.0
+   ],
+   "to": [
+    8.0,
+    2.6,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "ddddd",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "ddddd",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "dddddddd",
+     "DDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "cheville_g",
+   "bone": "legL",
+   "from": [
+    2.6,
+    2.6,
+    -0.9
+   ],
+   "to": [
+    8.2,
+    3.6,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhhh"
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "west": [
+     "hhhhhh"
+    ],
+    "up": [
+     "hhhhhh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "soleret_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -1.0
+   ],
+   "to": [
+    13.2,
+    2.6,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "ddddd",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "ddddd",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "dddddddd",
+     "DDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "cheville_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    2.6,
+    -0.9
+   ],
+   "to": [
+    13.4,
+    3.6,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhhh"
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "east": [
+     "hhhhhh"
+    ],
+    "up": [
+     "hhhhhh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hhhhhh"
+    ]
+   }
+  }
+ ]
+}

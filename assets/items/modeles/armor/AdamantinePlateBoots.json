@@ -1,0 +1,270 @@
+{
+ "id": "AdamantinePlateBoots",
+ "name": "Solerets en adamantine",
+ "slot": "feet",
+ "material": "Adamantine",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "soleret_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    0,
+    -1.0
+   ],
+   "to": [
+    8.0,
+    2.4,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     "HHHHH",
+     "h...h"
+    ],
+    "north": [
+     "HHHHH",
+     "hDDDh"
+    ],
+    "west": [
+     "HHHHHHH",
+     "hDDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "pointe_g",
+   "bone": "legL",
+   "from": [
+    4.3,
+    0,
+    5.8
+   ],
+   "to": [
+    6.7,
+    1.6,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH",
+     "hh"
+    ],
+    "east": [
+     "H",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_g",
+   "bone": "legL",
+   "from": [
+    5.0,
+    0,
+    7.2
+   ],
+   "to": [
+    6.0,
+    1.0,
+    8.0
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ],
+    "south": [
+     "v"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "cheville_g",
+   "bone": "legL",
+   "from": [
+    2.8,
+    2.4,
+    -1.2
+   ],
+   "to": [
+    8.2,
+    3.2,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vvvvv"
+    ],
+    "north": [
+     "vvvvv"
+    ],
+    "west": [
+     "vvvvvvv"
+    ],
+    "up": [
+     "vvvvv",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "soleret_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -1.0
+   ],
+   "to": [
+    13.0,
+    2.4,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     "HHHHH",
+     "h...h"
+    ],
+    "north": [
+     "HHHHH",
+     "hDDDh"
+    ],
+    "east": [
+     "HHHHHHH",
+     "hDDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "pointe_d",
+   "bone": "legR",
+   "from": [
+    9.3,
+    0,
+    5.8
+   ],
+   "to": [
+    11.7,
+    1.6,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH",
+     "hh"
+    ],
+    "east": [
+     "H",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_d",
+   "bone": "legR",
+   "from": [
+    10.0,
+    0,
+    7.2
+   ],
+   "to": [
+    11.0,
+    1.0,
+    8.0
+   ],
+   "faces": {
+    "up": [
+     "v"
+    ],
+    "south": [
+     "v"
+    ],
+    "east": [
+     "v"
+    ],
+    "west": [
+     "v"
+    ]
+   }
+  },
+  {
+   "name": "cheville_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    2.4,
+    -1.2
+   ],
+   "to": [
+    13.2,
+    3.2,
+    6.0
+   ],
+   "faces": {
+    "south": [
+     "vvvvv"
+    ],
+    "north": [
+     "vvvvv"
+    ],
+    "east": [
+     "vvvvvvv"
+    ],
+    "up": [
+     "vvvvv",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD"
+    ]
+   }
+  }
+ ]
+}

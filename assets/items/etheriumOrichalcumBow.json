@@ -1,0 +1,12 @@
+{
+  "numeric_id": 17006,
+  "name": "Arc renforcé d'étherium (orichalque)",
+  "category": "Armes",
+  "weapon": {"kind": "bow", "interval": 0.3, "ammo": "arrow"},
+  "max_stack": 1,
+  "icon": "icones/etheriumOrichalcumBow.png",
+  "stats": {"Dégâts": 13, "Durabilité": 5000},
+  "recipes": [
+    {"station": "astralForge", "level": 2, "ingredients": {"etheriumOrichalcumIngot": 2, "stick": 3, "rope": 2}, "repair": {"etheriumOrichalcumIngot": 1}}
+  ]
+}

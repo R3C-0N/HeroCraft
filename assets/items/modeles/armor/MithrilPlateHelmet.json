@@ -1,0 +1,469 @@
+{
+ "id": "MithrilPlateHelmet",
+ "name": "Heaume en mithril",
+ "slot": "head",
+ "material": "Mithril",
+ "weight": "Lourd",
+ "palette": {
+  "s": "#33527a",
+  "S": "#26405f",
+  "n": "#0b131e",
+  "h": "#ffffff",
+  "H": "#e6f5ff",
+  "o": "#b8d2ea",
+  "p": "#a5c2de",
+  "d": "#7099bc",
+  "D": "#33527a",
+  "b": "#bff4fa"
+ },
+ "cubes": [
+  {
+   "name": "heaume",
+   "bone": "head",
+   "from": [
+    4.0,
+    23.6,
+    -3.0
+   ],
+   "to": [
+    12.0,
+    32.8,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "DDDDDDDD",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "DDDDDDDD"
+    ],
+    "south": [
+     "DhhhhhhD",
+     "DooHHooD",
+     "DooHHopD",
+     "npoHHoon",
+     "DnnHHnnD",
+     "DpoHHooD",
+     "DopHHppD",
+     "DooHHooD",
+     "DDDDDDDD"
+    ],
+    "north": [
+     "DhhhhhhD",
+     "DooHHopD",
+     "DooHHooD",
+     "DpoHHooD",
+     "DpoHHpoD",
+     "DooHHopD",
+     "DooHHooD",
+     "DopHHopD",
+     "DDDDDDDD"
+    ],
+    "east": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "west": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ]
+   }
+  },
+  {
+   "name": "heaume_cotes",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.6,
+    -2.0
+   ],
+   "to": [
+    13.0,
+    32.8,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "south": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "north": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "east": [
+     "DhhhhhhD",
+     "DppHHopD",
+     "Doo...pD",
+     "Doo...pD",
+     "DooHHpoD",
+     "DooHHooD",
+     "DooHHopD",
+     "DopHHooD",
+     "DDDDDDDD"
+    ],
+    "west": [
+     "DhhhhhhD",
+     "DooHHooD",
+     "Do...ooD",
+     "Do...ooD",
+     "DooHHooD",
+     "DooHHooD",
+     "DopHHpoD",
+     "DooHHopD",
+     "DDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "dome",
+   "bone": "head",
+   "from": [
+    4.4,
+    32.8,
+    -1.6
+   ],
+   "to": [
+    11.6,
+    33.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "DDD.DDD",
+     "DHH.HHD",
+     "DHH.HHD",
+     "DHH.HHD",
+     "DHH.HHD",
+     "DHH.HHD",
+     "DDD.DDD"
+    ],
+    "south": [
+     "DDDDDDD"
+    ],
+    "north": [
+     "DDDDDDD"
+    ],
+    "east": [
+     "DDDDDDD"
+    ],
+    "west": [
+     "DDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "arete",
+   "bone": "head",
+   "from": [
+    7.6,
+    33.8,
+    -2.4
+   ],
+   "to": [
+    8.4,
+    34.6,
+    6.4
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "hhhhhhhhh"
+    ],
+    "west": [
+     "hhhhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "ailette_g_0",
+   "bone": "head",
+   "from": [
+    2.2,
+    28.6,
+    -0.4
+   ],
+   "to": [
+    3.0,
+    31.2,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "D",
+     "D",
+     "D",
+     "D"
+    ],
+    "south": [
+     "D",
+     "D",
+     "D"
+    ],
+    "north": [
+     "D",
+     "D",
+     "D"
+    ],
+    "west": [
+     "..hD",
+     "..HD",
+     "DDDD"
+    ]
+   }
+  },
+  {
+   "name": "ailette_g_1",
+   "bone": "head",
+   "from": [
+    1.4,
+    29.6,
+    -1.6
+   ],
+   "to": [
+    2.2,
+    32.2,
+    1.8
+   ],
+   "faces": {
+    "up": [
+     "D",
+     "D",
+     "D"
+    ],
+    "south": [
+     "D",
+     "D",
+     "D"
+    ],
+    "north": [
+     "D",
+     "D",
+     "D"
+    ],
+    "east": [
+     "DhD",
+     "..D",
+     "..D"
+    ],
+    "west": [
+     "..D",
+     "..D",
+     "DDD"
+    ]
+   }
+  },
+  {
+   "name": "ailette_g_2",
+   "bone": "head",
+   "from": [
+    0.7,
+    30.8,
+    -2.8
+   ],
+   "to": [
+    1.4,
+    33.2,
+    0.4
+   ],
+   "faces": {
+    "up": [
+     "D",
+     "D",
+     "D"
+    ],
+    "south": [
+     "D",
+     "D"
+    ],
+    "north": [
+     "D",
+     "D"
+    ],
+    "east": [
+     "DhD",
+     "..D"
+    ],
+    "west": [
+     "DhD",
+     "DDD"
+    ]
+   }
+  },
+  {
+   "name": "ailette_d_0",
+   "bone": "head",
+   "from": [
+    13.0,
+    28.6,
+    -0.4
+   ],
+   "to": [
+    13.8,
+    31.2,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "D",
+     "D",
+     "D",
+     "D"
+    ],
+    "south": [
+     "D",
+     "D",
+     "D"
+    ],
+    "north": [
+     "D",
+     "D",
+     "D"
+    ],
+    "east": [
+     "Dh..",
+     "Dp..",
+     "DDDD"
+    ]
+   }
+  },
+  {
+   "name": "ailette_d_1",
+   "bone": "head",
+   "from": [
+    13.8,
+    29.6,
+    -1.6
+   ],
+   "to": [
+    14.6,
+    32.2,
+    1.8
+   ],
+   "faces": {
+    "up": [
+     "D",
+     "D",
+     "D"
+    ],
+    "south": [
+     "D",
+     "D",
+     "D"
+    ],
+    "north": [
+     "D",
+     "D",
+     "D"
+    ],
+    "east": [
+     "D..",
+     "D..",
+     "DDD"
+    ],
+    "west": [
+     "DhD",
+     "D..",
+     "D.."
+    ]
+   }
+  },
+  {
+   "name": "ailette_d_2",
+   "bone": "head",
+   "from": [
+    14.6,
+    30.8,
+    -2.8
+   ],
+   "to": [
+    15.3,
+    33.2,
+    0.4
+   ],
+   "faces": {
+    "up": [
+     "D",
+     "D",
+     "D"
+    ],
+    "south": [
+     "D",
+     "D"
+    ],
+    "north": [
+     "D",
+     "D"
+    ],
+    "east": [
+     "DhD",
+     "DDD"
+    ],
+    "west": [
+     "DhD",
+     "D.."
+    ]
+   }
+  }
+ ]
+}

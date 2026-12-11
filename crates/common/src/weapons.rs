@@ -149,7 +149,7 @@ pub struct Held {
 
 impl Held {
     /// Ce que vaut au combat l'objet `item` (`None` : mains nues), entre les mains d'un joueur de
-    /// voie `class` (une arbalète de poing tient deux carreaux pour un Rôdeur)
+    /// voie `class` (une arbalète, arbalète de poing à chaque palier, tient deux carreaux pour un Rôdeur)
     pub fn of(item: Option<ItemId>, class: crate::PlayerClass) -> Self {
         let sheet = item.filter(|i| i.block().is_none()).and_then(|i| items().get(i));
         let Some((sheet, weapon)) = sheet.and_then(|s| s.weapon.as_ref().map(|w| (s, w))) else {
@@ -157,7 +157,7 @@ impl Held {
         };
         let damage = sheet.stats.get(DAMAGE_STAT).copied().filter(|d| *d > 0.0).unwrap_or(BARE_HAND_DAMAGE);
         let mut magazine = weapon.magazine;
-        if class == crate::PlayerClass::Ranger && sheet.id == "handCrossbow" {
+        if class == crate::PlayerClass::Ranger && weapon.kind == WeaponKind::Crossbow {
             magazine = magazine.max(RANGER_HAND_MAGAZINE);
         }
         Held { item, kind: Some(weapon.kind), damage, interval: weapon.interval, ammo: weapon.ammo, magazine, reach: weapon.reach }
@@ -208,8 +208,8 @@ mod tests {
         assert_eq!(held("flintSword").kind, Some(WeaponKind::Sword));
         assert_eq!(held("ironDagger").kind, Some(WeaponKind::Dagger));
         assert_eq!(held("steelBattleAxe").kind, Some(WeaponKind::Axe));
-        assert_eq!(held("shortBow").kind, Some(WeaponKind::Bow));
-        assert_eq!(held("handCrossbow").ammo, Some(AmmoKind::Bolt));
+        assert_eq!(held("ironBow").kind, Some(WeaponKind::Bow));
+        assert_eq!(held("ironCrossbow").ammo, Some(AmmoKind::Bolt));
         assert_eq!(items().get(items().find("ironArrow").unwrap()).unwrap().ammo, Some(AmmoKind::Arrow));
     }
 
@@ -224,12 +224,12 @@ mod tests {
         assert!(held("ironDagger").interval < held("ironSword").interval);
         assert!(held("ironSword").interval < held("ironBattleAxe").interval);
         assert!(held("ironSpear").reach > 0.0);
-        assert_eq!(held("shortBow").melee_damage(), BUTT_DAMAGE, "un arc au corps à corps : coup de crosse");
+        assert_eq!(held("ironBow").melee_damage(), BUTT_DAMAGE, "un arc au corps à corps : coup de crosse");
     }
 
     #[test]
     fn a_ranger_holds_two_hand_crossbows() {
-        let crossbow = Some(items().find("handCrossbow").unwrap());
+        let crossbow = Some(items().find("ironCrossbow").unwrap());
         assert_eq!(Held::of(crossbow, PlayerClass::Adventurer).magazine, 1);
         assert_eq!(Held::of(crossbow, PlayerClass::Ranger).magazine, 2);
     }

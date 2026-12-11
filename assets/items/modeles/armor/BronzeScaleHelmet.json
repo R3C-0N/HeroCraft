@@ -1,0 +1,305 @@
+{
+ "id": "BronzeScaleHelmet",
+ "name": "Camail en bronze",
+ "slot": "head",
+ "material": "Bronze",
+ "weight": "Moyen",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "calotte",
+   "bone": "head",
+   "from": [
+    3.4,
+    28.4,
+    -2.8
+   ],
+   "to": [
+    12.6,
+    33.0,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhh",
+     "hHHHHHHHh",
+     "hHHHHHHHh",
+     "hHHHHHHHh",
+     "hHHHHHHHh",
+     "hHHHHHHHh",
+     "hHHHHHHHh",
+     "hHHHHHHHh",
+     "hhhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhhh",
+     "oppHHdoop",
+     "podHHoooo",
+     "pooHHppoo",
+     "DDDD.DDDD"
+    ],
+    "north": [
+     "hhhhhhhhh",
+     "oppHHooop",
+     "popHHpooo",
+     "oopHHoodp",
+     "DDDDDDDDD"
+    ],
+    "east": [
+     "hhhhhhhhh",
+     "pdppopodo",
+     "pooooppoo",
+     "ooooooopo",
+     "DDDDDDDDD"
+    ],
+    "west": [
+     "hhhhhhhhh",
+     "poooppopp",
+     "opooooooo",
+     "ppdooppdo",
+     "DDDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "cotes",
+   "bone": "head",
+   "from": [
+    3.4,
+    24.6,
+    -2.8
+   ],
+   "to": [
+    12.6,
+    28.4,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     "..hhhhh..",
+     "..poooo..",
+     "..ooodp..",
+     "..DDDDD.."
+    ],
+    "north": [
+     "hhhhhhhhh",
+     "ooooooopo",
+     "podooopoo",
+     "DDDDDDDDD"
+    ],
+    "east": [
+     "hhhhhhh",
+     "ooooppp",
+     "oopoooo",
+     "DDDDDDD"
+    ],
+    "west": [
+     "hhhhhhh",
+     "opooopo",
+     "ooooopp",
+     "DDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "joue_g",
+   "bone": "head",
+   "from": [
+    3.4,
+    24.6,
+    4.6
+   ],
+   "to": [
+    5.6,
+    28.4,
+    6.8
+   ],
+   "faces": {
+    "south": [
+     "hh",
+     "bb",
+     "bb",
+     "DD"
+    ],
+    "east": [
+     "hh",
+     "bb",
+     "bb",
+     "DD"
+    ],
+    "west": [
+     "hh",
+     "bb",
+     "bb",
+     "DD"
+    ]
+   }
+  },
+  {
+   "name": "joue_d",
+   "bone": "head",
+   "from": [
+    10.4,
+    24.6,
+    4.6
+   ],
+   "to": [
+    12.6,
+    28.4,
+    6.8
+   ],
+   "faces": {
+    "south": [
+     "hh",
+     "bb",
+     "bb",
+     "DD"
+    ],
+    "east": [
+     "hh",
+     "bb",
+     "bb",
+     "DD"
+    ],
+    "west": [
+     "hh",
+     "bb",
+     "bb",
+     "DD"
+    ]
+   }
+  },
+  {
+   "name": "nasal",
+   "bone": "head",
+   "from": [
+    7.4,
+    25.4,
+    6.6
+   ],
+   "to": [
+    8.6,
+    29.0,
+    7.3
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "o",
+     "o",
+     "D"
+    ],
+    "north": [
+     ".",
+     "o",
+     "p",
+     "D"
+    ],
+    "east": [
+     "h",
+     "o",
+     "p",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "couvre_nuque",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.6,
+    -3.4
+   ],
+   "to": [
+    13.0,
+    25.0,
+    1.0
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhhh",
+     "..........",
+     "..........",
+     ".........."
+    ],
+    "south": [
+     "hhhhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhhhh"
+    ],
+    "east": [
+     "hhhh"
+    ],
+    "west": [
+     "hhhh"
+    ]
+   }
+  },
+  {
+   "name": "col",
+   "bone": "body",
+   "from": [
+    3.2,
+    22.6,
+    -1.0
+   ],
+   "to": [
+    12.8,
+    24.0,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "gggggggggg"
+    ],
+    "north": [
+     "gggggggggg"
+    ],
+    "east": [
+     "gggggg"
+    ],
+    "west": [
+     "gggggg"
+    ],
+    "up": [
+     "..........",
+     "..........",
+     "qgqqgqqgqq",
+     "gqqgqqgqqg",
+     "qqgqqgqqgq",
+     "qgqqgqqgqq"
+    ]
+   }
+  }
+ ]
+}

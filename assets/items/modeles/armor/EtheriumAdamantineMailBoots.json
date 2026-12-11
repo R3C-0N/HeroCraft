@@ -1,0 +1,465 @@
+{
+ "id": "EtheriumAdamantineMailBoots",
+ "name": "Bottines en étherium (adamantine)",
+ "slot": "feet",
+ "material": "EtheriumAdamantine",
+ "weight": "Léger",
+ "palette": {
+  "a": "#2e2838",
+  "A": "#3b3348",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#17121e",
+  "i": "#06040a",
+  "g": "#b9a6e0",
+  "L": "#241d2d",
+  "N": "#120e18",
+  "m": "#201a2a",
+  "M": "#2b2338",
+  "h": "#b6a3e6",
+  "H": "#4e4270",
+  "o": "#3a3152",
+  "p": "#2e2742",
+  "d": "#221c31",
+  "D": "#0d0a14",
+  "e": "#ffe0ff",
+  "E": "#e14df5",
+  "t": "#a63ee2",
+  "q": "#5c1a8e",
+  "b": "#ffffff"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    7.0,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL"
+    ],
+    "south": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "north": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "east": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "west": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0,
+    -0.8
+   ],
+   "to": [
+    8.1,
+    0.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "west": [
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    6.6,
+    -0.8
+   ],
+   "to": [
+    8.2,
+    7.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "ggggg"
+    ],
+    "north": [
+     "ggggg"
+    ],
+    "west": [
+     "gggggg"
+    ],
+    "up": [
+     "ggggg",
+     "ggggg",
+     "ggggg",
+     "ggggg",
+     "ggggg",
+     "ggggg"
+    ]
+   }
+  },
+  {
+   "name": "runes_g_0",
+   "bone": "legL",
+   "from": [
+    3.3,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    8.1,
+    2.7,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "NENNN"
+    ],
+    "north": [
+     "NENNN"
+    ],
+    "west": [
+     "NENNNE"
+    ]
+   }
+  },
+  {
+   "name": "runes_g_1",
+   "bone": "legL",
+   "from": [
+    3.3,
+    4.6,
+    -0.7
+   ],
+   "to": [
+    8.1,
+    5.1,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "NENNN"
+    ],
+    "north": [
+     "NENNN"
+    ],
+    "west": [
+     "NENNNE"
+    ]
+   }
+  },
+  {
+   "name": "eperon_g",
+   "bone": "legL",
+   "from": [
+    5.35,
+    1.0,
+    -1.4
+   ],
+   "to": [
+    6.05,
+    1.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "eperon_pointe_g",
+   "bone": "legL",
+   "from": [
+    5.5,
+    1.2,
+    -2.2
+   ],
+   "to": [
+    5.9,
+    1.6,
+    -1.4
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    7.0,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL"
+    ],
+    "south": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "north": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "east": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "west": [
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.9,
+    0,
+    -0.8
+   ],
+   "to": [
+    12.7,
+    0.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "east": [
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    6.6,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    7.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "ggggg"
+    ],
+    "north": [
+     "ggggg"
+    ],
+    "east": [
+     "gggggg"
+    ],
+    "up": [
+     "ggggg",
+     "ggggg",
+     "ggggg",
+     "ggggg",
+     "ggggg",
+     "ggggg"
+    ]
+   }
+  },
+  {
+   "name": "runes_d_0",
+   "bone": "legR",
+   "from": [
+    7.9,
+    2.2,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    2.7,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "NENNN"
+    ],
+    "north": [
+     "NENNN"
+    ],
+    "east": [
+     "NENNNE"
+    ]
+   }
+  },
+  {
+   "name": "runes_d_1",
+   "bone": "legR",
+   "from": [
+    7.9,
+    4.6,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    5.1,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "NENNN"
+    ],
+    "north": [
+     "NENNN"
+    ],
+    "east": [
+     "NENNNE"
+    ]
+   }
+  },
+  {
+   "name": "eperon_d",
+   "bone": "legR",
+   "from": [
+    9.95,
+    1.0,
+    -1.4
+   ],
+   "to": [
+    10.65,
+    1.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "eperon_pointe_d",
+   "bone": "legR",
+   "from": [
+    10.1,
+    1.2,
+    -2.2
+   ],
+   "to": [
+    10.5,
+    1.6,
+    -1.4
+   ],
+   "faces": {
+    "up": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  }
+ ]
+}
