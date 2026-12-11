@@ -51,10 +51,11 @@ const CROUCH_SECS: f32 = 0.12;
 /// Accroupi, à la première personne : l'œil passe devant les pieds de tant de blocs, pour voir
 /// en dessous (sans sortir de la boîte de collision du joueur, `PLAYER_HALF_WIDTH`)
 const CROUCH_EYE_LEAN: f32 = 0.25;
-/// L'œil par rapport au cou, autour duquel la tête se penche quand on regarde vers le bas : en
-/// avant et au-dessus, en blocs
-const HEAD_EYE_FORWARD: f32 = 0.12;
-const HEAD_EYE_UP: f32 = 0.15;
+/// Regard tout en bas : l'œil avance et descend de tant de blocs (la tête se penche)
+const BOW_EYE_FORWARD: f32 = 0.28;
+const BOW_EYE_DROP: f32 = 0.1;
+/// Avancée la plus grande de l'œil devant les pieds, en blocs (`PLAYER_HALF_WIDTH` moins une marge)
+const EYE_REACH: f32 = 0.28;
 /// Durée de la montée d'une lévitation, en secondes
 const HOVER_RISE_SECS: f32 = 0.35;
 /// Temps maximal d'une traction de compétence, en secondes (une traction qui piétine s'arrête)
@@ -607,19 +608,20 @@ impl OrbitCamera {
 
     /// À la première personne, où l'œil s'écarte de sa place debout, en unités du monde :
     /// - accroupi, il passe devant les pieds ;
-    /// - en regardant vers le bas, la tête se penche autour du cou : l'œil, au-dessus et en avant
-    ///   du cou, avance et descend, si bien qu'on voit son propre corps sous soi.
+    /// - en regardant vers le bas, la tête se penche : l'œil avance devant la poitrine et descend un
+    ///   peu, si bien qu'on voit ses jambes et ses pieds sous soi.
+    ///
+    /// L'œil ne sort jamais de la boîte de collision du joueur (`EYE_REACH`), pour ne pas voir à
+    /// travers un mur.
     fn first_person_offset(&self) -> Vec3 {
         let c = self.crouch_blend.clamp(0.0, 1.0);
         let c = c * c * (3.0 - 2.0 * c);
         let (up, forward, _, _) = self.look_vectors();
         let size = self.block_height() * (self.hero_height / PLAYER_HEIGHT);
-        // Seul le regard vers le bas penche la tête
-        let bow = self.player_pitch.min(0.0);
-        let (sin, cos) = bow.sin_cos();
-        let ahead = HEAD_EYE_FORWARD * cos - HEAD_EYE_UP * sin - HEAD_EYE_FORWARD;
-        let above = HEAD_EYE_FORWARD * sin + HEAD_EYE_UP * cos - HEAD_EYE_UP;
-        (forward * (CROUCH_EYE_LEAN * c + ahead) + up * above) * size
+        // De 0 (regard à l'horizontale ou plus haut) à 1 (tout en bas)
+        let bow = (-self.player_pitch.sin()).max(0.0);
+        let ahead = (CROUCH_EYE_LEAN * c + BOW_EYE_FORWARD * bow).min(EYE_REACH);
+        (forward * ahead - up * BOW_EYE_DROP * bow) * size
     }
 
     /// Hauteur des yeux d'un héros de taille ordinaire debout, en unités du monde (~1,7 bloc)
