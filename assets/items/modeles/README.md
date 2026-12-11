@@ -47,4 +47,4 @@ ou dépose les fichiers sur la vue : ils remplacent (ou ajoutent) les modèles d
 ## Contenu
 - `models/armor` : 147 modèles (dont 3 capuches masquées).
 - `models/tools` : 55 modèles.
-- `models/weapons` : 196 modèles.
+- `models/weapons` : 192 modèles.

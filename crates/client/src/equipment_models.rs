@@ -410,7 +410,7 @@ mod tests {
                 count += 1;
             }
         }
-        assert!(count >= 398, "{count} modèles");
+        assert!(count >= 394, "{count} modèles");
     }
 
     #[test]
