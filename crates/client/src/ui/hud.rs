@@ -117,7 +117,7 @@ impl UiState {
 
     pub(in crate::ui) fn draw_skill_bar(&self, ctx: &egui::Context) {
         use crate::skill_bar::SKILL_SLOTS;
-        const SLOT_ACTIONS: [Action; SKILL_SLOTS] = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4];
+        const SLOT_ACTIONS: [Action; SKILL_SLOTS] = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4, Action::Skill5];
         let screen = ctx.content_rect();
         let bottom = screen.bottom() - SCREEN_MARGIN;
         // Le bord droit de la barre d'objets, à l'image d'avant (une estimation à la première)

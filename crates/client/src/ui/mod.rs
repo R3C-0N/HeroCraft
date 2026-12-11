@@ -319,6 +319,11 @@ pub(crate) struct UiState {
     pub skill_screen: SkillScreen,
     /// Compétences que le joueur vient de lancer (touches de la barre, `/cast`), que le jeu lance
     pub skill_casts: Vec<String>,
+    /// Objets jetés au sol (touche Jeter, ou pile lâchée hors de l'écran d'inventaire), à faire
+    /// tomber devant le joueur
+    pub thrown: Vec<ItemStack>,
+    /// Case de l'écran d'inventaire sous le curseur, que la touche Jeter vide
+    pub hovered_slot: Option<usize>,
     /// Consigne du tutoriel de la vision, affichée en haut de l'écran
     pub vision_hint: Option<String>,
     /// Compétences qui se chargent dont la touche vient d'être enfoncée (elles partent au relâchement)
@@ -331,7 +336,7 @@ pub(crate) struct UiState {
     /// Changé en bête (forme du Druide) : ses deux attaques, au clic gauche et au clic droit. Plus
     /// de barre d'objets, d'inventaire ni de barre de compétences le temps de la forme.
     pub beast_attacks: Option<[String; 2]>,
-    /// Barre de compétences (touches A, E, R, T) et leurs icônes
+    /// Barre de compétences (touches A, E, &, é, ") et leurs icônes
     pub skill_bar: crate::skill_bar::SkillBar,
     pub skill_icons: crate::skill_bar::SkillIcons,
     /// Recharge restante et totale de chaque case, mise à jour par le jeu à chaque image
@@ -411,6 +416,8 @@ impl UiState {
             skills_open: false,
             skill_wheel: SkillWheel::standard(),
             skill_casts: Vec::new(),
+            thrown: Vec::new(),
+            hovered_slot: None,
             vision_hint: None,
             skill_charges: Vec::new(),
             skill_charging: None,
@@ -934,7 +941,8 @@ impl UiState {
                 } else if self.skills_open {
                     let close_hint = self.controls.action_key_label(Action::OpenSkills);
                     let solo = self.multiplayer.status == NetStatus::Solo;
-                    let keys = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4].map(|a| self.controls.action_key_label(a));
+                    let keys = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4, Action::Skill5]
+                        .map(|a| self.controls.action_key_label(a));
                     let bar = crate::skills_screen::BarView { bar: &self.skill_bar, icons: &self.skill_icons, keys };
                     let requests = self.skill_screen.draw(ctx, &self.skill_wheel, &self.player.stats, &close_hint, solo, &bar);
                     if requests.learn.is_some() {

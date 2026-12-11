@@ -492,6 +492,32 @@ impl Inventory {
         true
     }
 
+    /// Retire de la case `index` un exemplaire, ou toute la pile (`all`), pour le jeter au sol
+    pub(crate) fn take_from_slot(&mut self, index: usize, all: bool) -> Option<ItemStack> {
+        let slot = self.slots.get_mut(index)?;
+        let stack = slot.as_mut()?;
+        let count = if all { stack.count } else { 1 };
+        let item = stack.item;
+        stack.count -= count;
+        if stack.count == 0 {
+            *slot = None;
+        }
+        Some(ItemStack { item, count })
+    }
+
+    /// Pile tenue à la souris lâchée hors de l'écran d'inventaire : toute la pile (`all`) ou un
+    /// seul exemplaire, qui quitte l'inventaire pour être jeté au sol
+    pub(crate) fn throw_held(&mut self, all: bool) -> Option<ItemStack> {
+        let (held, _) = self.held.as_mut()?;
+        let count = if all { held.count } else { 1 };
+        let item = held.item;
+        held.count -= count;
+        if held.count == 0 {
+            self.held = None;
+        }
+        Some(ItemStack { item, count })
+    }
+
     /// Écran d'inventaire refermé : la pile tenue revient à sa case d'origine, ou à défaut
     /// ailleurs dans l'inventaire
     pub(crate) fn return_held(&mut self) {

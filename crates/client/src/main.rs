@@ -596,6 +596,7 @@ fn game_key(
     pending_actions: &mut Vec<UiAction>,
     jump_tap: &mut input::DoubleTap,
     zoom_modifier_held: &mut bool,
+    ctrl_held: bool,
 ) {
     let is_ground_view = camera.target_distance <= camera.base_radius;
     if ui_state.player.is_dead() {
@@ -635,6 +636,11 @@ fn game_key(
             camera.release_inputs();
             ui_state.set_inventory_open(true);
         }
+        Action::DropItem if first_press && is_ground_view => {
+            // Ctrl + Jeter : toute la pile tenue en main
+            let selected = ui_state.inventory.selected();
+            ui_state.thrown.extend(ui_state.inventory.take_from_slot(selected, ctrl_held));
+        }
         Action::OpenSkills if first_press && is_ground_view => {
             camera.release_inputs();
             ui_state.set_skills_open(true);
@@ -660,8 +666,13 @@ fn game_key(
             }
             pending_actions.push(UiAction::ToggleOceanCurrents);
         }
-        Action::Skill1 | Action::Skill2 | Action::Skill3 | Action::Skill4 if is_ground_view && ui_state.beast_attacks.is_none() => {
-            let slot = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4].iter().position(|&a| a == action).unwrap_or(0);
+        Action::Skill1 | Action::Skill2 | Action::Skill3 | Action::Skill4 | Action::Skill5
+            if is_ground_view && ui_state.beast_attacks.is_none() =>
+        {
+            let slot = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4, Action::Skill5]
+                .iter()
+                .position(|&a| a == action)
+                .unwrap_or(0);
             match ui_state.skill_bar.get(slot).map(str::to_string) {
                 // Une compétence qui se charge (Tir de Baliste) part au relâchement de sa touche
                 Some(skill) if herocraft_common::skills().get(&skill).and_then(|d| d.cast.as_ref()).is_some_and(|c| c.charge.is_some()) => {
