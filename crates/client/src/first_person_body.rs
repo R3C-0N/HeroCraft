@@ -2,8 +2,9 @@
 //! jambes et ses pieds, avec la tenue peinte sur sa planche.
 //!
 //! - **Sans tête.** La tête (cheveux, barbe, cornes…) ne se dessine pas : l'œil est dedans.
-//! - **En retrait.** Le corps recule un peu derrière l'œil : en regardant vers le bas, on voit le
-//!   devant de la poitrine et les pieds, pas l'intérieur des épaules.
+//! - **En retrait.** Le cou se tient sous le centre de la tête, derrière l'œil. En regardant vers
+//!   le bas, la tête se penche autour du cou (`OrbitCamera::first_person_offset`) : l'œil avance
+//!   devant la poitrine, et l'on voit son corps et ses pieds, pas l'intérieur des épaules.
 //! - **Accroupi.** Les genoux plient, les hanches descendent et le buste se penche vers l'avant
 //!   au même pas que l'œil (`OrbitCamera::crouch_blend`), qui passe devant les pieds pour voir ce
 //!   qu'il y a en dessous.
@@ -21,10 +22,11 @@ use crate::equipment_models::{Outfit, Shown, push_outfit};
 use crate::hero_model::{Bone, Figure, FigureGpuHandle, FigurePose, HERO_TEXTURE, push_figure_skinned_hiding, world_placement};
 use crate::planet_mesh::PlanetVertex;
 
-/// Recul du corps derrière l'œil, en blocs : la poitrine passe derrière l'œil, si bien qu'en baissant les yeux on voit le ventre, les jambes et les pieds
-const BACK_OFFSET: f32 = 0.3;
+/// Recul du corps derrière l'œil, en blocs : le cou sous le centre de la tête (l'œil est à l'avant
+/// de la tête, `HEAD_EYE_FORWARD` de la caméra)
+const BACK_OFFSET: f32 = 0.12;
 /// Inclinaison du buste vers l'avant, accroupi, en degrés
-const CROUCH_LEAN_DEGREES: f32 = 30.0;
+const CROUCH_LEAN_DEGREES: f32 = 15.0;
 /// Les yeux descendent de cette part de la taille du héros, accroupi (comme la caméra)
 const CROUCH_DROP: f32 = 0.2 * 0.97;
 

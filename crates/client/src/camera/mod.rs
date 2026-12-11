@@ -51,6 +51,10 @@ const CROUCH_SECS: f32 = 0.12;
 /// Accroupi, à la première personne : l'œil passe devant les pieds de tant de blocs, pour voir
 /// en dessous (sans sortir de la boîte de collision du joueur, `PLAYER_HALF_WIDTH`)
 const CROUCH_EYE_LEAN: f32 = 0.25;
+/// L'œil par rapport au cou, autour duquel la tête se penche quand on regarde vers le bas : en
+/// avant et au-dessus, en blocs
+const HEAD_EYE_FORWARD: f32 = 0.12;
+const HEAD_EYE_UP: f32 = 0.15;
 /// Durée de la montée d'une lévitation, en secondes
 const HOVER_RISE_SECS: f32 = 0.35;
 /// Temps maximal d'une traction de compétence, en secondes (une traction qui piétine s'arrête)
@@ -601,12 +605,21 @@ impl OrbitCamera {
         self.crouch_blend
     }
 
-    /// À la première personne, accroupi : de combien l'œil passe devant les pieds, en unités du monde
-    fn crouch_lean(&self) -> Vec3 {
+    /// À la première personne, où l'œil s'écarte de sa place debout, en unités du monde :
+    /// - accroupi, il passe devant les pieds ;
+    /// - en regardant vers le bas, la tête se penche autour du cou : l'œil, au-dessus et en avant
+    ///   du cou, avance et descend, si bien qu'on voit son propre corps sous soi.
+    fn first_person_offset(&self) -> Vec3 {
         let c = self.crouch_blend.clamp(0.0, 1.0);
         let c = c * c * (3.0 - 2.0 * c);
-        let (_, forward, _, _) = self.look_vectors();
-        forward * CROUCH_EYE_LEAN * c * self.block_height() * (self.hero_height / PLAYER_HEIGHT)
+        let (up, forward, _, _) = self.look_vectors();
+        let size = self.block_height() * (self.hero_height / PLAYER_HEIGHT);
+        // Seul le regard vers le bas penche la tête
+        let bow = self.player_pitch.min(0.0);
+        let (sin, cos) = bow.sin_cos();
+        let ahead = HEAD_EYE_FORWARD * cos - HEAD_EYE_UP * sin - HEAD_EYE_FORWARD;
+        let above = HEAD_EYE_FORWARD * sin + HEAD_EYE_UP * cos - HEAD_EYE_UP;
+        (forward * (CROUCH_EYE_LEAN * c + ahead) + up * above) * size
     }
 
     /// Hauteur des yeux d'un héros de taille ordinaire debout, en unités du monde (~1,7 bloc)
@@ -756,7 +769,7 @@ impl OrbitCamera {
         if self.distance <= 0.05 {
             // Mode Première Personne (FPS) : positionné aux yeux de l'avatar
             self.effective_distance = 0.0;
-            self.effective_eye = head + self.crouch_lean();
+            self.effective_eye = head + self.first_person_offset();
         } else if self.distance <= self.base_radius {
             // Mode Troisième Personne (TPS) : Spring-Arm optimisé avec test d'extrémité rapide + dichotomie
             let max_d = self.distance;
@@ -788,7 +801,7 @@ impl OrbitCamera {
             self.effective_distance = safe_d;
             if self.effective_distance <= 0.05 {
                 // Adossé à un mur ou relief : bascule fluide et transparente en FPS
-                self.effective_eye = head + self.crouch_lean();
+                self.effective_eye = head + self.first_person_offset();
             } else {
                 let mut eye = head - look_dir * self.effective_distance;
                 // Double sécurité : clamp strict au-dessus du relief sous l'œil
