@@ -32,6 +32,9 @@ const WRIST: [&str; 9] =
     ["gantelet", "sous_gant", "bracelet", "manchette", "rune_poignet", "lien_poignet", "mitaine", "gant_", "revers_gant"];
 /// De combien le bras droit se lève vers l'avant quand il tient un objet
 pub(crate) const HOLD_RAISE: f32 = 20.0 * std::f32::consts::PI / 180.0;
+/// De combien le bras droit se lève à la première personne, hors des gestes, pour montrer l'objet
+/// tenu en bas à droite de la vue
+pub(crate) const FIRST_PERSON_RAISE: f32 = 60.0 * std::f32::consts::PI / 180.0;
 /// Le poing du pantin (où passe la poignée), dans son repère
 const FIST: Vec3 = vec3(14.0, 13.0, 2.6);
 

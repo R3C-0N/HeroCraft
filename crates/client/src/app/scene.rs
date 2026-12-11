@@ -536,6 +536,28 @@ impl App {
             );
             hero_anchors.right_hand = right;
             hero_anchors.left_hand = left;
+        } else if let Some(legend) = ui_state.legend.as_ref().filter(|_| camera.view_mode() == camera::CameraViewMode::FirstPerson) {
+            // À la première personne, hors des gestes : l'objet tenu, bras levé, en bas à droite
+            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
+            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
+            if outfit.held.is_some() {
+                state.set_hero_sheet(&legend.appearance);
+                let figure = hero_figure.get(&legend.appearance);
+                let mut pose = hero_model::FigurePose::default();
+                pose.raise_right_arm(crate::equipment_models::FIRST_PERSON_RAISE);
+                let (_, _, _, look) = camera.look_vectors();
+                hero_model::push_first_person_arms(
+                    frame,
+                    &legend.appearance,
+                    figure,
+                    camera.eye_position(),
+                    look,
+                    &pose,
+                    None,
+                    Some(&outfit),
+                    block,
+                );
+            }
         }
         hero_anchors
     }

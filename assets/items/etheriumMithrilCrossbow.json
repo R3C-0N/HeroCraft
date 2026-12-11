@@ -1,0 +1,12 @@
+{
+  "numeric_id": 17005,
+  "name": "Arbalète d'étherium (mithril)",
+  "category": "Armes",
+  "weapon": {"kind": "crossbow", "interval": 1.2, "ammo": "bolt"},
+  "max_stack": 1,
+  "icon": "icones/etheriumMithrilCrossbow.png",
+  "stats": {"Dégâts": 15, "Durabilité": 5000},
+  "recipes": [
+    {"station": "astralForge", "level": 2, "ingredients": {"etheriumMithrilIngot": 3, "plank": 2, "rope": 2}, "repair": {"etheriumMithrilIngot": 1}}
+  ]
+}

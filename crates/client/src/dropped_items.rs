@@ -9,7 +9,7 @@ use glam::{Quat, Vec3};
 use herocraft_common::{BlockId, ItemId, StoneEvent, StoneKind, blocks};
 use herocraft_world::PlanetWorldGenerator;
 
-use crate::block_textures::{block_textures, face_uv};
+use crate::block_textures::{TEXTURE_SIZE as ICON_TEXELS, block_textures, face_uv};
 use crate::collision::VoxelCollider;
 use crate::inventory::{Inventory, item_colors};
 use crate::planet_mesh::{PlanetMesh, PlanetVertex};
@@ -220,12 +220,13 @@ impl DroppedItems {
     }
 }
 
-/// Plaque verticale de l'icône de l'objet `item`, centrée en `center`, de demi-largeur `right` et
-/// de demi-hauteur `up`, dessinée des deux côtés. Un objet sans icône chargée reste un cube gris.
+/// Icône de l'objet `item` en relief, d'un texel d'épaisseur, centrée en `center`, de demi-largeur
+/// `right` et de demi-hauteur `up` : ses deux faces, puis le chant de chaque texel visible qui
+/// borde le vide. Un objet sans icône chargée reste un cube gris.
 fn push_icon(mesh: &mut PlanetMesh, center: Vec3, right: Vec3, up: Vec3, item: ItemId) {
     // Une Pierre du Néant luit de sa propre lumière, même dans la nuit d'une crypte
     let light = if item.is_void_stone() { 1.0 } else { 0.0 };
-    let Some(layer) = block_textures().icon_layer(item) else {
+    let (Some(layer), Some(mask)) = (block_textures().icon_layer(item), block_textures().icon_mask(item)) else {
         push_cube(
             mesh,
             center,
@@ -236,24 +237,57 @@ fn push_icon(mesh: &mut PlanetMesh, center: Vec3, right: Vec3, up: Vec3, item: I
         return;
     };
     let mean = block_textures().mean(layer).unwrap_or([1.0; 3]);
-    let normal = right.cross(up).normalize_or_zero();
-    for side in [1.0f32, -1.0] {
+    let n = ICON_TEXELS as i32;
+    // Un texel : vers la droite, vers le bas, et l'épaisseur
+    let du = right * (2.0 / ICON_TEXELS as f32);
+    let dv = -up * (2.0 / ICON_TEXELS as f32);
+    let depth = right.cross(up).normalize_or_zero() * du.length();
+    // Coin haut gauche de la face avant
+    let origin = center - right + up + depth * 0.5;
+    let at = |x: f32, y: f32, z: f32| origin + du * x + dv * y - depth * z;
+    let visible = |x: i32, y: i32| (0..n).contains(&x) && (0..n).contains(&y) && mask[y as usize] >> x & 1 == 1;
+    let color = [mean[0], mean[1], mean[2], 1.0];
+    // Quadrilatère `corners` (vus de dehors, sens trigonométrique), coordonnées de texture `uv`
+    let mut quad = |corners: [Vec3; 4], uv: [(u8, u8); 4]| {
+        let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
         let base = mesh.vertices.len() as u32;
-        // Coins dans l'ordre bas-gauche, bas-droite, haut-droite, haut-gauche, vus du côté `side`
-        for (su, sv) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-            let corner = center + right * su * side + up * sv;
-            let tu = if su * side > 0.0 { 16 } else { 0 };
-            let tv = if sv > 0.0 { 0 } else { 16 };
-            let texture = PlanetVertex::pack_texture(layer, tu, tv);
+        for (corner, (tu, tv)) in corners.into_iter().zip(uv) {
             mesh.vertices.push(PlanetVertex {
                 position: corner.to_array(),
-                normal: (normal * side).to_array(),
-                color: [mean[0], mean[1], mean[2], 1.0],
-                texture,
+                normal: normal.to_array(),
+                color,
+                texture: PlanetVertex::pack_texture(layer, tu, tv),
                 light,
             });
         }
         mesh.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    };
+    let m = n as u8;
+    let f = n as f32;
+    // Faces avant et arrière
+    quad([at(0.0, f, 0.0), at(f, f, 0.0), at(f, 0.0, 0.0), at(0.0, 0.0, 0.0)], [(0, m), (m, m), (m, 0), (0, 0)]);
+    quad([at(f, f, 1.0), at(0.0, f, 1.0), at(0.0, 0.0, 1.0), at(f, 0.0, 1.0)], [(m, m), (0, m), (0, 0), (m, 0)]);
+    // Chants : chacun montre son texel, étiré sur l'épaisseur
+    for y in 0..n {
+        for x in 0..n {
+            if !visible(x, y) {
+                continue;
+            }
+            let (xf, yf, xu, yu) = (x as f32, y as f32, x as u8, y as u8);
+            let uv = [(xu, yu), (xu + 1, yu), (xu + 1, yu + 1), (xu, yu + 1)];
+            if !visible(x - 1, y) {
+                quad([at(xf, yf + 1.0, 1.0), at(xf, yf + 1.0, 0.0), at(xf, yf, 0.0), at(xf, yf, 1.0)], uv);
+            }
+            if !visible(x + 1, y) {
+                quad([at(xf + 1.0, yf + 1.0, 0.0), at(xf + 1.0, yf + 1.0, 1.0), at(xf + 1.0, yf, 1.0), at(xf + 1.0, yf, 0.0)], uv);
+            }
+            if !visible(x, y - 1) {
+                quad([at(xf, yf, 0.0), at(xf + 1.0, yf, 0.0), at(xf + 1.0, yf, 1.0), at(xf, yf, 1.0)], uv);
+            }
+            if !visible(x, y + 1) {
+                quad([at(xf, yf + 1.0, 1.0), at(xf + 1.0, yf + 1.0, 1.0), at(xf + 1.0, yf + 1.0, 0.0), at(xf, yf + 1.0, 0.0)], uv);
+            }
+        }
     }
 }
 
