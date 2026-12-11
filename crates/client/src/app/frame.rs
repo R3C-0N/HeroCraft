@@ -274,7 +274,8 @@ impl App {
                 && !cinematics.is_playing();
             if let (true, Some(action)) = (in_game, ui_state.controls.action_for(hooked.key)) {
                 let first_press = hooked.pressed && !hooked.repeat;
-                game_key(action, hooked.pressed, first_press, camera, ui_state, pending_actions, jump_tap, zoom_modifier_held);
+                let ctrl = ui_state.controls.key(Action::Sprint) == winit::keyboard::KeyCode::ControlLeft && camera.is_sprinting;
+                game_key(action, hooked.pressed, first_press, camera, ui_state, pending_actions, jump_tap, zoom_modifier_held, ctrl);
             }
         }
     }

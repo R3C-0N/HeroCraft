@@ -322,6 +322,8 @@ pub(crate) struct UiState {
     /// Objets jetés au sol (touche Jeter, ou pile lâchée hors de l'écran d'inventaire), à faire
     /// tomber devant le joueur
     pub thrown: Vec<ItemStack>,
+    /// Case de l'écran d'inventaire sous le curseur, que la touche Jeter vide
+    pub hovered_slot: Option<usize>,
     /// Consigne du tutoriel de la vision, affichée en haut de l'écran
     pub vision_hint: Option<String>,
     /// Compétences qui se chargent dont la touche vient d'être enfoncée (elles partent au relâchement)
@@ -415,6 +417,7 @@ impl UiState {
             skill_wheel: SkillWheel::standard(),
             skill_casts: Vec::new(),
             thrown: Vec::new(),
+            hovered_slot: None,
             vision_hint: None,
             skill_charges: Vec::new(),
             skill_charging: None,

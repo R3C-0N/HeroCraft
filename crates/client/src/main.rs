@@ -595,6 +595,7 @@ fn game_key(
     pending_actions: &mut Vec<UiAction>,
     jump_tap: &mut input::DoubleTap,
     zoom_modifier_held: &mut bool,
+    ctrl_held: bool,
 ) {
     let is_ground_view = camera.target_distance <= camera.base_radius;
     if ui_state.player.is_dead() {
@@ -635,9 +636,9 @@ fn game_key(
             ui_state.set_inventory_open(true);
         }
         Action::DropItem if first_press && is_ground_view => {
-            if let Some(item) = ui_state.inventory.consume_selected() {
-                ui_state.thrown.push(inventory::ItemStack { item, count: 1 });
-            }
+            // Ctrl + Jeter : toute la pile tenue en main
+            let selected = ui_state.inventory.selected();
+            ui_state.thrown.extend(ui_state.inventory.take_from_slot(selected, ctrl_held));
         }
         Action::OpenSkills if first_press && is_ground_view => {
             camera.release_inputs();

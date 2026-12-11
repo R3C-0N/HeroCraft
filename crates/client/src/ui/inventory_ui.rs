@@ -105,12 +105,14 @@ impl UiState {
     /// pièce. Sur une recette, clic gauche : la faire une fois, clic droit : autant que possible.
     pub(in crate::ui) fn draw_inventory_screen(&mut self, ctx: &egui::Context) {
         let open_key = self.controls.action_key_label(Action::OpenInventory);
+        let drop_key = self.controls.action_key_label(Action::DropItem);
         let shift = ctx.input(|i| i.modifiers.shift);
         // Ce que les cases ont reçu : des `Cell`, pour que la case se dessine depuis chaque colonne
         let clicked: std::cell::Cell<Option<(usize, bool)>> = std::cell::Cell::new(None);
         let quick: std::cell::Cell<Option<usize>> = std::cell::Cell::new(None);
         let hovered_empty: std::cell::Cell<Option<herocraft_common::EquipSlot>> = std::cell::Cell::new(None);
         let hovered_cell: std::cell::Cell<Option<(ItemId, Option<u16>)>> = std::cell::Cell::new(None);
+        let hovered_slot: std::cell::Cell<Option<usize>> = std::cell::Cell::new(None);
         let mut crafted: Option<(usize, bool)> = None;
         let mut hovered: Option<(ItemId, Option<u16>)> = None;
         let screen = egui::Area::new(egui::Id::unique("inventory_screen"))
@@ -146,6 +148,7 @@ impl UiState {
                         }
                         if response.hovered() {
                             hovered_cell.set(stack.map(|s| (s.item, Some(s.count))));
+                            hovered_slot.set(Some(i));
                             if stack.is_none() {
                                 hovered_empty.set(kind);
                             }
@@ -238,9 +241,9 @@ impl UiState {
                             slot_row(ui, 0..HOTBAR_SLOTS);
                             ui.add_space(2.0_f32);
                             ui.label(
-                                egui::RichText::new(
-                                    "Clic gauche : prendre / poser une pile · Clic droit : moitié / un seul · Hors de la fenêtre : jeter",
-                                )
+                                egui::RichText::new(format!(
+                                    "Clic gauche : prendre / poser une pile · Clic droit : moitié / un seul · Hors de la fenêtre ou [{drop_key}] : jeter (Ctrl : la pile)"
+                                ))
                                 .size(11.0_f32)
                                 .color(TEXT_DIM),
                             );
@@ -274,6 +277,7 @@ impl UiState {
                 self.thrown.extend(self.inventory.throw_held(primary));
             }
         }
+        self.hovered_slot = hovered_slot.get();
         if let Some(cell) = hovered_cell.get() {
             hovered = Some(cell);
         }

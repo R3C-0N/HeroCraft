@@ -298,8 +298,16 @@ impl App {
             // Écran d'inventaire : seule sa touche le referme, sauf pendant la saisie
             // d'une recherche dans les recettes
             let typing = ui_state.ctx.egui_wants_keyboard_input();
-            if is_pressed && !repeat && !typing && ui_state.controls.action_for(key_code) == Some(Action::OpenInventory) {
+            let action = if is_pressed && !repeat && !typing { ui_state.controls.action_for(key_code) } else { None };
+            if action == Some(Action::OpenInventory) {
                 ui_state.set_inventory_open(false);
+            } else if action == Some(Action::DropItem)
+                && ui_state.inventory.held().is_none()
+                && let Some(slot) = ui_state.hovered_slot
+            {
+                // Jeter (Ctrl + Jeter : toute la pile) l'objet de la case sous le curseur
+                let all = self.modifiers.contains(ModifiersState::CONTROL);
+                ui_state.thrown.extend(ui_state.inventory.take_from_slot(slot, all));
             }
         } else if ui_state.skills_open {
             // Roue des compétences : sa touche la referme
@@ -333,6 +341,7 @@ impl App {
                 &mut self.pending_actions,
                 &mut self.jump_tap,
                 &mut self.zoom_modifier_held,
+                self.modifiers.contains(ModifiersState::CONTROL),
             );
         }
     }
