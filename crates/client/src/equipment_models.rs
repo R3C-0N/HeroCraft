@@ -10,7 +10,9 @@
 //!
 //! Le modèle d'un objet porte le nom de sa fiche avec une majuscule (`steelSword` →
 //! `SteelSword`) ; les arcs et arbalètes de la fiche (`steelBow`, `steelCrossbow`, `shortBow`,
-//! `handCrossbow`) prennent l'arc court et l'arbalète de poing du même matériau.
+//! `handCrossbow`) prennent l'arc court et l'arbalète de poing du même matériau ; les outils
+//! de départ (`axe`, `pickaxe`, `shovel`) ceux de silex ou de bois, et leurs versions améliorées
+//! ceux de fer.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -194,6 +196,7 @@ impl ItemModel {
         Ok(Self { parts, upright: file.upright != 0, gauntlet })
     }
 
+    #[cfg(test)]
     fn quad_count(&self) -> usize {
         self.parts.iter().map(|p| p.quads.len()).sum()
     }
@@ -212,6 +215,13 @@ fn model_names(id: &str) -> Vec<String> {
     match id {
         "shortBow" => names.push("WoodenShortBow".into()),
         "handCrossbow" => names.push("WoodenHandCrossbow".into()),
+        // Outils de départ sans matériau : le silex ou le bois, puis le fer pour les améliorés
+        "axe" => names.push("FlintAxe".into()),
+        "pickaxe" => names.push("FlintPickaxe".into()),
+        "shovel" => names.push("WoodenShovel".into()),
+        "axeImproved" => names.push("IronAxe".into()),
+        "pickaxeImproved" => names.push("IronPickaxe".into()),
+        "shovelImproved" => names.push("IronShovel".into()),
         _ => {
             if let Some(material) = pascal.strip_suffix("Crossbow").filter(|m| !m.ends_with("Hand")) {
                 names.push(format!("{material}HandCrossbow"));
@@ -401,6 +411,7 @@ mod tests {
         assert_eq!(model_names("ironCrossbow"), ["IronCrossbow", "IronHandCrossbow"]);
         assert_eq!(model_names("shortBow"), ["ShortBow", "WoodenShortBow"]);
         assert_eq!(model_names("flintSword"), ["FlintSword"]);
+        assert_eq!(model_names("pickaxe"), ["Pickaxe", "FlintPickaxe"]);
     }
 
     #[test]
@@ -421,7 +432,18 @@ mod tests {
 
     #[test]
     fn weapons_tools_and_armor_items_have_models() {
-        let ids = ["steelSword", "ironPickaxe", "steelBow", "handCrossbow", "boneHelmet", "copperPlateChestplate", "bronzeShield"];
+        let ids = [
+            "axe",
+            "pickaxeImproved",
+            "shovel",
+            "steelSword",
+            "ironPickaxe",
+            "steelBow",
+            "handCrossbow",
+            "boneHelmet",
+            "copperPlateChestplate",
+            "bronzeShield",
+        ];
         for id in ids {
             assert!(model(item(id)).is_some(), "{id} sans modèle");
         }
