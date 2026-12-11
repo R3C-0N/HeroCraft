@@ -1,0 +1,803 @@
+{
+ "id": "AdamantineScaleChestplate",
+ "name": "Brigandine en adamantine",
+ "slot": "chest",
+ "material": "Adamantine",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "veste",
+   "bone": "body",
+   "from": [
+    3.4,
+    10.6,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    24.4,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA"
+    ],
+    "south": [
+     "AAAAAAAAA",
+     "aasAasaAs",
+     "AasaasAas",
+     "AAsaasaas",
+     "AasaAsaas",
+     "aasAasaAs",
+     "aasaasAas",
+     "aAsaasaas",
+     "AasaAsaas",
+     "aasAasAAs",
+     "aasaasAAs",
+     "aAsaasaas",
+     "AAsaAsaas",
+     "KKKKKKKKK"
+    ],
+    "north": [
+     "AAAAAAAAA",
+     "aasAasaAs",
+     "aasaasAas",
+     "aAsaasaas",
+     "AasaAsaas",
+     "aasAasaAs",
+     "AasaasAAs",
+     "AAsaasAAs",
+     "AasaAsAAs",
+     "aAsAasaAs",
+     "aAsaasAas",
+     "aAsaasaas",
+     "AasaAsaas",
+     "KKKKKKKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "aaaAa",
+     "aaAaa",
+     "aAaaa",
+     "AaaaA",
+     "aaaAa",
+     "AaAaA",
+     "AAaaA",
+     "AaaaA",
+     "aaaAa",
+     "aaAaa",
+     "aAaaa",
+     "AaaaA",
+     "KKKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aaaAa",
+     "aaAaA",
+     "aAaaA",
+     "AaaAA",
+     "aaaAa",
+     "AaAaa",
+     "AAaaa",
+     "AaaaA",
+     "aaaAa",
+     "aaAaa",
+     "aAaaa",
+     "AaaaA",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_0_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    19.2,
+    4.6
+   ],
+   "to": [
+    7.8,
+    23.8,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     ".HHH"
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_0_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    19.2,
+    -1.4
+   ],
+   "to": [
+    7.8,
+    23.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     ".HHH"
+    ],
+    "north": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_0_1",
+   "bone": "body",
+   "from": [
+    8.2,
+    19.2,
+    4.6
+   ],
+   "to": [
+    12.4,
+    23.8,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "HHH."
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_0_1",
+   "bone": "body",
+   "from": [
+    8.2,
+    19.2,
+    -1.4
+   ],
+   "to": [
+    12.4,
+    23.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "HHH."
+    ],
+    "north": [
+     "HHHH",
+     "hooh",
+     "hooh",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_1_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    16.2,
+    4.6
+   ],
+   "to": [
+    7.8,
+    18.8,
+    5.25
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_1_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    16.2,
+    -1.25
+   ],
+   "to": [
+    7.8,
+    18.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "north": [
+     "HHHH",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_1_1",
+   "bone": "body",
+   "from": [
+    8.2,
+    16.2,
+    4.6
+   ],
+   "to": [
+    12.4,
+    18.8,
+    5.25
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_1_1",
+   "bone": "body",
+   "from": [
+    8.2,
+    16.2,
+    -1.25
+   ],
+   "to": [
+    12.4,
+    18.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "north": [
+     "HHHH",
+     "hooh",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_2_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    13.8,
+    4.6
+   ],
+   "to": [
+    7.8,
+    15.8,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_2_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    13.8,
+    -1.1
+   ],
+   "to": [
+    7.8,
+    15.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "north": [
+     "HHHH",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_2_1",
+   "bone": "body",
+   "from": [
+    8.2,
+    13.8,
+    4.6
+   ],
+   "to": [
+    12.4,
+    15.8,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "south": [
+     "HHHH",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_2_1",
+   "bone": "body",
+   "from": [
+    8.2,
+    13.8,
+    -1.1
+   ],
+   "to": [
+    12.4,
+    15.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "HHHH"
+    ],
+    "north": [
+     "HHHH",
+     "hDDh"
+    ],
+    "east": [
+     "H",
+     "h"
+    ],
+    "west": [
+     "H",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.2,
+    12.6,
+    -1.0
+   ],
+   "to": [
+    12.8,
+    13.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "vvvvvvvvvv"
+    ],
+    "north": [
+     "vvvvvvvvvv"
+    ],
+    "east": [
+     "v....v"
+    ],
+    "west": [
+     "v....v"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_g",
+   "bone": "armL",
+   "from": [
+    -1.2,
+    21.8,
+    -1.0
+   ],
+   "to": [
+    5.0,
+    25.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HHHHHH",
+     "hooooh",
+     "hooooh",
+     "hooooh",
+     "hooooh",
+     "hhhhhh"
+    ],
+    "south": [
+     "HHHHHH",
+     "hpovp.",
+     "hDDDD."
+    ],
+    "north": [
+     "HHHHHH",
+     ".povph",
+     ".DDDDh"
+    ],
+    "east": [
+     "HHHHHH",
+     "......",
+     "......"
+    ],
+    "west": [
+     "HHHHHH",
+     "hpooph",
+     "hDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "brassard_g",
+   "bone": "armL",
+   "from": [
+    -0.4,
+    12.2,
+    -0.4
+   ],
+   "to": [
+    4.2,
+    16.8,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     "HHHH.",
+     "hdop.",
+     "hpop.",
+     "hpop.",
+     "hDDD."
+    ],
+    "north": [
+     ".HHHH",
+     ".poph",
+     ".poph",
+     ".doph",
+     ".DDDh"
+    ],
+    "west": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "hdodh",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "manche_g",
+   "bone": "armL",
+   "from": [
+    -0.2,
+    16.8,
+    -0.3
+   ],
+   "to": [
+    4.0,
+    21.8,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     "AAA.",
+     "aas.",
+     "aas.",
+     "aAs.",
+     "KKK."
+    ],
+    "north": [
+     ".AAA",
+     ".AsA",
+     ".asa",
+     ".Asa",
+     ".KKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aaaAA",
+     "aaAaa",
+     "aAaaa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_d",
+   "bone": "armR",
+   "from": [
+    11.0,
+    21.8,
+    -1.0
+   ],
+   "to": [
+    17.2,
+    25.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HHHHHH",
+     "hooooh",
+     "hooooh",
+     "hooooh",
+     "hooooh",
+     "hhhhhh"
+    ],
+    "south": [
+     "HHHHHH",
+     ".povph",
+     ".DDDDh"
+    ],
+    "north": [
+     "HHHHHH",
+     "hpovp.",
+     "hDDDD."
+    ],
+    "east": [
+     "HHHHHH",
+     "hpooph",
+     "hDDDDh"
+    ],
+    "west": [
+     "HHHHHH",
+     "......",
+     "......"
+    ]
+   }
+  },
+  {
+   "name": "brassard_d",
+   "bone": "armR",
+   "from": [
+    11.8,
+    12.2,
+    -0.4
+   ],
+   "to": [
+    16.4,
+    16.8,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     ".HHHH",
+     ".poph",
+     ".poph",
+     ".poph",
+     ".DDDh"
+    ],
+    "north": [
+     "HHHH.",
+     "hpod.",
+     "hpop.",
+     "hpop.",
+     "hDDD."
+    ],
+    "east": [
+     "HHHHH",
+     "hdoph",
+     "hpoph",
+     "hpoph",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "manche_d",
+   "bone": "armR",
+   "from": [
+    12.0,
+    16.8,
+    -0.3
+   ],
+   "to": [
+    16.2,
+    21.8,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     ".AAA",
+     ".asA",
+     ".asA",
+     ".AsA",
+     ".KKK"
+    ],
+    "north": [
+     "AAA.",
+     "aas.",
+     "aas.",
+     "aAs.",
+     "KKK."
+    ],
+    "east": [
+     "AAAAA",
+     "aaaAa",
+     "aaAAA",
+     "aAaAA",
+     "KKKKK"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2a272e",
+  "#232026"
+ ]
+}

@@ -1,0 +1,232 @@
+{
+ "id": "SteelMailBoots",
+ "name": "Bottines en acier",
+ "slot": "feet",
+ "material": "Steel",
+ "weight": "Léger",
+ "palette": {
+  "a": "#c8bc9a",
+  "A": "#d8cdae",
+  "q": "#b9ad8a",
+  "c": "#9a8b67",
+  "C": "#6d6045",
+  "K": "#2b2519",
+  "L": "#3a2a1c",
+  "N": "#24180f",
+  "h": "#f2f7fb",
+  "H": "#dee8f2",
+  "o": "#b2bfcb",
+  "p": "#a1aebb",
+  "d": "#7a8998",
+  "D": "#3c4653",
+  "b": "#ffffff",
+  "i": "#2a2419",
+  "s": "#2b2a2c",
+  "S": "#1f1e20",
+  "M": "#4a3626"
+ },
+ "cubes": [
+  {
+   "name": "bottine_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    4.6,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "NLLLL",
+     "LLLLL",
+     "LLLLN",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "NLLLL",
+     "LLLLL",
+     "LLLLN",
+     "LLLNL",
+     "NNNNN"
+    ],
+    "west": [
+     "NLLLL",
+     "LLLLL",
+     "LLLLN",
+     "LLLNL",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "bout_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    0,
+    4.7
+   ],
+   "to": [
+    7.7,
+    1.5,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "DDDD"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    4.4,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    5.0,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "HHHHH"
+    ],
+    "north": [
+     "HHHHH"
+    ],
+    "west": [
+     "HHHHHH"
+    ],
+    "up": [
+     "HHHHH",
+     "HHHHH",
+     "HHHHH",
+     "HHHHH",
+     "HHHHH",
+     "HHHHH"
+    ]
+   }
+  },
+  {
+   "name": "bottine_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    4.6,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "NLLLL",
+     "LLLLL",
+     "LLLLN",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "NLLLL",
+     "LLLLL",
+     "LLLLN",
+     "LLLNL",
+     "NNNNN"
+    ],
+    "east": [
+     "NLLLL",
+     "LLLLL",
+     "LLLLN",
+     "LLLNL",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "bout_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    0,
+    4.7
+   ],
+   "to": [
+    12.3,
+    1.5,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "DDDD"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    4.4,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    5.0,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "HHHHH"
+    ],
+    "north": [
+     "HHHHH"
+    ],
+    "east": [
+     "HHHHHH"
+    ],
+    "up": [
+     "HHHHH",
+     "HHHHH",
+     "HHHHH",
+     "HHHHH",
+     "HHHHH",
+     "HHHHH"
+    ]
+   }
+  }
+ ]
+}

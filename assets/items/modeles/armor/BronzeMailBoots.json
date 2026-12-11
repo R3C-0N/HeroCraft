@@ -1,0 +1,223 @@
+{
+ "id": "BronzeMailBoots",
+ "name": "Bottines en bronze",
+ "slot": "feet",
+ "material": "Bronze",
+ "weight": "Léger",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "bottine_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    4.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "KKKKK",
+     "KKKKK",
+     "KKKKK",
+     "KKKKK",
+     "KKKKK"
+    ],
+    "south": [
+     "MLLLM",
+     "LLLML",
+     "LL.LL",
+     "KKKKK"
+    ],
+    "north": [
+     "MLLLM",
+     "LLLML",
+     "LLMLL",
+     "KKKKK"
+    ],
+    "west": [
+     "MLLLM",
+     "LLLML",
+     "LLMLL",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "boucle_g_0",
+   "bone": "legL",
+   "from": [
+    4.9,
+    1.2,
+    4.7
+   ],
+   "to": [
+    6.5,
+    2.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "boucle_g_1",
+   "bone": "legL",
+   "from": [
+    4.9,
+    2.8,
+    4.7
+   ],
+   "to": [
+    6.5,
+    3.8,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "bottine_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    4.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "KKKKK",
+     "KKKKK",
+     "KKKKK",
+     "KKKKK",
+     "KKKKK"
+    ],
+    "south": [
+     "MLLLM",
+     "LLLML",
+     "LL.LL",
+     "KKKKK"
+    ],
+    "north": [
+     "MLLLM",
+     "LLLML",
+     "LLMLL",
+     "KKKKK"
+    ],
+    "east": [
+     "MLLLM",
+     "LLLML",
+     "LLMLL",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "boucle_d_0",
+   "bone": "legR",
+   "from": [
+    9.5,
+    1.2,
+    4.7
+   ],
+   "to": [
+    11.1,
+    2.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "boucle_d_1",
+   "bone": "legR",
+   "from": [
+    9.5,
+    2.8,
+    4.7
+   ],
+   "to": [
+    11.1,
+    3.8,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  }
+ ]
+}

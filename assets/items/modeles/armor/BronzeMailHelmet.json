@@ -1,0 +1,403 @@
+{
+ "id": "BronzeMailHelmet",
+ "name": "Capuche en bronze",
+ "slot": "head",
+ "material": "Bronze",
+ "weight": "Léger",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "capuche",
+   "bone": "head",
+   "from": [
+    3.4,
+    24.4,
+    -2.6
+   ],
+   "to": [
+    12.6,
+    32.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "MMMMMMMMM",
+     "MMMMMMMMM",
+     "MMMMMMMMM",
+     "MMMMMMMMM",
+     "MMMMMMMMM",
+     "MMMMMMMMM",
+     "MMMMMMMMM",
+     "MMMMMMMMM",
+     "MMMMMMMMM"
+    ],
+    "south": [
+     "lMlMlMlMl",
+     "L.......M",
+     ".........",
+     "L.......L",
+     "L.......L",
+     "L.......L",
+     "L.......M",
+     "K.......K"
+    ],
+    "north": [
+     "lMlMlMlMl",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "east": [
+     "MMMMMMMMM",
+     "MLLLLLLLL",
+     ".........",
+     "LLLLLLLLL",
+     "LLLLLLLLL",
+     "LLLLLMLLM",
+     "MLLLLLLLL",
+     "KKKKKKKKK"
+    ],
+    "west": [
+     "MMMMMMMMM",
+     "LLLLLMLLL",
+     ".........",
+     "LLLLLLLLL",
+     "LLLLLLLLL",
+     "LMMLLLLLL",
+     "LMMLLLLLL",
+     "KKKKKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "fond",
+   "bone": "head",
+   "from": [
+    3.6,
+    24.4,
+    -3.4
+   ],
+   "to": [
+    12.4,
+    31.2,
+    -2.6
+   ],
+   "faces": {
+    "north": [
+     "lM.....Ml",
+     "LL.....LL",
+     "LL.....LL",
+     "LLMMMLLLL",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "east": [
+     "M",
+     "M",
+     "M",
+     "L",
+     "L",
+     "L",
+     "K"
+    ],
+    "west": [
+     "M",
+     "L",
+     "L",
+     "L",
+     "L",
+     "L",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "marche_dos",
+   "bone": "head",
+   "from": [
+    3.8,
+    31.2,
+    -3.0
+   ],
+   "to": [
+    12.2,
+    32.2,
+    -2.6
+   ],
+   "faces": {
+    "up": [
+     "MMMMMMMM"
+    ],
+    "north": [
+     "lMlMlMlM"
+    ],
+    "east": [
+     "M"
+    ],
+    "west": [
+     "M"
+    ]
+   }
+  },
+  {
+   "name": "bas_dos",
+   "bone": "head",
+   "from": [
+    3.8,
+    24.4,
+    -3.9
+   ],
+   "to": [
+    12.2,
+    27.4,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "MMMMMMMM"
+    ],
+    "north": [
+     "lM....lM",
+     "LLLLLLMM",
+     "KKKKKKKK"
+    ],
+    "east": [
+     "M",
+     "L",
+     "K"
+    ],
+    "west": [
+     "M",
+     "L",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pli",
+   "bone": "head",
+   "from": [
+    5.2,
+    28.0,
+    -4.2
+   ],
+   "to": [
+    10.8,
+    31.8,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "MMMMMM"
+    ],
+    "south": [
+     "lMlMlM",
+     "......",
+     "......",
+     "......"
+    ],
+    "north": [
+     "lMlMlM",
+     "LLLLLL",
+     "MMMLLM",
+     "K....K"
+    ],
+    "east": [
+     "M",
+     "L",
+     "L",
+     "K"
+    ],
+    "west": [
+     "M",
+     "L",
+     "L",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pli_bas",
+   "bone": "head",
+   "from": [
+    6.2,
+    26.2,
+    -4.6
+   ],
+   "to": [
+    9.8,
+    28.8,
+    -3.9
+   ],
+   "faces": {
+    "up": [
+     "MMMM"
+    ],
+    "south": [
+     "....",
+     "LLMM",
+     "...."
+    ],
+    "north": [
+     "lMlM",
+     "LLLL",
+     "KKKK"
+    ],
+    "east": [
+     "M",
+     "L",
+     "K"
+    ],
+    "west": [
+     "M",
+     "L",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "bandeau",
+   "bone": "head",
+   "from": [
+    3.1,
+    30.0,
+    -2.9
+   ],
+   "to": [
+    12.9,
+    31.2,
+    6.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhhhhh"
+    ],
+    "north": [
+     "h........h"
+    ],
+    "east": [
+     "hhhh.hhhhh"
+    ],
+    "west": [
+     "hhhhh.hhhh"
+    ]
+   }
+  },
+  {
+   "name": "boucle_g",
+   "bone": "head",
+   "from": [
+    2.6,
+    29.6,
+    1.6
+   ],
+   "to": [
+    3.1,
+    31.6,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "H",
+     "H"
+    ],
+    "south": [
+     "H",
+     "H"
+    ],
+    "north": [
+     "H",
+     "H"
+    ],
+    "west": [
+     "HH",
+     "HH"
+    ]
+   }
+  },
+  {
+   "name": "boucle_d",
+   "bone": "head",
+   "from": [
+    12.9,
+    29.6,
+    1.6
+   ],
+   "to": [
+    13.4,
+    31.6,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "H",
+     "H"
+    ],
+    "south": [
+     "H",
+     "H"
+    ],
+    "north": [
+     "H",
+     "H"
+    ],
+    "east": [
+     "HH",
+     "HH"
+    ]
+   }
+  },
+  {
+   "name": "mentonniere",
+   "bone": "head",
+   "from": [
+    3.6,
+    23.8,
+    5.8
+   ],
+   "to": [
+    12.4,
+    24.6,
+    6.9
+   ],
+   "faces": {
+    "south": [
+     "lMlMlMlMl"
+    ],
+    "north": [
+     "lMlMlMlMl"
+    ],
+    "east": [
+     "M"
+    ],
+    "west": [
+     "M"
+    ]
+   }
+  }
+ ]
+}

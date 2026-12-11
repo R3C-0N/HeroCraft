@@ -1,0 +1,615 @@
+{
+ "id": "CopperPlateChestplate",
+ "name": "Cuirasse en cuivre",
+ "slot": "chest",
+ "material": "Copper",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#efb073",
+  "H": "#d98e4e",
+  "o": "#b86a30",
+  "p": "#a35a26",
+  "d": "#8a4820",
+  "D": "#6b2a14",
+  "k": "#3b1b08",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "N": "#1c201a",
+  "r": "#3a2410",
+  "R": "#24100a",
+  "b": "#e6d08e",
+  "i": "#2a2f26"
+ },
+ "cubes": [
+  {
+   "name": "cuirasse",
+   "bone": "body",
+   "from": [
+    3.3,
+    11.8,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    24.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "..hhhhh..",
+     "..HHHHH..",
+     "..HHHHH..",
+     "..HHHHH..",
+     "..hhhhh.."
+    ],
+    "south": [
+     "..hhhhh..",
+     ".........",
+     "o.......o",
+     "o.......o",
+     "p.......o",
+     "o.......p",
+     ".........",
+     "p.......p",
+     "o.......o",
+     "p.......o",
+     "p.......p",
+     "ooopopooo",
+     "........."
+    ],
+    "north": [
+     "..hhhhh..",
+     "..opdoo..",
+     "dpopooooo",
+     "odoooodoo",
+     "ooooooppo",
+     "oopooooop",
+     "..opooo..",
+     "oopoopooo",
+     "oopoooooo",
+     "ooopoooop",
+     "ooopppoop",
+     "dooooooop",
+     "........."
+    ],
+    "east": [
+     ".....",
+     ".....",
+     "poooo",
+     "ooodd",
+     "poopp",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "west": [
+     ".....",
+     ".....",
+     "poooo",
+     "ooopo",
+     "ooooo",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."
+    ]
+   }
+  },
+  {
+   "name": "bombe",
+   "bone": "body",
+   "from": [
+    4.3,
+    13.4,
+    4.7
+   ],
+   "to": [
+    11.7,
+    23.0,
+    5.5
+   ],
+   "faces": {
+    "up": [
+     ".hhhhh."
+    ],
+    "south": [
+     "hhh.hhh",
+     "opH.ooo",
+     "ooH.ooo",
+     "opH.ooo",
+     "poH.opo",
+     "opH.ooo",
+     "poH.oop",
+     "odp.opp",
+     "doo.poo",
+     "DDD.DDD"
+    ],
+    "east": [
+     ".",
+     "o",
+     "p",
+     "p",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     ".",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "arete",
+   "bone": "body",
+   "from": [
+    7.4,
+    13.8,
+    5.5
+   ],
+   "to": [
+    8.6,
+    22.6,
+    5.9
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "east": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "faulde",
+   "bone": "body",
+   "from": [
+    3.1,
+    10.6,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhhhhh",
+     "DDDDDDDDDD"
+    ],
+    "north": [
+     "hhhhhhhhhh",
+     "DDDDDDDDDD"
+    ],
+    "east": [
+     "......",
+     "DDDDDD"
+    ],
+    "west": [
+     "......",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_g",
+   "bone": "armL",
+   "from": [
+    -1.4,
+    22.4,
+    -1.2
+   ],
+   "to": [
+    5.4,
+    25.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhh",
+     "obopobo",
+     "DDDDDD."
+    ],
+    "north": [
+     "hhhhhhh",
+     "obopobp",
+     "DDDDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "......",
+     "......"
+    ],
+    "west": [
+     "hhhhhh",
+     "pbpdbo",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_rebord_g",
+   "bone": "armL",
+   "from": [
+    -1.6,
+    25.6,
+    -1.4
+   ],
+   "to": [
+    5.6,
+    26.2,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhh"
+    ],
+    "north": [
+     "hhhhhhh"
+    ],
+    "east": [
+     "hhhhhhh"
+    ],
+    "west": [
+     "hhhhhhh"
+    ],
+    "up": [
+     "hhhhhhh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_lame_g",
+   "bone": "armL",
+   "from": [
+    -1.8,
+    20.2,
+    -1.0
+   ],
+   "to": [
+    1.2,
+    22.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhh",
+     "DDD"
+    ],
+    "north": [
+     "hhh",
+     "DDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "gantelet_g",
+   "bone": "armL",
+   "from": [
+    -0.6,
+    11.8,
+    -0.6
+   ],
+   "to": [
+    4.6,
+    19.8,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "hhhh.",
+     "hHHH.",
+     "hHHH.",
+     "hHHH.",
+     "hhhh."
+    ],
+    "south": [
+     "hhhh.",
+     ".....",
+     "ppop.",
+     "oooo.",
+     "pooo.",
+     "pppo.",
+     "dddd.",
+     "DDDD."
+    ],
+    "north": [
+     ".hhhh",
+     ".....",
+     ".oooo",
+     ".odoo",
+     ".ooop",
+     ".odop",
+     ".dddd",
+     ".DDDD"
+    ],
+    "west": [
+     "hhhhh",
+     ".....",
+     "ooooo",
+     "oppoo",
+     "ooooo",
+     "poood",
+     "ddddd",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "gantelet_evase_g",
+   "bone": "armL",
+   "from": [
+    -0.9,
+    17.6,
+    -0.9
+   ],
+   "to": [
+    4.9,
+    18.6,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhh."
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "west": [
+     "hhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_d",
+   "bone": "armR",
+   "from": [
+    10.6,
+    22.4,
+    -1.2
+   ],
+   "to": [
+    17.4,
+    25.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhh",
+     "obopobp",
+     ".DDDDDD"
+    ],
+    "north": [
+     "hhhhhhh",
+     "obooobo",
+     "DDDDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "pboobo",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "......",
+     "......"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_rebord_d",
+   "bone": "armR",
+   "from": [
+    10.4,
+    25.6,
+    -1.4
+   ],
+   "to": [
+    17.6,
+    26.2,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhh"
+    ],
+    "north": [
+     "hhhhhhh"
+    ],
+    "east": [
+     "hhhhhhh"
+    ],
+    "west": [
+     "hhhhhhh"
+    ],
+    "up": [
+     "hhhhhhh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hHHHHHh",
+     "hhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_lame_d",
+   "bone": "armR",
+   "from": [
+    14.8,
+    20.2,
+    -1.0
+   ],
+   "to": [
+    17.8,
+    22.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhh",
+     "DDD"
+    ],
+    "north": [
+     "hhh",
+     "DDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "gantelet_d",
+   "bone": "armR",
+   "from": [
+    11.4,
+    11.8,
+    -0.6
+   ],
+   "to": [
+    16.6,
+    19.8,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     ".hhhh",
+     ".HHHh",
+     ".HHHh",
+     ".HHHh",
+     ".hhhh"
+    ],
+    "south": [
+     ".hhhh",
+     ".....",
+     ".oooo",
+     ".dpoo",
+     ".oooo",
+     ".opoo",
+     ".dddd",
+     ".DDDD"
+    ],
+    "north": [
+     "hhhh.",
+     ".....",
+     "oooo.",
+     "ooop.",
+     "oooo.",
+     "pooo.",
+     "dddd.",
+     "DDDD."
+    ],
+    "east": [
+     "hhhhh",
+     ".....",
+     "ooooo",
+     "poopp",
+     "poooo",
+     "oopoo",
+     "ddddd",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "gantelet_evase_d",
+   "bone": "armR",
+   "from": [
+    11.1,
+    17.6,
+    -0.9
+   ],
+   "to": [
+    16.9,
+    18.6,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     ".hhhhh"
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "east": [
+     "hhhhhh"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,501 @@
+{
+ "id": "OrichalcumPlateHelmet",
+ "name": "Heaume en orichalque",
+ "slot": "head",
+ "material": "Orichalcum",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#173238",
+  "A": "#28545c",
+  "l": "#3f7f88",
+  "K": "#07161a",
+  "i": "#040c0e",
+  "c": "#a9be3c",
+  "C": "#e9fba4",
+  "L": "#0e1f22",
+  "N": "#07161a",
+  "h": "#f4ffc8",
+  "H": "#e9fba4",
+  "o": "#c4d65a",
+  "p": "#a9be3c",
+  "d": "#556b18",
+  "D": "#1b2408",
+  "b": "#fffbd0",
+  "g": "#d9542a"
+ },
+ "cubes": [
+  {
+   "name": "heaume",
+   "bone": "head",
+   "from": [
+    4.0,
+    23.6,
+    -3.0
+   ],
+   "to": [
+    12.0,
+    32.8,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "DDDDDDDD",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "DDDDDDDD"
+    ],
+    "south": [
+     "DhhhhhhD",
+     "Dpo..opD",
+     "DpoHHopD",
+     "..oHHo..",
+     "...HH...",
+     "...HH...",
+     "DpDHHoDD",
+     "DpDHHoDD",
+     "DDDDDDDD"
+    ],
+    "north": [
+     "DhhhhhhD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DDDDDDDD"
+    ],
+    "east": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "west": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ]
+   }
+  },
+  {
+   "name": "heaume_cotes",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.6,
+    -2.0
+   ],
+   "to": [
+    13.0,
+    32.8,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "south": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "north": [
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D",
+     "D........D"
+    ],
+    "east": [
+     "DhhhhhhD",
+     "DpoHHopD",
+     "Dpo..opD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DDDDDDDD"
+    ],
+    "west": [
+     "DhhhhhhD",
+     "DpoHHopD",
+     "Dpo..opD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DpoHHopD",
+     "DDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "dome",
+   "bone": "head",
+   "from": [
+    4.4,
+    32.8,
+    -1.6
+   ],
+   "to": [
+    11.6,
+    33.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "DDDDDDD",
+     "DHHHHHD",
+     "DHHHHHD",
+     "DHHHHHD",
+     "DHHHHHD",
+     "DHHHHHD",
+     "DDDDDDD"
+    ],
+    "south": [
+     "DDDDDDD"
+    ],
+    "north": [
+     "DDDDDDD"
+    ],
+    "east": [
+     "DDDDDDD"
+    ],
+    "west": [
+     "DDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "gemme",
+   "bone": "head",
+   "from": [
+    7.5,
+    30.4,
+    7.0
+   ],
+   "to": [
+    8.5,
+    31.4,
+    7.4
+   ],
+   "faces": {
+    "up": [
+     "g"
+    ],
+    "south": [
+     "g"
+    ],
+    "east": [
+     "g"
+    ],
+    "west": [
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "corne_g_0",
+   "bone": "head",
+   "from": [
+    1.6,
+    29.4,
+    1.0
+   ],
+   "to": [
+    3.0,
+    31.2,
+    2.8
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h"
+    ],
+    "south": [
+     "h",
+     "p"
+    ],
+    "north": [
+     "h",
+     "p"
+    ],
+    "west": [
+     "hh",
+     "pp"
+    ]
+   }
+  },
+  {
+   "name": "corne_g_1",
+   "bone": "head",
+   "from": [
+    0.6,
+    30.8,
+    1.2
+   ],
+   "to": [
+    1.8,
+    32.8,
+    2.6
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p"
+    ],
+    "north": [
+     "h",
+     "p"
+    ],
+    "east": [
+     "h",
+     "p"
+    ],
+    "west": [
+     "h",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "corne_g_2",
+   "bone": "head",
+   "from": [
+    -0.2,
+    32.4,
+    1.4
+   ],
+   "to": [
+    0.8,
+    34.2,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p"
+    ],
+    "north": [
+     "h",
+     "p"
+    ],
+    "east": [
+     "h",
+     "p"
+    ],
+    "west": [
+     "h",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "corne_g_3",
+   "bone": "head",
+   "from": [
+    -0.8,
+    33.8,
+    1.6
+   ],
+   "to": [
+    0.0,
+    35.2,
+    2.2
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "corne_d_0",
+   "bone": "head",
+   "from": [
+    13.0,
+    29.4,
+    1.0
+   ],
+   "to": [
+    14.4,
+    31.2,
+    2.8
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h"
+    ],
+    "south": [
+     "h",
+     "p"
+    ],
+    "north": [
+     "h",
+     "p"
+    ],
+    "east": [
+     "hh",
+     "pp"
+    ]
+   }
+  },
+  {
+   "name": "corne_d_1",
+   "bone": "head",
+   "from": [
+    14.2,
+    30.8,
+    1.2
+   ],
+   "to": [
+    15.4,
+    32.8,
+    2.6
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p"
+    ],
+    "north": [
+     "h",
+     "p"
+    ],
+    "east": [
+     "h",
+     "p"
+    ],
+    "west": [
+     "h",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "corne_d_2",
+   "bone": "head",
+   "from": [
+    15.2,
+    32.4,
+    1.4
+   ],
+   "to": [
+    16.2,
+    34.2,
+    2.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p"
+    ],
+    "north": [
+     "h",
+     "p"
+    ],
+    "east": [
+     "h",
+     "p"
+    ],
+    "west": [
+     "h",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "corne_d_3",
+   "bone": "head",
+   "from": [
+    16.0,
+    33.8,
+    1.6
+   ],
+   "to": [
+    16.8,
+    35.2,
+    2.2
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  }
+ ]
+}

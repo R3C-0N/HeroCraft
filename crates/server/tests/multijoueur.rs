@@ -640,7 +640,7 @@ fn l_arbalete_tire_un_carreau_puis_recharge() {
         ServerPacket::ConnectAck { player_id, .. } => Some(player_id),
         _ => None,
     });
-    let crossbow = herocraft_common::items().find("handCrossbow").unwrap();
+    let crossbow = herocraft_common::items().find("ironCrossbow").unwrap();
     let bolt = herocraft_common::items().find("ironBolt").unwrap();
     let arrow = herocraft_common::items().find("ironArrow").unwrap();
     alice.send(&ClientPacket::PlayerMove {

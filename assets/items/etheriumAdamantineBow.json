@@ -1,0 +1,12 @@
+{
+  "numeric_id": 17002,
+  "name": "Arc renforcé d'étherium (adamantine)",
+  "category": "Armes",
+  "weapon": {"kind": "bow", "interval": 0.3, "ammo": "arrow"},
+  "max_stack": 1,
+  "icon": "icones/etheriumAdamantineBow.png",
+  "stats": {"Dégâts": 13, "Durabilité": 5000},
+  "recipes": [
+    {"station": "astralForge", "level": 2, "ingredients": {"etheriumAdamantineIngot": 2, "stick": 3, "rope": 2}, "repair": {"etheriumAdamantineIngot": 1}}
+  ]
+}

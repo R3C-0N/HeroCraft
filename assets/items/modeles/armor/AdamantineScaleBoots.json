@@ -1,0 +1,174 @@
+{
+ "id": "AdamantineScaleBoots",
+ "name": "Bottes en adamantine",
+ "slot": "feet",
+ "material": "Adamantine",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    5.8,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "HHHHH",
+     "hpoph",
+     "hpodh",
+     "hpoph",
+     "hdodh",
+     "hDDDh"
+    ],
+    "north": [
+     "HHHHH",
+     "hpoph",
+     "hpodh",
+     "hpoph",
+     "hpoph",
+     "hDDDh"
+    ],
+    "west": [
+     "HHHHH",
+     "hpoph",
+     "hdoph",
+     "hpoph",
+     "hdoph",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    5.8,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    6.6,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "vvvvv"
+    ],
+    "north": [
+     "vvvvv"
+    ],
+    "west": [
+     "vvvvvv"
+    ],
+    "up": [
+     "vvvvv",
+     "vvvvv",
+     "vvvvv",
+     "vvvvv",
+     "vvvvv",
+     "vvvvv"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    5.8,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "hpoph",
+     "hpoph",
+     "hDDDh"
+    ],
+    "north": [
+     "HHHHH",
+     "hdoph",
+     "hpoph",
+     "hpodh",
+     "hpoph",
+     "hDDDh"
+    ],
+    "east": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "hpoph",
+     "hpodh",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    5.8,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    6.6,
+    5.1
+   ],
+   "faces": {
+    "south": [
+     "vvvvv"
+    ],
+    "north": [
+     "vvvvv"
+    ],
+    "east": [
+     "vvvvvv"
+    ],
+    "up": [
+     "vvvvv",
+     "vvvvv",
+     "vvvvv",
+     "vvvvv",
+     "vvvvv",
+     "vvvvv"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,242 @@
+{
+ "id": "OrichalcumScaleLeggings",
+ "name": "Chausses en orichalque",
+ "slot": "legs",
+ "material": "Orichalcum",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#173238",
+  "A": "#28545c",
+  "l": "#3f7f88",
+  "K": "#07161a",
+  "i": "#040c0e",
+  "c": "#a9be3c",
+  "C": "#e9fba4",
+  "L": "#0e1f22",
+  "N": "#07161a",
+  "h": "#f4ffc8",
+  "H": "#e9fba4",
+  "o": "#c4d65a",
+  "p": "#a9be3c",
+  "d": "#556b18",
+  "D": "#1b2408",
+  "b": "#fffbd0",
+  "g": "#d9542a"
+ },
+ "cubes": [
+  {
+   "name": "chausse_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    4.4,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    9.4,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "hhhhh",
+     ".....",
+     "HodHo",
+     "HodHo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     ".....",
+     "HodHo",
+     "HodHo",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhh",
+     ".....",
+     "HodHo",
+     "HodHo",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "cuisse_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    9.4,
+    -0.5
+   ],
+   "to": [
+    7.9,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaaa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "KKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "aaaAA",
+     "KKKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aaaaa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "attache_genou_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    7.4,
+    -0.8
+   ],
+   "to": [
+    8.2,
+    8.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "KKKKK"
+    ],
+    "north": [
+     "KKKKK"
+    ],
+    "west": [
+     "KKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "chausse_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    9.4,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "hhhhh",
+     ".....",
+     "HodHo",
+     "HodHo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     ".....",
+     "HodHo",
+     "HodHo",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhh",
+     ".....",
+     "HodHo",
+     "HodHo",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "cuisse_d",
+   "bone": "legR",
+   "from": [
+    8.1,
+    9.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaaa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaAA",
+     "KKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "aaaaa",
+     "KKKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aaaaa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "attache_genou_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    7.4,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    8.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "KKKKK"
+    ],
+    "north": [
+     "KKKKK"
+    ],
+    "east": [
+     "KKKKKK"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#173238",
+  "#132a2f"
+ ]
+}

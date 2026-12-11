@@ -1,0 +1,379 @@
+{
+ "id": "IronScaleLeggings",
+ "name": "Chausses en fer",
+ "slot": "legs",
+ "material": "Iron",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#7e5236",
+  "A": "#91603f",
+  "c": "#71482f",
+  "C": "#553521",
+  "K": "#1b120c",
+  "r": "#a4553d",
+  "R": "#6b2a14",
+  "L": "#3a2410",
+  "N": "#24100a",
+  "s": "#2c2622",
+  "S": "#221d1a",
+  "h": "#6a757c",
+  "H": "#7f8a91",
+  "o": "#424b52",
+  "p": "#363e44",
+  "d": "#252c31",
+  "D": "#13181a",
+  "b": "#c2ccd2"
+ },
+ "cubes": [
+  {
+   "name": "chausse_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "Ssss",
+     "ssss",
+     "ssss",
+     "sssS",
+     "ssSs"
+    ],
+    "south": [
+     "Ssss",
+     "ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss",
+     "Ssss",
+     "SSSS"
+    ],
+    "north": [
+     "Ssss",
+     "ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss",
+     "Ssss",
+     "SSSS"
+    ],
+    "west": [
+     "Sssss",
+     "sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "Sssss",
+     "SSSSS"
+    ]
+   }
+  },
+  {
+   "name": "bande_g_0",
+   "bone": "legL",
+   "from": [
+    4.1,
+    7.0,
+    4.5
+   ],
+   "to": [
+    4.9,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p",
+     "o",
+     "p",
+     "D"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "bande_g_1",
+   "bone": "legL",
+   "from": [
+    5.3,
+    7.0,
+    4.5
+   ],
+   "to": [
+    6.1,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p",
+     "o",
+     "o",
+     "D"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "p",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "bande_g_2",
+   "bone": "legL",
+   "from": [
+    6.5,
+    7.0,
+    4.5
+   ],
+   "to": [
+    7.3,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "o",
+     "o",
+     "o",
+     "D"
+    ],
+    "east": [
+     "h",
+     "p",
+     "p",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "chausse_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "Ssss",
+     "ssss",
+     "ssss",
+     "sssS",
+     "ssSs"
+    ],
+    "south": [
+     "Ssss",
+     "ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss",
+     "Ssss",
+     "SSSS"
+    ],
+    "north": [
+     "Ssss",
+     "ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss",
+     "Ssss",
+     "SSSS"
+    ],
+    "east": [
+     "Sssss",
+     "sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "Sssss",
+     "SSSSS"
+    ]
+   }
+  },
+  {
+   "name": "bande_d_0",
+   "bone": "legR",
+   "from": [
+    8.6,
+    7.0,
+    4.5
+   ],
+   "to": [
+    9.4,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p",
+     "o",
+     "o",
+     "D"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "bande_d_1",
+   "bone": "legR",
+   "from": [
+    9.8,
+    7.0,
+    4.5
+   ],
+   "to": [
+    10.6,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "o",
+     "p",
+     "o",
+     "D"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "p",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "bande_d_2",
+   "bone": "legR",
+   "from": [
+    11.0,
+    7.0,
+    4.5
+   ],
+   "to": [
+    11.8,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "p",
+     "p",
+     "o",
+     "D"
+    ],
+    "east": [
+     "h",
+     "p",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "p",
+     "o",
+     "o",
+     "D"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2c2622",
+  "#241f1c"
+ ]
+}

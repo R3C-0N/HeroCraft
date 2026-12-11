@@ -1387,7 +1387,7 @@ fn a_ballista_shot_breaks_the_armor_before_its_own_blow() {
     let mut stats = CharacterStats::new(PlayerClass::WarPriest);
     let mut runner = SkillRunner::new();
     // Un arc bandé à fond
-    hold(&mut runner, "shortBow", PlayerClass::WarPriest);
+    hold(&mut runner, "ironBow", PlayerClass::WarPriest);
     runner.arsenal_mut().begin_charge(PlayerId(1), Some("ballistaShot"));
     pass(&mut runner, &catalog, &mut creatures, &mut stats, feet, 2.0);
     cast_at(&mut runner, &catalog, &mut creatures, &mut stats, feet, "ballistaShot", None);
@@ -1490,13 +1490,13 @@ fn a_shooting_skill_needs_its_weapon_and_a_bolt() {
     stats.stamina = 100.0;
     let mut runner = SkillRunner::new();
     assert_eq!(runner.cast(&catalog, PlayerId(1), &mut stats, "recoilShot", Vec3::NEG_Z, None), Err(CastError::NoWeapon), "mains nues");
-    hold(&mut runner, "shortBow", PlayerClass::Ranger);
+    hold(&mut runner, "ironBow", PlayerClass::Ranger);
     assert_eq!(
         runner.cast(&catalog, PlayerId(1), &mut stats, "recoilShot", Vec3::NEG_Z, None),
         Err(CastError::NoWeapon),
         "un arc n'est pas une arbalète"
     );
-    hold(&mut runner, "handCrossbow", PlayerClass::Ranger);
+    hold(&mut runner, "ironCrossbow", PlayerClass::Ranger);
     let stamina = stats.stamina;
     assert_eq!(
         runner.cast(&catalog, PlayerId(1), &mut stats, "recoilShot", Vec3::NEG_Z, None),
@@ -1504,7 +1504,7 @@ fn a_shooting_skill_needs_its_weapon_and_a_bolt() {
         "elle se charge à la prise en main"
     );
     assert_eq!(stats.stamina, stamina, "un refus ne coûte rien");
-    pass(&mut runner, &catalog, &mut creatures, &mut stats, feet, 1.0);
+    pass(&mut runner, &catalog, &mut creatures, &mut stats, feet, 1.3);
     assert_eq!(runner.cast(&catalog, PlayerId(1), &mut stats, "recoilShot", Vec3::NEG_Z, None), Ok(1));
     assert_eq!(runner.arsenal().magazine(PlayerId(1)).unwrap().loaded, 1, "le Rôdeur garde son second carreau");
 }
@@ -1515,7 +1515,7 @@ fn evasive_moves_reload_the_crossbow() {
     let (mut creatures, feet) = world();
     let mut stats = CharacterStats::new(PlayerClass::MonsterHunter);
     let mut runner = SkillRunner::new();
-    hold(&mut runner, "handCrossbow", PlayerClass::MonsterHunter);
+    hold(&mut runner, "ironCrossbow", PlayerClass::MonsterHunter);
     assert_eq!(runner.arsenal().magazine(PlayerId(1)).unwrap().loaded, 0);
     cast_at(&mut runner, &catalog, &mut creatures, &mut stats, feet, "tacticalDodge", None);
     assert_eq!(runner.arsenal().magazine(PlayerId(1)).unwrap().loaded, 1, "rechargée d'un coup");
@@ -1533,7 +1533,7 @@ fn a_ballista_shot_hits_harder_when_fully_drawn() {
         stats.skills.insert("ballistaShot".into(), 1);
         stats.stamina = 100.0;
         let mut runner = SkillRunner::new();
-        hold(&mut runner, "shortBow", PlayerClass::Archer);
+        hold(&mut runner, "ironBow", PlayerClass::Archer);
         runner.arsenal_mut().begin_charge(PlayerId(1), Some("ballistaShot"));
         pass(&mut runner, &catalog, &mut creatures, &mut stats, feet, held);
         runner.cast(&catalog, PlayerId(1), &mut stats, "ballistaShot", Vec3::NEG_Z, None)?;
@@ -1554,7 +1554,7 @@ fn poison_bolts_ride_the_next_three_shots() {
     creatures.creature_mut(cow).unwrap().health = 1000.0;
     let mut stats = CharacterStats::new(PlayerClass::Rogue);
     let mut runner = SkillRunner::new();
-    hold(&mut runner, "shortBow", PlayerClass::Rogue);
+    hold(&mut runner, "ironBow", PlayerClass::Rogue);
     cast_at(&mut runner, &catalog, &mut creatures, &mut stats, feet, "poisonBolt", None);
     assert_eq!(runner.arsenal().special(PlayerId(1)), Some(("poisonBolt", 3)));
     runner.arsenal_mut().begin_charge(PlayerId(1), None);
@@ -1583,7 +1583,7 @@ fn frag_rounds_explode_around_the_target() {
     }
     let mut stats = CharacterStats::new(PlayerClass::Ranger);
     let mut runner = SkillRunner::new();
-    hold(&mut runner, "handCrossbow", PlayerClass::Ranger);
+    hold(&mut runner, "ironCrossbow", PlayerClass::Ranger);
     cast_at(&mut runner, &catalog, &mut creatures, &mut stats, feet, "fragRounds", None);
     runner.arsenal_mut().reload_now(PlayerId(1));
     let fired = runner.arsenal_mut().fire(PlayerId(1)).unwrap();

@@ -288,7 +288,7 @@ impl Figure {
     }
 
     /// Les os posés, et la rotation et le déplacement de chacun par rapport à son parent
-    fn bone_frames_and_locals(&self, pose: &FigurePose) -> ([BoneFrame; Bone::COUNT], [(Quat, Vec3); Bone::COUNT]) {
+    pub(crate) fn bone_frames_and_locals(&self, pose: &FigurePose) -> ([BoneFrame; Bone::COUNT], [(Quat, Vec3); Bone::COUNT]) {
         let mut frames = [BoneFrame::IDENTITY; Bone::COUNT];
         let mut locals = [(Quat::IDENTITY, Vec3::ZERO); Bone::COUNT];
         for bone in Bone::ALL {
@@ -334,30 +334,38 @@ impl Figure {
                 let corners = if !any_joint {
                     q.corners.map(|p| frame.apply(p) * scale + lift)
                 } else {
-                    q.corners.map(|p| {
-                        // Chaque coin suit l'os du membre, puis une part de chaque articulation selon
-                        // sa hauteur au repos : le pavé se courbe au pli
-                        let mut f = frame;
-                        for joint in &piece.joints {
-                            let local = locals[joint.bone.index()];
-                            if local == (Quat::IDENTITY, Vec3::ZERO) {
-                                continue;
-                            }
-                            let w = joint.weight(p.y);
-                            if w <= 0.0 {
-                                break;
-                            }
-                            let pivot = self.pivot(joint.bone);
-                            let rotation = Quat::IDENTITY.slerp(local.0, w);
-                            let partial = BoneFrame { rotation, translation: pivot + local.1 * w - rotation * pivot };
-                            f = f.then(&partial);
-                        }
-                        f.apply(p) * scale + lift
-                    })
+                    q.corners.map(|p| self.bent(frame, &locals, &piece.joints, p) * scale + lift)
                 };
                 (piece.bone, Quad { corners, uv: q.uv })
             })
         })
+    }
+
+    /// Le point `p` au repos d'un membre porté par l'os posé `frame`, courbé à ses articulations
+    /// `joints` : il suit l'os du membre, puis une part de chaque articulation selon sa hauteur au
+    /// repos, si bien que le pavé se courbe au pli
+    pub(crate) fn bent(&self, frame: BoneFrame, locals: &[(Quat, Vec3); Bone::COUNT], joints: &[Joint], p: Vec3) -> Vec3 {
+        let mut f = frame;
+        for joint in joints {
+            let local = locals[joint.bone.index()];
+            if local == (Quat::IDENTITY, Vec3::ZERO) {
+                continue;
+            }
+            let w = joint.weight(p.y);
+            if w <= 0.0 {
+                break;
+            }
+            let pivot = self.pivot(joint.bone);
+            let rotation = Quat::IDENTITY.slerp(local.0, w);
+            let partial = BoneFrame { rotation, translation: pivot + local.1 * w - rotation * pivot };
+            f = f.then(&partial);
+        }
+        f.apply(p)
+    }
+
+    /// Les articulations du membre que porte l'os `bone` (aucune pour la tête ou le torse)
+    pub(crate) fn joints_of(&self, bone: Bone) -> &[Joint] {
+        self.pieces.iter().find(|p| p.bone == bone && !p.joints.is_empty()).map_or(&[], |p| &p.joints)
     }
 
     /// Nombre de faces
@@ -604,12 +612,17 @@ const RELIEF_CORPS: f32 = 0.5;
 /// Hauteur à laquelle flotte un sylphe, en texels
 const HOVER: f32 = 2.0;
 
+/// Proportions de l'espèce et de sa variante : tête, torse, bras et jambes (1 = humain)
+pub(crate) fn proportions(cfg: &Appearance) -> (f32, f32, f32, f32) {
+    let m = atlas().mods_de(cfg);
+    let ratio = |v: Option<f64>| v.filter(|v| *v > 0.0).unwrap_or(1.0) as f32;
+    (ratio(m.tete), ratio(m.torse), ratio(m.bras), ratio(m.jambes))
+}
+
 /// Le corps du héros pour l'apparence `cfg`, en relief sur sa planche peinte `sheet`
 pub(crate) fn figure(cfg: &Appearance, sheet: &Sheet) -> Figure {
-    let a = atlas();
-    let m = a.mods_de(cfg);
-    let ratio = |v: Option<f64>| v.filter(|v| *v > 0.0).unwrap_or(1.0) as f32;
-    let (k, sx, ab, lj) = (ratio(m.tete), ratio(m.torse), ratio(m.bras), ratio(m.jambes));
+    let m = atlas().mods_de(cfg);
+    let (k, sx, ab, lj) = proportions(cfg);
     let legs = 12.0 * lj;
     let shoulders = legs + 12.0;
     let crown = shoulders + 8.0 * k;
@@ -822,6 +835,7 @@ pub(crate) fn push_first_person_arms(
     look: Vec3,
     pose: &FigurePose,
     weapon: Option<[f32; 4]>,
+    outfit: Option<&crate::equipment_models::Outfit>,
     block: f32,
 ) -> (Vec3, Vec3) {
     let up_hint = eye.normalize_or_zero();
@@ -862,6 +876,10 @@ pub(crate) fn push_first_person_arms(
         frame.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
     frame.draws.push((Some(HERO_TEXTURE), start..frame.indices.len() as u32));
+    // Les manches de l'armure et l'objet tenu
+    if let Some(outfit) = outfit {
+        crate::equipment_models::push_outfit(frame, cfg, figure, pose, outfit, true, &to_world);
+    }
 
     let frames = figure.bone_frames(pose);
     let at = |bone: Bone| to_world(frames[bone.index()].apply(figure.pivot(bone)));
@@ -1001,6 +1019,30 @@ impl FigurePose {
     }
 }
 
+/// Mène un point de la figure posée (élargie, soulevée) dans le monde, comme `push_figure` : la
+/// figure couchée s'il le faut, debout sur `feet` et tournée vers `yaw`
+pub(crate) fn world_placement(
+    cfg: &Appearance,
+    figure: &Figure,
+    feet: Vec3,
+    yaw: f32,
+    pose: &FigurePose,
+    block: f32,
+) -> impl Fn(Vec3) -> Vec3 {
+    let up = feet.normalize_or_zero();
+    let (east, north) = tangent_frame(up);
+    let forward = north * yaw.cos() + east * yaw.sin();
+    let left = up.cross(forward);
+    let unit = cfg.taille as f32 / figure.body_height * block;
+    let lying = pose.lying.clamp(0.0, 1.0);
+    let lie = Quat::from_rotation_x(-lying * std::f32::consts::FRAC_PI_2);
+    let lift = vec3(0.0, 2.0 * lying, 0.0);
+    move |p: Vec3| {
+        let p = lie * p + lift;
+        feet + (left * p.x + up * p.y + forward * p.z) * unit
+    }
+}
+
 /// Ajoute une figure humanoïde au maillage des créatures avec la planche d'indice `texture`
 pub(crate) fn push_figure(
     frame: &mut CreatureFrame,
@@ -1125,13 +1167,13 @@ mod tests {
         let mut frame = CreatureFrame::default();
         let mut pose = FigurePose::default();
         slam.pose(0.0, f.units_per_block(&cfg), &mut pose);
-        let (rest, _) = push_first_person_arms(&mut frame, &cfg, &f, eye, look, &pose, Some([0.7; 4]), 1.0);
+        let (rest, _) = push_first_person_arms(&mut frame, &cfg, &f, eye, look, &pose, Some([0.7; 4]), None, 1.0);
         assert!(!in_view(rest), "au repos, la main pend hors du champ");
         assert!(!frame.indices.is_empty() && frame.draws.len() == 2, "bras et arme");
         let mut seen = false;
         for i in 0..=20 {
             slam.pose(i as f32 / 20.0, f.units_per_block(&cfg), &mut pose);
-            let (hand, _) = push_first_person_arms(&mut CreatureFrame::default(), &cfg, &f, eye, look, &pose, None, 1.0);
+            let (hand, _) = push_first_person_arms(&mut CreatureFrame::default(), &cfg, &f, eye, look, &pose, None, None, 1.0);
             seen |= in_view(hand);
             assert!(hand.distance(eye) < 1.5, "la main reste près de l'œil : {}", hand.distance(eye));
         }

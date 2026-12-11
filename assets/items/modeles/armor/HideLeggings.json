@@ -1,0 +1,202 @@
+{
+ "id": "HideLeggings",
+ "name": "Braies de cuir",
+ "slot": "legs",
+ "material": "Hide",
+ "weight": "Léger",
+ "palette": {
+  "a": "#7e5236",
+  "b": "#71482f",
+  "c": "#553521",
+  "d": "#2c2016",
+  "r": "#a4553d",
+  "q": "#6b2a14",
+  "f": "#cb8a63",
+  "g": "#dcc096",
+  "i": "#2e1c11",
+  "j": "#1f130b",
+  "k": "#8c6549",
+  "l": "#91603f",
+  "w": "#9a6e4e",
+  "A": "#4a3b31",
+  "B": "#43352c",
+  "C": "#30261f",
+  "L": "#5c4a3d",
+  "W": "#665446",
+  "z": "#22160e",
+  "Z": "#140d08",
+  "y": "#d4ab55",
+  "Y": "#9c7a33"
+ },
+ "cubes": [
+  {
+   "name": "jambe_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.0,
+    -0.5
+   ],
+   "to": [
+    8,
+    12.6,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "....",
+     "BBBB",
+     "BBBB",
+     "AAAA",
+     "AAAA",
+     "AAWB",
+     "AABB",
+     "AAAA",
+     "CCCC"
+    ],
+    "north": [
+     "....",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "CCCC"
+    ],
+    "west": [
+     ".....",
+     "ACAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AABBA",
+     "CCCCC"
+    ]
+   }
+  },
+  {
+   "name": "jambe_d",
+   "bone": "legR",
+   "from": [
+    8,
+    4.0,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.6,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "....",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "BBBB",
+     "BCBB",
+     "AABB",
+     "CCCC"
+    ],
+    "north": [
+     "....",
+     "AWBB",
+     "AABB",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "BBAA",
+     "CCCC"
+    ],
+    "east": [
+     ".....",
+     "AAAAA",
+     "AAACA",
+     "AAAAA",
+     "WAAAA",
+     "AAAAA",
+     "WAAAA",
+     "ABBAA",
+     "CCCCC"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.1,
+    11.6,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    13.2,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "Zzzy..zZzz",
+     "zzzy..Zzzz"
+    ],
+    "north": [
+     "ZzzzzzzZzz",
+     "zzzzzzZzzz"
+    ],
+    "east": [
+     "Zzzzzz",
+     "zzzzzz"
+    ],
+    "west": [
+     "Zzzzzz",
+     "zzzzzz"
+    ],
+    "up": [
+     "ZzzzzzzZzz",
+     "zzzzzzZzzz",
+     "zzzzzZzzzz",
+     "zzzzZzzzzz",
+     "zzzZzzzzzz",
+     "zzZzzzzzzZ"
+    ]
+   }
+  },
+  {
+   "name": "boucle",
+   "bone": "body",
+   "from": [
+    6.9,
+    11.4,
+    4.9
+   ],
+   "to": [
+    9.1,
+    13.4,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "yy"
+    ],
+    "south": [
+     "yy",
+     "yy"
+    ],
+    "east": [
+     "y",
+     "y"
+    ],
+    "west": [
+     "y",
+     "y"
+    ]
+   }
+  }
+ ]
+}

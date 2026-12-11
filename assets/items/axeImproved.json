@@ -1,8 +1,0 @@
-{
-  "numeric_id": 16786,
-  "name": "Improved Axe",
-  "category": "Outils",
-  "weapon": {"kind": "axe", "interval": 0.55},
-  "max_stack": 1,
-  "icon": "icones/axeImproved.png"
-}

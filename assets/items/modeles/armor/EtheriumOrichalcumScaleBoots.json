@@ -1,0 +1,389 @@
+{
+ "id": "EtheriumOrichalcumScaleBoots",
+ "name": "Bottes en étherium (orichalque)",
+ "slot": "feet",
+ "material": "EtheriumOrichalcum",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#5a1622",
+  "A": "#7a2433",
+  "K": "#2a0a10",
+  "i": "#12040a",
+  "g": "#f2c84b",
+  "L": "#2a1418",
+  "N": "#1a0b0e",
+  "m": "#4a1220",
+  "M": "#5e1a2a",
+  "h": "#fff6dc",
+  "H": "#ffe28a",
+  "o": "#f2c84b",
+  "p": "#dcaa30",
+  "d": "#a8741c",
+  "D": "#5e3a0c",
+  "b": "#ffffff",
+  "e": "#ffe0d8",
+  "E": "#e0203a",
+  "q": "#8e0c1e",
+  "t": "#c8102e"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "..g..",
+     "..H..",
+     "..H..",
+     "..H..",
+     "..g.."
+    ],
+    "south": [
+     "ghhhg",
+     "goHog",
+     "goHog",
+     "goHog",
+     "goHog",
+     "ggggg"
+    ],
+    "north": [
+     "ghhhg",
+     "goHog",
+     "goHog",
+     "goHog",
+     "goHog",
+     "ggggg"
+    ],
+    "west": [
+     "gh..g",
+     "go..g",
+     "go..g",
+     "go..g",
+     "go..g",
+     "ggggg"
+    ]
+   }
+  },
+  {
+   "name": "revers_g_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    5.3,
+    7.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "south": [
+     "gg"
+    ],
+    "north": [
+     "gg"
+    ],
+    "east": [
+     "gggggg"
+    ],
+    "west": [
+     "gggggg"
+    ]
+   }
+  },
+  {
+   "name": "revers_d_g",
+   "bone": "legL",
+   "from": [
+    6.1,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    7.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "south": [
+     "gg"
+    ],
+    "north": [
+     "gg"
+    ],
+    "west": [
+     "gggggg"
+    ]
+   }
+  },
+  {
+   "name": "bande_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    1.4,
+    1.2
+   ],
+   "to": [
+    3.4,
+    5.6,
+    3.2
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "e"
+    ],
+    "south": [
+     "E",
+     "e",
+     "E",
+     "."
+    ],
+    "north": [
+     "E",
+     "e",
+     "E",
+     "."
+    ],
+    "west": [
+     "EE",
+     "ee",
+     "EE",
+     "ee"
+    ]
+   }
+  },
+  {
+   "name": "cheville_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    1.6,
+    -0.8
+   ],
+   "to": [
+    8.2,
+    2.4,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "west": [
+     "dd..dd"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    6.0,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "..g..",
+     "..H..",
+     "..H..",
+     "..H..",
+     "..g.."
+    ],
+    "south": [
+     "ghhhg",
+     "goHog",
+     "goHog",
+     "goHog",
+     "goHog",
+     "ggggg"
+    ],
+    "north": [
+     "ghhhg",
+     "goHog",
+     "goHog",
+     "goHog",
+     "goHog",
+     "ggggg"
+    ],
+    "east": [
+     "g..hg",
+     "g..og",
+     "g..og",
+     "g..og",
+     "g..og",
+     "ggggg"
+    ]
+   }
+  },
+  {
+   "name": "revers_g_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    9.9,
+    7.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "south": [
+     "gg"
+    ],
+    "north": [
+     "gg"
+    ],
+    "east": [
+     "gggggg"
+    ]
+   }
+  },
+  {
+   "name": "revers_d_d",
+   "bone": "legR",
+   "from": [
+    10.7,
+    6.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    7.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg",
+     "gg"
+    ],
+    "south": [
+     "gg"
+    ],
+    "north": [
+     "gg"
+    ],
+    "east": [
+     "gggggg"
+    ],
+    "west": [
+     "gggggg"
+    ]
+   }
+  },
+  {
+   "name": "bande_d",
+   "bone": "legR",
+   "from": [
+    12.6,
+    1.4,
+    1.2
+   ],
+   "to": [
+    12.9,
+    5.6,
+    3.2
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "e"
+    ],
+    "south": [
+     "E",
+     "e",
+     "E",
+     "."
+    ],
+    "north": [
+     "E",
+     "e",
+     "E",
+     "."
+    ],
+    "east": [
+     "EE",
+     "ee",
+     "EE",
+     "ee"
+    ]
+   }
+  },
+  {
+   "name": "cheville_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    1.6,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    2.4,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "east": [
+     "dd..dd"
+    ]
+   }
+  }
+ ]
+}

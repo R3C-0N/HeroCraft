@@ -1,0 +1,265 @@
+{
+ "id": "MithrilPlateBoots",
+ "name": "Solerets en mithril",
+ "slot": "feet",
+ "material": "Mithril",
+ "weight": "Lourd",
+ "palette": {
+  "s": "#33527a",
+  "S": "#26405f",
+  "n": "#0b131e",
+  "h": "#ffffff",
+  "H": "#e6f5ff",
+  "o": "#b8d2ea",
+  "p": "#a5c2de",
+  "d": "#7099bc",
+  "D": "#33527a",
+  "b": "#bff4fa"
+ },
+ "cubes": [
+  {
+   "name": "soleret_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.8
+   ],
+   "to": [
+    7.8,
+    2.0,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "DhhD",
+     "D..D"
+    ],
+    "north": [
+     "DhhD",
+     "DDDD"
+    ],
+    "east": [
+     "DhhhhD",
+     "DDDDDD"
+    ],
+    "west": [
+     "DhhhhD",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "pointe1_g",
+   "bone": "legL",
+   "from": [
+    4.1,
+    0,
+    5.4
+   ],
+   "to": [
+    7.1,
+    1.4,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "DDD"
+    ],
+    "south": [
+     "D.D"
+    ],
+    "east": [
+     "D"
+    ],
+    "west": [
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_g",
+   "bone": "legL",
+   "from": [
+    5.1,
+    0,
+    6.6
+   ],
+   "to": [
+    6.1,
+    0.9,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "D"
+    ],
+    "south": [
+     "D"
+    ],
+    "east": [
+     "D"
+    ],
+    "west": [
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "cheville_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    2.0,
+    -1.0
+   ],
+   "to": [
+    8.0,
+    2.8,
+    5.6
+   ],
+   "faces": {
+    "south": [
+     "DDDDD"
+    ],
+    "north": [
+     "DDDDD"
+    ],
+    "west": [
+     "DDDDDDD"
+    ],
+    "up": [
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "soleret_d",
+   "bone": "legR",
+   "from": [
+    8.2,
+    0,
+    -0.8
+   ],
+   "to": [
+    12.6,
+    2.0,
+    5.4
+   ],
+   "faces": {
+    "south": [
+     "DhhD",
+     "D..D"
+    ],
+    "north": [
+     "DhhD",
+     "DDDD"
+    ],
+    "east": [
+     "DhhhhD",
+     "DDDDDD"
+    ],
+    "west": [
+     "DhhhhD",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "pointe1_d",
+   "bone": "legR",
+   "from": [
+    8.9,
+    0,
+    5.4
+   ],
+   "to": [
+    11.9,
+    1.4,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "DDD"
+    ],
+    "south": [
+     "D.D"
+    ],
+    "east": [
+     "D"
+    ],
+    "west": [
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_d",
+   "bone": "legR",
+   "from": [
+    9.9,
+    0,
+    6.6
+   ],
+   "to": [
+    10.9,
+    0.9,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "D"
+    ],
+    "south": [
+     "D"
+    ],
+    "east": [
+     "D"
+    ],
+    "west": [
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "cheville_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    2.0,
+    -1.0
+   ],
+   "to": [
+    12.8,
+    2.8,
+    5.6
+   ],
+   "faces": {
+    "south": [
+     "DDDDD"
+    ],
+    "north": [
+     "DDDDD"
+    ],
+    "east": [
+     "DDDDDDD"
+    ],
+    "up": [
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD",
+     "DDDDD"
+    ]
+   }
+  }
+ ]
+}

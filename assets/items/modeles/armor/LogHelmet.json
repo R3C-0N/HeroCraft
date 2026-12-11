@@ -1,0 +1,1012 @@
+{
+ "id": "LogHelmet",
+ "name": "Casque en rondins",
+ "slot": "head",
+ "material": "Log",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#b87c3f",
+  "b": "#8d5029",
+  "c": "#5b3216",
+  "e": "#d29a5c",
+  "t": "#e6d08e",
+  "u": "#bfa05c",
+  "k": "#20120a",
+  "v": "#6b8a35",
+  "w": "#4a6426",
+  "f": "#86ad42",
+  "U": "#4f4232",
+  "V": "#463a2c",
+  "X": "#3a3025"
+ },
+ "cubes": [
+  {
+   "name": "rondin_arriere_0",
+   "bone": "head",
+   "from": [
+    2.2,
+    25,
+    -4
+   ],
+   "to": [
+    4.2,
+    33,
+    -2
+   ],
+   "faces": {
+    "south": [
+     "cb",
+     "..",
+     "cb",
+     "ab",
+     "ac",
+     "cb",
+     "ab",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ca",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "ba",
+     "..",
+     "bc",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "west": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "cb"
+    ]
+   }
+  },
+  {
+   "name": "rondin_arriere_1",
+   "bone": "head",
+   "from": [
+    4.6,
+    25.6,
+    -4
+   ],
+   "to": [
+    6.6,
+    33,
+    -2
+   ],
+   "faces": {
+    "south": [
+     "ca",
+     "..",
+     "ba",
+     "ca",
+     "ba",
+     "ba",
+     "bc"
+    ],
+    "north": [
+     "ac",
+     "..",
+     "cb",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "east": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "west": [
+     "cb",
+     "..",
+     "ab",
+     "cb",
+     "ab",
+     "cb",
+     "ab"
+    ]
+   }
+  },
+  {
+   "name": "rondin_arriere_2",
+   "bone": "head",
+   "from": [
+    7.0,
+    25,
+    -4
+   ],
+   "to": [
+    9.0,
+    33,
+    -2
+   ],
+   "faces": {
+    "south": [
+     "ba",
+     "..",
+     "ba",
+     "ca",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "north": [
+     "ac",
+     "..",
+     "ab",
+     "ab",
+     "cb",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "east": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ca",
+     "ba",
+     "ca"
+    ],
+    "west": [
+     "ac",
+     "..",
+     "ab",
+     "cb",
+     "ab",
+     "ac",
+     "ab",
+     "ab"
+    ]
+   }
+  },
+  {
+   "name": "rondin_arriere_3",
+   "bone": "head",
+   "from": [
+    9.4,
+    25.6,
+    -4
+   ],
+   "to": [
+    11.4,
+    33,
+    -2
+   ],
+   "faces": {
+    "south": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "bc"
+    ],
+    "north": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "cb",
+     "ab"
+    ],
+    "east": [
+     "ba",
+     "..",
+     "ba",
+     "ca",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "west": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ac",
+     "cb"
+    ]
+   }
+  },
+  {
+   "name": "rondin_arriere_4",
+   "bone": "head",
+   "from": [
+    11.8,
+    25,
+    -4
+   ],
+   "to": [
+    13.8,
+    33,
+    -2
+   ],
+   "faces": {
+    "south": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "cc",
+     "cb",
+     "ab",
+     "cb"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ca",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "ba",
+     "..",
+     "ba",
+     "bc",
+     "ba",
+     "ba",
+     "ba",
+     "bc"
+    ],
+    "west": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ac",
+     "ab",
+     "ab",
+     "ab"
+    ]
+   }
+  },
+  {
+   "name": "rondin_gauche_5",
+   "bone": "head",
+   "from": [
+    2,
+    25.6,
+    -1.7
+   ],
+   "to": [
+    4,
+    33,
+    0.3
+   ],
+   "faces": {
+    "south": [
+     "ac",
+     "..",
+     "ab",
+     "ac",
+     "ac",
+     "cb",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ca",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "bc",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "west": [
+     "ac",
+     "..",
+     "cb",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ]
+   }
+  },
+  {
+   "name": "rondin_gauche_6",
+   "bone": "head",
+   "from": [
+    2,
+    25,
+    0.6
+   ],
+   "to": [
+    4,
+    33,
+    2.6
+   ],
+   "faces": {
+    "up": [
+     "ea",
+     ".."
+    ],
+    "south": [
+     "ab",
+     "..",
+     "ac",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ca",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "ab",
+     "..",
+     "ab",
+     "ac",
+     "ab",
+     "ab",
+     "ab",
+     "ac"
+    ],
+    "west": [
+     "cc",
+     "..",
+     "ba",
+     "ba",
+     "bc",
+     "ba",
+     "ba",
+     "ba"
+    ]
+   }
+  },
+  {
+   "name": "rondin_gauche_7",
+   "bone": "head",
+   "from": [
+    2,
+    25.6,
+    3.0
+   ],
+   "to": [
+    4,
+    33,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "ea",
+     ".."
+    ],
+    "south": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "ab",
+     "..",
+     "ab",
+     "cb",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "west": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ]
+   }
+  },
+  {
+   "name": "rondin_droit_8",
+   "bone": "head",
+   "from": [
+    12,
+    25,
+    -1.7
+   ],
+   "to": [
+    14,
+    33,
+    0.3
+   ],
+   "faces": {
+    "south": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "cb",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "west": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ac",
+     "ab"
+    ]
+   }
+  },
+  {
+   "name": "rondin_droit_9",
+   "bone": "head",
+   "from": [
+    12,
+    25.6,
+    0.6
+   ],
+   "to": [
+    14,
+    33,
+    2.6
+   ],
+   "faces": {
+    "up": [
+     "ea",
+     ".."
+    ],
+    "south": [
+     "ab",
+     "..",
+     "ab",
+     "cb",
+     "ab",
+     "ac",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "cb",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ac",
+     "cb"
+    ],
+    "west": [
+     "ba",
+     "..",
+     "ba",
+     "bc",
+     "ba",
+     "ba",
+     "ba"
+    ]
+   }
+  },
+  {
+   "name": "rondin_droit_10",
+   "bone": "head",
+   "from": [
+    12,
+    25,
+    3.0
+   ],
+   "to": [
+    14,
+    33,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "ea",
+     ".."
+    ],
+    "south": [
+     "ac",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "bc",
+     "ca"
+    ],
+    "east": [
+     "ab",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "west": [
+     "bc",
+     "..",
+     "ba",
+     "ba",
+     "bc",
+     "ba",
+     "ba",
+     "ca"
+    ]
+   }
+  },
+  {
+   "name": "rondin_avant_11",
+   "bone": "head",
+   "from": [
+    1.8,
+    25.6,
+    6
+   ],
+   "to": [
+    3.8,
+    33,
+    8
+   ],
+   "faces": {
+    "up": [
+     "ea",
+     "ae"
+    ],
+    "south": [
+     "cb",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "bc"
+    ],
+    "east": [
+     "..",
+     "..",
+     "..",
+     "..",
+     "ba",
+     "bc",
+     "ba"
+    ],
+    "west": [
+     "cb",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "cb",
+     "ab"
+    ]
+   }
+  },
+  {
+   "name": "rondin_avant_12",
+   "bone": "head",
+   "from": [
+    12.2,
+    25,
+    6
+   ],
+   "to": [
+    14.2,
+    33,
+    8
+   ],
+   "faces": {
+    "up": [
+     "ea",
+     "ae"
+    ],
+    "south": [
+     "ac",
+     "..",
+     "ab",
+     "ac",
+     "ab",
+     "ac",
+     "ab",
+     "ab"
+    ],
+    "north": [
+     "ba",
+     "..",
+     "ba",
+     "ca",
+     "ba",
+     "ca",
+     "ba",
+     "ba"
+    ],
+    "east": [
+     "ba",
+     "..",
+     "ba",
+     "ba",
+     "ba",
+     "ba",
+     "ca",
+     "ba"
+    ],
+    "west": [
+     "..",
+     "..",
+     "..",
+     "..",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ]
+   }
+  },
+  {
+   "name": "rondin_front",
+   "bone": "head",
+   "from": [
+    3.6,
+    30.8,
+    6
+   ],
+   "to": [
+    12.4,
+    32.8,
+    8
+   ],
+   "faces": {
+    "up": [
+     "caaaaaaaa",
+     "bbbbbbcbb"
+    ],
+    "south": [
+     "aaaaaaaac",
+     "........."
+    ],
+    "north": [
+     "aaacaaaaa",
+     "........."
+    ]
+   }
+  },
+  {
+   "name": "rondin_sourcils",
+   "bone": "head",
+   "from": [
+    3.8,
+    28.8,
+    6
+   ],
+   "to": [
+    12.2,
+    30.8,
+    8
+   ],
+   "faces": {
+    "south": [
+     "aaaaaaaa",
+     "bbbbbbbb"
+    ],
+    "north": [
+     "aaaccaaa",
+     "bbbbbbbb"
+    ]
+   }
+  },
+  {
+   "name": "mentonniere",
+   "bone": "head",
+   "from": [
+    3.8,
+    22.8,
+    6
+   ],
+   "to": [
+    12.2,
+    24.6,
+    8
+   ],
+   "faces": {
+    "up": [
+     "aaaacaca",
+     "cbbbbbbb"
+    ],
+    "south": [
+     "aaaaaaaa",
+     "bbbbbbbc"
+    ],
+    "north": [
+     "aaaaaaaa",
+     "cbbbbbcb"
+    ],
+    "east": [
+     "ea",
+     "ae"
+    ],
+    "west": [
+     "ea",
+     "ae"
+    ]
+   }
+  },
+  {
+   "name": "toit_0",
+   "bone": "head",
+   "from": [
+    2.2,
+    33,
+    -3.6
+   ],
+   "to": [
+    13.8,
+    35,
+    -1.6
+   ],
+   "faces": {
+    "up": [
+     "aaaaaaaaaaaa",
+     "bbbbbbbcbbbb"
+    ],
+    "south": [
+     "aaaacaaaaaac",
+     "cbbbbbbbcbbb"
+    ],
+    "north": [
+     "acacaaaaaaaa",
+     "bbbbbbbbbcbb"
+    ],
+    "east": [
+     "ea",
+     "ae"
+    ],
+    "west": [
+     "ea",
+     "ae"
+    ]
+   }
+  },
+  {
+   "name": "toit_1",
+   "bone": "head",
+   "from": [
+    2.2,
+    33,
+    -1.2
+   ],
+   "to": [
+    13.8,
+    35,
+    0.8
+   ],
+   "faces": {
+    "up": [
+     "ccbbbbcbcbbc",
+     "acaaaaaaaaaa"
+    ],
+    "south": [
+     "aaaaaaaacaaa",
+     "bbbbcbbbbbbb"
+    ],
+    "north": [
+     "acaaaaaacaca",
+     "bbbbbbbcbbbc"
+    ],
+    "east": [
+     "ea",
+     "ae"
+    ],
+    "west": [
+     "ea",
+     "ae"
+    ]
+   }
+  },
+  {
+   "name": "toit_2",
+   "bone": "head",
+   "from": [
+    2.2,
+    33,
+    1.2
+   ],
+   "to": [
+    13.8,
+    35,
+    3.2
+   ],
+   "faces": {
+    "up": [
+     "bbbbbbbbbbbc",
+     "aaaaaaccaaaa"
+    ],
+    "south": [
+     "aacaaaaaaaaa",
+     "bbbbbbbbcbbb"
+    ],
+    "north": [
+     "caaaaaaaaaaa",
+     "bbbbbbbbbbcc"
+    ],
+    "east": [
+     "ea",
+     "ae"
+    ],
+    "west": [
+     "ea",
+     "ae"
+    ]
+   }
+  },
+  {
+   "name": "toit_3",
+   "bone": "head",
+   "from": [
+    2.2,
+    33,
+    3.6
+   ],
+   "to": [
+    13.8,
+    35,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "aaaaaaaaaaaa",
+     "bbbcbbbbbbbb"
+    ],
+    "south": [
+     "aaaaaacaaaaa",
+     "bbbbbbbcbbbb"
+    ],
+    "north": [
+     "caaaccacaaca",
+     "bbbbcbcbbbcc"
+    ],
+    "east": [
+     "ea",
+     "ae"
+    ],
+    "west": [
+     "ea",
+     "ae"
+    ]
+   }
+  },
+  {
+   "name": "liane",
+   "bone": "head",
+   "from": [
+    1.7,
+    31.0,
+    -4.3
+   ],
+   "to": [
+    14.3,
+    32.0,
+    8.3
+   ],
+   "faces": {
+    "south": [
+     "vwfwvwvwvwvwv"
+    ],
+    "north": [
+     "ffvwvwvwvwvwv"
+    ],
+    "east": [
+     "vwvfvwvwvwvwv"
+    ],
+    "west": [
+     "vwvwvwvwvwvwv"
+    ]
+   }
+  }
+ ]
+}

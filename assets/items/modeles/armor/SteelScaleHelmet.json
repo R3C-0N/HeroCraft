@@ -1,0 +1,339 @@
+{
+ "id": "SteelScaleHelmet",
+ "name": "Camail en acier",
+ "slot": "head",
+ "material": "Steel",
+ "weight": "Moyen",
+ "palette": {
+  "h": "#b4c2d2",
+  "H": "#99a9bd",
+  "o": "#5f7192",
+  "p": "#52637f",
+  "d": "#2f3c52",
+  "D": "#151a1f",
+  "b": "#dee8f2",
+  "s": "#232a36",
+  "S": "#1a1f29"
+ },
+ "cubes": [
+  {
+   "name": "calotte",
+   "bone": "head",
+   "from": [
+    3.4,
+    29.6,
+    -2.8
+   ],
+   "to": [
+    12.6,
+    33.2,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "dddd.dddd",
+     "dHHH.HHHd",
+     "dHHH.HHHd",
+     "dHHH.HHHd",
+     "dHHH.HHHd",
+     "dHHH.HHHd",
+     "dHHH.HHHd",
+     "dHHH.HHHd",
+     "dddd.dddd"
+    ],
+    "south": [
+     "dhhhhhhhd",
+     "dooHHoood",
+     "dooHHoood",
+     "........."
+    ],
+    "north": [
+     "dhhhhhhhd",
+     "dooHHoood",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "east": [
+     "dhhhhhhhd",
+     "dooHHoood",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "west": [
+     "dhhhhhhhd",
+     "dooHHoood",
+     "dooHHoood",
+     "ddddddddd"
+    ]
+   }
+  },
+  {
+   "name": "crete",
+   "bone": "head",
+   "from": [
+    7.4,
+    33.2,
+    -3.0
+   ],
+   "to": [
+    8.6,
+    34.6,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d"
+    ],
+    "south": [
+     "d"
+    ],
+    "north": [
+     "d"
+    ],
+    "east": [
+     "dddddddddd"
+    ],
+    "west": [
+     "dddddddddd"
+    ]
+   }
+  },
+  {
+   "name": "visiere",
+   "bone": "head",
+   "from": [
+    3.4,
+    29.6,
+    6.6
+   ],
+   "to": [
+    12.6,
+    30.2,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "ddddddddd"
+    ],
+    "south": [
+     "ddddddddd"
+    ],
+    "east": [
+     "d"
+    ],
+    "west": [
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "nasal",
+   "bone": "head",
+   "from": [
+    7.5,
+    28.2,
+    6.6
+   ],
+   "to": [
+    8.5,
+    29.6,
+    7.0
+   ],
+   "faces": {
+    "south": [
+     "d"
+    ],
+    "north": [
+     "d"
+    ],
+    "east": [
+     "d"
+    ],
+    "west": [
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "joue_g",
+   "bone": "head",
+   "from": [
+    3.0,
+    24.4,
+    1.6
+   ],
+   "to": [
+    4.2,
+    29.6,
+    6.8
+   ],
+   "faces": {
+    "south": [
+     "d",
+     "d",
+     "d",
+     "d",
+     "."
+    ],
+    "east": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "....."
+    ],
+    "west": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "joue_d",
+   "bone": "head",
+   "from": [
+    11.8,
+    24.4,
+    1.6
+   ],
+   "to": [
+    13.0,
+    29.6,
+    6.8
+   ],
+   "faces": {
+    "south": [
+     "d",
+     "d",
+     "d",
+     "d",
+     "."
+    ],
+    "east": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "....."
+    ]
+   }
+  },
+  {
+   "name": "couvre_nuque",
+   "bone": "head",
+   "from": [
+    3.0,
+    24.4,
+    -3.4
+   ],
+   "to": [
+    13.0,
+    29.6,
+    1.6
+   ],
+   "faces": {
+    "up": [
+     "dddddddddd",
+     "..........",
+     "..........",
+     "..........",
+     ".........."
+    ],
+    "south": [
+     ".hhhhhhhh.",
+     ".ooHHHooo.",
+     ".ooHHHooo.",
+     ".ooHHHooo.",
+     ".........."
+    ],
+    "north": [
+     "dhhhhhhhhd",
+     "dooHHHoood",
+     "dooHHHoood",
+     "dooHHHoood",
+     "dddddddddd"
+    ],
+    "east": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "gorgerin",
+   "bone": "head",
+   "from": [
+    3.6,
+    22.6,
+    -2.2
+   ],
+   "to": [
+    12.4,
+    25.4,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".ddddddd.",
+     ".ddddddd.",
+     ".ddddddd.",
+     ".ddddddd.",
+     ".ddddddd."
+    ],
+    "south": [
+     "ddddddddd",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "north": [
+     ".........",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "east": [
+     ".........",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "west": [
+     ".........",
+     "dooHHoood",
+     "ddddddddd"
+    ]
+   }
+  }
+ ]
+}

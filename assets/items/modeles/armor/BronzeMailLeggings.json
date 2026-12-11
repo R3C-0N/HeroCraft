@@ -1,0 +1,351 @@
+{
+ "id": "BronzeMailLeggings",
+ "name": "Braies en bronze",
+ "slot": "legs",
+ "material": "Bronze",
+ "weight": "Léger",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.2,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "MMMM",
+     "MMMM",
+     "MMMM",
+     "MMMM",
+     "MMMM"
+    ],
+    "south": [
+     "lMlM",
+     "LLMM",
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "....",
+     "MMLL",
+     "KKKK"
+    ],
+    "north": [
+     "lMlM",
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "LLMM",
+     "....",
+     "MMLL",
+     "KKKK"
+    ],
+    "west": [
+     "MMMMM",
+     "LLLLL",
+     "LLLLM",
+     "LLLLM",
+     "LLMML",
+     ".....",
+     "LLLLL",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "sangle_g_0",
+   "bone": "legL",
+   "from": [
+    3.3,
+    9.0,
+    -0.7
+   ],
+   "to": [
+    8.2,
+    9.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "rr.rr"
+    ],
+    "north": [
+     "rrrrr"
+    ],
+    "west": [
+     "rrrrr"
+    ]
+   }
+  },
+  {
+   "name": "boucle_g_0",
+   "bone": "legL",
+   "from": [
+    5.05,
+    8.8,
+    4.7
+   ],
+   "to": [
+    6.45,
+    10.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "H"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "sangle_g_1",
+   "bone": "legL",
+   "from": [
+    3.3,
+    6.4,
+    -0.7
+   ],
+   "to": [
+    8.2,
+    7.2,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "rr.rr"
+    ],
+    "north": [
+     "rrrrr"
+    ],
+    "west": [
+     "rrrrr"
+    ]
+   }
+  },
+  {
+   "name": "boucle_g_1",
+   "bone": "legL",
+   "from": [
+    5.05,
+    6.2,
+    4.7
+   ],
+   "to": [
+    6.45,
+    7.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "H"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.2,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "MMMM",
+     "MMMM",
+     "MMMM",
+     "MMMM",
+     "MMMM"
+    ],
+    "south": [
+     "lMlM",
+     "MMLL",
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "....",
+     "LLLL",
+     "KKKK"
+    ],
+    "north": [
+     "lMlM",
+     "LLLL",
+     "LLLL",
+     "LLLL",
+     "LLMM",
+     "....",
+     "LLMM",
+     "KKKK"
+    ],
+    "east": [
+     "MMMMM",
+     "MLLLL",
+     "LLLLL",
+     "LLLLL",
+     "MLLMM",
+     ".....",
+     "LLLLL",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "sangle_d_0",
+   "bone": "legR",
+   "from": [
+    7.8,
+    9.0,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    9.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "rr.rr"
+    ],
+    "north": [
+     "rrrrr"
+    ],
+    "east": [
+     "rrrrr"
+    ]
+   }
+  },
+  {
+   "name": "boucle_d_0",
+   "bone": "legR",
+   "from": [
+    9.55,
+    8.8,
+    4.7
+   ],
+   "to": [
+    10.95,
+    10.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "H"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "sangle_d_1",
+   "bone": "legR",
+   "from": [
+    7.8,
+    6.4,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    7.2,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "rr.rr"
+    ],
+    "north": [
+     "rrrrr"
+    ],
+    "east": [
+     "rrrrr"
+    ]
+   }
+  },
+  {
+   "name": "boucle_d_1",
+   "bone": "legR",
+   "from": [
+    9.55,
+    6.2,
+    4.7
+   ],
+   "to": [
+    10.95,
+    7.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "H"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2c211b",
+  "#251b16"
+ ]
+}

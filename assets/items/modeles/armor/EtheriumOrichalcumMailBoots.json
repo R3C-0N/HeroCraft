@@ -1,0 +1,295 @@
+{
+ "id": "EtheriumOrichalcumMailBoots",
+ "name": "Bottines en étherium (orichalque)",
+ "slot": "feet",
+ "material": "EtheriumOrichalcum",
+ "weight": "Léger",
+ "palette": {
+  "a": "#5a1622",
+  "A": "#7a2433",
+  "K": "#2a0a10",
+  "i": "#12040a",
+  "g": "#f2c84b",
+  "L": "#2a1418",
+  "N": "#1a0b0e",
+  "m": "#4a1220",
+  "M": "#5e1a2a",
+  "h": "#fff6dc",
+  "H": "#ffe28a",
+  "o": "#f2c84b",
+  "p": "#dcaa30",
+  "d": "#a8741c",
+  "D": "#5e3a0c",
+  "b": "#ffffff",
+  "e": "#ffe0d8",
+  "E": "#e0203a",
+  "q": "#8e0c1e",
+  "t": "#c8102e"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    6.0,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     ".....",
+     "LL.LL",
+     "LL.LL",
+     "LL.LL",
+     "NNNNN"
+    ],
+    "north": [
+     ".....",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "west": [
+     ".....",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0,
+    -0.8
+   ],
+   "to": [
+    8.1,
+    0.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "ooooo"
+    ],
+    "north": [
+     "ooooo"
+    ],
+    "west": [
+     "oooooo"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    5.4,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    6.4,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "west": [
+     "dddddd"
+    ],
+    "up": [
+     "ddddd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "bande_g",
+   "bone": "legL",
+   "from": [
+    5.3,
+    1.4,
+    4.7
+   ],
+   "to": [
+    6.1,
+    5.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E",
+     "e",
+     "E",
+     "e"
+    ],
+    "east": [
+     "E",
+     "e",
+     "E",
+     "e"
+    ],
+    "west": [
+     "E",
+     "e",
+     "E",
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    6.0,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     ".....",
+     "LL.LL",
+     "LL.LL",
+     "LL.LL",
+     "NNNNN"
+    ],
+    "north": [
+     ".....",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ],
+    "east": [
+     ".....",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "NNNNN"
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.9,
+    0,
+    -0.8
+   ],
+   "to": [
+    12.7,
+    0.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "ooooo"
+    ],
+    "north": [
+     "ooooo"
+    ],
+    "east": [
+     "oooooo"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    5.4,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    6.4,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "east": [
+     "dddddd"
+    ],
+    "up": [
+     "ddddd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "dHHHd",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "bande_d",
+   "bone": "legR",
+   "from": [
+    9.9,
+    1.4,
+    4.7
+   ],
+   "to": [
+    10.7,
+    5.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E",
+     "e",
+     "E",
+     "e"
+    ],
+    "east": [
+     "E",
+     "e",
+     "E",
+     "e"
+    ],
+    "west": [
+     "E",
+     "e",
+     "E",
+     "e"
+    ]
+   }
+  }
+ ]
+}
