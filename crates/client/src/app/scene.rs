@@ -471,6 +471,29 @@ impl App {
             }
             hero_anchors = hero_model::HeroAnchors::posed(&legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
         }
+        // À la première personne : le corps sans la tête, en retrait de l'œil, penché quand on
+        // s'accroupit ; ses bras se cachent quand ceux du geste sont devant l'œil
+        if let Some(legend) = ui_state.legend.as_ref().filter(|_| {
+            camera.view_mode() == camera::CameraViewMode::FirstPerson && !camera.is_dead && local_morph.hero && local_morph.shape.is_none()
+        }) {
+            state.set_hero_sheet(&legend.appearance);
+            let figure = hero_figure.get(&legend.appearance);
+            let mut pose = hero_model::FigurePose { swing: hero_gait.swing(), ..hero_model::FigurePose::default() };
+            first_person_body::crouch(figure, &mut pose, camera.crouch_blend());
+            let handle = state.villager_gpu_mesh(&legend.appearance.sheet_key(), figure);
+            let arms = skill_play.local_play().is_none();
+            first_person_body::push_body(
+                frame,
+                &legend.appearance,
+                figure,
+                handle.as_ref(),
+                camera.player_pos,
+                camera.player_yaw,
+                &pose,
+                arms,
+                block,
+            );
+        }
         // Les héros des autres joueurs, avec le geste de leur compétence et leurs greffes
         if let Some(client) = net.as_ref() {
             let heroes = client.remote_heroes();
