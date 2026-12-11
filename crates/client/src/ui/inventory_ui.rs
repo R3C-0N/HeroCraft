@@ -113,7 +113,7 @@ impl UiState {
         let hovered_cell: std::cell::Cell<Option<(ItemId, Option<u16>)>> = std::cell::Cell::new(None);
         let mut crafted: Option<(usize, bool)> = None;
         let mut hovered: Option<(ItemId, Option<u16>)> = None;
-        egui::Area::new(egui::Id::unique("inventory_screen"))
+        let screen = egui::Area::new(egui::Id::unique("inventory_screen"))
             .order(egui::Order::Middle)
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
             .show(ctx, |ui| {
@@ -238,9 +238,11 @@ impl UiState {
                             slot_row(ui, 0..HOTBAR_SLOTS);
                             ui.add_space(2.0_f32);
                             ui.label(
-                                egui::RichText::new("Clic gauche : prendre / poser une pile · Clic droit : moitié / un seul")
-                                    .size(11.0_f32)
-                                    .color(TEXT_DIM),
+                                egui::RichText::new(
+                                    "Clic gauche : prendre / poser une pile · Clic droit : moitié / un seul · Hors de la fenêtre : jeter",
+                                )
+                                .size(11.0_f32)
+                                .color(TEXT_DIM),
                             );
                         });
                         ui.add_space(10.0_f32);
@@ -262,6 +264,16 @@ impl UiState {
                 });
             });
 
+        // Pile tenue lâchée hors de l'écran d'inventaire : clic gauche, toute la pile tombe au sol ;
+        // clic droit, un seul exemplaire
+        if self.inventory.held().is_some() && clicked.get().is_none() {
+            let (primary, secondary, pos) =
+                ctx.input(|i| (i.pointer.primary_clicked(), i.pointer.secondary_clicked(), i.pointer.interact_pos()));
+            let outside = pos.is_some_and(|p| !screen.response.rect.contains(p));
+            if outside && (primary || secondary) {
+                self.thrown.extend(self.inventory.throw_held(primary));
+            }
+        }
         if let Some(cell) = hovered_cell.get() {
             hovered = Some(cell);
         }

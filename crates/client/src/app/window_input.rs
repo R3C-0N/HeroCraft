@@ -312,15 +312,18 @@ impl App {
                 ui_state.set_map_open(false);
             }
         } else if !ui_state.is_settings_open {
-            // En jeu normal (menu fermé) : barre d'objets (1 à 9), déplacements et
+            // En jeu normal (menu fermé) : barre d'objets (1 à 9, hors chiffres pris par une action), déplacements et
             // raccourcis selon les touches attribuées
-            if let Some(slot) = input::hotbar_slot_for(key_code) {
-                if is_pressed && ui_state.beast_attacks.is_none() {
+            // Une touche attribuée à une action (compétences sur &, é, ") passe avant la case de la barre
+            let Some(action) = ui_state.controls.action_for(key_code) else {
+                if let Some(slot) = input::hotbar_slot_for(key_code)
+                    && is_pressed
+                    && ui_state.beast_attacks.is_none()
+                {
                     ui_state.inventory.select(slot);
                 }
                 return;
-            }
-            let Some(action) = ui_state.controls.action_for(key_code) else { return };
+            };
             game_key(
                 action,
                 is_pressed,

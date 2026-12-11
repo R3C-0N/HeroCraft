@@ -634,6 +634,11 @@ fn game_key(
             camera.release_inputs();
             ui_state.set_inventory_open(true);
         }
+        Action::DropItem if first_press && is_ground_view => {
+            if let Some(item) = ui_state.inventory.consume_selected() {
+                ui_state.thrown.push(inventory::ItemStack { item, count: 1 });
+            }
+        }
         Action::OpenSkills if first_press && is_ground_view => {
             camera.release_inputs();
             ui_state.set_skills_open(true);
@@ -659,8 +664,13 @@ fn game_key(
             }
             pending_actions.push(UiAction::ToggleOceanCurrents);
         }
-        Action::Skill1 | Action::Skill2 | Action::Skill3 | Action::Skill4 if is_ground_view && ui_state.beast_attacks.is_none() => {
-            let slot = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4].iter().position(|&a| a == action).unwrap_or(0);
+        Action::Skill1 | Action::Skill2 | Action::Skill3 | Action::Skill4 | Action::Skill5
+            if is_ground_view && ui_state.beast_attacks.is_none() =>
+        {
+            let slot = [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4, Action::Skill5]
+                .iter()
+                .position(|&a| a == action)
+                .unwrap_or(0);
             match ui_state.skill_bar.get(slot).map(str::to_string) {
                 // Une compétence qui se charge (Tir de Baliste) part au relâchement de sa touche
                 Some(skill) if herocraft_common::skills().get(&skill).and_then(|d| d.cast.as_ref()).is_some_and(|c| c.charge.is_some()) => {

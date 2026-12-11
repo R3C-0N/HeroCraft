@@ -1,4 +1,4 @@
-//! Barre de compétences : quatre cases (touches A, E, R, T par défaut) où le joueur pose les
+//! Barre de compétences : cinq cases (touches A, E, &, é, " par défaut) où le joueur pose les
 //! compétences qu'il lance, depuis la fiche de la roue. Une compétence apprise se pose seule dans
 //! la première case libre. La barre est gardée dans `config/barre_competences.json`.
 //!
@@ -12,16 +12,27 @@ use std::path::{Path, PathBuf};
 use herocraft_common::{CharacterStats, Texture, skills};
 
 /// Nombre de cases de la barre
-pub const SKILL_SLOTS: usize = 4;
+pub const SKILL_SLOTS: usize = 5;
 /// Fichier de la barre, relatif au dossier de lancement (comme les contrôles)
 pub const SKILL_BAR_FILE: &str = "config/barre_competences.json";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SkillBar {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "slots_any_length")]
     pub slots: [Option<String>; SKILL_SLOTS],
     #[serde(skip)]
     path: Option<PathBuf>,
+}
+
+/// Les cases d'une barre gardée avec un autre nombre de cases (quatre avant la cinquième) : les
+/// premières sont reprises, les autres restent vides
+fn slots_any_length<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[Option<String>; SKILL_SLOTS], D::Error> {
+    let saved: Vec<Option<String>> = serde::Deserialize::deserialize(d)?;
+    let mut slots: [Option<String>; SKILL_SLOTS] = Default::default();
+    for (slot, id) in slots.iter_mut().zip(saved) {
+        *slot = id;
+    }
+    Ok(slots)
 }
 
 impl SkillBar {

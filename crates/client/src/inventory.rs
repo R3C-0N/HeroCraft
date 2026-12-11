@@ -492,6 +492,19 @@ impl Inventory {
         true
     }
 
+    /// Pile tenue à la souris lâchée hors de l'écran d'inventaire : toute la pile (`all`) ou un
+    /// seul exemplaire, qui quitte l'inventaire pour être jeté au sol
+    pub(crate) fn throw_held(&mut self, all: bool) -> Option<ItemStack> {
+        let (held, _) = self.held.as_mut()?;
+        let count = if all { held.count } else { 1 };
+        let item = held.item;
+        held.count -= count;
+        if held.count == 0 {
+            self.held = None;
+        }
+        Some(ItemStack { item, count })
+    }
+
     /// Écran d'inventaire refermé : la pile tenue revient à sa case d'origine, ou à défaut
     /// ailleurs dans l'inventaire
     pub(crate) fn return_held(&mut self) {

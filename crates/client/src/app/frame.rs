@@ -903,6 +903,14 @@ impl App {
             if !ui_state.is_settings_open {
                 let on_ground = camera.target_distance <= camera.base_radius;
                 let body = on_ground.then(|| camera.player_pos + camera.player_pos.normalize_or_zero() * 0.9 * h);
+                // Objets jetés : ils partent de devant les yeux, dans la direction du regard
+                let (up, _, _, look) = camera.look_vectors();
+                let from = camera.player_pos + up * 1.5 * h + look * 0.5 * h;
+                for stack in ui_state.thrown.drain(..) {
+                    for _ in 0..stack.count {
+                        dropped_items.throw(stack.item, from, look, h);
+                    }
+                }
                 dropped_items.update(dt, generator, collider, body, &mut ui_state.inventory);
             }
             for event in dropped_items.take_stone_events() {
