@@ -21,8 +21,8 @@ use crate::equipment_models::{Outfit, Shown, push_outfit};
 use crate::hero_model::{Bone, Figure, FigureGpuHandle, FigurePose, HERO_TEXTURE, push_figure_skinned_hiding, world_placement};
 use crate::planet_mesh::PlanetVertex;
 
-/// Recul du corps derrière l'œil, en blocs
-const BACK_OFFSET: f32 = 0.15;
+/// Recul du corps derrière l'œil, en blocs : la poitrine passe derrière l'œil, si bien qu'en baissant les yeux on voit le ventre, les jambes et les pieds
+const BACK_OFFSET: f32 = 0.3;
 /// Inclinaison du buste vers l'avant, accroupi, en degrés
 const CROUCH_LEAN_DEGREES: f32 = 30.0;
 /// Les yeux descendent de cette part de la taille du héros, accroupi (comme la caméra)
