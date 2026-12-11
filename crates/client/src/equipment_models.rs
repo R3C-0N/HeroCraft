@@ -9,10 +9,8 @@
 //! d'un même rang ne font qu'un quadrilatère.
 //!
 //! Le modèle d'un objet porte le nom de sa fiche avec une majuscule (`steelSword` →
-//! `SteelSword`) ; les arcs et arbalètes de la fiche (`steelBow`, `steelCrossbow`, `shortBow`,
-//! `handCrossbow`) prennent l'arc court et l'arbalète de poing du même matériau ; les outils
-//! de départ (`axe`, `pickaxe`, `shovel`) ceux de silex ou de bois, et leurs versions améliorées
-//! ceux de fer.
+//! `SteelSword`) ; les arcs et arbalètes de la fiche (`steelBow`, `steelCrossbow`) prennent
+//! l'arc court et l'arbalète de poing du même matériau.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -212,23 +210,10 @@ fn model_names(id: &str) -> Vec<String> {
     let Some(first) = chars.next() else { return Vec::new() };
     let pascal: String = first.to_uppercase().chain(chars).collect();
     let mut names = vec![pascal.clone()];
-    match id {
-        "shortBow" => names.push("WoodenShortBow".into()),
-        "handCrossbow" => names.push("WoodenHandCrossbow".into()),
-        // Outils de départ sans matériau : le silex ou le bois, puis le fer pour les améliorés
-        "axe" => names.push("FlintAxe".into()),
-        "pickaxe" => names.push("FlintPickaxe".into()),
-        "shovel" => names.push("WoodenShovel".into()),
-        "axeImproved" => names.push("IronAxe".into()),
-        "pickaxeImproved" => names.push("IronPickaxe".into()),
-        "shovelImproved" => names.push("IronShovel".into()),
-        _ => {
-            if let Some(material) = pascal.strip_suffix("Crossbow").filter(|m| !m.ends_with("Hand")) {
-                names.push(format!("{material}HandCrossbow"));
-            } else if let Some(material) = pascal.strip_suffix("Bow").filter(|m| !m.ends_with("Short")) {
-                names.push(format!("{material}ShortBow"));
-            }
-        }
+    if let Some(material) = pascal.strip_suffix("Crossbow").filter(|m| !m.ends_with("Hand")) {
+        names.push(format!("{material}HandCrossbow"));
+    } else if let Some(material) = pascal.strip_suffix("Bow").filter(|m| !m.ends_with("Short")) {
+        names.push(format!("{material}ShortBow"));
     }
     names
 }
@@ -409,9 +394,7 @@ mod tests {
     fn bows_and_crossbows_take_the_short_and_hand_models() {
         assert_eq!(model_names("steelBow"), ["SteelBow", "SteelShortBow"]);
         assert_eq!(model_names("ironCrossbow"), ["IronCrossbow", "IronHandCrossbow"]);
-        assert_eq!(model_names("shortBow"), ["ShortBow", "WoodenShortBow"]);
         assert_eq!(model_names("flintSword"), ["FlintSword"]);
-        assert_eq!(model_names("pickaxe"), ["Pickaxe", "FlintPickaxe"]);
     }
 
     #[test]
@@ -432,18 +415,7 @@ mod tests {
 
     #[test]
     fn weapons_tools_and_armor_items_have_models() {
-        let ids = [
-            "axe",
-            "pickaxeImproved",
-            "shovel",
-            "steelSword",
-            "ironPickaxe",
-            "steelBow",
-            "handCrossbow",
-            "boneHelmet",
-            "copperPlateChestplate",
-            "bronzeShield",
-        ];
+        let ids = ["steelSword", "ironPickaxe", "steelBow", "ironCrossbow", "boneHelmet", "copperPlateChestplate", "bronzeShield"];
         for id in ids {
             assert!(model(item(id)).is_some(), "{id} sans modèle");
         }
@@ -453,7 +425,7 @@ mod tests {
             .filter(|s| model(s.item()).is_none())
             .map(|s| s.id.as_str())
             .collect();
-        assert!(missing.len() < 40, "objets sans modèle : {missing:?}");
+        assert!(missing.is_empty(), "objets sans modèle : {missing:?}");
     }
 
     #[test]
