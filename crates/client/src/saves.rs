@@ -13,6 +13,12 @@ struct WorldMeta {
     pub name: String,
     pub seed: u64,
     pub last_played: u64,
+    /// Mode de jeu : aventure pour les parties créées avant les modes
+    #[serde(default)]
+    pub mode: herocraft_common::GameMode,
+    /// Triches, choisies à la création
+    #[serde(default)]
+    pub cheats: bool,
 }
 
 /// Résumé d'une partie solo trouvée sur le disque
@@ -24,6 +30,7 @@ pub(crate) struct SoloWorldInfo {
     pub hero_summary: Option<String>,
     pub level: Option<u32>,
     pub last_played: u64,
+    pub rules: herocraft_common::GameRules,
     pub dir: PathBuf,
 }
 
@@ -118,10 +125,11 @@ pub(crate) fn list_solo_worlds_in(saves_root: &Path) -> Vec<SoloWorldInfo> {
         let meta = std::fs::read_to_string(path.join(META_FILE)).ok().and_then(|s| serde_json::from_str::<WorldMeta>(&s).ok());
         let name =
             meta.as_ref().map(|m| m.name.trim()).filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| format!("Monde #{seed}"));
+        let rules = meta.as_ref().map(WorldMeta::rules).unwrap_or_default();
         let last_played = meta.map(|m| m.last_played).filter(|&t| t > 0).unwrap_or_else(|| dir_mtime_secs(&path));
         let (hero_name, hero_summary) = read_hero_summary(&path);
         let level = read_level(&path);
-        out.push(SoloWorldInfo { name, seed, hero_name, hero_summary, level, last_played, dir: path });
+        out.push(SoloWorldInfo { name, seed, hero_name, hero_summary, level, last_played, rules, dir: path });
     }
     out.sort_by(|a, b| b.last_played.cmp(&a.last_played).then_with(|| a.seed.cmp(&b.seed)));
     out
@@ -132,31 +140,55 @@ pub(crate) fn list_solo_worlds() -> Vec<SoloWorldInfo> {
     list_solo_worlds_in(&herocraft_common::paths::data_path("saves"))
 }
 
-/// Crée ou met à jour `monde.json` dans `dir`
-pub(crate) fn touch_solo_world_at(dir: &Path, seed: u64, name: Option<&str>) {
+impl WorldMeta {
+    fn rules(&self) -> herocraft_common::GameRules {
+        herocraft_common::GameRules { mode: self.mode, cheats: self.cheats }
+    }
+}
+
+/// Crée ou met à jour `monde.json` dans `dir`, et renvoie les règles de la partie : celles
+/// déjà enregistrées, sinon `new_rules` (nouvelle partie), sinon l'aventure sans triches
+pub(crate) fn touch_solo_world_at(
+    dir: &Path,
+    seed: u64,
+    name: Option<&str>,
+    new_rules: Option<herocraft_common::GameRules>,
+) -> herocraft_common::GameRules {
+    let meta_path = dir.join(META_FILE);
+    let existing = std::fs::read_to_string(&meta_path).ok().and_then(|s| serde_json::from_str::<WorldMeta>(&s).ok());
+    let rules = existing.as_ref().map(WorldMeta::rules).or(new_rules).unwrap_or_default();
     if let Err(e) = std::fs::create_dir_all(dir) {
         warn!("Dossier du monde {} impossible à créer : {e}", dir.display());
-        return;
+        return rules;
     }
-    let meta_path = dir.join(META_FILE);
-    let existing_name = std::fs::read_to_string(&meta_path).ok().and_then(|s| serde_json::from_str::<WorldMeta>(&s).ok()).map(|m| m.name);
     let resolved_name = name
         .map(str::trim)
         .filter(|n| !n.is_empty())
         .map(str::to_string)
-        .or_else(|| existing_name.filter(|n| !n.trim().is_empty()))
+        .or_else(|| existing.map(|m| m.name).filter(|n| !n.trim().is_empty()))
         .unwrap_or_else(|| format!("Monde #{seed}"));
-    let meta = WorldMeta { name: resolved_name, seed, last_played: unix_now() };
+    let meta = WorldMeta { name: resolved_name, seed, last_played: unix_now(), mode: rules.mode, cheats: rules.cheats };
     if let Ok(json) = serde_json::to_string_pretty(&meta)
         && let Err(e) = herocraft_common::fs_util::atomic_write(&meta_path, json)
     {
         warn!("Métadonnées du monde non enregistrées dans {} : {e}", meta_path.display());
     }
+    rules
 }
 
-/// Crée ou met à jour `monde.json` pour la graine `seed`
-pub(crate) fn touch_solo_world(seed: u64, name: Option<&str>) {
-    touch_solo_world_at(&solo_world_dir(seed), seed, name);
+/// Règles enregistrées de la partie solo `seed`, si elle a un `monde.json`
+pub(crate) fn solo_world_rules(seed: u64) -> Option<herocraft_common::GameRules> {
+    let text = std::fs::read_to_string(solo_world_dir(seed).join(META_FILE)).ok()?;
+    serde_json::from_str::<WorldMeta>(&text).ok().map(|m| m.rules())
+}
+
+/// Crée ou met à jour `monde.json` pour la graine `seed` : voir `touch_solo_world_at`
+pub(crate) fn touch_solo_world(
+    seed: u64,
+    name: Option<&str>,
+    new_rules: Option<herocraft_common::GameRules>,
+) -> herocraft_common::GameRules {
+    touch_solo_world_at(&solo_world_dir(seed), seed, name, new_rules)
 }
 
 /// Supprime un dossier de sauvegarde solo
@@ -229,12 +261,14 @@ mod tests {
         };
         let d1 = folder_for(101);
         let d2 = folder_for(202);
-        touch_solo_world_at(&d1, 101, Some("Terre d'Aube"));
+        let creative = herocraft_common::GameRules::new(herocraft_common::GameMode::Creative);
+        assert_eq!(touch_solo_world_at(&d1, 101, Some("Terre d'Aube"), Some(creative)), creative);
         std::fs::write(d1.join("progression.json"), r#"{"level":4,"experience":12}"#).unwrap();
-        touch_solo_world_at(&d2, 202, None);
+        touch_solo_world_at(&d2, 202, None, None);
 
         // Mettre `monde.json` sans nom ne doit pas écraser le nom existant
-        touch_solo_world_at(&d1, 101, None);
+        // ni ses règles, choisies à la création
+        assert_eq!(touch_solo_world_at(&d1, 101, None, Some(herocraft_common::GameRules::default())), creative);
         // Un autre dossier quelconque ne doit pas apparaître
         std::fs::create_dir_all(root.join("en_ligne_999")).unwrap();
 
@@ -243,8 +277,10 @@ mod tests {
         let w1 = worlds.iter().find(|w| w.seed == 101).unwrap();
         assert_eq!(w1.name, "Terre d'Aube");
         assert_eq!(w1.level, Some(4));
+        assert_eq!(w1.rules, creative);
         let w2 = worlds.iter().find(|w| w.seed == 202).unwrap();
         assert_eq!(w2.name, "Monde #202");
+        assert_eq!(w2.rules, herocraft_common::GameRules::default());
 
         delete_solo_world_at(&d1).unwrap();
         let after = list_solo_worlds_in(&root);

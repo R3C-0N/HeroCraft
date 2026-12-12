@@ -114,6 +114,8 @@ impl UiState {
         let hovered_cell: std::cell::Cell<Option<(ItemId, Option<u16>)>> = std::cell::Cell::new(None);
         let hovered_slot: std::cell::Cell<Option<usize>> = std::cell::Cell::new(None);
         let mut crafted: Option<(usize, bool)> = None;
+        // Créatif : objet pris dans le catalogue, et combien
+        let taken: std::cell::Cell<Option<(ItemId, u16)>> = std::cell::Cell::new(None);
         let mut hovered: Option<(ItemId, Option<u16>)> = None;
         let screen = egui::Area::new(egui::Id::unique("inventory_screen"))
             .order(egui::Order::Middle)
@@ -249,6 +251,50 @@ impl UiState {
                             );
                         });
                         ui.add_space(10.0_f32);
+                        if self.rules.mode.has_item_catalog() {
+                            // Créatif : tous les objets du jeu, à la place de la fabrication
+                            ui.vertical(|ui| {
+                                caption(ui, "CATALOGUE");
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.catalog_search)
+                                        .hint_text("Rechercher…")
+                                        .desired_width(CATALOG_COLUMNS as f32 * (INVENTORY_SLOT_SIZE + 4.0_f32)),
+                                );
+                                let search = self.catalog_search.trim().to_lowercase();
+                                let shown: Vec<ItemId> = catalog_items()
+                                    .into_iter()
+                                    .filter(|item| search.is_empty() || item.name().to_lowercase().contains(&search))
+                                    .collect();
+                                egui::ScrollArea::vertical()
+                                    .id_salt("creative_catalog")
+                                    .max_height(6.0_f32 * (INVENTORY_SLOT_SIZE + 4.0_f32))
+                                    .show(ui, |ui| {
+                                        ui.spacing_mut().item_spacing = egui::vec2(4.0_f32, 4.0_f32);
+                                        for row in shown.chunks(CATALOG_COLUMNS) {
+                                            ui.horizontal(|ui| {
+                                                for &item in row {
+                                                    let size = egui::vec2(INVENTORY_SLOT_SIZE, INVENTORY_SLOT_SIZE);
+                                                    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+                                                    let stack = Some(ItemStack { item, count: 1 });
+                                                    paint_slot(ui.painter(), icons, rect, stack, false, response.hovered());
+                                                    if response.hovered() {
+                                                        hovered = Some((item, None));
+                                                    }
+                                                    if response.clicked() {
+                                                        taken.set(Some((item, item.max_stack())));
+                                                    } else if response.secondary_clicked() {
+                                                        taken.set(Some((item, 1)));
+                                                    }
+                                                }
+                                            });
+                                        }
+                                    });
+                                ui.add_space(2.0_f32);
+                                ui.label(
+                                    egui::RichText::new("Clic gauche : une pile · Clic droit : un seul").size(11.0_f32).color(TEXT_DIM),
+                                );
+                            });
+                        } else {
                         ui.vertical(|ui| {
                             let place = match self.station {
                                 Some(at) => format!("FABRICATION · {} ET À LA MAIN", crafting().place_name(Some(at)).to_uppercase()),
@@ -263,9 +309,13 @@ impl UiState {
                                     .color(TEXT_DIM),
                             );
                         });
+                        }
                     });
                 });
             });
+        if let Some((item, count)) = taken.get() {
+            self.inventory.add_many(item, count);
+        }
 
         // Pile tenue lâchée hors de l'écran d'inventaire : clic gauche, toute la pile tombe au sol ;
         // clic droit, un seul exemplaire
@@ -338,6 +388,16 @@ pub(in crate::ui) fn paint_equipment_placeholder(
         }
         painter.galley(rect.center() - galley.size() / 2.0_f32, galley, color);
     }
+}
+
+/// Cases par rangée du catalogue du mode créatif
+const CATALOG_COLUMNS: usize = 8;
+
+/// Tout ce que le joueur peut tenir : les blocs, puis les objets
+fn catalog_items() -> Vec<ItemId> {
+    let blocks =
+        blocks().iter().map(|s| ItemId::from(herocraft_common::BlockId(s.numeric_id))).filter(|&item| crate::inventory::can_hold(item));
+    blocks.chain(items().iter().map(|s| s.item())).collect()
 }
 
 /// Case d'inventaire : fond, liseré (or si choisie) et pile éventuelle

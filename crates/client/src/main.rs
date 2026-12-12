@@ -1031,12 +1031,20 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
             | Command::Spawn
             | Command::Fly
     );
+    if command.is_cheat() && !game.ui.rules.cheats {
+        return Err("Cheats are disabled in this world".into());
+    }
+    if matches!(command, Command::Vision(true)) && !game.ui.rules.mode.has_visions() {
+        return Err(format!("No visions in {} mode", game.ui.rules.mode.label()));
+    }
     if moves && game.ui.player.is_dead() {
         return Err("You are dead".into());
     }
     let one = |line: String| Ok(vec![ChatReply::text(line)]);
     match command {
-        Command::Help(name) => commands::help(name.as_deref()).map(|lines| lines.into_iter().map(ChatReply::text).collect()),
+        Command::Help(name) => {
+            commands::help(name.as_deref(), game.ui.rules.cheats).map(|lines| lines.into_iter().map(ChatReply::text).collect())
+        }
         Command::TeleportLatLon { lat, lon, height } => {
             let feet = game.camera.ground_point(lat.to_radians(), lon.to_radians(), height, game.generator);
             game.camera.teleport(feet, game.generator);

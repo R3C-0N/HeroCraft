@@ -195,6 +195,31 @@ pub(crate) const MAX_DROP: u16 = 64;
 pub(crate) const MAX_SPEED: f32 = 20.0;
 pub(crate) const MAX_XP: u64 = 1_000_000;
 
+/// Commandes ouvertes à tous, triches ou non : les autres sont des triches
+const FREE_COMMANDS: &[&str] = &["help", "pos", "seed", "list", "clear", "time", "weather", "season"];
+
+/// Vrai si la commande de ce nom (« give », « tp »…) est une triche
+pub fn is_cheat_command(name: &str) -> bool {
+    !FREE_COMMANDS.contains(&name)
+}
+
+impl Command {
+    /// Vrai si la commande n'est permise qu'avec les triches de la partie
+    pub fn is_cheat(&self) -> bool {
+        !matches!(
+            self,
+            Command::Help(_)
+                | Command::Position
+                | Command::TimeQuery
+                | Command::Seed
+                | Command::List
+                | Command::ClearChat
+                | Command::Weather(None)
+                | Command::Season(None)
+        )
+    }
+}
+
 /// Lit une ligne de chat qui commence par « / ». Renvoie le message d'erreur à afficher sinon.
 pub fn parse(line: &str) -> Result<Command, String> {
     let line = line.trim();
@@ -419,6 +444,8 @@ pub struct CompletionSources<'a> {
     pub creatures: &'a [String],
     pub players: &'a [String],
     pub cinematics: &'a [String],
+    /// Triches de la partie : sans elles, Tab ne propose pas les commandes de triche
+    pub cheats: bool,
 }
 
 /// Suites possibles du dernier mot de `line` (« /gi » → « /give », « /give cob » → « /give
@@ -428,7 +455,7 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
     let words: Vec<&str> = body.split(' ').collect();
     let (last, before) = words.split_last().expect("split renvoie au moins un morceau");
     let candidates: Vec<String> = match before {
-        [] => COMMANDS.iter().map(|c| c.name.to_string()).collect(),
+        [] => COMMANDS.iter().filter(|c| sources.cheats || !is_cheat_command(c.name)).map(|c| c.name.to_string()).collect(),
         [command] => match command.to_lowercase().as_str() {
             "give" | "drop" => sources.items.to_vec(),
             "summon" => sources.creatures.to_vec(),
@@ -440,7 +467,7 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
             }
             "find" | "locate" => ["biome", "player", "structure"].map(String::from).to_vec(),
             "effect" => EFFECT_NAMES.iter().map(|s| s.to_string()).collect(),
-            "help" | "?" => COMMANDS.iter().map(|c| c.name.to_string()).collect(),
+            "help" | "?" => COMMANDS.iter().filter(|c| sources.cheats || !is_cheat_command(c.name)).map(|c| c.name.to_string()).collect(),
             "time" => vec!["set".into(), "speed".into()],
             "weather" | "meteo" => ["clear", "cloudy", "rain", "storm", "snow", "auto"].map(String::from).to_vec(),
             "season" | "saison" => ["spring", "summer", "autumn", "winter"].map(String::from).to_vec(),
@@ -485,12 +512,18 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
     found
 }
 
-/// Texte de `/help` : toutes les commandes, ou le détail de l'une
-pub fn help(command: Option<&str>) -> Result<Vec<String>, String> {
+/// Texte de `/help` : toutes les commandes (sans les triches si elles sont coupées), ou le détail
+/// de l'une
+pub fn help(command: Option<&str>, cheats: bool) -> Result<Vec<String>, String> {
     match command {
         None => {
             let mut lines = vec!["Commands (Tab completes, ↑/↓ recall):".to_string()];
-            lines.extend(COMMANDS.iter().map(|c| format!("{} — {}", c.usage, c.description)));
+            lines.extend(
+                COMMANDS.iter().filter(|c| cheats || !is_cheat_command(c.name)).map(|c| format!("{} — {}", c.usage, c.description)),
+            );
+            if !cheats {
+                lines.push("Cheats are disabled in this world.".to_string());
+            }
             Ok(lines)
         }
         Some(name) => {
@@ -571,7 +604,7 @@ mod tests {
         let items = ["cobbleStone".to_string(), "coalOre".to_string(), "stone".to_string()];
         let creatures = ["loup".to_string(), "lapin".to_string()];
         let players = ["Mat".to_string()];
-        let sources = CompletionSources { items: &items, creatures: &creatures, players: &players, cinematics: &[] };
+        let sources = CompletionSources { items: &items, creatures: &creatures, players: &players, cinematics: &[], cheats: true };
         assert_eq!(complete("/gi", &sources), vec!["/give"]);
         assert_eq!(complete("/give co", &sources), vec!["/give coalOre", "/give cobbleStone"]);
         assert_eq!(complete("/give COBB", &sources), vec!["/give cobbleStone"]);
@@ -600,18 +633,36 @@ mod tests {
         assert!(parse("/drop voidStone 65").unwrap_err().contains("1 to 64"));
         assert_eq!(parse("/season winter"), Ok(Command::Season(Some(herocraft_world::Season::Winter))));
         assert!(parse("/season monsoon").is_err());
-        let sources = CompletionSources { items: &[], creatures: &[], players: &[], cinematics: &[] };
+        let sources = CompletionSources { items: &[], creatures: &[], players: &[], cinematics: &[], cheats: true };
         assert_eq!(complete("/weather st", &sources), vec!["/weather storm".to_string()]);
     }
 
     #[test]
     fn test_every_command_has_help_and_parses() {
         for c in COMMANDS {
-            assert!(help(Some(c.name)).is_ok());
+            assert!(help(Some(c.name), true).is_ok());
         }
         // Chaque commande sans argument obligatoire se lit telle quelle
         for name in ["help", "spawn", "pos", "time", "seed", "planet", "fly", "vision", "list", "clear", "weather", "season", "cinematic"] {
             assert!(parse(&format!("/{name}")).is_ok(), "/{name}");
         }
+    }
+
+    #[test]
+    fn test_cheats() {
+        for line in
+            ["/give stone", "/tp 0 0", "/summon loup", "/xp 10", "/fly", "/time set noon", "/weather storm", "/void_creator", "/vision"]
+        {
+            assert!(parse(line).unwrap().is_cheat(), "{line}");
+        }
+        for line in ["/help", "/pos", "/seed", "/list", "/clear", "/time", "/weather", "/season"] {
+            assert!(!parse(line).unwrap().is_cheat(), "{line}");
+        }
+        let sources = CompletionSources { items: &[], creatures: &[], players: &[], cinematics: &[], cheats: false };
+        assert!(complete("/gi", &sources).is_empty());
+        assert_eq!(complete("/se", &sources), vec!["/season", "/seed"]);
+        let lines = help(None, false).unwrap();
+        assert!(!lines.iter().any(|l| l.starts_with("/give")));
+        assert!(lines.iter().any(|l| l.starts_with("/pos")));
     }
 }

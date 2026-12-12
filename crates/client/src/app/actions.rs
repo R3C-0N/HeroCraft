@@ -148,7 +148,8 @@ impl App {
 
     /// Prépare dans le portail de la Brèche le vrai champ de bataille de la Vision (ville assiégée + soldats figés, figé à 8h).
     pub(super) fn prepare_vision_portal(&mut self) {
-        if self.net.is_some() || self.hosted.is_some() {
+        // Survie et créatif : pas de vision, la Brèche ne montre que le paysage
+        if self.net.is_some() || self.hosted.is_some() || !self.ui_state.rules.mode.has_visions() {
             let Self { void_creator, camera, generator, lod_manager, state, client_weather, .. } = self;
             if let Some(vc) = void_creator.as_mut() {
                 void_creator::ensure_portal_vista(vc, camera, generator, lod_manager, state, client_weather);
@@ -232,6 +233,9 @@ impl App {
 
     /// Entre dans la vision du temple le plus proche, s'il y en a un
     fn enter_vision(&mut self) {
+        if !self.ui_state.rules.mode.has_visions() {
+            return;
+        }
         let culture = self
             .ui_state
             .legend
@@ -438,7 +442,7 @@ impl App {
         self.solo_seed = self.current_seed;
         let pseudo = self.ui_state.multiplayer.pseudo.trim().to_string();
         let save_dir = std::path::PathBuf::from(solo_save_dir(self.current_seed));
-        match HostedServer::start(self.current_seed, save_dir, &pseudo) {
+        match HostedServer::start(self.current_seed, save_dir, &pseudo, self.ui_state.rules) {
             Ok(host) => {
                 let addr = format!("127.0.0.1:{}", host.port);
                 self.ui_state.multiplayer.status = NetStatus::Connecting(addr.clone());
@@ -528,6 +532,10 @@ impl App {
             switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
             dropped_items.clear();
         }
+        // Les règles redeviennent celles du monde solo (celles du serveur quitté s'en vont)
+        if let Some(rules) = saves::solo_world_rules(*solo_seed) {
+            ui_state.set_rules(rules);
+        }
         block_interaction.invalidate();
         ui_state.multiplayer.status = NetStatus::Solo;
         window.set_title(WINDOW_TITLE);
@@ -551,7 +559,9 @@ impl App {
     fn play_solo_world(&mut self) {
         let seed = self.ui_state.singleplayer.selected_seed;
         let name = self.ui_state.singleplayer.selected_name.take();
-        saves::touch_solo_world(seed, name.as_deref());
+        let new_rules = self.ui_state.singleplayer.selected_rules.take();
+        let rules = saves::touch_solo_world(seed, name.as_deref(), new_rules);
+        self.ui_state.set_rules(rules);
         self.enter_solo_world(seed);
         info!("Entrée dans la partie solo #{seed}.");
     }
@@ -609,11 +619,12 @@ impl App {
         let seed = saves::parse_seed_input(&self.ui_state.multiplayer.host_seed);
         let name_input = self.ui_state.multiplayer.host_name.trim();
         let server_name = if name_input.is_empty() { format!("Monde de {pseudo}") } else { name_input.to_string() };
-        saves::touch_solo_world(seed, Some(&server_name));
+        let rules = saves::touch_solo_world(seed, Some(&server_name), Some(self.ui_state.multiplayer.host_rules));
+        self.ui_state.set_rules(rules);
         self.solo_seed = seed;
         self.current_seed = seed;
         let save_dir = std::path::PathBuf::from(solo_save_dir(seed));
-        match HostedServer::start_with(seed, save_dir, &server_name, port) {
+        match HostedServer::start_with(seed, save_dir, &server_name, port, rules) {
             Ok(host) => {
                 let addr = format!("127.0.0.1:{}", host.port);
                 self.ui_state.multiplayer.status = NetStatus::Connecting(addr.clone());

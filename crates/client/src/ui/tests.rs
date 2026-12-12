@@ -238,6 +238,7 @@ fn test_main_menu_pages_render_and_fit() {
             hero_summary: Some("Humain · Guerrier".into()),
             level: Some(3),
             last_played: 100,
+            rules: herocraft_common::GameRules::default(),
             dir: std::path::PathBuf::from("saves/monde_42"),
         });
         ui.multiplayer.saved_servers.push(crate::saves::SavedServer { name: "Serveur".into(), addr: "127.0.0.1:7777".into() });
