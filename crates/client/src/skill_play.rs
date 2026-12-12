@@ -589,6 +589,11 @@ impl SkillPlay {
         self.swings.hold_attack(&self.gestures, kind, on_block, period, Instant::now());
     }
 
+    /// Le geste de l'objet tenu vient de porter sur une bête ou un bloc (pour le recul de la vue)
+    pub(crate) fn take_swing_impact(&mut self) -> bool {
+        self.swings.take_impact(&self.gestures, Instant::now())
+    }
+
     /// Le clic droit est tenu (`held`) bouclier en main : la parade
     pub(crate) fn swing_guard(&mut self, held: bool) {
         self.swings.guard(&self.gestures, held, Instant::now());

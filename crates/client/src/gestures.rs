@@ -78,7 +78,6 @@ pub(crate) struct Gesture {
     /// La marche s'arrête le temps du geste
     pub legs_locked: bool,
     /// Instant (0 à 1) où le coup porte (pour caler un recul ou un son sur l'impact)
-    #[allow(dead_code)]
     pub impact: f32,
     /// Intervalle `[début, fin]` tenu tant que dure la garde
     pub looped: Option<[f32; 2]>,

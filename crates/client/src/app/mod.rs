@@ -66,6 +66,8 @@ pub(crate) struct App {
     creature_animator: creatures::CreatureAnimator,
     villager_animator: villagers::VillagerAnimator,
     hero_gait: hero_model::HeroGait,
+    /// Balancement et recul de l'objet tenu à la première personne
+    first_person_sway: first_person_sway::FirstPersonSway,
     /// Démarche des héros des autres joueurs
     remote_gaits: std::collections::HashMap<herocraft_common::PlayerId, hero_model::HeroGait>,
     /// Pieds des héros changés en bête (formes du Druide) à l'image d'avant, pour leur allure
@@ -333,6 +335,7 @@ impl App {
             creature_animator: creatures::CreatureAnimator::default(),
             villager_animator: villagers::VillagerAnimator::default(),
             hero_gait: hero_model::HeroGait::default(),
+            first_person_sway: first_person_sway::FirstPersonSway::default(),
             remote_gaits: std::collections::HashMap::new(),
             form_feet: std::collections::HashMap::new(),
             hero_figure: hero_model::FigureCache::default(),

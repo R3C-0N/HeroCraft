@@ -36,6 +36,7 @@ mod dropped_items;
 mod effects;
 mod equipment_models;
 mod first_person_body;
+mod first_person_sway;
 mod gestures;
 mod gpu_timer;
 mod hero_creator;

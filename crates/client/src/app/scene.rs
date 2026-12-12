@@ -396,6 +396,7 @@ impl App {
     fn push_heroes(&mut self, frame: &mut creatures::CreatureFrame, anim_dt: f32, block: f32) -> hero_model::HeroAnchors {
         let Self {
             hero_gait,
+            first_person_sway,
             camera,
             ui_state,
             state,
@@ -558,6 +559,7 @@ impl App {
             let figure = hero_figure.get(&legend.appearance);
             let pose = skill_play.hero_pose(0.0, figure.units_per_block(&legend.appearance));
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
+            let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
             // L'objet tenu montre son modèle ; un objet qui n'en a pas (pas un bloc) fait une arme
             // simple couleur d'acier
             let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
@@ -567,7 +569,7 @@ impl App {
                 frame,
                 &legend.appearance,
                 figure,
-                camera.eye_position(),
+                sway.shift_eye(camera.eye_position(), look),
                 look,
                 &pose,
                 weapon,
@@ -583,8 +585,10 @@ impl App {
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
             let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
             let figure = hero_figure.get(&legend.appearance);
+            // Le balancement des pas et le recul du dernier coup
+            let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
             let mut pose = hero_model::FigurePose::default();
-            pose.raise_right_arm(crate::equipment_models::FIRST_PERSON_RAISE);
+            pose.raise_right_arm(crate::equipment_models::FIRST_PERSON_RAISE + sway.tilt);
             let swinging =
                 skill_play.layer_swing(&mut pose, crate::equipment_models::FIRST_PERSON_RAISE, figure.units_per_block(&legend.appearance));
             if outfit.held.is_some() || swinging {
@@ -594,7 +598,7 @@ impl App {
                     frame,
                     &legend.appearance,
                     figure,
-                    camera.eye_position(),
+                    sway.shift_eye(camera.eye_position(), look),
                     look,
                     &pose,
                     None,

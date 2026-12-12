@@ -64,6 +64,9 @@ struct Swing {
     duration: f32,
     /// Garde : l'instant où le bouton a été relâché (`None` : toujours tenue)
     released: Option<Instant>,
+    /// Le geste frappe quelque chose (bête, bloc miné) : il recule à l'impact, s'il n'y est pas
+    /// encore passé
+    hit_pending: bool,
 }
 
 /// Le geste en cours de l'objet tenu du joueur local
@@ -80,7 +83,27 @@ impl Swings {
             return;
         }
         let duration = duration.unwrap_or(gesture.duration).max(0.05);
-        self.current = Some(Swing { style, started: now, duration, released: None });
+        self.current = Some(Swing { style, started: now, duration, released: None, hit_pending: false });
+    }
+
+    /// Le geste qui vient de partir frappe quelque chose : il reculera à son impact
+    fn mark_hit(&mut self, now: Instant) {
+        if let Some(s) = self.current.as_mut().filter(|s| s.started == now && s.style != SwingStyle::Parry) {
+            s.hit_pending = true;
+        }
+    }
+
+    /// Le geste en cours vient de passer son impact sur ce qu'il frappe (une seule fois par geste)
+    pub(crate) fn take_impact(&mut self, library: &GestureLibrary, now: Instant) -> bool {
+        let Some((style, u)) = self.progress(library, now) else { return false };
+        let impact = library.get(style.gesture()).map_or(0.5, |g| g.impact);
+        match self.current.as_mut() {
+            Some(s) if s.hit_pending && u >= impact => {
+                s.hit_pending = false;
+                true
+            }
+            _ => false,
+        }
     }
 
     /// Un coup porté (`strike` a réussi) : le geste de la famille, assez court pour finir avant
@@ -89,6 +112,7 @@ impl Swings {
         let style = SwingStyle::strike(kind);
         let full = library.get(style.gesture()).map_or(0.5, |g| g.duration);
         self.play(library, style, Some(full.min(interval * 0.95)), now);
+        self.mark_hit(now);
     }
 
     /// Le clic gauche tenu sans frapper de bête : sur un bloc, on mine de haut en bas, un geste
@@ -100,8 +124,11 @@ impl Swings {
         }
         if on_block {
             self.play(library, SwingStyle::Chop, Some(period), now);
+            self.mark_hit(now);
         } else {
-            self.strike(library, kind, library.get(SwingStyle::strike(kind).gesture()).map_or(0.5, |g| g.duration), now);
+            // Dans le vide, le coup ne porte sur rien : pas de recul
+            let style = SwingStyle::strike(kind);
+            self.play(library, style, library.get(style.gesture()).map(|g| g.duration), now);
         }
     }
 
@@ -220,6 +247,22 @@ mod tests {
         let s = swings.current.unwrap();
         assert_eq!(s.style, SwingStyle::Slash);
         assert!(s.duration <= 0.3);
+    }
+
+    #[test]
+    fn recoil_only_when_something_is_hit_once_at_impact() {
+        let lib = library();
+        let t0 = Instant::now();
+        let impact = lib.get("swingChop").unwrap().impact;
+        let mut swings = Swings::default();
+        swings.hold_attack(&lib, Some(WeaponKind::Tool), true, 1.0, t0);
+        assert!(!swings.take_impact(&lib, t0 + Duration::from_secs_f32(impact * 0.9)));
+        assert!(swings.take_impact(&lib, t0 + Duration::from_secs_f32(impact + 0.01)));
+        assert!(!swings.take_impact(&lib, t0 + Duration::from_secs_f32(impact + 0.05)), "une fois par coup");
+        // Dans le vide : le geste se joue, sans recul
+        let t1 = t0 + Duration::from_secs(2);
+        swings.hold_attack(&lib, Some(WeaponKind::Sword), false, 1.0, t1);
+        assert!((0..20).all(|i| !swings.take_impact(&lib, t1 + Duration::from_millis(i * 50))));
     }
 
     #[test]

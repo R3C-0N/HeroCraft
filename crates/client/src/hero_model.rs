@@ -805,6 +805,16 @@ impl HeroGait {
     pub(crate) fn swing(&self) -> f32 {
         self.amplitude * self.phase.sin()
     }
+
+    /// Phase du cycle des pas (un tour : deux pas), en radians
+    pub(crate) fn phase(&self) -> f32 {
+        self.phase
+    }
+
+    /// Allure de la marche, de 0 (à l'arrêt) à 1 (marche pleine)
+    pub(crate) fn walk(&self) -> f32 {
+        self.amplitude / SWING_MAX
+    }
 }
 
 /// Ajoute le héros au maillage des créatures, debout sur `feet` et tourné vers `yaw` (0 = nord),
