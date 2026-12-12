@@ -1,0 +1,32 @@
+name: Dépendances
+
+# Licences et failles connues (cargo deny), en parallèle de rust.yml.
+# Sur `rust` : à chaque push, pour repérer les failles publiées depuis le dernier passage.
+# Sur une PR : seulement si elle touche aux dépendances ou à la configuration de cargo deny.
+on:
+  push:
+    branches: [rust]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "tools/**"
+  pull_request:
+    branches: [rust]
+    paths:
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - "deny.toml"
+      - ".github/workflows/deny.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cargo-deny:
+    name: Licences et failles connues (cargo deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
