@@ -88,8 +88,8 @@ pub(crate) enum UiAction {
     ToggleGroundCamera,
     ToggleAutoRotate,
     ResetCamera,
+    /// Applique le filtre de visualisation choisi (`show_tectonics`, `show_ocean_currents`)
     ToggleTectonics,
-    ToggleOceanCurrents,
     // Actions du sous-menu Options > Affichage
     ToggleVsync,
     SetLodDistance,

@@ -621,7 +621,8 @@ fn game_key(
             if first_press {
                 if !is_ground_view {
                     pending_actions.push(UiAction::ToggleAutoRotate);
-                } else if jump_tap.press(Instant::now()) {
+                } else if ui_state.rules.mode == herocraft_common::GameMode::Creative && jump_tap.press(Instant::now()) {
+                    // Double saut : le vol, en créatif seulement (ailleurs, `/fly` avec les triches)
                     camera.toggle_flight();
                     info!("Double [Saut] : vol {}", if camera.is_flying { "ACTIVÉ" } else { "DÉSACTIVÉ" });
                 } else {
@@ -651,22 +652,9 @@ fn game_key(
             camera.release_inputs();
             ui_state.set_map_open(true);
         }
-        Action::ToggleView if first_press => pending_actions.push(UiAction::ToggleGroundCamera),
-        Action::ResetView if first_press => pending_actions.push(UiAction::ResetCamera),
-        Action::NewPlanet if first_press => pending_actions.push(UiAction::GenerateNewPlanet),
-        Action::ToggleTectonics if first_press => {
-            ui_state.show_tectonics = !ui_state.show_tectonics;
-            if ui_state.show_tectonics {
-                ui_state.show_ocean_currents = false;
-            }
-            pending_actions.push(UiAction::ToggleTectonics);
-        }
-        Action::ToggleOceanCurrents if first_press => {
-            ui_state.show_ocean_currents = !ui_state.show_ocean_currents;
-            if ui_state.show_ocean_currents {
-                ui_state.show_tectonics = false;
-            }
-            pending_actions.push(UiAction::ToggleOceanCurrents);
+        // Vue satellite : en créatif seulement (on peut toujours en redescendre)
+        Action::ToggleView if first_press && (!is_ground_view || ui_state.rules.mode == herocraft_common::GameMode::Creative) => {
+            pending_actions.push(UiAction::ToggleGroundCamera)
         }
         Action::Skill1 | Action::Skill2 | Action::Skill3 | Action::Skill4 | Action::Skill5
             if is_ground_view && ui_state.beast_attacks.is_none() =>
@@ -1032,7 +1020,9 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
             | Command::Spawn
             | Command::Fly
     );
-    if command.is_cheat() && !game.ui.rules.cheats {
+    // La vue satellite (où `/resetview` mène) est libre en créatif
+    let creative_view = matches!(command, Command::ResetView) && game.ui.rules.mode == herocraft_common::GameMode::Creative;
+    if command.is_cheat() && !game.ui.rules.cheats && !creative_view {
         return Err("Cheats are disabled in this world".into());
     }
     if matches!(command, Command::Vision(true)) && !game.ui.rules.mode.has_visions() {
@@ -1436,6 +1426,16 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
             };
             game.pending_actions.push(UiAction::VoidCreator(target));
             Ok(vec![ChatReply::text("Opening Void Creator.")])
+        }
+        Command::Filter(filter) => {
+            game.ui.show_tectonics = filter == commands::ViewFilter::Tectonics;
+            game.ui.show_ocean_currents = filter == commands::ViewFilter::Currents;
+            game.pending_actions.push(UiAction::ToggleTectonics);
+            one(format!("Filter: {}", filter.name()))
+        }
+        Command::ResetView => {
+            game.pending_actions.push(UiAction::ResetCamera);
+            one("View reset".to_string())
         }
         Command::Event(text) => {
             let mut event = herocraft_common::cinematics::GameEvent::parse(&text).ok_or("Usage: /event <name> [key=value ...]")?;

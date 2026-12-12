@@ -26,6 +26,9 @@ pub(crate) enum Action {
     Sprint,
     ZoomModifier,
     ToggleView,
+    /// Anciennes touches (B, G, U, Y), retirées du clavier : la vue et les filtres passent par
+    /// `/resetview` et `/filter`, la nouvelle planète par `/planet`. Gardées pour relire les
+    /// fichiers de contrôles d'avant.
     ResetView,
     NewPlanet,
     ToggleTectonics,
@@ -43,7 +46,7 @@ pub(crate) enum Action {
 }
 
 /// Groupes d'actions, dans l'ordre d'affichage de la page Commandes
-pub(crate) const ACTION_GROUPS: [(&str, &[Action]); 8] = [
+pub(crate) const ACTION_GROUPS: [(&str, &[Action]); 7] = [
     (
         "DÉPLACEMENT",
         &[Action::MoveForward, Action::MoveBackward, Action::MoveLeft, Action::MoveRight, Action::Jump, Action::Descend, Action::Sprint],
@@ -52,13 +55,13 @@ pub(crate) const ACTION_GROUPS: [(&str, &[Action]); 8] = [
     ("HÉROS", &[Action::OpenSkills]),
     ("COMPÉTENCES", &[Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4, Action::Skill5]),
     ("EXPLORATION", &[Action::OpenMap]),
-    ("CAMÉRA", &[Action::ZoomModifier, Action::ToggleView, Action::ResetView]),
-    ("MONDE", &[Action::NewPlanet, Action::ToggleTectonics, Action::ToggleOceanCurrents]),
+    ("CAMÉRA", &[Action::ZoomModifier, Action::ToggleView]),
     ("CHAT", &[Action::OpenChat]),
 ];
 
 impl Action {
-    pub(crate) const ALL: [Action; 23] = [
+    /// Les actions qu'on peut attribuer à une touche
+    pub(crate) const ALL: [Action; 19] = [
         Action::MoveForward,
         Action::MoveBackward,
         Action::MoveLeft,
@@ -68,10 +71,6 @@ impl Action {
         Action::Sprint,
         Action::ZoomModifier,
         Action::ToggleView,
-        Action::ResetView,
-        Action::NewPlanet,
-        Action::ToggleTectonics,
-        Action::ToggleOceanCurrents,
         Action::OpenInventory,
         Action::OpenSkills,
         Action::OpenMap,
@@ -94,7 +93,7 @@ impl Action {
             Action::Descend => "S'accroupir, descendre en vol",
             Action::Sprint => "Sprinter",
             Action::ZoomModifier => "Zoom de la vue (maintenir + molette)",
-            Action::ToggleView => "Basculer vue au sol / satellite",
+            Action::ToggleView => "Basculer vue au sol / satellite (créatif)",
             Action::ResetView => "Réinitialiser la vue",
             Action::NewPlanet => "Générer une nouvelle planète",
             Action::ToggleTectonics => "Filtre plaques tectoniques",

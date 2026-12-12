@@ -19,6 +19,24 @@ pub enum EffectKind {
     Clear,
 }
 
+/// Filtre de visualisation de la planète (`/filter`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViewFilter {
+    Tectonics,
+    Currents,
+    Off,
+}
+
+impl ViewFilter {
+    pub fn name(self) -> &'static str {
+        match self {
+            ViewFilter::Tectonics => "tectonics",
+            ViewFilter::Currents => "currents",
+            ViewFilter::Off => "off",
+        }
+    }
+}
+
 /// Une commande lue dans le chat
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
@@ -94,6 +112,10 @@ pub enum Command {
     Weather(Option<Option<herocraft_common::WeatherKind>>),
     /// Saison et jour de l'année (`None`), ou passage au début d'une saison (hémisphère nord)
     Season(Option<herocraft_world::Season>),
+    /// Filtre plaques tectoniques ou courants marins sur la planète, ou aucun
+    Filter(ViewFilter),
+    /// Vue satellite remise à sa place de départ
+    ResetView,
     /// Entre dans la vision du temple le plus proche (`true`) ou en revient
     Vision(bool),
     /// Liste des cinématiques (`None`), ou lecture de l'une d'elles
@@ -175,6 +197,12 @@ pub(crate) const COMMANDS: &[CommandHelp] = &[
     CommandHelp { name: "list", usage: "/list", description: "List the players online" },
     CommandHelp { name: "clear", usage: "/clear", description: "Clear the chat" },
     CommandHelp { name: "cinematic", usage: "/cinematic [name]", description: "List the cinematics, or play one (Tab completes the name)" },
+    CommandHelp {
+        name: "filter",
+        usage: "/filter <tectonics|currents|off>",
+        description: "Show the tectonic plates or the ocean currents on the planet",
+    },
+    CommandHelp { name: "resetview", usage: "/resetview", description: "Put the satellite view back in its starting place" },
     CommandHelp {
         name: "void_creator",
         usage: "/void_creator [stone|path|fountain|arena|rift]",
@@ -346,6 +374,10 @@ pub fn parse(line: &str) -> Result<Command, String> {
         }
         ("cinematic" | "cine", []) => Command::Cinematic(None),
         ("cinematic" | "cine", [id]) => Command::Cinematic(Some(id.to_string())),
+        ("filter", ["tectonics" | "plates"]) => Command::Filter(ViewFilter::Tectonics),
+        ("filter", ["currents" | "ocean"]) => Command::Filter(ViewFilter::Currents),
+        ("filter", ["off" | "none"]) => Command::Filter(ViewFilter::Off),
+        ("resetview", []) => Command::ResetView,
         ("void_creator", []) => Command::VoidCreator(None),
         ("void_creator", [phase]) => Command::VoidCreator(Some(phase.to_string())),
         ("event", [_, ..]) => {
@@ -473,6 +505,7 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
             "season" | "saison" => ["spring", "summer", "autumn", "winter"].map(String::from).to_vec(),
             "cinematic" | "cine" => sources.cinematics.to_vec(),
             "void_creator" => ["stone", "path", "fountain", "arena", "rift"].map(String::from).to_vec(),
+            "filter" => ["tectonics", "currents", "off"].map(String::from).to_vec(),
             _ => Vec::new(),
         },
         [command, sub] if command.eq_ignore_ascii_case("time") && sub.eq_ignore_ascii_case("set") => {
@@ -661,6 +694,9 @@ mod tests {
         let sources = CompletionSources { items: &[], creatures: &[], players: &[], cinematics: &[], cheats: false };
         assert!(complete("/gi", &sources).is_empty());
         assert_eq!(complete("/se", &sources), vec!["/season", "/seed"]);
+        assert!(parse("/filter tectonics").unwrap().is_cheat());
+        assert_eq!(parse("/filter off"), Ok(Command::Filter(ViewFilter::Off)));
+        assert_eq!(parse("/resetview"), Ok(Command::ResetView));
         let lines = help(None, false).unwrap();
         assert!(!lines.iter().any(|l| l.starts_with("/give")));
         assert!(lines.iter().any(|l| l.starts_with("/pos")));

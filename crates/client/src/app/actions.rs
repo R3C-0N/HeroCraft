@@ -122,7 +122,7 @@ impl App {
                 self.camera.reset();
                 info!("Vue réinitialisée.");
             }
-            UiAction::ToggleTectonics | UiAction::ToggleOceanCurrents => {
+            UiAction::ToggleTectonics => {
                 let filter = self.ui_state.active_filter();
                 self.lod_manager.set_filter(filter);
                 self.lod_manager.update(self.camera.lod_eye(), &self.generator, 0.0, None);
