@@ -1,0 +1,39 @@
+{
+  "description": "Coup latéral de l'épée ou de la dague : l'arme part de la droite, balaie devant soi vers la gauche et revient.",
+  "duration": 0.45,
+  "legs": "free",
+  "relative": "held",
+  "impact": 0.5,
+  "keys": [
+    {"t": 0.0},
+    {
+      "t": 0.3,
+      "ease": "out",
+      "bones": {
+        "rightArm": {"rotation": [35, -60, 15]},
+        "rightForearm": {"rotation": [35, 0, 0]},
+        "rightHand": {"rotation": [15, 0, 0]},
+        "torso": {"rotation": [0, -18, 0]}
+      }
+    },
+    {
+      "t": 0.55,
+      "ease": "in",
+      "bones": {
+        "rightArm": {"rotation": [25, 70, 0]},
+        "rightForearm": {"rotation": [10, 0, 0]},
+        "rightHand": {"rotation": [-10, 0, 0]},
+        "torso": {"rotation": [0, 22, 0]}
+      }
+    },
+    {
+      "t": 0.7,
+      "bones": {
+        "rightArm": {"rotation": [18, 60, 0]},
+        "rightForearm": {"rotation": [10, 0, 0]},
+        "torso": {"rotation": [0, 16, 0]}
+      }
+    },
+    {"t": 1.0}
+  ]
+}

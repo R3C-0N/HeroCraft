@@ -255,6 +255,8 @@ pub(crate) struct SkillPlay {
     /// Un saignement vient de tuer le joueur solo (`take_solo_death`)
     solo_died: bool,
     gestures: GestureLibrary,
+    /// Gestes de l'objet tenu du joueur local (coup d'arme, minage, parade)
+    swings: crate::swings::Swings,
     /// Effets d'accompagnement de chaque geste (`assets/effects/flourishes/gestures.json`)
     flourishes: HashMap<String, Vec<herocraft_common::skills::Visual>>,
     /// Fin de recharge de chaque compétence du joueur local
@@ -303,6 +305,7 @@ impl Default for SkillPlay {
         Self {
             runner: SkillRunner::new(),
             gestures: GestureLibrary::load_default(),
+            swings: crate::swings::Swings::default(),
             flourishes: load_flourishes().unwrap_or_else(|e| {
                 log::warn!("{e}");
                 HashMap::new()
@@ -571,6 +574,30 @@ impl SkillPlay {
     /// Un coup au corps à corps du joueur local : ses dégâts de base, s'il n'est pas trop tôt
     pub(crate) fn strike(&mut self) -> Result<f32, CastError> {
         self.runner.arsenal_mut().strike(SOLO_PLAYER)
+    }
+
+    /// Un coup d'arme du joueur local vient de partir : le geste de sa famille d'arme
+    pub(crate) fn swing_strike(&mut self) {
+        let held = self.held();
+        self.swings.strike(&self.gestures, held.kind, held.interval, Instant::now());
+    }
+
+    /// Le clic gauche reste tenu sans frapper de bête : minage sur un bloc (`on_block`, un coup par
+    /// `period`), coup de l'arme dans le vide
+    pub(crate) fn swing_hold_attack(&mut self, on_block: bool, period: f32) {
+        let kind = self.held().kind;
+        self.swings.hold_attack(&self.gestures, kind, on_block, period, Instant::now());
+    }
+
+    /// Le clic droit est tenu (`held`) bouclier en main : la parade
+    pub(crate) fn swing_guard(&mut self, held: bool) {
+        self.swings.guard(&self.gestures, held, Instant::now());
+    }
+
+    /// Pose le geste de l'objet tenu par-dessus `pose` (pas pendant le geste d'une compétence) ;
+    /// `hold` : levée du bras de la pose de tenue, en radians. Rend vrai si un geste se joue.
+    pub(crate) fn layer_swing(&self, pose: &mut FigurePose, hold: f32, units_per_block: f32) -> bool {
+        self.local_play().is_none() && self.swings.layer(&self.gestures, hold, units_per_block, pose, Instant::now())
     }
 
     /// Le joueur local commence à bander son arc (`None`) ou à charger une compétence

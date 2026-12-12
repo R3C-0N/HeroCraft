@@ -20,7 +20,7 @@ const REPEAT_DELAY: f32 = 0.25;
 /// Pause entre un bloc cassé et le début du suivant, bouton toujours enfoncé
 const BREAK_COOLDOWN: f32 = 0.15;
 /// Intervalle entre deux coups entendus pendant qu'un bloc se casse
-const HIT_INTERVAL: f32 = 0.25;
+pub(crate) const HIT_INTERVAL: f32 = 0.25;
 /// Au-delà, le cache de colonnes de la visée est vidé
 const MAX_CACHED_COLUMNS: usize = 4096;
 
@@ -167,6 +167,11 @@ impl BlockInteraction {
     /// Le clic gauche est tenu enfoncé (casse en cours, ou coup porté à une bête)
     pub(crate) fn is_breaking_held(&self) -> bool {
         self.held == Some(BlockAction::Break)
+    }
+
+    /// Le clic droit est tenu enfoncé (pose, ou bouclier levé)
+    pub(crate) fn is_placing_held(&self) -> bool {
+        self.held == Some(BlockAction::Place)
     }
 
     /// Le clic gauche a été enfoncé depuis le dernier appel (un nouveau clic, pas un bouton tenu)

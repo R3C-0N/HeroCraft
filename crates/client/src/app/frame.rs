@@ -769,6 +769,13 @@ impl App {
         if bare_hands {
             block_interaction.pause_mining();
         }
+        // Le geste de l'objet tenu : minage de haut en bas sur un bloc, coup dans le vide, tant que
+        // le clic gauche reste tenu ; parade au clic droit, bouclier en main
+        if striking.is_none() && !shooting && block_interaction.is_breaking_held() {
+            skill_play.swing_hold_attack(block_interaction.target().is_some(), crate::block_interaction::HIT_INTERVAL);
+        }
+        let shield = held.kind == Some(herocraft_common::WeaponKind::Shield);
+        skill_play.swing_guard(shield && block_interaction.is_placing_held());
         let action = if striking.is_some() || shooting || bare_hands { None } else { block_interaction.tick(dt) };
         if let Some(block) = block_interaction.take_hit() {
             audio.block_hit(audio::synth::Material::of(block), &ui_state.audio_settings);

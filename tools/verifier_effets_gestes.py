@@ -138,12 +138,14 @@ def verifier_effet(chemin, effet, erreurs):
 def verifier_geste(chemin, geste, erreurs):
     nom = chemin.name
     for cle in geste:
-        if cle not in ("description", "duration", "legs", "impact", "loop", "feel", "keys"):
+        if cle not in ("description", "duration", "legs", "impact", "loop", "feel", "relative", "keys"):
             erreurs.append(f"{nom} : champ inconnu {cle}")
     if not (nombre(geste.get("duration")) and geste["duration"] > 0):
         erreurs.append(f"{nom} : duration doit être un nombre positif")
     if geste.get("legs") not in ("free", "locked"):
         erreurs.append(f"{nom} : legs vaut free ou locked")
+    if geste.get("relative", "held") != "held":
+        erreurs.append(f"{nom} : relative vaut held")
     if "impact" in geste and not (nombre(geste["impact"]) and 0 <= geste["impact"] <= 1):
         erreurs.append(f"{nom} : impact va de 0 à 1")
     boucle = geste.get("loop")

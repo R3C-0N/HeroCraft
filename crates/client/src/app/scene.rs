@@ -441,6 +441,7 @@ impl App {
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
             let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
             outfit.raise_holding_arm(&mut pose);
+            skill_play.layer_swing(&mut pose, crate::equipment_models::HOLD_RAISE, figure.units_per_block(&legend.appearance));
             if let Some((form, s)) = &local_morph.shape {
                 silhouette(frame, form, *s, &legend.appearance, figure, &pose, camera.player_pos, camera.player_yaw);
             } else {
@@ -576,14 +577,18 @@ impl App {
             hero_anchors.right_hand = right;
             hero_anchors.left_hand = left;
         } else if let Some(legend) = ui_state.legend.as_ref().filter(|_| camera.view_mode() == camera::CameraViewMode::FirstPerson) {
-            // À la première personne, hors des gestes : l'objet tenu, bras levé, en bas à droite
+            // À la première personne, hors des gestes de compétence : l'objet tenu, bras levé, en bas
+            // à droite, et son geste (coup, minage, parade) ; à mains nues, le bras ne paraît que le
+            // temps d'un coup
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
             let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
-            if outfit.held.is_some() {
+            let figure = hero_figure.get(&legend.appearance);
+            let mut pose = hero_model::FigurePose::default();
+            pose.raise_right_arm(crate::equipment_models::FIRST_PERSON_RAISE);
+            let swinging =
+                skill_play.layer_swing(&mut pose, crate::equipment_models::FIRST_PERSON_RAISE, figure.units_per_block(&legend.appearance));
+            if outfit.held.is_some() || swinging {
                 state.set_hero_sheet(&legend.appearance);
-                let figure = hero_figure.get(&legend.appearance);
-                let mut pose = hero_model::FigurePose::default();
-                pose.raise_right_arm(crate::equipment_models::FIRST_PERSON_RAISE);
                 let (_, _, _, look) = camera.look_vectors();
                 hero_model::push_first_person_arms(
                     frame,
