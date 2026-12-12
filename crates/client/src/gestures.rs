@@ -131,16 +131,17 @@ impl Gesture {
     }
 
     /// Comme `pose`, mais un geste relatif (`relative`) tourne chaque os depuis sa pose courante
-    /// (l'arme tenue) au lieu de la remplacer
-    pub(crate) fn layer(&self, u: f32, units_per_block: f32, pose: &mut FigurePose) {
+    /// (l'arme tenue) au lieu de la remplacer, de `amplitude` fois son ampleur (1 : telle quelle ;
+    /// moins à la première personne, où l'épaule est contre l'œil)
+    pub(crate) fn layer(&self, u: f32, units_per_block: f32, amplitude: f32, pose: &mut FigurePose) {
         if !self.relative {
             return self.pose(u, units_per_block, pose);
         }
         for bone in Bone::ALL {
             let (rotation, translation) = self.sample(u, bone, units_per_block);
             let b = &mut pose.bones[bone.index()];
-            b.rotation = rotation * b.rotation;
-            b.translation += translation;
+            b.rotation = Quat::IDENTITY.slerp(rotation, amplitude) * b.rotation;
+            b.translation += translation * amplitude;
         }
     }
 

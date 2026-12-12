@@ -11,6 +11,12 @@ use herocraft_common::WeaponKind;
 use crate::gestures::GestureLibrary;
 use crate::hero_model::{Bone, FigurePose};
 
+/// Levée du bras de la pose de tenue à partir de laquelle on est à la première personne
+const FIRST_PERSON_HOLD: f32 = crate::equipment_models::FIRST_PERSON_RAISE;
+/// À la première personne, l'épaule est contre l'œil : les gestes y sont moins amples, pour que
+/// l'arme reste dans le champ et que le bras ne bouche pas la vue
+const FIRST_PERSON_AMPLITUDE: f32 = 0.5;
+
 /// Les gestes de l'objet tenu, par famille
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SwingStyle {
@@ -142,12 +148,13 @@ impl Swings {
     /// Pose le geste en cours par-dessus `pose`. Un bras droit au repos est d'abord levé de `hold`
     /// radians (la pose de tenue de la vue). Rend vrai si un geste se joue.
     pub(crate) fn layer(&self, library: &GestureLibrary, hold: f32, units_per_block: f32, pose: &mut FigurePose, now: Instant) -> bool {
+        let amplitude = if hold >= FIRST_PERSON_HOLD { FIRST_PERSON_AMPLITUDE } else { 1.0 };
         let Some((style, u)) = self.progress(library, now) else { return false };
         let Some(gesture) = library.get(style.gesture()) else { return false };
         if pose.bone(Bone::RightArm).rotation == glam::Quat::IDENTITY {
             pose.raise_right_arm(hold);
         }
-        gesture.layer(u, units_per_block, pose);
+        gesture.layer(u, units_per_block, amplitude, pose);
         true
     }
 }
@@ -191,8 +198,8 @@ mod tests {
             arm(&pose)
         };
         assert!((at(0.0) - 60.0).abs() < 1.0, "part de la pose de tenue");
-        assert!(at(0.35) > 140.0, "armé au-dessus de la tête");
-        assert!(at(0.55) < 40.0, "abattu sous la tenue");
+        assert!(at(0.35) > 100.0, "armé haut, moins ample à la première personne");
+        assert!(at(0.55) < 50.0, "abattu sous la tenue");
         assert!((at(0.999) - 60.0).abs() < 3.0, "revient à la tenue");
         assert!(!swings.is_playing(t0 + Duration::from_secs_f32(1.1)));
     }
@@ -225,7 +232,7 @@ mod tests {
         assert!(swings.is_playing(late), "tenue tant que le bouton est enfoncé");
         let mut pose = FigurePose::default();
         assert!(swings.layer(&lib, 0.0, 10.0, &mut pose, late));
-        assert!(pose.bone(Bone::RightForearm).rotation.angle_between(glam::Quat::IDENTITY) > 0.8, "avant-bras replié");
+        assert!(pose.bone(Bone::RightArm).rotation.angle_between(glam::Quat::IDENTITY) > 0.3, "bras levé");
         swings.guard(&lib, false, late);
         assert!(!swings.is_playing(late + Duration::from_secs(1)));
     }

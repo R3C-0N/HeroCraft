@@ -10,7 +10,7 @@
       "t": 0.35,
       "ease": "out",
       "bones": {
-        "rightArm": {"rotation": [95, 0, 8]},
+        "rightArm": {"rotation": [95, 0, 25]},
         "rightForearm": {"rotation": [40, 0, 0]},
         "rightHand": {"rotation": [35, 0, 0]},
         "torso": {"rotation": [-6, 0, 0]}
@@ -20,7 +20,7 @@
       "t": 0.55,
       "ease": "in",
       "bones": {
-        "rightArm": {"rotation": [-30, 0, 0]},
+        "rightArm": {"rotation": [-30, 0, 15]},
         "rightForearm": {"rotation": [5, 0, 0]},
         "rightHand": {"rotation": [-35, 0, 0]},
         "torso": {"rotation": [12, 0, 0]}
