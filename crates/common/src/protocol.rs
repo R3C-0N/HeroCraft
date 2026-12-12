@@ -5,7 +5,7 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
 /// Version du protocole : un client et un serveur de versions différentes refusent de se parler
-pub const PROTOCOL_VERSION: u32 = 24;
+pub const PROTOCOL_VERSION: u32 = 25;
 /// Port d'écoute du serveur par défaut
 pub const DEFAULT_PORT: u16 = 7777;
 
@@ -132,6 +132,8 @@ pub enum ServerPacket {
         spawn_position: Option<Vec3>,
         server_tickrate: u32,
         edited_chunks: u32,
+        /// Mode de jeu et triches de la partie
+        rules: crate::GameRules,
     },
     /// Chunk modifié par les joueurs, compressé en RLE (`ChunkData::compress_rle`)
     ChunkData { coord: PlanetChunkCoord, compressed_voxels: Vec<u8> },

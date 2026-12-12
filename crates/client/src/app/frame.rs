@@ -926,6 +926,7 @@ impl App {
                     *generator = generator.with_epoch(herocraft_world::Epoch::Present);
                     lod_manager.clear(*current_seed);
                 }
+                ui_state.set_rules(world.rules);
                 let edits = Arc::new(herocraft_world::TerrainEdits::from_chunks(world.edited_chunks));
                 if let Some(host) = hosted.as_ref().filter(|_| world.seed == *current_seed) {
                     // Notre propre partie : si l'on vient du menu principal, on entre sur la

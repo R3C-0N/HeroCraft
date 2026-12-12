@@ -74,6 +74,8 @@ pub struct Chat {
     pub players: Vec<String>,
     /// Cinématiques (`/cinematic`)
     pub cinematics: Vec<String>,
+    /// Triches de la partie : sans elles, Tab tait les commandes de triche
+    pub cheats: bool,
 }
 
 struct Completion {
@@ -211,8 +213,13 @@ impl Chat {
             self.input = c.candidates[c.index].clone();
             return;
         }
-        let sources =
-            CompletionSources { items: &self.items, creatures: &self.creatures, players: &self.players, cinematics: &self.cinematics };
+        let sources = CompletionSources {
+            items: &self.items,
+            creatures: &self.creatures,
+            players: &self.players,
+            cinematics: &self.cinematics,
+            cheats: self.cheats,
+        };
         let candidates = commands::complete(&self.input, &sources);
         let Some(first) = candidates.first() else {
             self.completion = None;
@@ -458,7 +465,7 @@ mod tests {
 
     #[test]
     fn test_tab_cycles_completions() {
-        let mut chat = Chat { items: vec!["stone".into(), "stoneSlab".into(), "dirt".into()], ..Default::default() };
+        let mut chat = Chat { items: vec!["stone".into(), "stoneSlab".into(), "dirt".into()], cheats: true, ..Default::default() };
         chat.open();
         typed(&mut chat, "/giv");
         chat.complete();

@@ -130,12 +130,18 @@ pub(crate) struct HostedServer {
 }
 
 impl HostedServer {
-    pub(crate) fn start(seed: u64, save_dir: PathBuf, pseudo: &str) -> anyhow::Result<Self> {
-        Self::start_with(seed, save_dir, &format!("Monde de {pseudo}"), None)
+    pub(crate) fn start(seed: u64, save_dir: PathBuf, pseudo: &str, rules: herocraft_common::GameRules) -> anyhow::Result<Self> {
+        Self::start_with(seed, save_dir, &format!("Monde de {pseudo}"), None, rules)
     }
 
-    pub(crate) fn start_with(seed: u64, save_dir: PathBuf, server_name: &str, port: Option<u16>) -> anyhow::Result<Self> {
-        let config = |bind: String| ServerConfig { bind, seed, save_dir: Some(save_dir.clone()) };
+    pub(crate) fn start_with(
+        seed: u64,
+        save_dir: PathBuf,
+        server_name: &str,
+        port: Option<u16>,
+        rules: herocraft_common::GameRules,
+    ) -> anyhow::Result<Self> {
+        let config = |bind: String| ServerConfig { bind, seed, save_dir: Some(save_dir.clone()), rules };
         let mut server = match port {
             Some(p) => Server::bind(config(format!("0.0.0.0:{p}")))
                 .map_err(|e| anyhow::anyhow!("impossible d'ouvrir le serveur sur le port {p} : {e}"))?,
@@ -172,6 +178,8 @@ pub(crate) struct JoinedWorld {
     pub seed: u64,
     pub spawn_position: Option<Vec3>,
     pub edited_chunks: Vec<(PlanetChunkCoord, ChunkData)>,
+    /// Mode de jeu et triches du serveur
+    pub rules: herocraft_common::GameRules,
 }
 
 /// Se connecte et attend l'accueil du serveur (bloquant)
@@ -184,9 +192,9 @@ pub(crate) fn join(addr: &str, name: &str) -> anyhow::Result<JoinedWorld> {
         skills: herocraft_common::skills().fingerprint(),
     });
 
-    let (player_id, seed, spawn_position, chunk_count) = match connection.recv_timeout(CONNECT_TIMEOUT)? {
-        ServerPacket::ConnectAck { player_id, world_seed, spawn_position, edited_chunks, .. } => {
-            (player_id, world_seed, spawn_position, edited_chunks)
+    let (player_id, seed, spawn_position, chunk_count, rules) = match connection.recv_timeout(CONNECT_TIMEOUT)? {
+        ServerPacket::ConnectAck { player_id, world_seed, spawn_position, edited_chunks, rules, .. } => {
+            (player_id, world_seed, spawn_position, edited_chunks, rules)
         }
         ServerPacket::Disconnect(reason) => anyhow::bail!("refusé par le serveur : {reason}"),
         other => anyhow::bail!("réponse inattendue du serveur : {other:?}"),
@@ -216,7 +224,7 @@ pub(crate) fn join(addr: &str, name: &str) -> anyhow::Result<JoinedWorld> {
         }
     }
     info!("Connecté à {addr} : joueur #{player_id}, planète #{seed}, {} chunks modifiés reçus.", edited_chunks.len());
-    Ok(JoinedWorld { client, seed, spawn_position, edited_chunks })
+    Ok(JoinedWorld { client, seed, spawn_position, edited_chunks, rules })
 }
 
 /// Positions reçues d'un joueur ou d'une créature (pieds et cap), datées à leur arrivée, de la plus
@@ -844,7 +852,7 @@ mod tests {
     #[test]
     fn test_hosted_server_accepts_its_player() {
         let save_dir = std::env::temp_dir().join(format!("herocraft_test_heberge_{}", std::process::id()));
-        let host = HostedServer::start(4242, save_dir.clone(), "Mat").unwrap();
+        let host = HostedServer::start(4242, save_dir.clone(), "Mat", herocraft_common::GameRules::default()).unwrap();
         let pending = PendingJoin::start(format!("127.0.0.1:{}", host.port), "Mat".into());
         let deadline = Instant::now() + Duration::from_secs(10);
         let world = loop {

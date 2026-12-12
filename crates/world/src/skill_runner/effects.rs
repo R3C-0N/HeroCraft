@@ -212,6 +212,7 @@ impl SkillRunner {
             Effect::Guard(guard) => {
                 self.guards.retain(|g| g.player != id);
                 let hits = guard.hits.as_ref().map(|h| h.at(rank).round().max(1.0) as u32);
+                let creative = players.stats_mut(id).is_some_and(|s| s.creative);
                 self.guards.push(Guarding {
                     player: id,
                     skill: skill.to_string(),
@@ -221,6 +222,7 @@ impl SkillRunner {
                     hits,
                     parried: 0,
                     aim: Vec3::ZERO,
+                    creative,
                 });
             }
             Effect::Immune { from, duration } => {

@@ -3,11 +3,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::Context;
-use herocraft_common::DEFAULT_PORT;
+use herocraft_common::{DEFAULT_PORT, GameMode, GameRules};
 use herocraft_server::{Server, ServerConfig, TICK_RATE};
 use log::{info, warn};
 
-const USAGE: &str = "Usage : herocraft_server [--bind ADRESSE:PORT] [--port PORT] [--seed GRAINE] [--name NOM] [--no-lan]";
+const USAGE: &str = "Usage : herocraft_server [--bind ADRESSE:PORT] [--port PORT] [--seed GRAINE] [--name NOM] [--no-lan] [--mode creatif|survie|aventure] [--cheats|--no-cheats]";
 
 /// Allocateur mimalloc : les fils de génération et de maillage allouent beaucoup de petits `Vec`
 /// en parallèle, cas où l'allocateur du système (surtout celui de Windows) est le plus lent
@@ -22,6 +22,8 @@ fn main() -> anyhow::Result<()> {
     let mut seed = 2026_u64;
     let mut name = "Serveur HeroCraft".to_string();
     let mut lan = true;
+    let mut mode = GameMode::Adventure;
+    let mut cheats = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| exit_with_usage(&format!("valeur manquante après {arg}")));
@@ -34,6 +36,16 @@ fn main() -> anyhow::Result<()> {
             "--seed" => seed = value().parse().unwrap_or_else(|_| exit_with_usage("graine invalide")),
             "--name" => name = value(),
             "--no-lan" => lan = false,
+            "--mode" => {
+                mode = match value().to_lowercase().as_str() {
+                    "creatif" | "créatif" | "creative" => GameMode::Creative,
+                    "survie" | "survival" => GameMode::Survival,
+                    "aventure" | "adventure" => GameMode::Adventure,
+                    _ => exit_with_usage("mode inconnu (creatif, survie ou aventure)"),
+                }
+            }
+            "--cheats" => cheats = Some(true),
+            "--no-cheats" => cheats = Some(false),
             "-h" | "--help" => {
                 println!("{USAGE}");
                 return Ok(());
@@ -46,7 +58,10 @@ fn main() -> anyhow::Result<()> {
     info!("   HeroCraft - Serveur Dédié Voxel RPG    ");
     info!("==========================================");
 
-    let mut server = Server::bind(ServerConfig::new(&bind, seed)).with_context(|| format!("impossible d'écouter sur {bind}"))?;
+    let mut config = ServerConfig::new(&bind, seed);
+    config.rules = GameRules { mode, cheats: cheats.unwrap_or_else(|| mode.cheats_by_default()) };
+    info!("Mode {}, triches {}.", mode.label(), if config.rules.cheats { "actives" } else { "coupées" });
+    let mut server = Server::bind(config).with_context(|| format!("impossible d'écouter sur {bind}"))?;
     if lan {
         match server.enable_lan(name.as_str()) {
             Ok(()) => info!("Partie « {name} » annoncée sur le réseau local."),

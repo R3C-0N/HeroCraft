@@ -177,6 +177,7 @@ impl UiState {
                 ui.label(egui::RichText::new("Graine").color(TEXT_SOFT));
                 ui.add(egui::TextEdit::singleline(&mut sp.new_seed).hint_text("Aléatoire").char_limit(32).desired_width(130.0_f32));
             });
+            rules_picker(ui, &mut sp.new_rules);
             ui.add_space(4.0_f32);
             let create_btn = SkinButton::new(egui::RichText::new("▶   Créer et jouer").size(15.5_f32))
                 .kind(ButtonKind::Menu)
@@ -186,6 +187,7 @@ impl UiState {
                 let name = (!sp.new_name.trim().is_empty()).then(|| sp.new_name.trim().to_string());
                 sp.selected_seed = seed;
                 sp.selected_name = name;
+                sp.selected_rules = Some(sp.new_rules);
                 sp.notice = None;
                 *action = Some(UiAction::PlaySoloWorld);
             }
@@ -213,7 +215,8 @@ impl UiState {
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
                         ui.label(egui::RichText::new(&world.name).strong().size(14.5_f32).color(TEXT_SOFT));
-                        let mut details = vec![format!("Graine #{}", world.seed)];
+                        let cheats = if world.rules.cheats { " · triches" } else { "" };
+                        let mut details = vec![format!("{}{cheats}", world.rules.mode.label()), format!("Graine #{}", world.seed)];
                         if let Some(hero) = &world.hero_name {
                             details.push(hero.clone());
                         }
@@ -256,6 +259,7 @@ impl UiState {
             if let Some((seed, name)) = play {
                 sp.selected_seed = seed;
                 sp.selected_name = Some(name);
+                sp.selected_rules = None;
                 sp.notice = None;
                 *action = Some(UiAction::PlaySoloWorld);
             } else if let Some(seed) = delete {
@@ -473,6 +477,8 @@ impl UiState {
                                     .desired_width(58.0_f32),
                             );
                         });
+                        rules_picker(ui, &mut mp.host_rules);
+                        ui.label(egui::RichText::new("Un monde existant garde son mode et ses triches.").size(11.0_f32).color(TEXT_DIM));
                         ui.add_space(4.0_f32);
                         let host_btn = SkinButton::new(egui::RichText::new("🌍   Créer et lancer le serveur").size(15.0_f32))
                             .kind(ButtonKind::Menu)

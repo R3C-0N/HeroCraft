@@ -549,6 +549,16 @@ impl SkillCatalog {
         timing.duration / cast.speed * cast.impact.unwrap_or(timing.impact)
     }
 
+    /// Apprend à ce personnage toutes les compétences de la roue, à leur rang le plus haut (mode
+    /// créatif)
+    pub fn learn_all(&self, stats: &mut CharacterStats) {
+        for s in &self.skills {
+            if let Some(w) = s.wheel.as_ref() {
+                stats.skills.insert(s.id.clone(), w.max_rank);
+            }
+        }
+    }
+
     /// La roue, telle que l'écran des compétences la dessine
     pub fn wheel(&self) -> SkillWheel {
         let nodes = self
@@ -588,10 +598,10 @@ impl SkillCatalog {
         if stats.hp <= 0.0 {
             return Some(CastError::Dead);
         }
-        if stats.mana < cast.cost.mana.at(rank) {
+        if !stats.creative && stats.mana < cast.cost.mana.at(rank) {
             return Some(CastError::NoMana);
         }
-        if stats.stamina < cast.cost.stamina.at(rank) {
+        if !stats.creative && stats.stamina < cast.cost.stamina.at(rank) {
             return Some(CastError::NoStamina);
         }
         None
