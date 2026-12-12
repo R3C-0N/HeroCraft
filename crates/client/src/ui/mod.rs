@@ -700,6 +700,13 @@ impl UiState {
     pub(crate) fn set_rules(&mut self, rules: herocraft_common::GameRules) {
         self.rules = rules;
         self.chat.cheats = rules.cheats;
+        self.apply_creative();
+    }
+
+    /// Mode créatif sur le héros : jauges infinies, aucun dégât, compétences toutes apprises au
+    /// rang le plus haut et recharges d'une seconde
+    pub(crate) fn apply_creative(&mut self) {
+        self.player.stats.set_creative(self.rules.mode == herocraft_common::GameMode::Creative);
     }
 
     pub(crate) fn set_settings_open(&mut self, is_open: bool) {

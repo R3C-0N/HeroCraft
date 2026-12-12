@@ -200,6 +200,8 @@ pub(in crate::skill_runner) struct Guarding {
     pub(in crate::skill_runner) parried: u32,
     /// Direction visée au lancement : celle de la garde quand on ne sait pas où regarde le joueur
     pub(in crate::skill_runner) aim: Vec3,
+    /// Lancée en mode créatif : une garde ratée n'allonge pas la recharge
+    pub(in crate::skill_runner) creative: bool,
 }
 
 /// Une immunité (`Effect::Immune`) : qui, à quoi, secondes restantes

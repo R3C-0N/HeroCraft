@@ -583,6 +583,7 @@ fn switch_planet(
     ui_state.set_map_open(false);
     ui_state.player.save();
     ui_state.player = player_stats::PlayerStats::load_or_default((!online).then(|| progress_file(seed)));
+    ui_state.apply_creative();
     ui_state.set_legend(load_legend(&legend_file(seed, online)));
     camera.hero_height = hero_height(ui_state);
 }

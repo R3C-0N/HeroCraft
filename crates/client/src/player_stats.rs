@@ -178,7 +178,7 @@ impl PlayerStats {
     /// Retire `damage` points de vie et renvoie la force de la blessure (0 sans dommage). S'il en
     /// meurt, le joueur reste mort jusqu'à `respawn`, avec la cause que donne `cause`.
     fn hurt(&mut self, damage: f32, kind: Option<herocraft_common::DamageKind>, cause: impl FnOnce() -> String) -> f32 {
-        if damage <= 0.0 || self.is_dead() {
+        if damage <= 0.0 || self.is_dead() || self.stats.creative {
             return 0.0;
         }
         self.hurt_at = Some(Instant::now());

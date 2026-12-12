@@ -645,6 +645,8 @@ impl Server {
         let mut stats = self.last_stats.remove(&name).unwrap_or_else(|| CharacterStats::new(PlayerClass::Adventurer));
         // Compétences d'avant le passage aux identifiants anglais : oubliées, points rendus
         herocraft_common::skills().forget_unknown(&mut stats);
+        // Mode créatif : jauges pleines, aucun dégât, toutes les compétences au rang le plus haut
+        stats.set_creative(self.rules.mode == herocraft_common::GameMode::Creative);
         connection.send(&ServerPacket::StatsUpdate(stats.clone()));
         self.players.insert(
             id,

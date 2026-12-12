@@ -150,7 +150,14 @@ pub struct CharacterStats {
     /// Nombre de fois qu'une compétence l'a relevé : son client voit ainsi qu'il revient à la vie
     #[serde(default)]
     pub revived: u32,
+    /// Mode créatif : jauges toujours pleines, aucun dégât, coûts des compétences ignorés et
+    /// recharges ramenées à `CREATIVE_COOLDOWN`
+    #[serde(default)]
+    pub creative: bool,
 }
+
+/// Recharge la plus longue d'une compétence en mode créatif, en secondes
+pub const CREATIVE_COOLDOWN: f32 = 1.0;
 
 impl CharacterStats {
     pub fn new(class: PlayerClass) -> Self {
@@ -179,6 +186,7 @@ impl CharacterStats {
             invisible_time: 0.0,
             fallen: false,
             revived: 0,
+            creative: false,
         };
         stats.recalculate();
         stats.hp = stats.max_hp;
@@ -257,6 +265,10 @@ impl CharacterStats {
     /// Comme `take_damage`, pour un coup de type `kind` : un bouclier qui ne vaut que contre un
     /// type (`shield_kind`) laisse passer les autres, et ce qui n'a pas de type (une chute)
     pub fn take_hit(&mut self, amount: f32, kind: Option<crate::DamageKind>) -> bool {
+        // Mode créatif : aucun dégât
+        if self.creative {
+            return false;
+        }
         // Le bouclier d'une compétence encaisse d'abord, s'il vaut contre ce coup
         let shielded = self.shield_kind.is_none() || self.shield_kind == kind;
         let absorbed = if shielded { amount.min(self.shield).max(0.0) } else { 0.0 };
@@ -271,6 +283,11 @@ impl CharacterStats {
     /// consomme l'endurance, qui se régénère (+10 par sec) sinon, le mana remonte (+2 par sec).
     /// La vie remonte (+1 par sec) tant que le joueur n'a pas faim ; affamé, il en perd.
     pub fn regenerate(&mut self, dt: f32, sprinting: bool) {
+        if self.creative {
+            self.tick_status(dt);
+            self.fill_gauges();
+            return;
+        }
         self.shield_time = (self.shield_time - dt).max(0.0);
         if self.shield_time <= 0.0 {
             self.shield = 0.0;
@@ -301,6 +318,29 @@ impl CharacterStats {
                 }
             }
         }
+    }
+
+    /// Vie, mana, endurance et satiété au maximum
+    pub fn fill_gauges(&mut self) {
+        self.hp = self.max_hp;
+        self.mana = self.max_mana;
+        self.stamina = self.max_stamina;
+        self.satiety = self.max_satiety;
+    }
+
+    /// Passe en mode créatif (ou en sort) : jauges pleines, et toutes les compétences de la roue
+    /// apprises à leur rang le plus haut
+    pub fn set_creative(&mut self, creative: bool) {
+        self.creative = creative;
+        if creative {
+            crate::skills().learn_all(self);
+            self.fill_gauges();
+        }
+    }
+
+    /// Recharge d'une compétence pour ce personnage : `CREATIVE_COOLDOWN` au plus en créatif
+    pub fn cooldown(&self, seconds: f32) -> f32 {
+        if self.creative { seconds.min(CREATIVE_COOLDOWN) } else { seconds }
     }
 
     /// Le temps passe sur le ralenti, l'étourdissement et l'invisibilité

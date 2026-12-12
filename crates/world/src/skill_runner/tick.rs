@@ -32,7 +32,7 @@ impl SkillRunner {
         }
         let (closed, open): (Vec<Guarding>, Vec<Guarding>) = std::mem::take(&mut self.guards).into_iter().partition(|g| g.left <= 0.0);
         self.guards = open;
-        for g in closed.into_iter().filter(|g| g.parried == 0 && g.guard.miss_factor() > 1.0) {
+        for g in closed.into_iter().filter(|g| g.parried == 0 && !g.creative && g.guard.miss_factor() > 1.0) {
             let Some(cooldown) = catalog.get(&g.skill).and_then(|d| d.cast.as_ref()).map(|c| c.cooldown.at(g.rank)) else { continue };
             let extra = cooldown * (g.guard.miss_factor() - 1.0);
             if extra > 0.0 {

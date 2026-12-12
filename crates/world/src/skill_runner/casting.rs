@@ -202,7 +202,9 @@ impl SkillRunner {
         let rank = catalog.rank(stats, skill);
         let amplify = catalog.fusion().and_then(|f| f.fusion.as_ref()).map(|f| f.amplify.clone()).unwrap_or_default();
         let (cost, power, size) = if amplified { (amplify.cost, amplify.power, amplify.area) } else { (1.0, 1.0, 1.0) };
-        let (mana, stamina) = (cast.cost.mana.at(rank) * cost, cast.cost.stamina.at(rank) * cost);
+        // Mode créatif : les compétences ne coûtent rien
+        let free = if stats.creative { 0.0 } else { 1.0 };
+        let (mana, stamina) = (cast.cost.mana.at(rank) * cost * free, cast.cost.stamina.at(rank) * cost * free);
         if stats.mana < mana {
             return Err(CastError::NoMana);
         }
@@ -229,7 +231,7 @@ impl SkillRunner {
             let _ = self.arsenal.use_round(caster);
         }
         let power = power * charged;
-        self.cooldowns.insert((caster, requested.to_string()), cast.cooldown.at(rank));
+        self.cooldowns.insert((caster, requested.to_string()), stats.cooldown(cast.cooldown.at(rank)));
         // Une attaque lancée invisible le dévoile, et frappe en critique
         let attacks = cast.effects.iter().any(|e| matches!(e.effect, Effect::Damage { .. } | Effect::OverTime { damage: Some(_), .. }));
         let crit = attacks && stats.is_invisible();

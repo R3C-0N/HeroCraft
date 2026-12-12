@@ -97,3 +97,32 @@ mod tests {
         assert!(!GameMode::Creative.has_visions());
     }
 }
+
+#[cfg(test)]
+mod creative_tests {
+    use crate::{CharacterStats, PlayerClass};
+
+    #[test]
+    fn en_creatif_ni_degats_ni_faim_et_tout_est_appris() {
+        let mut stats = CharacterStats::new(PlayerClass::Adventurer);
+        stats.set_creative(true);
+        assert!(!stats.take_hit(10_000.0, None));
+        assert_eq!(stats.hp, stats.max_hp);
+        stats.mana = 0.0;
+        stats.satiety = 0.0;
+        stats.regenerate(0.1, true);
+        assert_eq!((stats.mana, stats.satiety, stats.stamina), (stats.max_mana, stats.max_satiety, stats.max_stamina));
+        assert_eq!(stats.cooldown(30.0), crate::character::CREATIVE_COOLDOWN);
+        let catalog = crate::skills();
+        let all = catalog.iter().filter(|s| s.wheel.is_some()).count();
+        assert!(all > 0);
+        assert_eq!(stats.skills.len(), all);
+        assert!(catalog.iter().filter_map(|s| s.wheel.as_ref().map(|w| (s, w))).all(|(s, w)| stats.skills[&s.id] == w.max_rank));
+        let refused: Vec<_> = catalog
+            .castable(&stats)
+            .filter(|s| s.cast.is_some())
+            .filter_map(|s| catalog.cast_check(&stats, &s.id, 0.0).map(|e| (s.id.clone(), e)))
+            .collect();
+        assert!(refused.is_empty(), "{refused:?}");
+    }
+}
