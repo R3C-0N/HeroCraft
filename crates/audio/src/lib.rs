@@ -130,6 +130,10 @@ struct SoundBank {
     swings: Vec<SamplesBuffer>,
     impacts: Vec<SamplesBuffer>,
     charges: Vec<SamplesBuffer>,
+    void_chimes: Vec<SamplesBuffer>,
+    void_tiles: Vec<SamplesBuffer>,
+    void_selects: Vec<SamplesBuffer>,
+    void_rifts: Vec<SamplesBuffer>,
 }
 
 fn buffer(samples: Vec<f32>) -> SamplesBuffer {
@@ -160,6 +164,10 @@ impl SoundBank {
             swings: variants(synth::skill_swing),
             impacts: variants(synth::skill_impact),
             charges: variants(synth::skill_charge),
+            void_chimes: variants(synth::void_chime),
+            void_tiles: variants(synth::void_tile),
+            void_selects: variants(synth::void_select),
+            void_rifts: variants(synth::void_rift),
         }
     }
 }
@@ -330,6 +338,22 @@ impl Audio {
     /// Une ultime se prépare : souffle aspiré et note qui monte, puis un silence
     pub fn skill_charge(&mut self, settings: &AudioSettings) {
         self.play(|b| &b.charges, settings.effects_gain() * 0.8, 0.03);
+    }
+
+    pub fn void_chime(&mut self, settings: &AudioSettings) {
+        self.play(|b| &b.void_chimes, settings.effects_gain() * 0.6, 0.04);
+    }
+
+    pub fn void_tile(&mut self, settings: &AudioSettings) {
+        self.play(|b| &b.void_tiles, settings.effects_gain() * 0.42, 0.08);
+    }
+
+    pub fn void_select(&mut self, settings: &AudioSettings) {
+        self.play(|b| &b.void_selects, settings.effects_gain() * 0.72, 0.03);
+    }
+
+    pub fn void_rift(&mut self, settings: &AudioSettings) {
+        self.play(|b| &b.void_rifts, settings.effects_gain() * 0.85, 0.02);
     }
 
     /// Volume du murmure de l'éclat, de 0 (muet) à 1 (tout près)

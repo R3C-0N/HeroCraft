@@ -46,6 +46,9 @@ impl App {
         self.replay_hooked_keys();
         self.update_screens_and_cursor();
         self.update_cinematics(dt);
+        if self.frame_void_creator(now, dt, event_loop) {
+            return;
+        }
         self.drive_skill_bench(dt);
         self.update_player(dt);
         self.update_screen_fx(dt);
@@ -89,6 +92,103 @@ impl App {
         self.render(full_output, ui_section);
         self.limit_fps();
         self.finish_frame(now, dt, creature_vertices, event_loop);
+    }
+
+    /// Boucle d'image dédiée au Créateur du Néant (zoom planète puis espace du Néant sur mesure)
+    fn frame_void_creator(&mut self, now: Instant, dt: f32, event_loop: &EventLoopTarget) -> bool {
+        if self.void_creator.is_none() {
+            return false;
+        }
+        let in_void_world = {
+            let Self { void_creator, camera, generator, lod_manager, void_sites, state, ui_state, audio, client_weather, .. } = self;
+            let vc = void_creator.as_mut().unwrap();
+            if !vc.uses_void_world() {
+                void_creator::ensure_planet_stone(vc, camera, generator, lod_manager, void_sites, state, client_weather);
+            }
+            if !ui_state.is_settings_open && !ui_state.chat.open {
+                vc.update(dt);
+            }
+            for cue in vc.drain_audio_cues() {
+                match cue {
+                    void_creator::VoidAudioCue::Chime => audio.void_chime(&ui_state.audio_settings),
+                    void_creator::VoidAudioCue::TileStep => audio.void_tile(&ui_state.audio_settings),
+                    void_creator::VoidAudioCue::Select => audio.void_select(&ui_state.audio_settings),
+                    void_creator::VoidAudioCue::Rift => audio.void_rift(&ui_state.audio_settings),
+                }
+            }
+            if let Some(void_creator::VoidCreatorEvent::Complete(legend)) = vc.take_event() {
+                let mut vc = self.void_creator.take().unwrap();
+                void_creator::restore_planet_stone(
+                    &mut vc,
+                    &mut self.camera,
+                    &self.generator,
+                    &mut self.lod_manager,
+                    &mut self.void_sites,
+                    &mut self.state,
+                    &mut self.client_weather,
+                );
+                self.complete_void_creator(*legend);
+                return false;
+            }
+            if vc.uses_void_world() {
+                if vc.planet_crystal.is_some() {
+                    void_creator::restore_planet_stone(vc, camera, generator, lod_manager, void_sites, state, client_weather);
+                }
+                true
+            } else {
+                camera.cinematic = vc.planet_zoom_view();
+                false
+            }
+        };
+
+        if in_void_world {
+            self.state.set_void_mode(true);
+            let wants_portal = self.void_creator.as_ref().is_some_and(|vc| vc.wants_portal_render());
+            if wants_portal {
+                if self.void_creator.as_ref().is_some_and(|vc| vc.portal_vista.is_none()) {
+                    self.prepare_vision_portal();
+                }
+                let aspect = self.camera.aspect;
+                let portal_view = self.void_creator.as_ref().and_then(|vc| vc.portal_planet_view(aspect));
+                self.camera.lod_focus = self.void_creator.as_ref().and_then(|vc| vc.portal_vista.map(|v| v.center));
+                self.camera.cinematic = portal_view;
+                self.state.set_portal_active(portal_view.is_some());
+                self.update_weather_and_sky(0.0);
+                self.update_creatures(0.0, None);
+                self.update_lod(dt, false);
+            } else {
+                self.state.set_portal_active(false);
+            }
+            let vc = self.void_creator.as_mut().unwrap();
+            self.state.sync_void_creator(vc);
+        } else {
+            self.state.set_void_mode(false);
+            self.state.set_portal_active(false);
+            self.update_weather_and_sky(dt);
+            let block = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64).block_height as f32;
+            let (time, engulf) = self.void_creator.as_ref().map_or((0.0, 0.0), |vc| (vc.time, vc.stone_zoom_engulf()));
+            self.effect_quads.clear();
+            self.void_sites.push_quads_with_engulf(time, self.camera.eye_position(), block, engulf, &mut self.effect_quads);
+            self.state.update_effects(&self.effect_quads);
+            self.update_lod(dt, false);
+        }
+
+        let ui_section = Instant::now();
+        let (full_output, maybe_action) = {
+            let Self { ui_state, void_creator, .. } = self;
+            let vc = void_creator.as_mut().unwrap();
+            ui_state.update_void_ui(|ctx| vc.draw_ui(ctx))
+        };
+        self.run_chat();
+        self.pending_actions.extend(maybe_action);
+        for action in std::mem::take(&mut self.pending_actions) {
+            herocraft_common::prof_scope!("frame::ui_action");
+            self.apply_action(action, event_loop);
+        }
+        self.render(full_output, ui_section);
+        self.limit_fps();
+        self.finish_frame(now, dt, 0, event_loop);
+        true
     }
 
     /// Temps écoulé depuis l'image précédente, et compteur FPS
@@ -282,7 +382,7 @@ impl App {
     /// Écrans fermés hors du sol, créateur de légende à la première arrivée, souris capturée ou
     /// libérée
     fn update_screens_and_cursor(&mut self) {
-        let Self { ui_state, camera, bench, window_focused, cursor_captured, window, is_dragging, cinematics, .. } = self;
+        let Self { ui_state, camera, bench, window_focused, cursor_captured, window, is_dragging, cinematics, void_creator, classic_creator, .. } = self;
         // Souris capturée en jeu (au sol ou en 3e personne) ; le menu, la vue satellite
         // et la perte du focus la libèrent
         // L'inventaire ne s'ouvre qu'au sol
@@ -292,29 +392,38 @@ impl App {
             ui_state.trade = None;
             ui_state.set_map_open(false);
         }
-        // Première arrivée au sol d'un héros sans légende : le créateur s'ouvre
+        // Première arrivée au sol d'un héros sans légende : le créateur du Néant (ou classique) s'ouvre
         if bench.is_none()
             && !ui_state.in_main_menu
             && !cinematics.is_playing()
             && ui_state.legend.is_none()
+            && void_creator.is_none()
             && !ui_state.creator_open()
             && camera.target_distance <= camera.base_radius
             && !ui_state.player.is_dead()
         {
-            ui_state.open_creator();
+            if *classic_creator {
+                ui_state.open_creator();
+            } else {
+                *void_creator = Some(void_creator::VoidCreator::new());
+            }
         }
         // Mort : la souris est libérée pour le bouton de réapparition
         // Banc d'essai : la souris reste libre (le jeu se pilote seul, la fenêtre peut
         // être déplacée sur un autre écran pendant la mesure)
-        let want_capture = *window_focused
-            && bench.is_none()
-            && !ui_state.in_main_menu
-            && !cinematics.is_playing()
-            && !ui_state.player.is_dead()
-            && !ui_state.is_settings_open
-            && !ui_state.screen_open()
-            && !ui_state.chat.open
-            && camera.target_distance <= camera.base_radius;
+        let want_capture = if let Some(vc) = void_creator.as_ref() {
+            *window_focused && bench.is_none() && !ui_state.in_main_menu && !ui_state.is_settings_open && !ui_state.chat.open && vc.wants_cursor_capture()
+        } else {
+            *window_focused
+                && bench.is_none()
+                && !ui_state.in_main_menu
+                && !cinematics.is_playing()
+                && !ui_state.player.is_dead()
+                && !ui_state.is_settings_open
+                && !ui_state.screen_open()
+                && !ui_state.chat.open
+                && camera.target_distance <= camera.base_radius
+        };
         if want_capture != *cursor_captured {
             *cursor_captured = want_capture;
             set_cursor_captured(window, want_capture);
@@ -470,11 +579,15 @@ impl App {
     /// Météo au joueur (lumière voilée, nuages, pluie ou neige autour de lui), puis ciel, ombres
     /// et atmosphère d'après la caméra
     fn update_weather_and_sky(&mut self, dt: f32) {
-        let Self { camera, ui_state, client_weather, audio, state, column_tops, generator, net, .. } = self;
+        let Self { camera, ui_state, client_weather, audio, state, column_tops, generator, net, void_creator, .. } = self;
         let ground = camera.distance <= camera.base_radius;
+        let time_locked_8h = void_creator.as_ref().and_then(|vc| vc.frozen_sun_time);
+        if let Some(t_8h) = time_locked_8h {
+            state.simulated_time = t_8h;
+        }
         {
             herocraft_common::prof_scope!("meteo");
-            let weather_dt = if ui_state.is_settings_open { 0.0 } else { dt };
+            let weather_dt = if ui_state.is_settings_open || void_creator.is_some() { 0.0 } else { dt };
             client_weather.update(weather_dt, state.simulated_time as f64, camera.player_pos, camera.base_radius, ground);
             for loudness in client_weather.take_thunder() {
                 audio.thunder(loudness, &ui_state.audio_settings);
@@ -502,6 +615,9 @@ impl App {
         // En ligne, le ciel suit l'horloge du serveur
         if net.is_some() {
             lighting.moon_speed = 1.0;
+        }
+        if void_creator.is_some() {
+            lighting.moon_speed = 0.0;
         }
         state.update_camera(camera, &lighting, &ui_state.cloud_settings, ui_state.video_settings.flattening, &visual);
         state.update_post(&ui_state.post_settings, if ground { visual.overcast() } else { 0.0 });

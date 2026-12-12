@@ -343,6 +343,7 @@ impl UiState {
             .interactable(false)
             .show(ctx, |ui| {
                 hud_frame(crate::ui_skin::Margin::symmetric(12.0_f32, 8.0_f32)).show(ui, |ui| {
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
                     let fps_color = if self.current_fps >= 55 {
                         egui::Color32::from_rgb(80, 220, 100)
                     } else if self.current_fps >= 30 {

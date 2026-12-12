@@ -96,9 +96,18 @@ fn vs_effect(
         }
         v = normalize(v);
         let u = cross(v, f);
-        // Devant le cristal, assez grand pour couvrir sa silhouette ; rien si l'œil est dedans
-        let size = select(0.0, radius, dist > radius * 1.2);
-        p = c - f * radius + (u * q.x + v * q.y) * size;
+        let engulf = axis_v.w;
+        // Devant le cristal, assez grand pour couvrir sa silhouette ; lors du zoom d'immersion (`engulf > 0`), engloutit l'écran
+        if (engulf > 0.001) {
+            let block_len = length(ay);
+            let target_front = max(0.018, min(dist - 0.48 * block_len, 0.50 * block_len));
+            let front_dist = mix(max(dist - radius, 0.018), target_front, engulf);
+            let size = mix(radius, front_dist * 3.2, engulf);
+            p = camera.camera_pos + f * front_dist + (u * q.x + v * q.y) * size;
+        } else {
+            let size = select(0.0, radius, dist > radius * 1.2);
+            p = c - f * radius + (u * q.x + v * q.y) * size;
+        }
         let det = dot(ax, cross(ay, az));
         out.stone_origin = c - (ax + ay + az) * 0.5;
         out.stone_r0 = cross(ay, az) / det;
@@ -164,7 +173,21 @@ fn void_sky(dir: vec3<f32>, time: f32) -> vec3<f32> {
 // et s'efface en fondu, au bord qui ondule. La coque elle-même vient du terrain, dessous.
 fn stone_window(in: VertexOutput) -> vec4<f32> {
     let time = in.params.x;
+    let engulf = in.params.y;
     let dir = normalize(in.world - camera.camera_pos);
+    if (engulf > 0.02) {
+        if (engulf > 0.94) {
+            return vec4<f32>(void_sky(dir, time), 1.0);
+        }
+        let qm = abs(in.quad.x) + abs(in.quad.y);
+        let qang = atan2(in.quad.x, in.quad.y);
+        let wob = 0.16 * smoothstep(0.0, 0.25, engulf) * (1.0 - smoothstep(0.85, 1.0, engulf));
+        let qedge = engulf * 2.55 + wob * void_noise(vec3<f32>(cos(qang) * 3.0, sin(qang) * 3.0, time * 1.4));
+        if (qm < qedge || engulf > 0.96) {
+            let rim_glow = smoothstep(max(qedge - 0.35, 0.0), max(qedge, 0.01), qm) * (1.0 - smoothstep(0.75, 0.98, engulf));
+            return vec4<f32>(void_sky(dir, time) + vec3<f32>(0.12, 0.03, 0.30) * rim_glow, 1.0);
+        }
+    }
     let o = camera.camera_pos - in.stone_origin;
     // Repère du bloc, en seizièmes : le cristal y est fait de boîtes alignées
     let ro = vec3<f32>(dot(in.stone_r0, o), dot(in.stone_r1, o), dot(in.stone_r2, o)) * 16.0;

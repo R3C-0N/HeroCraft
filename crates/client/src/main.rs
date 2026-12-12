@@ -57,6 +57,7 @@ mod villagers;
 mod vision_assault;
 mod vision_charge;
 mod vision_tutorial;
+mod void_creator;
 mod void_stones;
 mod weather;
 
@@ -1405,6 +1406,14 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
         Command::Cinematic(Some(id)) => {
             game.cinematics.player.play(&id).map_err(|e| e.to_string())?;
             Ok(Vec::new())
+        }
+        Command::VoidCreator(phase) => {
+            let target = match phase.as_deref() {
+                Some(p) => Some(ui::VoidPhaseTarget::parse(p).ok_or_else(|| format!("Unknown phase \"{p}\" (stone|path|fountain|arena|rift)"))?),
+                None => None,
+            };
+            game.pending_actions.push(UiAction::VoidCreator(target));
+            Ok(vec![ChatReply::text("Opening Void Creator.")])
         }
         Command::Event(text) => {
             let mut event = herocraft_common::cinematics::GameEvent::parse(&text).ok_or("Usage: /event <name> [key=value ...]")?;

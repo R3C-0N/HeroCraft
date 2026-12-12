@@ -145,6 +145,9 @@ pub(crate) struct App {
     command_file: Option<std::path::PathBuf>,
     /// Pierres du Néant posées près du joueur : leur fenêtre sur le néant et leurs poussières
     void_sites: void_stones::VoidStoneSites,
+    /// Créateur de personnage jouable dans le Néant
+    void_creator: Option<void_creator::VoidCreator>,
+    classic_creator: bool,
     game_start: Instant,
     last_autosave: Instant,
     last_mouse_pos: (f64, f64),
@@ -161,6 +164,7 @@ impl App {
         // directe si une option de lancement (`--seed`, `--connect`, `--benchmark`,
         // `HEROCRAFT_COMMANDES`) est passée.
         let launch = network::launch_options();
+        let classic_creator = launch.classic_creator;
         let bench_requested = benchmark::requested();
         let skill_bench_requested = skill_bench::requested();
         let command_file = std::env::var_os("HEROCRAFT_COMMANDES").map(std::path::PathBuf::from);
@@ -363,6 +367,8 @@ impl App {
             tutorial: None,
             command_file,
             void_sites: void_stones::VoidStoneSites::new(),
+            void_creator: None,
+            classic_creator,
             game_start: Instant::now(),
             last_autosave: Instant::now(),
             last_mouse_pos: (0.0, 0.0),

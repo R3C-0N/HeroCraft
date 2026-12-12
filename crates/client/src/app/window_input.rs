@@ -41,6 +41,9 @@ impl App {
             // Alt+Tab : les relâchements de touches n'arriveront pas
             keyboard_hook::set_capture(None);
             self.camera.release_inputs();
+            if let Some(vc) = &mut self.void_creator {
+                vc.clear_inputs();
+            }
             self.zoom_modifier_held = false;
             self.is_dragging = false;
         }
@@ -52,6 +55,17 @@ impl App {
         // Changé en bête : le clic gauche et le clic droit lancent ses deux attaques
         if self.cinematics.is_playing() {
             // Cinématique : les clics ne touchent ni les blocs ni les bêtes
+        } else if let Some(vc) = &mut self.void_creator {
+            if btn_state == ElementState::Pressed
+                && button == MouseButton::Left
+                && !self.ui_state.in_main_menu
+                && !self.ui_state.is_settings_open
+                && !self.ui_state.chat.open
+                && (self.cursor_captured || !self.ui_state.ctx.is_pointer_over_egui())
+            {
+                vc.handle_primary_click();
+            }
+            return;
         } else if let Some(attacks) = self.ui_state.beast_attacks.as_ref().filter(|_| self.cursor_captured) {
             if btn_state == ElementState::Pressed {
                 match button {
@@ -266,6 +280,21 @@ impl App {
         } else if key_code == KeyCode::Escape && is_pressed && ui_state.chat.open {
             // Échap referme d'abord le chat
             ui_state.chat.close();
+        } else if let Some(vc) = self.void_creator.as_mut().filter(|_| !ui_state.in_main_menu) {
+            let egui_typing = ui_state.ctx.egui_wants_keyboard_input();
+            if key_code == KeyCode::Escape && is_pressed && !ui_state.is_settings_open && (vc.is_fountain_open() || matches!(vc.phase, crate::void_creator::VoidPhase::RiftNamePrompt)) {
+                vc.handle_key(key_code, true, repeat, &ui_state.controls, egui_typing);
+            } else if key_code == KeyCode::Escape && is_pressed {
+                let _ = ui_state.handle_escape();
+                vc.clear_inputs();
+            } else if !ui_state.is_settings_open && !ui_state.chat.open {
+                if is_pressed && !repeat && !egui_typing && ui_state.controls.action_for(key_code) == Some(Action::OpenChat) && !matches!(vc.phase, crate::void_creator::VoidPhase::StoneZoom { .. }) {
+                    vc.clear_inputs();
+                    ui_state.chat.open();
+                } else {
+                    vc.handle_key(key_code, is_pressed, repeat, &ui_state.controls, egui_typing);
+                }
+            }
         } else if key_code == KeyCode::Escape && is_pressed {
             // Touche Échap : annule une saisie de touche, ouvre le menu de pause,
             // remonte d'un sous-menu ou referme le menu
@@ -339,9 +368,13 @@ impl App {
         herocraft_common::prof_scope!("boucle::mouvement_souris");
         if self.cursor_captured && !self.cinematics.is_playing() {
             let controls = &self.ui_state.controls;
-            let step = input::LOOK_RADIANS_PER_COUNT * controls.mouse_sensitivity;
-            let pitch_sign = if controls.invert_y { 1.0 } else { -1.0 };
-            self.camera.look(delta.0 as f32 * step, delta.1 as f32 * step * pitch_sign);
+            if let Some(vc) = &mut self.void_creator {
+                vc.handle_mouse_motion(delta.0 as f32, delta.1 as f32, controls.mouse_sensitivity, controls.invert_y);
+            } else {
+                let step = input::LOOK_RADIANS_PER_COUNT * controls.mouse_sensitivity;
+                let pitch_sign = if controls.invert_y { 1.0 } else { -1.0 };
+                self.camera.look(delta.0 as f32 * step, delta.1 as f32 * step * pitch_sign);
+            }
         }
     }
 }

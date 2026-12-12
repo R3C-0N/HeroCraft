@@ -172,8 +172,13 @@ impl VoidStoneSites {
 
     /// Le cœur et les poussières de chaque Pierre, vus de `eye` (`block` : hauteur d'un bloc)
     pub(crate) fn push_quads(&self, time: f32, eye: Vec3, block: f32, out: &mut Vec<EffectQuad>) {
+        self.push_quads_with_engulf(time, eye, block, 0.0, out);
+    }
+
+    /// Comme `push_quads`, avec `engulf` (0..1) permettant à la fenêtre du néant d'envahir tout l'écran lors de la plongée.
+    pub(crate) fn push_quads_with_engulf(&self, time: f32, eye: Vec3, block: f32, engulf: f32, out: &mut Vec<EffectQuad>) {
         for (index, site) in self.sites.iter().enumerate() {
-            push_stone(site, index as u32, time, eye, block, out);
+            push_stone(site, index as u32, time, eye, block, engulf, out);
         }
     }
 }
@@ -188,21 +193,25 @@ fn hash(n: u32) -> f32 {
 /// Le néant d'une Pierre posée, et des poussières qui spiralent vers lui. La fenêtre est un
 /// seul quadrilatère : le vertex shader le tourne vers l'œil et le fragment shader retrouve les
 /// faces du cristal dans le repère du bloc (`stone_window` de `effects.wgsl`).
-fn push_stone(site: &StoneSite, seed: u32, time: f32, eye: Vec3, block: f32, out: &mut Vec<EffectQuad>) {
+fn push_stone(site: &StoneSite, seed: u32, time: f32, eye: Vec3, block: f32, engulf: f32, out: &mut Vec<EffectQuad>) {
     let center = site.center;
     let up = center.normalize_or_zero();
     let [x, y, z] = site.edges;
     out.push(EffectQuad {
         center: [center.x, center.y, center.z, KIND_VOID as f32],
-        // Paramètre 0 : l'horloge du néant (dérive des brumes, bord qui ondule), en secondes
+        // Paramètre 0 : l'horloge du néant, en secondes ; Paramètre 1 : expansion d'immersion (0..1)
         axis_u: x.extend(time % 3600.0).to_array(),
-        axis_v: z.extend(0.0).to_array(),
+        axis_v: z.extend(engulf.clamp(0.0, 1.0)).to_array(),
         // Le haut du bloc
         color: y.extend(1.0).to_array(),
         extra: [NO_TEXTURE as f32, 0.0, 0.0, 0.0],
     });
 
-    // Poussières : chacune part du bord, tourne en se rapprochant et s'éteint au cœur
+    // Poussières : chacune part du bord, tourne en se rapprochant et s'éteint au cœur (effacées à l'immersion)
+    let dust_vis = (1.0 - engulf / 0.75).clamp(0.0, 1.0);
+    if dust_vis <= 0.01 {
+        return;
+    }
     let (t1, t2) = herocraft_common::tangent_frame(up);
     for i in 0..DUST_PER_STONE {
         let key = seed.wrapping_mul(97).wrapping_add(i);
@@ -213,7 +222,7 @@ fn push_stone(site: &StoneSite, seed: u32, time: f32, eye: Vec3, block: f32, out
         let dir = (t1 * angle.cos() + t2 * angle.sin() + up * tilt).normalize_or_zero();
         let p = center + dir * radius;
         // Visible au départ, puis absorbée par le néant
-        let fade = (phase * 6.0).min(1.0) * (1.0 - phase).sqrt();
+        let fade = (phase * 6.0).min(1.0) * (1.0 - phase).sqrt() * dust_vis;
         let size = (0.03 + 0.03 * hash(key ^ 0x2545)) * block;
         let to_p = (p - eye).normalize_or_zero();
         let mut pv = (up - to_p * up.dot(to_p)).normalize_or_zero();

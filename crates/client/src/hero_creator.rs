@@ -12,18 +12,18 @@ use herocraft_common::PlayerClass;
 use herocraft_common::hero::{self, Appearance, CLASSES, ClassSheet, Dice, Family, Legend, NAME_MAX, SHEET_SIZE, atlas};
 
 // Palette du créateur : bois sombre, parchemin et or
-const GOLD: egui::Color32 = egui::Color32::from_rgb(212, 175, 55);
-const GOLD_BRIGHT: egui::Color32 = egui::Color32::from_rgb(240, 200, 60);
-const INK: egui::Color32 = egui::Color32::from_rgb(236, 226, 205);
-const INK_SOFT: egui::Color32 = egui::Color32::from_rgb(200, 188, 165);
-const INK_DIM: egui::Color32 = egui::Color32::from_rgb(150, 138, 118);
-const DANGER: egui::Color32 = egui::Color32::from_rgb(245, 120, 105);
-const PANEL: egui::Color32 = egui::Color32::from_rgba_premultiplied(18, 13, 10, 236);
+pub(crate) const GOLD: egui::Color32 = egui::Color32::from_rgb(212, 175, 55);
+pub(crate) const GOLD_BRIGHT: egui::Color32 = egui::Color32::from_rgb(240, 200, 60);
+pub(crate) const INK: egui::Color32 = egui::Color32::from_rgb(236, 226, 205);
+pub(crate) const INK_SOFT: egui::Color32 = egui::Color32::from_rgb(200, 188, 165);
+pub(crate) const INK_DIM: egui::Color32 = egui::Color32::from_rgb(150, 138, 118);
+pub(crate) const DANGER: egui::Color32 = egui::Color32::from_rgb(245, 120, 105);
+pub(crate) const PANEL: egui::Color32 = egui::Color32::from_rgba_premultiplied(18, 13, 10, 236);
 const WELL: egui::Color32 = egui::Color32::from_rgb(10, 8, 7);
-const CASE: egui::Color32 = egui::Color32::from_rgb(38, 29, 22);
+pub(crate) const CASE: egui::Color32 = egui::Color32::from_rgb(38, 29, 22);
 const CASE_HOVER: egui::Color32 = egui::Color32::from_rgb(56, 42, 30);
-const CASE_ON: egui::Color32 = egui::Color32::from_rgb(78, 60, 24);
-const EDGE: egui::Color32 = egui::Color32::from_rgb(84, 64, 44);
+pub(crate) const CASE_ON: egui::Color32 = egui::Color32::from_rgb(78, 60, 24);
+pub(crate) const EDGE: egui::Color32 = egui::Color32::from_rgb(84, 64, 44);
 
 const TITRES: [&str; 3] = ["La forge des âmes", "Le râtelier", "Le nom"];
 const INTROS: [&str; 3] = [
@@ -36,13 +36,15 @@ const PAS: [&str; 3] = ["Le corps", "La voie", "Le nom"];
 
 /// Onglets de la forge
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Tab {
+pub(crate) enum Tab {
     Species,
     Body,
     Face,
     Hair,
     Outfit,
 }
+
+pub(crate) use Tab as ForgeTab;
 
 impl Tab {
     const ALL: [(Tab, &'static str); 5] =
@@ -329,106 +331,7 @@ impl HeroCreator {
     /* ---------------------------------------------------------------- étape 1 : la forge */
 
     fn draw_forge(&mut self, ui: &mut egui::Ui) {
-        let a = atlas();
-        ui.horizontal(|ui| {
-            for (tab, label) in Tab::ALL {
-                let on = tab == self.tab;
-                let text = egui::RichText::new(label.to_uppercase()).size(11.5_f32).strong().color(if on { GOLD_BRIGHT } else { INK_DIM });
-                let button = egui::Button::new(text)
-                    .fill(if on { CASE_ON } else { CASE })
-                    .stroke(egui::Stroke::new(1.0_f32, if on { GOLD } else { EDGE }));
-                if ui.add(button).clicked() {
-                    self.tab = tab;
-                }
-            }
-        });
-        ui.add_space(4.0_f32);
-
-        let traits = a.traits_de(&self.cfg);
-        let mut changed = false;
-        let mut souche = false;
-        match self.tab {
-            Tab::Species => {
-                let mut picked = None;
-                let especes: Vec<_> = a.especes().collect();
-                grid(ui, 2, especes.len(), |ui, i, width| {
-                    let e = especes[i];
-                    if case(ui, width, &e.nom, Some(&metres(e.taille)), e.id == self.cfg.espece).clicked() {
-                        picked = Some(e.id.clone());
-                    }
-                });
-                if let Some(id) = picked {
-                    self.cfg = a.defaut(&id);
-                }
-                let sp = self.cfg.species();
-                let names: Vec<(String, String)> = sp.variantes.iter().enumerate().map(|(i, v)| (i.to_string(), v.nom.clone())).collect();
-                let mut variante = self.cfg.variante.to_string();
-                if selector(ui, "Variante", &names, &mut variante) {
-                    self.cfg.variante = variante.parse().unwrap_or(0);
-                    souche = true;
-                }
-                note(ui, "Chaque variante est une sous-race : silhouette, carnation et appendices lui sont propres.");
-                ui.label(egui::RichText::new(&sp.attribut).size(12.0_f32).color(INK_SOFT));
-            }
-            Tab::Body => {
-                let sp = self.cfg.species();
-                let mut taille = self.cfg.taille as f32;
-                let label = metres(self.cfg.taille);
-                if slider(ui, "Taille", &label, &mut taille, sp.min as f32..=sp.max as f32) {
-                    self.cfg.taille = (taille as f64 * 100.0).round() / 100.0;
-                    changed = true;
-                }
-                note(ui, &format!("Entre {} et {} pour cette espèce.", metres(sp.min), metres(sp.max)));
-                let mut corpulence = self.cfg.corpulence as f32;
-                if slider(ui, "Corpulence", self.cfg.build_label(), &mut corpulence, 0.0..=1.0) {
-                    self.cfg.corpulence = (corpulence as f64 * 50.0).round() / 50.0;
-                    changed = true;
-                }
-                changed |= swatches(ui, "Couleur de peau", a.peaux_de(&self.cfg), &mut self.cfg.peau);
-                changed |= selector(ui, "Forme de tête", &options(&a.FORMES_TETE), &mut self.cfg.forme_tete);
-            }
-            Tab::Face => {
-                changed |= selector(ui, "Yeux", &options(&a.YEUX), &mut self.cfg.yeux);
-                changed |= swatches(ui, "Couleur des yeux", &a.PAL_YEUX, &mut self.cfg.couleur_yeux);
-                if traits.regard.as_deref() == Some("lumineux") {
-                    note(ui, "Regard lumineux sans pupille : la teinte vient de la variante.");
-                }
-                changed |= selector(ui, "Bouche", &options(&a.BOUCHES), &mut self.cfg.bouche);
-                if traits.canines.is_some() {
-                    note(ui, "Canines inférieures saillantes ajoutées par l’espèce.");
-                }
-                changed |= selector(ui, "Marques", &options(&a.MARQUES), &mut self.cfg.marques);
-            }
-            Tab::Hair => {
-                changed |= selector(ui, "Coiffure", &options(&a.COIFFURES), &mut self.cfg.coiffure);
-                if traits.coiffure_forcee.is_some() {
-                    note(ui, "Imposée par la variante.");
-                }
-                changed |= swatches(ui, "Couleur de cheveux", &a.PAL_CHEVEUX, &mut self.cfg.couleur_cheveux);
-                changed |= selector(ui, "Barbe", &options(&a.BARBES), &mut self.cfg.barbe);
-                if traits.barbe_forcee.is_some() {
-                    note(ui, "Pilosité imposante : imposée par la variante.");
-                }
-            }
-            Tab::Outfit => {
-                changed |= selector(ui, "Vêtements de base", &options(&a.TENUES), &mut self.cfg.tenue);
-                changed |= swatches(ui, "Couleur de tenue", &a.PAL_TENUE, &mut self.cfg.couleur_tenue);
-            }
-        }
-        if changed || souche {
-            self.cfg.retouch(souche);
-        }
-
-        ui.add_space(10.0_f32);
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("Aucun trait n’est définitif avant le baptême.").size(12.0_f32).color(INK_DIM));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ghost_button(ui, "Tirer au sort").clicked() {
-                    let dice = &mut self.dice;
-                    self.cfg = atlas().aleatoire(&mut || dice.roll(), None);
-                }
-            });
-        });
+        draw_forge_contents(ui, &mut self.cfg, &mut self.tab, &mut self.dice);
     }
 
     /* ---------------------------------------------------------------- étape 2 : le râtelier */
@@ -524,6 +427,112 @@ impl HeroCreator {
             ui.label(egui::RichText::new(refusal).size(13.0_f32).color(DANGER));
         }
     }
+}
+
+/// Contenu partagé des 5 onglets de la Forge (réutilisé par la Fontaine des Âmes). Renvoie `true` si l'apparence a changé.
+pub(crate) fn draw_forge_contents(ui: &mut egui::Ui, cfg: &mut Appearance, active_tab: &mut Tab, dice: &mut Dice) -> bool {
+    let a = atlas();
+    ui.horizontal(|ui| {
+        for (tab, label) in Tab::ALL {
+            let on = tab == *active_tab;
+            let text = egui::RichText::new(label.to_uppercase()).size(11.5_f32).strong().color(if on { GOLD_BRIGHT } else { INK_DIM });
+            let button = egui::Button::new(text)
+                .fill(if on { CASE_ON } else { CASE })
+                .stroke(egui::Stroke::new(1.0_f32, if on { GOLD } else { EDGE }));
+            if ui.add(button).clicked() {
+                *active_tab = tab;
+            }
+        }
+    });
+    ui.add_space(4.0_f32);
+
+    let traits = a.traits_de(cfg);
+    let mut changed = false;
+    let mut souche = false;
+    match *active_tab {
+        Tab::Species => {
+            let mut picked = None;
+            let especes: Vec<_> = a.especes().collect();
+            grid(ui, 2, especes.len(), |ui, i, width| {
+                let e = especes[i];
+                if case(ui, width, &e.nom, Some(&metres(e.taille)), e.id == cfg.espece).clicked() {
+                    picked = Some(e.id.clone());
+                }
+            });
+            if let Some(id) = picked {
+                *cfg = a.defaut(&id);
+                changed = true;
+            }
+            let sp = cfg.species();
+            let names: Vec<(String, String)> = sp.variantes.iter().enumerate().map(|(i, v)| (i.to_string(), v.nom.clone())).collect();
+            let mut variante = cfg.variante.to_string();
+            if selector(ui, "Variante", &names, &mut variante) {
+                cfg.variante = variante.parse().unwrap_or(0);
+                souche = true;
+            }
+            note(ui, "Chaque variante est une sous-race : silhouette, carnation et appendices lui sont propres.");
+            ui.label(egui::RichText::new(&sp.attribut).size(12.0_f32).color(INK_SOFT));
+        }
+        Tab::Body => {
+            let sp = cfg.species();
+            let mut taille = cfg.taille as f32;
+            let label = metres(cfg.taille);
+            if slider(ui, "Taille", &label, &mut taille, sp.min as f32..=sp.max as f32) {
+                cfg.taille = (taille as f64 * 100.0).round() / 100.0;
+                changed = true;
+            }
+            note(ui, &format!("Entre {} et {} pour cette espèce.", metres(sp.min), metres(sp.max)));
+            let mut corpulence = cfg.corpulence as f32;
+            if slider(ui, "Corpulence", cfg.build_label(), &mut corpulence, 0.0..=1.0) {
+                cfg.corpulence = (corpulence as f64 * 50.0).round() / 50.0;
+                changed = true;
+            }
+            changed |= swatches(ui, "Couleur de peau", a.peaux_de(cfg), &mut cfg.peau);
+            changed |= selector(ui, "Forme de tête", &options(&a.FORMES_TETE), &mut cfg.forme_tete);
+        }
+        Tab::Face => {
+            changed |= selector(ui, "Yeux", &options(&a.YEUX), &mut cfg.yeux);
+            changed |= swatches(ui, "Couleur des yeux", &a.PAL_YEUX, &mut cfg.couleur_yeux);
+            if traits.regard.as_deref() == Some("lumineux") {
+                note(ui, "Regard lumineux sans pupille : la teinte vient de la variante.");
+            }
+            changed |= selector(ui, "Bouche", &options(&a.BOUCHES), &mut cfg.bouche);
+            if traits.canines.is_some() {
+                note(ui, "Canines inférieures saillantes ajoutées par l’espèce.");
+            }
+            changed |= selector(ui, "Marques", &options(&a.MARQUES), &mut cfg.marques);
+        }
+        Tab::Hair => {
+            changed |= selector(ui, "Coiffure", &options(&a.COIFFURES), &mut cfg.coiffure);
+            if traits.coiffure_forcee.is_some() {
+                note(ui, "Imposée par la variante.");
+            }
+            changed |= swatches(ui, "Couleur de cheveux", &a.PAL_CHEVEUX, &mut cfg.couleur_cheveux);
+            changed |= selector(ui, "Barbe", &options(&a.BARBES), &mut cfg.barbe);
+            if traits.barbe_forcee.is_some() {
+                note(ui, "Pilosité imposante : imposée par la variante.");
+            }
+        }
+        Tab::Outfit => {
+            changed |= selector(ui, "Vêtements de base", &options(&a.TENUES), &mut cfg.tenue);
+            changed |= swatches(ui, "Couleur de tenue", &a.PAL_TENUE, &mut cfg.couleur_tenue);
+        }
+    }
+    if changed || souche {
+        cfg.retouch(souche);
+    }
+
+    ui.add_space(10.0_f32);
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new("Aucun trait n’est définitif avant le baptême.").size(12.0_f32).color(INK_DIM));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ghost_button(ui, "Tirer au sort").clicked() {
+                *cfg = atlas().aleatoire(&mut || dice.roll(), None);
+                changed = true;
+            }
+        });
+    });
+    changed || souche
 }
 
 /* -------------------------------------------------------------------- aperçu tournant */

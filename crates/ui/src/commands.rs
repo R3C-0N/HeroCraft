@@ -100,6 +100,8 @@ pub enum Command {
     Cinematic(Option<String>),
     /// Envoie un événement du jeu (`nom clé=valeur…`), qui peut déclencher une cinématique
     Event(String),
+    /// Ouvre le créateur du Néant (éventuellement directement à un jalon)
+    VoidCreator(Option<String>),
 }
 
 /// Une commande : nom, arguments, description (affichés par `/help`)
@@ -173,6 +175,11 @@ pub(crate) const COMMANDS: &[CommandHelp] = &[
     CommandHelp { name: "list", usage: "/list", description: "List the players online" },
     CommandHelp { name: "clear", usage: "/clear", description: "Clear the chat" },
     CommandHelp { name: "cinematic", usage: "/cinematic [name]", description: "List the cinematics, or play one (Tab completes the name)" },
+    CommandHelp {
+        name: "void_creator",
+        usage: "/void_creator [stone|path|fountain|arena|rift]",
+        description: "Open the playable Void Stone character creator (optionally jumping to a phase)",
+    },
     CommandHelp {
         name: "event",
         usage: "/event <name> [key=value ...]",
@@ -314,6 +321,8 @@ pub fn parse(line: &str) -> Result<Command, String> {
         }
         ("cinematic" | "cine", []) => Command::Cinematic(None),
         ("cinematic" | "cine", [id]) => Command::Cinematic(Some(id.to_string())),
+        ("void_creator", []) => Command::VoidCreator(None),
+        ("void_creator", [phase]) => Command::VoidCreator(Some(phase.to_string())),
         ("event", [_, ..]) => {
             if args[1..].iter().any(|a| !a.contains('=') || a.starts_with('=')) {
                 return Err(wrong("Tags are written key=value"));
@@ -436,6 +445,7 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
             "weather" | "meteo" => ["clear", "cloudy", "rain", "storm", "snow", "auto"].map(String::from).to_vec(),
             "season" | "saison" => ["spring", "summer", "autumn", "winter"].map(String::from).to_vec(),
             "cinematic" | "cine" => sources.cinematics.to_vec(),
+            "void_creator" => ["stone", "path", "fountain", "arena", "rift"].map(String::from).to_vec(),
             _ => Vec::new(),
         },
         [command, sub] if command.eq_ignore_ascii_case("time") && sub.eq_ignore_ascii_case("set") => {

@@ -157,6 +157,14 @@ pub(crate) struct State {
     effects: crate::effects::EffectRenderer,
     /// Cartes de papier découpé des cinématiques
     cards: crate::paper_cards::CardRenderer,
+    /// Créateur du Néant (espace plat sur mesure avant la 1re vision)
+    void_creator: crate::void_creator::VoidCreatorRenderer,
+    void_mode: bool,
+    portal_active: bool,
+    portal_color: wgpu::Texture,
+    portal_color_view: wgpu::TextureView,
+    portal_msaa_view: Option<wgpu::TextureView>,
+    portal_depth_view: wgpu::TextureView,
 
     // Pipeline Planète & Voxels 3D
     pub render_pipeline: wgpu::RenderPipeline,
@@ -674,6 +682,9 @@ impl State {
         let precipitation = crate::precipitation::Precipitation::new(&device, &atmosphere.scene_layout, scene_target, integrated_gpu);
         let effects = crate::effects::EffectRenderer::new(&device, &queue, &atmosphere.scene_layout, scene_target);
         let cards = crate::paper_cards::CardRenderer::new(&device, &queue, scene_target, crate::paper_cards::CardImages::empty());
+        let mut void_creator = crate::void_creator::VoidCreatorRenderer::new(&device, &queue, scene_target);
+        let (portal_color, portal_color_view, portal_msaa_view, portal_depth_view) = Self::create_portal_targets(&device, scene_target);
+        void_creator.set_external_texture(&device, "rift_portal", &portal_color_view);
 
         // -------------------------------------------------------------
         // Rendu Interface Utilisateur egui
@@ -706,6 +717,13 @@ impl State {
             precipitation,
             effects,
             cards,
+            void_creator,
+            void_mode: false,
+            portal_active: false,
+            portal_color,
+            portal_color_view,
+            portal_msaa_view,
+            portal_depth_view,
             render_pipeline: scene_pipelines.terrain,
             render_pipeline_layout,
             terrain_pipeline_layout,
@@ -758,6 +776,52 @@ impl State {
     /// il faut relancer le jeu
     pub(crate) fn device_lost(&self) -> bool {
         self.device_lost.load(Ordering::Relaxed)
+    }
+
+    fn create_portal_targets(
+        device: &wgpu::Device,
+        target: SceneTarget,
+    ) -> (wgpu::Texture, wgpu::TextureView, Option<wgpu::TextureView>, wgpu::TextureView) {
+        const PORTAL_SIZE: u32 = 768;
+        let size = wgpu::Extent3d { width: PORTAL_SIZE, height: PORTAL_SIZE, depth_or_array_layers: 1 };
+        let color = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Portal Planet Color"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: target.format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let color_view = color.create_view(&wgpu::TextureViewDescriptor::default());
+        let msaa_view = (target.sample_count > 1).then(|| {
+            device
+                .create_texture(&wgpu::TextureDescriptor {
+                    label: Some("Portal Planet MSAA"),
+                    size,
+                    mip_level_count: 1,
+                    sample_count: target.sample_count,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: target.format,
+                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                    view_formats: &[],
+                })
+                .create_view(&wgpu::TextureViewDescriptor::default())
+        });
+        let depth_view = device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: Some("Portal Planet Depth"),
+                size,
+                mip_level_count: 1,
+                sample_count: target.sample_count,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Depth32Float,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            })
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        (color, color_view, msaa_view, depth_view)
     }
 
     fn create_depth_texture(
@@ -828,6 +892,9 @@ impl State {
         self.precipitation.set_target(device, target);
         self.effects.set_target(device, target);
         self.cards.set_target(device, target);
+        self.void_creator.set_target(device, target);
+        (self.portal_color, self.portal_color_view, self.portal_msaa_view, self.portal_depth_view) = Self::create_portal_targets(device, target);
+        self.void_creator.set_external_texture(device, "rift_portal", &self.portal_color_view);
         log::info!("Anti-Aliasing MSAA : sample_count = {}, cible HDR : {}", sample_count, target.describe());
         herocraft_common::profiler::set_meta("msaa_sample_count", sample_count.to_string());
         crate::benchmark::set_meta("Cible HDR", target.describe());
@@ -1188,6 +1255,25 @@ impl State {
         &self.cards.layers
     }
 
+    pub(crate) fn set_void_mode(&mut self, active: bool) {
+        self.void_mode = active;
+    }
+
+    pub(crate) fn set_portal_active(&mut self, active: bool) {
+        self.portal_active = active;
+    }
+
+    pub(crate) fn clear_time_freeze(&mut self) {
+        self.time_frozen = false;
+        self.frozen = 0.0;
+        self.frozen_clock = 0.0;
+    }
+
+    pub(crate) fn sync_void_creator(&mut self, creator: &mut crate::void_creator::VoidCreator) {
+        let aspect = (self.size.width.max(1) as f32) / (self.size.height.max(1) as f32);
+        creator.sync_renderer(&self.device, &self.queue, &mut self.void_creator, aspect);
+    }
+
     pub(crate) fn render(
         &mut self,
         paint_jobs: &[egui::ClippedPrimitive],
@@ -1241,56 +1327,123 @@ impl State {
         let timer_queries = self.gpu_timer.as_ref().and_then(|t| t.query_set());
         let timer_inside_passes = self.gpu_timer.as_ref().is_some_and(|t| t.inside_passes);
 
-        // 0. Tables de l'atmosphère (seulement si la planète ou les réglages ont changé), puis
-        // ombres : cascades du relief et carte des nuages, vues depuis le soleil
-        self.atmosphere.encode_luts(&mut encoder);
-        // Dessins du relief de la passe 3D quand ils sont triés sur le GPU
+        // 0. Pré-passes du Créateur du Néant (miroir Fontaine) et tables/ombres planétaires (monde normal ou fenêtre du Portail)
+        if self.void_mode {
+            self.void_creator.encode_prepasses(&mut encoder);
+        }
         let mut main_terrain: Option<crate::terrain_pool::PreparedDraws> = None;
-        // Os des créatures appliqués sur le GPU, avant les ombres et la passe 3D qui lisent leurs sommets
-        self.creatures.encode_skinning(&mut encoder);
-        {
-            herocraft_common::prof_scope!("render::encode_shadows");
-            // Le relief, positions seules ; les créatures portent leur ombre dans la cascade proche
-            // Au plus un dessin par morceau et par passe : chaque cascade, puis la passe 3D
-            let mut terrain: Vec<Option<crate::terrain_pool::PreparedDraws>> = (0..self.shadows.cascade_count()).map(|_| None).collect();
-            if self.terrain_pool.gpu_culling() {
-                // Tri sur le GPU : chaque cascade redessinée, puis la passe 3D
-                herocraft_common::prof_scope!("render::terrain_gpu_cull");
-                let cascades = self.shadows.cascades_to_draw();
-                let mut passes: Vec<_> = cascades.iter().filter_map(|&i| self.shadows.cull_pass(i)).collect();
-                passes.push(self.terrain_cull.map_or_else(crate::terrain_pool::CullPass::everything, |c| c.gpu_pass()));
-                let mut draws = self.terrain_pool.cull(&self.device, &self.queue, &mut encoder, &mut passes);
-                main_terrain = draws.pop();
-                for (i, d) in cascades.into_iter().zip(draws) {
-                    terrain[i] = Some(d);
+        if !self.void_mode || self.portal_active {
+            self.atmosphere.encode_luts(&mut encoder);
+            self.creatures.encode_skinning(&mut encoder);
+            {
+                herocraft_common::prof_scope!("render::encode_shadows");
+                let mut terrain: Vec<Option<crate::terrain_pool::PreparedDraws>> = (0..self.shadows.cascade_count()).map(|_| None).collect();
+                if self.terrain_pool.gpu_culling() {
+                    herocraft_common::prof_scope!("render::terrain_gpu_cull");
+                    let cascades = self.shadows.cascades_to_draw();
+                    let mut passes: Vec<_> = cascades.iter().filter_map(|&i| self.shadows.cull_pass(i)).collect();
+                    passes.push(self.terrain_cull.map_or_else(crate::terrain_pool::CullPass::everything, |c| c.gpu_pass()));
+                    let mut draws = self.terrain_pool.cull(&self.device, &self.queue, &mut encoder, &mut passes);
+                    main_terrain = draws.pop();
+                    for (i, d) in cascades.into_iter().zip(draws) {
+                        terrain[i] = Some(d);
+                    }
+                } else {
+                    self.terrain_pool.begin_frame(&self.device, self.lod_draw_list.len() * (self.shadows.cascade_count() + 1));
+                    for i in self.shadows.cascades_to_draw() {
+                        let meshes = self
+                            .lod_draw_list
+                            .iter()
+                            .filter_map(|id| self.lod_gpu_meshes.get(id))
+                            .filter(|m| self.shadows.touches(i, m.center, m.radius));
+                        terrain[i] = Some(self.terrain_pool.prepare_draws(&self.queue, meshes.map(|m| &m.slot)));
+                    }
                 }
-            } else {
-                self.terrain_pool.begin_frame(&self.device, self.lod_draw_list.len() * (self.shadows.cascade_count() + 1));
-                for i in self.shadows.cascades_to_draw() {
-                    let meshes = self
-                        .lod_draw_list
-                        .iter()
-                        .filter_map(|id| self.lod_gpu_meshes.get(id))
-                        .filter(|m| self.shadows.touches(i, m.center, m.radius));
-                    terrain[i] = Some(self.terrain_pool.prepare_draws(&self.queue, meshes.map(|m| &m.slot)));
-                }
+                let clouds = (self.num_cloud_indices > 0).then_some((
+                    &self.cloud_vertex_buffer,
+                    &self.cloud_weather_buffer,
+                    &self.cloud_index_buffer,
+                    self.num_cloud_indices,
+                ));
+                let timestamps = timer_queries.map(|q| (q, gpu_timer::TS_SHADOW_BEGIN, gpu_timer::TS_SHADOW_END));
+                self.shadows.encode(
+                    &mut encoder,
+                    &self.camera_bind_group,
+                    &self.terrain_pool,
+                    &terrain,
+                    if self.void_mode { None } else { self.creatures.shadow_caster() },
+                    clouds,
+                    timestamps,
+                );
             }
-            let clouds = (self.num_cloud_indices > 0).then_some((
-                &self.cloud_vertex_buffer,
-                &self.cloud_weather_buffer,
-                &self.cloud_index_buffer,
-                self.num_cloud_indices,
-            ));
-            let timestamps = timer_queries.map(|q| (q, gpu_timer::TS_SHADOW_BEGIN, gpu_timer::TS_SHADOW_END));
-            self.shadows.encode(
-                &mut encoder,
-                &self.camera_bind_group,
-                &self.terrain_pool,
-                &terrain,
-                self.creatures.shadow_caster(),
-                clouds,
-                timestamps,
-            );
+        }
+
+        // 0 bis. Rendu hors-écran de la vraie planète à travers la fenêtre du Portail
+        if self.void_mode && self.portal_active {
+            let (p_view, p_resolve, p_store) = match &self.portal_msaa_view {
+                Some(msaa) => (msaa, Some(&self.portal_color_view), wgpu::StoreOp::Discard),
+                None => (&self.portal_color_view, None, wgpu::StoreOp::Store),
+            };
+            let mut portal_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                multiview_mask: None,
+                label: Some("Portal Planet Render Pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    depth_slice: None,
+                    view: p_view,
+                    resolve_target: p_resolve,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color { r: 0.04, g: 0.08, b: 0.16, a: 1.0 }),
+                        store: p_store,
+                    },
+                })],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.portal_depth_view,
+                    depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard }),
+                    stencil_ops: None,
+                }),
+                occlusion_query_set: None,
+                timestamp_writes: None,
+            });
+            if let Some(draws) = main_terrain.take() {
+                portal_pass.set_pipeline(&self.render_pipeline);
+                portal_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                portal_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
+                portal_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
+                self.terrain_pool.draw(&mut portal_pass, &draws, true);
+            } else if !self.terrain_pool.gpu_culling() {
+                let (meshes, eye, cull) = (&self.lod_gpu_meshes, self.camera_eye, self.terrain_cull);
+                self.lod_visible_list.clear();
+                self.lod_visible_list.extend(
+                    self.lod_draw_list
+                        .iter()
+                        .copied()
+                        .filter(|id| meshes.get(id).is_some_and(|m| cull.is_none_or(|c| c.is_visible(m.center, m.radius, m.max_radius)))),
+                );
+                if !self.lod_visible_list.is_empty() {
+                    let draws = self.terrain_pool.prepare_draws(
+                        &self.queue,
+                        self.lod_visible_list.iter().filter_map(|id| self.lod_gpu_meshes.get(id)).map(|m| &m.slot),
+                    );
+                    portal_pass.set_pipeline(&self.render_pipeline);
+                    portal_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                    portal_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
+                    portal_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
+                    self.terrain_pool.draw(&mut portal_pass, &draws, true);
+                }
+                let _ = eye;
+            }
+            self.creatures.draw(&mut portal_pass, &self.atmosphere.scene_bind_group, &self.shadows.receiver_bind_group);
+            portal_pass.set_pipeline(&self.sky_pipeline);
+            portal_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+            portal_pass.draw(0..3, 0..1);
+            if self.num_cloud_indices > 0 {
+                portal_pass.set_pipeline(&self.cloud_pipeline);
+                portal_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                portal_pass.set_vertex_buffer(0, self.cloud_vertex_buffer.slice(..));
+                portal_pass.set_vertex_buffer(1, self.cloud_weather_buffer.slice(..));
+                portal_pass.set_index_buffer(self.cloud_index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+                portal_pass.draw_indexed(0..self.num_cloud_indices, 0, 0..1);
+            }
         }
 
         // 1. Passe 3D HDR (Ciel étoilé + Soleil + Halo atmosphérique + Planète & Voxels avec MSAA 4x si supporté)
@@ -1327,6 +1480,9 @@ impl State {
 
             // 1.a. Relief planétaire & Voxels, du plus proche au plus lointain : le test de
             // profondeur précoce élimine les fragments cachés avant d'exécuter le shader
+            if self.void_mode {
+                self.void_creator.draw(&mut render_pass);
+            } else {
             // Les morceaux hors du champ de vision ou sous l'horizon ne sont pas dessinés
             if let Some(draws) = main_terrain.take() {
                 render_pass.set_pipeline(&self.render_pipeline);
@@ -1408,10 +1564,11 @@ impl State {
 
             // 1.d bis. Effets des compétences, lueurs ajoutées avant le bloom
             self.effects.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
+            }
         }
 
         // 1.e. Rayons crépusculaires : l'air à l'ombre du relief et des nuages ne diffuse pas le soleil
-        {
+        if !self.void_mode {
             herocraft_common::prof_scope!("render::encode_god_rays");
             let timestamps = timer_queries.map(|q| (q, gpu_timer::TS_GOD_RAYS_BEGIN, gpu_timer::TS_GOD_RAYS_END));
             self.atmosphere.encode_god_rays(&mut encoder, self.post.hdr_view(), &self.shadows.receiver_bind_group, timestamps);

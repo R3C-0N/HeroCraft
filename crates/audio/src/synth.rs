@@ -574,6 +574,77 @@ fn fade_tail(buf: &mut [f32], seconds: f32) {
     }
 }
 
+/// Tintement cristallin du Néant (Pierre du Néant, Fontaine, éveil)
+pub(crate) fn void_chime(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0xA91D);
+    let length = 1.15;
+    let mut out = vec![0.0; samples(length)];
+    let f0 = 330.0 * (0.97 + 0.06 * rng.unit());
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let env = envelope(t, 0.015, 0.38);
+        let h1 = (TAU * f0 * t).sin();
+        let h2 = (TAU * f0 * 1.498 * t).sin() * 0.55;
+        let h3 = (TAU * f0 * 2.0 * t).sin() * 0.32 * (-t * 2.5).exp();
+        *s = (h1 + h2 + h3) * env;
+    }
+    fade_tail(&mut out, 0.12);
+    normalize(out, 0.45)
+}
+
+/// Dalle du Néant qui s'assemble sous le pas
+pub(crate) fn void_tile(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0x71DE);
+    let length = 0.22;
+    let mut out = vec![0.0; samples(length)];
+    let mut band = BandPass::new();
+    let f = 520.0 + 180.0 * rng.unit();
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let click = band.process(rng.next(), 1600.0, 2.2) * envelope(t, 0.002, 0.025);
+        let chime = (TAU * f * t).sin() * envelope(t, 0.004, 0.075);
+        *s = 0.35 * click + 0.85 * chime;
+    }
+    fade_tail(&mut out, 0.03);
+    normalize(out, 0.38)
+}
+
+/// Résonance d'une statue de voie sélectionnée sur la Roue
+pub(crate) fn void_select(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0x5E1E);
+    let length = 0.95;
+    let mut out = vec![0.0; samples(length)];
+    let f = 220.0 * (0.98 + 0.04 * rng.unit());
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let env = envelope(t, 0.008, 0.30);
+        let bell = (TAU * f * t).sin() + 0.65 * (TAU * f * 1.5 * t).sin() + 0.4 * (TAU * f * 2.5 * t).sin();
+        *s = bell * env;
+    }
+    fade_tail(&mut out, 0.12);
+    normalize(out, 0.6)
+}
+
+/// Traversée lumineuse de la Brèche vers la 1re vision
+pub(crate) fn void_rift(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0x81F7);
+    let length = 1.1;
+    let mut out = vec![0.0; samples(length)];
+    let mut band = BandPass::new();
+    let mut phase = 0.0_f32;
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let x = t / length;
+        let f = 140.0 + 380.0 * x;
+        phase += TAU * f / SAMPLE_RATE as f32;
+        let sweep = band.process(rng.next(), 240.0 + 2200.0 * x, 1.3) * (x * std::f32::consts::PI).sin();
+        let choir = (phase.sin() + 0.5 * (phase * 1.5).sin()) * envelope(t, 0.08, 0.45);
+        *s = 0.65 * sweep + 0.55 * choir;
+    }
+    fade_tail(&mut out, 0.18);
+    normalize(out, 0.72)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -602,6 +673,10 @@ mod tests {
         check(&bird_song(1), "oiseau");
         check(&cricket_chirps(1), "grillons");
         check(&wind_loop(4.0, 1), "vent");
+        check(&void_chime(1), "carillon du néant");
+        check(&void_tile(1), "dalle du néant");
+        check(&void_select(1), "choix de voie");
+        check(&void_rift(1), "traversée de la brèche");
     }
 
     #[test]

@@ -10,6 +10,39 @@ impl App {
             UiAction::Vision(true) if self.vision.is_none() => self.enter_vision(),
             UiAction::Vision(false) => self.leave_vision(),
             UiAction::Vision(true) => {}
+            UiAction::VoidCreator(target) => {
+                self.cinematics.request_skip();
+                if self.vision.is_some() && self.net.is_none() && self.hosted.is_none() {
+                    self.leave_vision();
+                }
+                if let Some(mut old_vc) = self.void_creator.take() {
+                    void_creator::restore_planet_stone(
+                        &mut old_vc,
+                        &mut self.camera,
+                        &self.generator,
+                        &mut self.lod_manager,
+                        &mut self.void_sites,
+                        &mut self.state,
+                        &mut self.client_weather,
+                    );
+                }
+                let mut vc = void_creator::VoidCreator::new();
+                if let Some(t) = target {
+                    vc.jump_to_phase(Some(&t.as_arg()));
+                }
+                self.camera.release_inputs();
+                self.ui_state.in_main_menu = false;
+                self.ui_state.set_inventory_open(false);
+                self.ui_state.set_skills_open(false);
+                self.ui_state.set_map_open(false);
+                self.ui_state.trade = None;
+                self.ui_state.creator = None;
+                self.ui_state.chat.close();
+                self.ui_state.set_settings_open(false);
+                let void_world = vc.uses_void_world();
+                self.void_creator = Some(vc);
+                self.state.set_void_mode(void_world);
+            }
             UiAction::LegendSealed => self.seal_legend(),
             UiAction::Respawn => self.respawn(),
             UiAction::ResumeGame => {
@@ -99,8 +132,113 @@ impl App {
         }
     }
 
+    fn find_vision_entry(&self, culture: herocraft_world::Culture) -> Option<herocraft_world::VisionEntry> {
+        let geometry = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64);
+        if let Some(entry) = geometry
+            .block_at_point(self.camera.player_pos.as_dvec3())
+            .and_then(|at| self.generator.vision_entry(at.face, at.x, at.z, VISION_TEMPLE_BLOCKS, culture))
+        {
+            return Some(entry);
+        }
+        let mid = herocraft_world::FACE_BLOCKS / 2;
+        herocraft_common::PlanetFace::ALL
+            .into_iter()
+            .find_map(|face| self.generator.vision_entry(face, mid, mid, herocraft_world::FACE_BLOCKS, culture))
+    }
+
+    /// Prépare dans le portail de la Brèche le vrai champ de bataille de la Vision (ville assiégée + soldats figés, figé à 8h).
+    pub(super) fn prepare_vision_portal(&mut self) {
+        if self.net.is_some() || self.hosted.is_some() {
+            let Self { void_creator, camera, generator, lod_manager, state, client_weather, .. } = self;
+            if let Some(vc) = void_creator.as_mut() {
+                void_creator::ensure_portal_vista(vc, camera, generator, lod_manager, state, client_weather);
+            }
+            return;
+        }
+        let Some(culture) = self.void_creator.as_ref().map(|vc| vc.selected_culture()) else { return };
+        let Some(entry) = self.find_vision_entry(culture) else {
+            let Self { void_creator, camera, generator, lod_manager, state, client_weather, .. } = self;
+            if let Some(vc) = void_creator.as_mut() {
+                void_creator::ensure_portal_vista(vc, camera, generator, lod_manager, state, client_weather);
+            }
+            return;
+        };
+
+        let geometry = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64);
+        let block = geometry.block_height as f32;
+        let feet = geometry.corner(entry.feet.face, entry.feet.x as f64 + 0.5, entry.feet.y as f64, entry.feet.z as f64 + 0.5).as_vec3();
+
+        if self.vision.is_none() {
+            save_terrain_edits(&self.lod_manager);
+            let back = self.camera.player_pos;
+            switch_epoch(
+                Some(entry.holder),
+                feet,
+                Some(back),
+                &mut self.vision,
+                &mut self.generator,
+                &mut self.lod_manager,
+                &mut self.camera,
+                &mut self.state,
+            );
+            self.camera.teleport(feet, &self.generator);
+            if self.tutorial.is_none() {
+                self.tutorial = begin_vision_tutorial(
+                    feet,
+                    &self.camera,
+                    &self.generator,
+                    &mut self.lod_manager,
+                    &mut self.ui_state,
+                    Some((&mut self.solo_creatures, &self.creature_registry)),
+                );
+            }
+        }
+
+        let up = feet.normalize_or_zero();
+        let (east, north) = herocraft_common::tangent_frame(up);
+        let gate_yaw = self.tutorial.as_ref().and_then(|t| t.charge.as_ref()).map(|c| c.facing_gate(feet)).unwrap_or(0.0);
+        self.camera.player_yaw = gate_yaw;
+        let forward = (north * gate_yaw.cos() + east * gate_yaw.sin()).normalize_or(north);
+        let right = forward.cross(up).normalize_or(east);
+
+        self.client_weather.model.forced = Some(herocraft_world::WeatherKind::Clear);
+        self.client_weather.sample = None;
+        self.state.clear_time_freeze();
+        if let Some(t_8h) = herocraft_world::sky::time_for_local_hour(self.state.simulated_time, up, 8.0) {
+            self.state.simulated_time = t_8h;
+            if let Some(vc) = self.void_creator.as_mut() {
+                vc.frozen_sun_time = Some(t_8h);
+            }
+        }
+
+        let back_dir = (feet - forward * (9.0 * block)).normalize_or(up);
+        let back_r = self.camera.ground_radius_at(back_dir, &self.generator);
+        let muster_r = feet.length();
+        let vista_base = feet + up * (back_r - muster_r).max(0.0);
+
+        self.camera.lod_focus = Some(feet);
+        self.lod_manager.warm_ground_view(feet, &self.generator);
+        for _ in 0..32 {
+            self.state.sync_lod_meshes(&self.lod_manager);
+            if !self.state.has_pending_lod_uploads() {
+                break;
+            }
+        }
+
+        if let Some(vc) = self.void_creator.as_mut() {
+            vc.portal_vista = Some(void_creator::PortalVista { center: vista_base, up, forward, right, block });
+        }
+    }
+
     /// Entre dans la vision du temple le plus proche, s'il y en a un
     fn enter_vision(&mut self) {
+        let culture = self
+            .ui_state
+            .legend
+            .as_ref()
+            .and_then(|l| herocraft_world::Culture::from_espece_id(&l.appearance.espece))
+            .unwrap_or(herocraft_world::Culture::Humains);
+        let entry = self.find_vision_entry(culture);
         let Self {
             camera,
             generator,
@@ -116,14 +254,6 @@ impl App {
             ..
         } = self;
         let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
-        let culture = ui_state
-            .legend
-            .as_ref()
-            .and_then(|l| herocraft_world::Culture::from_espece_id(&l.appearance.espece))
-            .unwrap_or(herocraft_world::Culture::Humains);
-        let entry = geometry
-            .block_at_point(camera.player_pos.as_dvec3())
-            .and_then(|at| generator.vision_entry(at.face, at.x, at.z, VISION_TEMPLE_BLOCKS, culture));
         match entry {
             Some(entry) => {
                 info!(
@@ -143,6 +273,9 @@ impl App {
                     *tutorial =
                         begin_vision_tutorial(feet, camera, generator, lod_manager, ui_state, Some((solo_creatures, creature_registry)));
                     state.sync_lod_meshes(lod_manager);
+                }
+                if let Some(yaw) = tutorial.as_ref().and_then(|t| t.charge.as_ref()).map(|c| c.facing_gate(feet)) {
+                    camera.player_yaw = yaw;
                 }
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::VISION_ENTERED));
                 block_interaction.invalidate();
@@ -220,6 +353,59 @@ impl App {
         ui_state.set_legend(Some(legend));
         ui_state.creator = creator;
         camera.hero_height = hero_height(ui_state);
+    }
+
+    /// Légende achevée dans le Créateur du Néant : enregistrement, sync serveur et entrée en vision
+    pub(super) fn complete_void_creator(&mut self, legend: herocraft_common::hero::Legend) {
+        let online = self.ui_state.multiplayer.status != NetStatus::Solo && self.hosted.is_none();
+        let file = legend_file(self.current_seed, online);
+        if let Err(e) = save_legend(&file, &legend) {
+            warn!("Légende non enregistrée dans {} : {}", file.display(), e);
+        }
+        if let Some(client) = self.net.as_mut() {
+            client.send_legend(&legend);
+        }
+        info!(
+            "Légende forgée dans le Néant : {} ({} · {}, {:.2} m).",
+            legend.appearance.nom,
+            legend.appearance.species().nom,
+            legend.class.label(),
+            legend.appearance.taille
+        );
+        self.ui_state.set_legend(Some(legend));
+        self.camera.hero_height = hero_height(&self.ui_state);
+        self.state.set_portal_active(false);
+        self.state.set_void_mode(false);
+        self.camera.cinematic = None;
+        self.camera.lod_focus = None;
+        self.client_weather.model.forced = None;
+        self.client_weather.sample = None;
+        self.audio.reset_player();
+        if !online && !self.ui_state.in_main_menu {
+            if self.vision.is_some() {
+                if self.tutorial.is_none() {
+                    let feet = self.camera.player_pos;
+                    self.tutorial = begin_vision_tutorial(
+                        feet,
+                        &self.camera,
+                        &self.generator,
+                        &mut self.lod_manager,
+                        &mut self.ui_state,
+                        Some((&mut self.solo_creatures, &self.creature_registry)),
+                    );
+                    self.state.sync_lod_meshes(&self.lod_manager);
+                }
+                let feet = self.camera.player_pos;
+                if let Some(yaw) = self.tutorial.as_ref().and_then(|t| t.charge.as_ref()).map(|c| c.facing_gate(feet)) {
+                    self.camera.player_yaw = yaw;
+                }
+                self.camera.teleport(feet, &self.generator);
+                self.cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::VISION_ENTERED));
+                self.block_interaction.invalidate();
+            } else {
+                self.enter_vision();
+            }
+        }
     }
 
     /// Réapparition après la mort : au point d'apparition, ou dans le souvenir au dernier point
@@ -467,6 +653,18 @@ impl App {
         self.ui_state.set_map_open(false);
         self.ui_state.trade = None;
         self.ui_state.creator = None;
+        if let Some(mut old_vc) = self.void_creator.take() {
+            void_creator::restore_planet_stone(
+                &mut old_vc,
+                &mut self.camera,
+                &self.generator,
+                &mut self.lod_manager,
+                &mut self.void_sites,
+                &mut self.state,
+                &mut self.client_weather,
+            );
+        }
+        self.state.set_void_mode(false);
         self.ui_state.chat.close();
         self.ui_state.set_settings_open(false);
         self.ui_state.in_main_menu = true;

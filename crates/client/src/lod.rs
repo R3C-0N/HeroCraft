@@ -643,6 +643,85 @@ impl PlanetLodManager {
         });
     }
 
+    /// Prépare immédiatement les patchs QuadTree et les 9 colonnes voxels les plus proches autour
+    /// de `focus` (cinématique au sol depuis l'orbite sans attendre le streaming progressif).
+    pub(crate) fn warm_ground_view(&mut self, focus: Vec3, generator: &PlanetWorldGenerator) {
+        herocraft_common::prof_scope!("lod::warm_ground_view");
+        while let Ok(res) = self.result_rx.try_recv() {
+            if res.generation == self.generation {
+                self.pending_requests.remove(&res.key);
+                if self.column_edits.get(&res.key).is_none_or(|&n| n <= res.edit_count) {
+                    self.voxel_cache.insert(res.key, res.column);
+                }
+            }
+        }
+        while let Ok(res) = self.patch_rx.try_recv() {
+            let _ = self.accept_patch(res);
+        }
+
+        let leaves = self.quadtree.evaluate_with_generator(DVec3::new(focus.x as f64, focus.y as f64, focus.z as f64), Some(generator));
+        let filter = self.active_filter;
+        let base_radius = self.base_radius;
+        let missing_patch_keys: Vec<QuadNodeKey> = leaves.iter().filter(|l| !self.lod_cache.contains_key(&l.key)).map(|l| l.key).collect();
+        if !missing_patch_keys.is_empty() {
+            let world_gen = generator.clone();
+            let patches: Vec<(QuadNodeKey, PlanetMesh)> = self.thread_pool.install(|| {
+                missing_patch_keys
+                    .into_par_iter()
+                    .map(|key| {
+                        let patch = PlanetMesh::generate_lod_patch_stepped(&world_gen, &key, base_radius, quick_detail(key.level), filter);
+                        (key, patch)
+                    })
+                    .collect()
+            });
+            for (key, patch) in patches {
+                self.lod_cache.insert(key, patch);
+            }
+        }
+
+        self.current_leaves = leaves;
+        self.pending_leaves = None;
+        self.pending_patches.clear();
+        self.stale_patches.clear();
+        self.refresh_patches = false;
+        self.last_evaluated_pos = focus;
+        self.last_camera_pos = focus;
+        self.time_since_eval = 0.0;
+        self.update_wanted();
+
+        let mut voxel_keys: Vec<QuadNodeKey> = self
+            .current_leaves
+            .iter()
+            .filter(|l| l.kind == QuadLeafKind::VoxelChunk && !self.voxel_cache.contains_key(&l.key))
+            .map(|l| l.key)
+            .collect();
+        nearest_first(&mut voxel_keys, focus);
+        let sync_count = voxel_keys.len().min(4);
+        if sync_count > 0 {
+            let sync_keys: Vec<QuadNodeKey> = voxel_keys.drain(..sync_count).collect();
+            let world_gen = generator.clone();
+            let edits = self.edits.clone();
+            let built: Vec<(QuadNodeKey, VoxelColumnMesh)> = self.thread_pool.install(|| {
+                sync_keys
+                    .into_par_iter()
+                    .map(|key| {
+                        let source = VoxelMeshBuilder::sample_column_source(&world_gen, key.face, key.x as i32, key.y as i32, base_radius, filter);
+                        let column = VoxelMeshBuilder::build_column(&world_gen, &edits, Arc::new(source));
+                        (key, column)
+                    })
+                    .collect()
+            });
+            for (key, column) in built {
+                self.pending_requests.remove(&key);
+                self.voxel_cache.insert(key, column);
+            }
+        }
+        for key in voxel_keys {
+            self.spawn_voxel_task(key, generator);
+        }
+        self.spawn_detail_tasks(generator);
+    }
+
     /// Génération courante (incrémentée à chaque nouvelle planète)
     pub(crate) fn generation(&self) -> u64 {
         self.generation

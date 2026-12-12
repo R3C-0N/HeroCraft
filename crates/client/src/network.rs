@@ -57,6 +57,7 @@ pub(crate) struct LaunchOptions {
     pub server: Option<String>,
     pub pseudo: String,
     pub seed: Option<u64>,
+    pub classic_creator: bool,
 }
 
 pub(crate) fn launch_options() -> LaunchOptions {
@@ -64,6 +65,7 @@ pub(crate) fn launch_options() -> LaunchOptions {
     let mut pseudo = std::env::var("HEROCRAFT_PSEUDO").ok().filter(|s| !s.trim().is_empty());
     let mut seed = std::env::var("HEROCRAFT_SEED").ok();
     let mut solo = false;
+    let mut classic_creator = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -71,6 +73,7 @@ pub(crate) fn launch_options() -> LaunchOptions {
             "--name" => pseudo = args.next(),
             "--solo" => solo = true,
             "--seed" => seed = args.next(),
+            "--classic-creator" => classic_creator = true,
             _ => {}
         }
     }
@@ -83,7 +86,7 @@ pub(crate) fn launch_options() -> LaunchOptions {
         }
         parsed
     });
-    LaunchOptions { server: server.filter(|_| !solo).map(|s| server_address(&s)), pseudo, seed }
+    LaunchOptions { server: server.filter(|_| !solo).map(|s| server_address(&s)), pseudo, seed, classic_creator }
 }
 
 /// Adresse saisie, complétée du port par défaut s'il manque

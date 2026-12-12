@@ -424,6 +424,9 @@ impl App {
         // Le héros, vu de dehors à la troisième personne, avec le geste de sa compétence
         hero_gait.update(camera.player_pos, anim_dt, block);
         let mut hero_anchors = hero_model::HeroAnchors::standing(camera.player_pos, camera.player_yaw, block);
+        if self.void_creator.is_some() {
+            return hero_anchors;
+        }
         let local_morph = skill_play.morph(None);
         if let Some(legend) = ui_state
             .legend
@@ -574,6 +577,13 @@ impl App {
         let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
         void_sites.update(anim_dt, lod_manager.terrain_edits(), &geometry, camera.player_pos);
         void_sites.push_quads(game_start.elapsed().as_secs_f32(), camera.eye_position(), block, effect_quads);
+        // Avant la traversée du portail du Néant, le tutoriel et le gel du temps restent en attente
+        if self.void_creator.is_some() {
+            if let Some(t) = tutorial.as_ref() {
+                t.push_quads(camera.eye_position(), block, effect_quads);
+            }
+            return;
+        }
         // Le tutoriel de la vision : ses étapes, sa consigne, le murmure et la lueur de l'éclat
         ui_state.vision_hint = None;
         match tutorial.as_mut() {

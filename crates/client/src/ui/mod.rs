@@ -15,6 +15,72 @@ use herocraft_common::SkillWheel;
 use herocraft_common::hero::Legend;
 use herocraft_common::{Hunger, ItemId, Recipe, StationAt, blocks, crafting, items};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum VoidPhaseTarget {
+    Stone,
+    StoneEnd,
+    Path,
+    FountainExt,
+    Lean,
+    Dive,
+    Fountain,
+    AfterFountain,
+    Arena,
+    Statue(usize),
+    Select(usize),
+    Reveal(usize),
+    Rift,
+    RiftPrompt,
+}
+
+impl VoidPhaseTarget {
+    pub fn parse(s: &str) -> Option<Self> {
+        let low = s.to_ascii_lowercase();
+        if let Some(i) = low.strip_prefix("statue_").and_then(|v| v.parse::<usize>().ok()).filter(|&i| i < 15) {
+            return Some(Self::Statue(i));
+        }
+        if let Some(i) = low.strip_prefix("select_").and_then(|v| v.parse::<usize>().ok()).filter(|&i| i < 15) {
+            return Some(Self::Select(i));
+        }
+        if let Some(i) = low.strip_prefix("reveal_").and_then(|v| v.parse::<usize>().ok()).filter(|&i| i < 15) {
+            return Some(Self::Reveal(i));
+        }
+        match low.as_str() {
+            "stone" => Some(Self::Stone),
+            "stone_end" => Some(Self::StoneEnd),
+            "path" => Some(Self::Path),
+            "fountain_ext" => Some(Self::FountainExt),
+            "lean" => Some(Self::Lean),
+            "dive" => Some(Self::Dive),
+            "fountain" => Some(Self::Fountain),
+            "after_fountain" => Some(Self::AfterFountain),
+            "arena" => Some(Self::Arena),
+            "rift" => Some(Self::Rift),
+            "rift_prompt" => Some(Self::RiftPrompt),
+            _ => None,
+        }
+    }
+
+    pub fn as_arg(self) -> String {
+        match self {
+            Self::Stone => "stone".into(),
+            Self::StoneEnd => "stone_end".into(),
+            Self::Path => "path".into(),
+            Self::FountainExt => "fountain_ext".into(),
+            Self::Lean => "lean".into(),
+            Self::Dive => "dive".into(),
+            Self::Fountain => "fountain".into(),
+            Self::AfterFountain => "after_fountain".into(),
+            Self::Arena => "arena".into(),
+            Self::Statue(i) => format!("statue_{i}"),
+            Self::Select(i) => format!("select_{i}"),
+            Self::Reveal(i) => format!("reveal_{i}"),
+            Self::Rift => "rift".into(),
+            Self::RiftPrompt => "rift_prompt".into(),
+        }
+    }
+}
+
 /// Actions déclenchées par l'interface utilisateur
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum UiAction {
@@ -59,6 +125,8 @@ pub(crate) enum UiAction {
     LegendSealed,
     /// `/vision` en solo : entrer dans la vision du temple le plus proche (`true`) ou en revenir
     Vision(bool),
+    /// `/void_creator [jalon]` : ouvrir le créateur du Néant
+    VoidCreator(Option<VoidPhaseTarget>),
 }
 
 /// État de la partie en ligne, affiché dans la page Multijoueur
@@ -841,6 +909,39 @@ impl UiState {
 
             _ => {}
         }
+    }
+
+    pub(crate) fn update_void_ui(&mut self, mut draw_overlay: impl FnMut(&egui::Context)) -> (egui::FullOutput, Option<UiAction>) {
+        herocraft_common::prof_scope!("ui::update_void_ui");
+        let mut raw_input = std::mem::take(&mut self.raw_input);
+        let ppp = self.scale_factor.max(0.1_f32);
+        raw_input.screen_rect = Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(self.screen_width / ppp, self.screen_height / ppp),
+        ));
+        self.ctx.set_pixels_per_point(ppp);
+
+        let mut action: Option<UiAction> = None;
+        let egui_ctx = self.ctx.clone();
+        let full_output = egui_ctx.run_pass(raw_input, |ctx| {
+            if !self.is_settings_open {
+                draw_overlay(ctx);
+                self.chat.draw(ctx);
+            }
+            self.draw_status_hud(ctx);
+            let fade = ctx.animate_bool_with_time(egui::Id::unique("pause_backdrop"), self.is_settings_open, 0.15_f32);
+            if fade > 0.0_f32 {
+                ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("backdrop"))).rect_filled(
+                    ctx.content_rect(),
+                    0.0_f32,
+                    egui::Color32::from_black_alpha((170.0_f32 * fade) as u8),
+                );
+            }
+            if self.is_settings_open {
+                self.draw_pause_menu(ctx, &mut action);
+            }
+        });
+        (full_output, action)
     }
 
     /// Construit l'interface graphique immédiate pour la frame courante
