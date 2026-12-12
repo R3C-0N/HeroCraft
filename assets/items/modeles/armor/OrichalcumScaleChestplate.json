@@ -1,0 +1,436 @@
+{
+ "id": "OrichalcumScaleChestplate",
+ "name": "Brigandine en orichalque",
+ "slot": "chest",
+ "material": "Orichalcum",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#173238",
+  "A": "#28545c",
+  "l": "#3f7f88",
+  "K": "#07161a",
+  "i": "#040c0e",
+  "c": "#a9be3c",
+  "C": "#e9fba4",
+  "L": "#0e1f22",
+  "N": "#07161a",
+  "h": "#f4ffc8",
+  "H": "#e9fba4",
+  "o": "#c4d65a",
+  "p": "#a9be3c",
+  "d": "#556b18",
+  "D": "#1b2408",
+  "b": "#fffbd0",
+  "g": "#d9542a"
+ },
+ "cubes": [
+  {
+   "name": "plastron",
+   "bone": "body",
+   "from": [
+    3.3,
+    12.8,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    24.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "DDDDDDDDD",
+     "DHHHHHHHD",
+     "DHHHHHHHD",
+     "DHHHHHHHD",
+     "DDDDDDDDD"
+    ],
+    "south": [
+     "dhhhhhhhd",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "ddddddddd",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "north": [
+     "dhhhhhhhd",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "ddddddddd",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "dooHHoood",
+     "ddddddddd"
+    ],
+    "east": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ],
+    "west": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "jupe",
+   "bone": "body",
+   "from": [
+    3.4,
+    9.6,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    12.8,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     ".........",
+     "aAAaaaaaa",
+     "KKKKKKKKK"
+    ],
+    "north": [
+     ".........",
+     "aaaaaAAAa",
+     "KKKKKKKKK"
+    ],
+    "east": [
+     ".....",
+     "aaaaa",
+     "KKKKK"
+    ],
+    "west": [
+     ".....",
+     "aaaaa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.1,
+    12.2,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    13.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "KKKK..KKKK"
+    ],
+    "north": [
+     "KKKKKKKKKK"
+    ],
+    "east": [
+     "K....K"
+    ],
+    "west": [
+     "K....K"
+    ]
+   }
+  },
+  {
+   "name": "boucle",
+   "bone": "body",
+   "from": [
+    7.1,
+    12.0,
+    4.9
+   ],
+   "to": [
+    8.9,
+    13.6,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "HH",
+     "HH"
+    ],
+    "east": [
+     "H",
+     "H"
+    ],
+    "west": [
+     "H",
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_g",
+   "bone": "armL",
+   "from": [
+    -1.2,
+    22.0,
+    -1.0
+   ],
+   "to": [
+    5.0,
+    25.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "DDDDDD",
+     "DHHHHD",
+     "DHHHHD",
+     "DHHHHD",
+     "DHHHHD",
+     "DDDDDD"
+    ],
+    "south": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "north": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "east": [
+     "dhhhhd",
+     "......",
+     "......"
+    ],
+    "west": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "brassard_g",
+   "bone": "armL",
+   "from": [
+    -0.4,
+    12.2,
+    -0.4
+   ],
+   "to": [
+    4.2,
+    16.6,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     "dhhh.",
+     "doHo.",
+     "doHo.",
+     "dddd."
+    ],
+    "north": [
+     ".hhhd",
+     ".oHod",
+     ".oHod",
+     ".dddd"
+    ],
+    "west": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "manche_g",
+   "bone": "armL",
+   "from": [
+    -0.2,
+    16.6,
+    -0.3
+   ],
+   "to": [
+    4.0,
+    22.0,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     "AAA.",
+     "aaa.",
+     "aaa.",
+     "aaa.",
+     "KKK."
+    ],
+    "north": [
+     ".AAA",
+     ".aaa",
+     ".aaa",
+     ".aaa",
+     ".KKK"
+    ],
+    "west": [
+     "AAAAA",
+     "AAAaa",
+     "aaaaa",
+     "aaaaa",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_d",
+   "bone": "armR",
+   "from": [
+    11.0,
+    22.0,
+    -1.0
+   ],
+   "to": [
+    17.2,
+    25.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "DDDDDD",
+     "DHHHHD",
+     "DHHHHD",
+     "DHHHHD",
+     "DHHHHD",
+     "DDDDDD"
+    ],
+    "south": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "north": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "east": [
+     "dhhhhd",
+     "doHHod",
+     "dddddd"
+    ],
+    "west": [
+     "dhhhhd",
+     "......",
+     "......"
+    ]
+   }
+  },
+  {
+   "name": "brassard_d",
+   "bone": "armR",
+   "from": [
+    11.8,
+    12.2,
+    -0.4
+   ],
+   "to": [
+    16.4,
+    16.6,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     ".hhhd",
+     ".oHod",
+     ".oHod",
+     ".dddd"
+    ],
+    "north": [
+     "dhhh.",
+     "doHo.",
+     "doHo.",
+     "dddd."
+    ],
+    "east": [
+     "dhhhd",
+     "doHod",
+     "doHod",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "manche_d",
+   "bone": "armR",
+   "from": [
+    12.0,
+    16.6,
+    -0.3
+   ],
+   "to": [
+    16.2,
+    22.0,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     ".AAA",
+     ".aaa",
+     ".aaa",
+     ".aaa",
+     ".KKK"
+    ],
+    "north": [
+     "AAA.",
+     "aaa.",
+     "aaa.",
+     "aaa.",
+     "KKK."
+    ],
+    "east": [
+     "AAAAA",
+     "aaaaa",
+     "aaaaa",
+     "aaaaa",
+     "KKKKK"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#173238",
+  "#132a2f"
+ ]
+}

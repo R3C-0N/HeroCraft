@@ -53,7 +53,7 @@ impl CraftTab {
 
 /// Paliers, du premier au dernier : début de l'identifiant de ce qui est fabriqué, et nom affiché
 pub(in crate::ui) const TIERS: [(&[&str], &str); 11] = [
-    (&["wooden", "plank", "log", "wicker", "club", "short", "hand", "war", "tinker"], "Bois"),
+    (&["wooden", "plank", "log", "wicker"], "Bois"),
     (&["bone", "hide"], "Os et peau"),
     (&["flint"], "Silex"),
     (&["copper"], "Cuivre"),

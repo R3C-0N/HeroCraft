@@ -1,0 +1,285 @@
+{
+ "id": "BronzePlateLeggings",
+ "name": "Grèves en bronze",
+ "slot": "legs",
+ "material": "Bronze",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "greve_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    2.4,
+    -0.7
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "ooHpp",
+     "ooHoo",
+     "p...o",
+     "o...o",
+     "odHoo",
+     "ooHop",
+     "popoo",
+     "oopoo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "doHoo",
+     "ppHop",
+     "ooHpo",
+     "ooHoo",
+     "o...o",
+     "o...p",
+     "o...p",
+     "o...o",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "ooodoo",
+     "oopopo",
+     "ppopoo",
+     "ooodoo",
+     "oopoop",
+     "poopop",
+     "ooopoo",
+     "opoooo",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genou_g",
+   "bone": "legL",
+   "from": [
+    4.1,
+    7.2,
+    4.8
+   ],
+   "to": [
+    7.1,
+    9.8,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "obo",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "p",
+     "D"
+    ],
+    "west": [
+     "h",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "mollet_g",
+   "bone": "legL",
+   "from": [
+    4.4,
+    3.6,
+    -1.4
+   ],
+   "to": [
+    6.8,
+    7.0,
+    -0.7
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "north": [
+     "hh",
+     "op",
+     "DD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "greve_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    2.4,
+    -0.7
+   ],
+   "to": [
+    12.8,
+    12.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "poHoo",
+     "opHod",
+     "o...o",
+     "o...d",
+     "opHoo",
+     "ooHop",
+     "ooooo",
+     "opoop",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "poHop",
+     "ooHoo",
+     "ooHpo",
+     "ooHoo",
+     "p...o",
+     "o...o",
+     "o...o",
+     "o...o",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "opppod",
+     "oopooo",
+     "ooooop",
+     "opopoo",
+     "ppdoop",
+     "oooodo",
+     "oopooo",
+     "pooodo",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genou_d",
+   "bone": "legR",
+   "from": [
+    8.9,
+    7.2,
+    4.8
+   ],
+   "to": [
+    11.9,
+    9.8,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "obo",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "mollet_d",
+   "bone": "legR",
+   "from": [
+    9.2,
+    3.6,
+    -1.4
+   ],
+   "to": [
+    11.6,
+    7.0,
+    -0.7
+   ],
+   "faces": {
+    "up": [
+     "hh"
+    ],
+    "north": [
+     "hh",
+     "od",
+     "DD"
+    ],
+    "east": [
+     "h",
+     "p",
+     "D"
+    ],
+    "west": [
+     "h",
+     "p",
+     "D"
+    ]
+   }
+  }
+ ]
+}

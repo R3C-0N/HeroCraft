@@ -38,6 +38,8 @@ pub(crate) enum Action {
     Skill2,
     Skill3,
     Skill4,
+    Skill5,
+    DropItem,
 }
 
 /// Groupes d'actions, dans l'ordre d'affichage de la page Commandes
@@ -46,9 +48,9 @@ pub(crate) const ACTION_GROUPS: [(&str, &[Action]); 8] = [
         "DÉPLACEMENT",
         &[Action::MoveForward, Action::MoveBackward, Action::MoveLeft, Action::MoveRight, Action::Jump, Action::Descend, Action::Sprint],
     ),
-    ("OBJETS", &[Action::OpenInventory]),
+    ("OBJETS", &[Action::OpenInventory, Action::DropItem]),
     ("HÉROS", &[Action::OpenSkills]),
-    ("COMPÉTENCES", &[Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4]),
+    ("COMPÉTENCES", &[Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4, Action::Skill5]),
     ("EXPLORATION", &[Action::OpenMap]),
     ("CAMÉRA", &[Action::ZoomModifier, Action::ToggleView, Action::ResetView]),
     ("MONDE", &[Action::NewPlanet, Action::ToggleTectonics, Action::ToggleOceanCurrents]),
@@ -56,7 +58,7 @@ pub(crate) const ACTION_GROUPS: [(&str, &[Action]); 8] = [
 ];
 
 impl Action {
-    pub(crate) const ALL: [Action; 21] = [
+    pub(crate) const ALL: [Action; 23] = [
         Action::MoveForward,
         Action::MoveBackward,
         Action::MoveLeft,
@@ -78,6 +80,8 @@ impl Action {
         Action::Skill2,
         Action::Skill3,
         Action::Skill4,
+        Action::Skill5,
+        Action::DropItem,
     ];
 
     pub(crate) fn label(self) -> &'static str {
@@ -103,6 +107,8 @@ impl Action {
             Action::Skill2 => "Compétence de la case 2",
             Action::Skill3 => "Compétence de la case 3",
             Action::Skill4 => "Compétence de la case 4",
+            Action::Skill5 => "Compétence de la case 5",
+            Action::DropItem => "Jeter l'objet tenu en main",
         }
     }
 
@@ -127,18 +133,21 @@ impl Action {
             // Touche M d'un clavier AZERTY (point-virgule en QWERTY)
             Action::OpenMap => KeyCode::Semicolon,
             Action::OpenChat => KeyCode::Enter,
-            // A, E, R, T d'un clavier AZERTY (Q, E, R, T en QWERTY)
+            // A, E, &, é, " d'un clavier AZERTY (Q, E, 1, 2, 3 en QWERTY)
             Action::Skill1 => KeyCode::KeyQ,
             Action::Skill2 => KeyCode::KeyE,
-            Action::Skill3 => KeyCode::KeyR,
-            Action::Skill4 => KeyCode::KeyT,
+            Action::Skill3 => KeyCode::Digit1,
+            Action::Skill4 => KeyCode::Digit2,
+            Action::Skill5 => KeyCode::Digit3,
+            Action::DropItem => KeyCode::KeyR,
         }
     }
 }
 
-/// Touches réservées au système et à la barre d'objets, jamais attribuables
+/// Touches réservées au système et à la barre d'objets (pavé numérique), jamais attribuables.
+/// La rangée des chiffres choisit aussi une case de la barre, sauf si une action la prend.
 pub(crate) fn is_reserved_key(key: KeyCode) -> bool {
-    matches!(key, KeyCode::Escape | KeyCode::F9) || hotbar_slot_for(key).is_some()
+    matches!(key, KeyCode::Escape | KeyCode::F9) || format!("{key:?}").starts_with("Numpad") && hotbar_slot_for(key).is_some()
 }
 
 /// Case de la barre d'objets choisie par une touche de 1 à 9 (rangée des chiffres ou pavé numérique)
@@ -239,6 +248,15 @@ impl Controls {
             let moved = Action::ToggleOceanCurrents.default_key();
             if !self.bindings.values().any(|&k| k == moved) {
                 self.bindings.insert(Action::ToggleOceanCurrents, moved);
+            }
+        }
+        // Avant la touche Jeter, les compétences 3 et 4 étaient sur R et T : elles passent sur
+        // leurs nouvelles touches (&, é) pour laisser R à Jeter
+        if !self.bindings.contains_key(&Action::DropItem) {
+            for (action, key) in [(Action::Skill3, KeyCode::KeyR), (Action::Skill4, KeyCode::KeyT)] {
+                if self.bindings.get(&action) == Some(&key) {
+                    self.bindings.remove(&action);
+                }
             }
         }
         for action in Action::ALL {
@@ -403,7 +421,7 @@ mod tests {
 
         // Touches réservées refusées
         assert_eq!(controls.rebind(Action::Jump, KeyCode::Escape), None);
-        assert_eq!(controls.rebind(Action::Jump, KeyCode::Digit3), None, "les chiffres choisissent la case de la barre");
+        assert_eq!(controls.rebind(Action::Jump, KeyCode::Numpad3), None, "le pavé numérique choisit la case de la barre");
         assert_eq!(controls.key(Action::Jump), KeyCode::Space);
 
         controls.reset_bindings();
@@ -468,9 +486,21 @@ mod tests {
         assert_eq!(controls.key(Action::OpenInventory), KeyCode::KeyF);
         assert_eq!(controls.key(Action::ToggleView), KeyCode::KeyV);
         assert_eq!(
-            [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4].map(|a| controls.key(a)),
-            [KeyCode::KeyQ, KeyCode::KeyE, KeyCode::KeyR, KeyCode::KeyT]
+            [Action::Skill1, Action::Skill2, Action::Skill3, Action::Skill4, Action::Skill5].map(|a| controls.key(a)),
+            [KeyCode::KeyQ, KeyCode::KeyE, KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3]
         );
+        assert_eq!(controls.key(Action::Jump), KeyCode::KeyJ);
+    }
+
+    #[test]
+    fn test_old_skill_keys_leave_r_to_drop() {
+        let json = r#"{ "bindings": { "Skill1": "KeyQ", "Skill2": "KeyE", "Skill3": "KeyR", "Skill4": "KeyT", "Jump": "KeyJ" } }"#;
+        let mut controls: Controls = serde_json::from_str(json).unwrap();
+        controls.repair();
+        assert_eq!(controls.key(Action::DropItem), KeyCode::KeyR);
+        assert_eq!(controls.key(Action::Skill3), KeyCode::Digit1);
+        assert_eq!(controls.key(Action::Skill4), KeyCode::Digit2);
+        assert_eq!(controls.key(Action::Skill5), KeyCode::Digit3);
         assert_eq!(controls.key(Action::Jump), KeyCode::KeyJ);
     }
 

@@ -1,0 +1,12 @@
+{
+  "numeric_id": 17003,
+  "name": "Arbalète d'étherium (adamantine)",
+  "category": "Armes",
+  "weapon": {"kind": "crossbow", "interval": 1.2, "ammo": "bolt"},
+  "max_stack": 1,
+  "icon": "icones/etheriumAdamantineCrossbow.png",
+  "stats": {"Dégâts": 15, "Durabilité": 5000},
+  "recipes": [
+    {"station": "astralForge", "level": 2, "ingredients": {"etheriumAdamantineIngot": 3, "plank": 2, "rope": 2}, "repair": {"etheriumAdamantineIngot": 1}}
+  ]
+}

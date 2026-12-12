@@ -48,6 +48,14 @@ const DEATH_ROLL: f32 = 1.25;
 /// Accroupi : les yeux descendent de cette fraction de leur hauteur, en tant de secondes
 const CROUCH_EYE_DROP: f32 = 0.2;
 const CROUCH_SECS: f32 = 0.12;
+/// Accroupi, à la première personne : l'œil passe devant les pieds de tant de blocs, pour voir
+/// en dessous (sans sortir de la boîte de collision du joueur, `PLAYER_HALF_WIDTH`)
+const CROUCH_EYE_LEAN: f32 = 0.25;
+/// Regard tout en bas : l'œil avance et descend de tant de blocs (la tête se penche)
+const BOW_EYE_FORWARD: f32 = 0.28;
+const BOW_EYE_DROP: f32 = 0.1;
+/// Avancée la plus grande de l'œil devant les pieds, en blocs (`PLAYER_HALF_WIDTH` moins une marge)
+const EYE_REACH: f32 = 0.28;
 /// Durée de la montée d'une lévitation, en secondes
 const HOVER_RISE_SECS: f32 = 0.35;
 /// Temps maximal d'une traction de compétence, en secondes (une traction qui piétine s'arrête)
@@ -593,6 +601,29 @@ impl OrbitCamera {
         self.descend_held && !self.is_flying && !self.is_dead && self.view_mode() != CameraViewMode::SatelliteOrbit
     }
 
+    /// Avancée de l'accroupissement, de 0 (debout) à 1 (accroupi), au pas de la caméra
+    pub(crate) fn crouch_blend(&self) -> f32 {
+        self.crouch_blend
+    }
+
+    /// À la première personne, où l'œil s'écarte de sa place debout, en unités du monde :
+    /// - accroupi, il passe devant les pieds ;
+    /// - en regardant vers le bas, la tête se penche : l'œil avance devant la poitrine et descend un
+    ///   peu, si bien qu'on voit ses jambes et ses pieds sous soi.
+    ///
+    /// L'œil ne sort jamais de la boîte de collision du joueur (`EYE_REACH`), pour ne pas voir à
+    /// travers un mur.
+    fn first_person_offset(&self) -> Vec3 {
+        let c = self.crouch_blend.clamp(0.0, 1.0);
+        let c = c * c * (3.0 - 2.0 * c);
+        let (up, forward, _, _) = self.look_vectors();
+        let size = self.block_height() * (self.hero_height / PLAYER_HEIGHT);
+        // De 0 (regard à l'horizontale ou plus haut) à 1 (tout en bas)
+        let bow = (-self.player_pitch.sin()).max(0.0);
+        let ahead = (CROUCH_EYE_LEAN * c + BOW_EYE_FORWARD * bow).min(EYE_REACH);
+        (forward * ahead - up * BOW_EYE_DROP * bow) * size
+    }
+
     /// Hauteur des yeux d'un héros de taille ordinaire debout, en unités du monde (~1,7 bloc)
     fn eye_height_standing(&self) -> f32 {
         0.065 * herocraft_world::block_scale(self.base_radius as f64) as f32
@@ -740,7 +771,7 @@ impl OrbitCamera {
         if self.distance <= 0.05 {
             // Mode Première Personne (FPS) : positionné aux yeux de l'avatar
             self.effective_distance = 0.0;
-            self.effective_eye = head;
+            self.effective_eye = head + self.first_person_offset();
         } else if self.distance <= self.base_radius {
             // Mode Troisième Personne (TPS) : Spring-Arm optimisé avec test d'extrémité rapide + dichotomie
             let max_d = self.distance;
@@ -772,7 +803,7 @@ impl OrbitCamera {
             self.effective_distance = safe_d;
             if self.effective_distance <= 0.05 {
                 // Adossé à un mur ou relief : bascule fluide et transparente en FPS
-                self.effective_eye = head;
+                self.effective_eye = head + self.first_person_offset();
             } else {
                 let mut eye = head - look_dir * self.effective_distance;
                 // Double sécurité : clamp strict au-dessus du relief sous l'œil

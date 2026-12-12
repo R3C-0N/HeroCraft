@@ -1,0 +1,343 @@
+{
+ "id": "IronMailHelmet",
+ "name": "Capuche en fer",
+ "slot": "head",
+ "material": "Iron",
+ "weight": "Léger",
+ "palette": {
+  "a": "#7e5236",
+  "A": "#91603f",
+  "c": "#71482f",
+  "C": "#553521",
+  "K": "#1b120c",
+  "r": "#a4553d",
+  "R": "#6b2a14",
+  "L": "#3a2410",
+  "N": "#24100a",
+  "s": "#2c2622",
+  "S": "#221d1a",
+  "h": "#9aa5ab",
+  "H": "#8a959b",
+  "o": "#6e7a81",
+  "p": "#5e6a70",
+  "d": "#434d53",
+  "D": "#232a2e",
+  "b": "#c2ccd2"
+ },
+ "cubes": [
+  {
+   "name": "capuche",
+   "bone": "head",
+   "from": [
+    3.4,
+    24.4,
+    -2.6
+   ],
+   "to": [
+    12.6,
+    32.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA",
+     "AAAAAAAAA"
+    ],
+    "south": [
+     "AAAAAAAAA",
+     "a.......c",
+     ".........",
+     "a.......a",
+     "a.......a",
+     "a.......a",
+     "a.......c",
+     "C.......C"
+    ],
+    "north": [
+     "AAAAAAAAA",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "east": [
+     "AAAAAAAAA",
+     "caaaaaaaa",
+     ".........",
+     "aaaaaaaaa",
+     "aaaaaaaaa",
+     "aaaaacaac",
+     "caaaaaaaa",
+     "CCCCCCCCC"
+    ],
+    "west": [
+     "AAAAAAAAA",
+     "aaaaacaaa",
+     ".........",
+     "aaaaaaaaa",
+     "aaaaaaaaa",
+     "accaaaaaa",
+     "accaaaaaa",
+     "CCCCCCCCC"
+    ]
+   }
+  },
+  {
+   "name": "fond",
+   "bone": "head",
+   "from": [
+    3.6,
+    24.4,
+    -3.4
+   ],
+   "to": [
+    12.4,
+    31.2,
+    -2.6
+   ],
+   "faces": {
+    "north": [
+     "AA.....AA",
+     "aa.....aa",
+     "aa.....aa",
+     "aacccaaaa",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "east": [
+     "A",
+     "c",
+     "c",
+     "a",
+     "a",
+     "a",
+     "C"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "marche_dos",
+   "bone": "head",
+   "from": [
+    3.8,
+    31.2,
+    -3.0
+   ],
+   "to": [
+    12.2,
+    32.2,
+    -2.6
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAA"
+    ],
+    "north": [
+     "AAAAAAAA"
+    ],
+    "east": [
+     "A"
+    ],
+    "west": [
+     "A"
+    ]
+   }
+  },
+  {
+   "name": "bas_dos",
+   "bone": "head",
+   "from": [
+    3.8,
+    24.4,
+    -3.9
+   ],
+   "to": [
+    12.2,
+    27.4,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAA"
+    ],
+    "north": [
+     "AA....AA",
+     "aaaaaacc",
+     "CCCCCCCC"
+    ],
+    "east": [
+     "A",
+     "a",
+     "C"
+    ],
+    "west": [
+     "A",
+     "a",
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "pli",
+   "bone": "head",
+   "from": [
+    5.2,
+    28.0,
+    -4.2
+   ],
+   "to": [
+    10.8,
+    31.8,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "AAAAAA"
+    ],
+    "south": [
+     "AAAAAA",
+     "......",
+     "......",
+     "......"
+    ],
+    "north": [
+     "AAAAAA",
+     "aaaaaa",
+     "caaaac",
+     "C....C"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "C"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "pli_bas",
+   "bone": "head",
+   "from": [
+    6.2,
+    26.2,
+    -4.6
+   ],
+   "to": [
+    9.8,
+    28.8,
+    -3.9
+   ],
+   "faces": {
+    "up": [
+     "AAAA"
+    ],
+    "south": [
+     "....",
+     "aacc",
+     "...."
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "CCCC"
+    ],
+    "east": [
+     "A",
+     "a",
+     "C"
+    ],
+    "west": [
+     "A",
+     "a",
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "bandeau",
+   "bone": "head",
+   "from": [
+    3.1,
+    30.0,
+    -2.9
+   ],
+   "to": [
+    12.9,
+    31.2,
+    6.9
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhhhhh"
+    ],
+    "north": [
+     "h........h"
+    ],
+    "east": [
+     "hhhhhhhhhh"
+    ],
+    "west": [
+     "hhhhhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "mentonniere",
+   "bone": "head",
+   "from": [
+    4.2,
+    23.4,
+    5.8
+   ],
+   "to": [
+    11.8,
+    25.0,
+    7.1
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhhh",
+     "DDDDDDDD"
+    ],
+    "north": [
+     "........",
+     "DDDDDDDD"
+    ],
+    "east": [
+     ".",
+     "D"
+    ],
+    "west": [
+     ".",
+     "D"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,294 @@
+{
+ "id": "BoneStuddedHelmet",
+ "name": "Camail de silex",
+ "slot": "head",
+ "material": "BoneStudded",
+ "weight": "Moyen",
+ "palette": {
+  "k": "#101419",
+  "s": "#333b45",
+  "m": "#4f5b67",
+  "n": "#6b7884",
+  "e": "#aebbc6",
+  "w": "#bdbaa9",
+  "L": "#1c201a",
+  "N": "#262b23",
+  "O": "#454e3f",
+  "r": "#3a2616",
+  "R": "#24170d",
+  "y": "#8f8a6a",
+  "p": "#4a5664",
+  "o": "#56636f",
+  "t": "#6c7b8c",
+  "u": "#3f4956"
+ },
+ "cubes": [
+  {
+   "name": "camail",
+   "bone": "head",
+   "from": [
+    3.4,
+    24.4,
+    -2.6
+   ],
+   "to": [
+    12.6,
+    32.6,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "totototot",
+     "pupu.upup",
+     "ototototo",
+     "upup.pupu",
+     "totototot",
+     "pupu.upup",
+     "ototototw",
+     "upup.pwpu",
+     "totototot"
+    ],
+    "south": [
+     "twtototot",
+     "pupupupup",
+     "otototwto",
+     "u.upupu.u",
+     "t..oto..t",
+     "p.......p",
+     "ototototo",
+     "upupupupu"
+    ],
+    "north": [
+     "totototot",
+     "pupupupup",
+     "ototototo",
+     "upupupupu",
+     "totototot",
+     "pupupupup",
+     "ototototo",
+     "upupupupu"
+    ],
+    "east": [
+     "totototot",
+     "pupupupup",
+     "ototototo",
+     "upupupupu",
+     "totototot",
+     "pupupupup",
+     "ototototo",
+     "upupupupu"
+    ],
+    "west": [
+     "totototot",
+     "pupupupup",
+     "ototototo",
+     "upupupupu",
+     "totototot",
+     "pupupupuw",
+     "ototototo",
+     "upupupupu"
+    ]
+   }
+  },
+  {
+   "name": "cou",
+   "bone": "body",
+   "from": [
+    3.0,
+    22.4,
+    -2.4
+   ],
+   "to": [
+    13.0,
+    24.4,
+    6.4
+   ],
+   "faces": {
+    "south": [
+     "tototototo",
+     "pupupupupu"
+    ],
+    "north": [
+     "tototototo",
+     "pupupupupu"
+    ],
+    "east": [
+     "totototot",
+     "pu.....up"
+    ],
+    "west": [
+     "totototot",
+     "pu.....up"
+    ]
+   }
+  },
+  {
+   "name": "mantelet",
+   "bone": "body",
+   "from": [
+    -0.4,
+    21.6,
+    -0.9
+   ],
+   "to": [
+    16.4,
+    23.8,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "tot...........tot",
+     "pup...........pup",
+     "oto...........oto",
+     "upu...........upu",
+     "tot...........tot",
+     "pup...........pup"
+    ],
+    "south": [
+     "tot...........tot",
+     "pupupupupupupupup"
+    ],
+    "north": [
+     "tot...........tot",
+     "pupupupupupupupup"
+    ],
+    "east": [
+     "tototo",
+     "pupupu"
+    ],
+    "west": [
+     "tototo",
+     "pupuwu"
+    ]
+   }
+  },
+  {
+   "name": "crete_0",
+   "bone": "head",
+   "from": [
+    7.5,
+    32.6,
+    -1.6
+   ],
+   "to": [
+    8.5,
+    33.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "crete_1",
+   "bone": "head",
+   "from": [
+    7.5,
+    32.6,
+    0.4
+   ],
+   "to": [
+    8.5,
+    34.4,
+    1.4
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e",
+     "s"
+    ],
+    "north": [
+     "e",
+     "s"
+    ],
+    "east": [
+     "e",
+     "s"
+    ],
+    "west": [
+     "e",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "crete_2",
+   "bone": "head",
+   "from": [
+    7.5,
+    32.6,
+    2.4
+   ],
+   "to": [
+    8.5,
+    34.0,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "crete_3",
+   "bone": "head",
+   "from": [
+    7.5,
+    32.6,
+    4.4
+   ],
+   "to": [
+    8.5,
+    33.4,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "n"
+    ],
+    "south": [
+     "e"
+    ],
+    "north": [
+     "e"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  }
+ ]
+}

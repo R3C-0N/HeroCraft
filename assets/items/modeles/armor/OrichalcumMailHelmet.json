@@ -1,0 +1,659 @@
+{
+ "id": "OrichalcumMailHelmet",
+ "name": "Capuche en orichalque",
+ "slot": "head",
+ "material": "Orichalcum",
+ "weight": "Léger",
+ "palette": {
+  "a": "#173238",
+  "A": "#28545c",
+  "l": "#3f7f88",
+  "K": "#07161a",
+  "i": "#040c0e",
+  "c": "#a9be3c",
+  "C": "#e9fba4",
+  "L": "#0e1f22",
+  "N": "#07161a",
+  "h": "#f4ffc8",
+  "H": "#e9fba4",
+  "o": "#c4d65a",
+  "p": "#a9be3c",
+  "d": "#556b18",
+  "D": "#1b2408",
+  "b": "#fffbd0",
+  "g": "#d9542a"
+ },
+ "cubes": [
+  {
+   "name": "paroi_g",
+   "bone": "head",
+   "from": [
+    2.8,
+    24.2,
+    -2.4
+   ],
+   "to": [
+    3.8,
+    33.0,
+    8.2
+   ],
+   "faces": {
+    "north": [
+     "A",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii"
+    ],
+    "west": [
+     "AAAAAAAAAAA",
+     "aaaaaAAaaaa",
+     "aaaaaAAaaaa",
+     "aaaaaaaaaaa",
+     "aaaaaaaaaaa",
+     "aaaaaaaaaaa",
+     "aaaaaaaaaaa",
+     "AAaaaaaaaaa",
+     "KKKKKKKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "paroi_d",
+   "bone": "head",
+   "from": [
+    12.2,
+    24.2,
+    -2.4
+   ],
+   "to": [
+    13.2,
+    33.0,
+    8.2
+   ],
+   "faces": {
+    "north": [
+     "A",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ],
+    "east": [
+     "AAAAAAAAAAA",
+     "AAaaaaaaaaa",
+     "AAaaaaaaaaa",
+     "aaaaaaaaaaa",
+     "aaaaaaaaaaa",
+     "aaaaaaAAAaa",
+     "aaaaaaAAAaa",
+     "AAaaaaaaaaa",
+     "KKKKKKKKKKK"
+    ],
+    "west": [
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii",
+     "iiiiiiiiiii"
+    ]
+   }
+  },
+  {
+   "name": "dessus",
+   "bone": "head",
+   "from": [
+    3.2,
+    33.0,
+    -2.0
+   ],
+   "to": [
+    12.8,
+    34.0,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA",
+     "AAAAAAAAAA"
+    ],
+    "south": [
+     "AAAAAAAAAA"
+    ],
+    "north": [
+     "AAAAAAAAAA"
+    ],
+    "east": [
+     "AAAAAAAAAA"
+    ],
+    "west": [
+     "AAAAAAAAAA"
+    ]
+   }
+  },
+  {
+   "name": "fond",
+   "bone": "head",
+   "from": [
+    3.2,
+    24.2,
+    -3.4
+   ],
+   "to": [
+    12.8,
+    32.4,
+    -2.4
+   ],
+   "faces": {
+    "south": [
+     ".AAAAAAAA.",
+     ".aaaaaaAA.",
+     ".aaaaaaAA.",
+     ".aaaaaaAA.",
+     ".aaaaaaaa.",
+     ".aaaaaaaa.",
+     ".aaaaaaAA.",
+     ".KKKKKKKK."
+    ],
+    "north": [
+     "AA......AA",
+     "aA......aa",
+     "aA......aa",
+     "aAAaaaaaaa",
+     "Aaaaaaaaaa",
+     "Aaaaaaaaaa",
+     "aAAaaaaaaa",
+     "KKKKKKKKKK"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "A",
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "marche_dos",
+   "bone": "head",
+   "from": [
+    3.6,
+    32.4,
+    -3.0
+   ],
+   "to": [
+    12.4,
+    33.4,
+    -2.0
+   ],
+   "faces": {
+    "up": [
+     "AAAAAAAAA"
+    ],
+    "south": [
+     "AAAAAAAAA"
+    ],
+    "north": [
+     "AAAAAAAAA"
+    ],
+    "east": [
+     "A"
+    ],
+    "west": [
+     "A"
+    ]
+   }
+  },
+  {
+   "name": "pli",
+   "bone": "head",
+   "from": [
+    5.2,
+    29.2,
+    -4.2
+   ],
+   "to": [
+    10.8,
+    33.0,
+    -3.4
+   ],
+   "faces": {
+    "up": [
+     "AAAAAA"
+    ],
+    "south": [
+     "AAAAAA",
+     "......",
+     "......",
+     "......"
+    ],
+    "north": [
+     "AAAAAA",
+     "aaaaaa",
+     "aaaaaa",
+     "K....K"
+    ],
+    "east": [
+     "A",
+     "A",
+     "A",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "pli_bas",
+   "bone": "head",
+   "from": [
+    6.2,
+    27.4,
+    -4.6
+   ],
+   "to": [
+    9.8,
+    30.0,
+    -3.9
+   ],
+   "faces": {
+    "up": [
+     "AAAA"
+    ],
+    "south": [
+     "....",
+     "aaaa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "KKKK"
+    ],
+    "east": [
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_g",
+   "bone": "head",
+   "from": [
+    2.6,
+    24.2,
+    8.2
+   ],
+   "to": [
+    3.6,
+    33.0,
+    8.8
+   ],
+   "faces": {
+    "up": [
+     "A"
+    ],
+    "south": [
+     "A",
+     "a",
+     "a",
+     "A",
+     "A",
+     "A",
+     "A",
+     "a",
+     "K"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "A",
+     "A",
+     "A",
+     "A",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "A",
+     "A",
+     "A",
+     "A",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "ourlet_d",
+   "bone": "head",
+   "from": [
+    12.4,
+    24.2,
+    8.2
+   ],
+   "to": [
+    13.4,
+    33.0,
+    8.8
+   ],
+   "faces": {
+    "up": [
+     "A"
+    ],
+    "south": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ],
+    "east": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ],
+    "west": [
+     "A",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "K"
+    ]
+   }
+  },
+  {
+   "name": "gorge",
+   "bone": "body",
+   "from": [
+    2.8,
+    22.6,
+    -2.4
+   ],
+   "to": [
+    13.2,
+    24.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA.",
+     ".AAAAAAAA."
+    ],
+    "south": [
+     "..AAAAAA..",
+     ".........."
+    ],
+    "north": [
+     "AAAAAAAAAA",
+     "KKKKKKKKKK"
+    ],
+    "east": [
+     "AAAAAAA",
+     "KKKKKKK"
+    ],
+    "west": [
+     "AAAAAAA",
+     "KKKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "gorge_g",
+   "bone": "body",
+   "from": [
+    2.8,
+    22.6,
+    5.0
+   ],
+   "to": [
+    5.2,
+    24.4,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     ".A",
+     ".A",
+     ".A"
+    ],
+    "south": [
+     "AA",
+     "KK"
+    ],
+    "east": [
+     "iii",
+     "i.."
+    ],
+    "west": [
+     "AAA",
+     "KKK"
+    ]
+   }
+  },
+  {
+   "name": "gorge_d",
+   "bone": "body",
+   "from": [
+    10.8,
+    22.6,
+    5.0
+   ],
+   "to": [
+    13.2,
+    24.4,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     "A.",
+     "A.",
+     "A."
+    ],
+    "south": [
+     "AA",
+     "KK"
+    ],
+    "east": [
+     "AAA",
+     "KKK"
+    ],
+    "west": [
+     "iii",
+     "..i"
+    ]
+   }
+  },
+  {
+   "name": "gorge_v",
+   "bone": "body",
+   "from": [
+    5.2,
+    22.0,
+    5.0
+   ],
+   "to": [
+    10.8,
+    23.2,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "AAAAAA",
+     "AAAAAA"
+    ],
+    "south": [
+     "AAAAAA"
+    ]
+   }
+  },
+  {
+   "name": "diademe",
+   "bone": "head",
+   "from": [
+    3.9,
+    30.0,
+    6.0
+   ],
+   "to": [
+    12.1,
+    30.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "hhh..hhh"
+    ],
+    "south": [
+     "hhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "diademe_pointe",
+   "bone": "head",
+   "from": [
+    7.4,
+    30.8,
+    6.0
+   ],
+   "to": [
+    8.6,
+    31.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "gemme",
+   "bone": "head",
+   "from": [
+    7.6,
+    30.1,
+    6.6
+   ],
+   "to": [
+    8.4,
+    30.9,
+    6.9
+   ],
+   "faces": {
+    "up": [
+     "g"
+    ],
+    "south": [
+     "g"
+    ],
+    "east": [
+     "g"
+    ],
+    "west": [
+     "g"
+    ]
+   }
+  }
+ ]
+}

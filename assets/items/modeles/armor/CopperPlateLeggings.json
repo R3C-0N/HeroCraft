@@ -1,0 +1,271 @@
+{
+ "id": "CopperPlateLeggings",
+ "name": "Grèves en cuivre",
+ "slot": "legs",
+ "material": "Copper",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#efb073",
+  "H": "#d98e4e",
+  "o": "#b86a30",
+  "p": "#a35a26",
+  "d": "#8a4820",
+  "D": "#6b2a14",
+  "k": "#3b1b08",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "N": "#1c201a",
+  "r": "#3a2410",
+  "R": "#24100a",
+  "b": "#e6d08e",
+  "i": "#2a2f26"
+ },
+ "cubes": [
+  {
+   "name": "greve_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    2.6,
+    -0.7
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "opood",
+     "ddddd",
+     "p...p",
+     "p...p",
+     "p...o",
+     "ooopp",
+     "ddddd",
+     "ododo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "ooopo",
+     "ddddd",
+     "ooopo",
+     "ooppd",
+     "oodoo",
+     "poopp",
+     "ddddd",
+     "oppoo",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "ooopoo",
+     "dddddd",
+     "oppooo",
+     "ooopoo",
+     "oopooo",
+     "opoooo",
+     "dddddd",
+     "oopooo",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_g",
+   "bone": "legL",
+   "from": [
+    4.0,
+    7.0,
+    4.8
+   ],
+   "to": [
+    7.2,
+    9.6,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "o.o",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_g",
+   "bone": "legL",
+   "from": [
+    5.0,
+    7.6,
+    5.7
+   ],
+   "to": [
+    6.2,
+    9.0,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "greve_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    2.6,
+    -0.7
+   ],
+   "to": [
+    12.8,
+    12.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "ooooo",
+     "ddddd",
+     "d...o",
+     "o...p",
+     "o...o",
+     "odopo",
+     "ddddd",
+     "ooopo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "opopo",
+     "ddddd",
+     "ooppp",
+     "oopoo",
+     "pooop",
+     "ooopp",
+     "ddddd",
+     "ooooo",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "poopod",
+     "dddddd",
+     "oopooo",
+     "ooooop",
+     "ppoooo",
+     "oooopo",
+     "dddddd",
+     "oooooo",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_d",
+   "bone": "legR",
+   "from": [
+    8.8,
+    7.0,
+    4.8
+   ],
+   "to": [
+    12.0,
+    9.6,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "o.o",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_d",
+   "bone": "legR",
+   "from": [
+    9.8,
+    7.6,
+    5.7
+   ],
+   "to": [
+    11.0,
+    9.0,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  }
+ ]
+}

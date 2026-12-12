@@ -1,0 +1,531 @@
+{
+ "id": "BoneBoots",
+ "name": "Solerets en os",
+ "slot": "feet",
+ "material": "Bone",
+ "weight": "Lourd",
+ "palette": {
+  "i": "#f4eccd",
+  "b": "#d3c79e",
+  "c": "#c2b58a",
+  "d": "#9a8e6b",
+  "x": "#4a4130",
+  "r": "#3a2416",
+  "R": "#24100a",
+  "q": "#a4553d"
+ },
+ "cubes": [
+  {
+   "name": "sabot_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    0,
+    -1.2
+   ],
+   "to": [
+    8.6,
+    2.6,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "iibibi",
+     "......",
+     "......",
+     "......",
+     "......",
+     "bibibi",
+     "ibiiib"
+    ],
+    "south": [
+     "iiiiii",
+     "......",
+     "......"
+    ],
+    "north": [
+     "iiiiii",
+     "bb..bb",
+     "dddddd"
+    ],
+    "west": [
+     "iiiiiii",
+     "bbbbbcc",
+     "ddddddd"
+    ]
+   }
+  },
+  {
+   "name": "griffe_g_0",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    6.2
+   ],
+   "to": [
+    4.4,
+    1.4,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_pt_g_0",
+   "bone": "legL",
+   "from": [
+    3.65,
+    0,
+    7.2
+   ],
+   "to": [
+    4.15,
+    0.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "south": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_g_1",
+   "bone": "legL",
+   "from": [
+    5.3,
+    0,
+    6.2
+   ],
+   "to": [
+    6.3,
+    1.4,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_pt_g_1",
+   "bone": "legL",
+   "from": [
+    5.55,
+    0,
+    7.2
+   ],
+   "to": [
+    6.05,
+    0.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "b"
+    ],
+    "south": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_g_2",
+   "bone": "legL",
+   "from": [
+    7.2,
+    0,
+    6.2
+   ],
+   "to": [
+    8.2,
+    1.4,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "b"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_pt_g_2",
+   "bone": "legL",
+   "from": [
+    7.45,
+    0,
+    7.2
+   ],
+   "to": [
+    7.95,
+    0.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "south": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "eperon_g",
+   "bone": "legL",
+   "from": [
+    5.2,
+    0.6,
+    -2.0
+   ],
+   "to": [
+    6.4,
+    1.8,
+    -1.2
+   ],
+   "faces": {
+    "up": [
+     "b"
+    ],
+    "north": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "lien_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    2.6,
+    -0.5
+   ],
+   "to": [
+    8.3,
+    3.8,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "RrrrR"
+    ],
+    "north": [
+     "RrrrR"
+    ],
+    "west": [
+     "RrrrR"
+    ],
+    "up": [
+     "RrrrR",
+     "rrrRr",
+     "rrRrr",
+     "rRrrr",
+     "RrrrR"
+    ]
+   }
+  },
+  {
+   "name": "sabot_d",
+   "bone": "legR",
+   "from": [
+    7.4,
+    0,
+    -1.2
+   ],
+   "to": [
+    13.0,
+    2.6,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "iiiibi",
+     "......",
+     "......",
+     "......",
+     "......",
+     "biiiii",
+     "iiibii"
+    ],
+    "south": [
+     "iiiiii",
+     "......",
+     "......"
+    ],
+    "north": [
+     "iiiiii",
+     "xb..xb",
+     "dddddd"
+    ],
+    "east": [
+     "iiiiiii",
+     "bxdbbbb",
+     "ddddddd"
+    ]
+   }
+  },
+  {
+   "name": "griffe_d_0",
+   "bone": "legR",
+   "from": [
+    7.8,
+    0,
+    6.2
+   ],
+   "to": [
+    8.8,
+    1.4,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_pt_d_0",
+   "bone": "legR",
+   "from": [
+    8.05,
+    0,
+    7.2
+   ],
+   "to": [
+    8.55,
+    0.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "b"
+    ],
+    "south": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_d_1",
+   "bone": "legR",
+   "from": [
+    9.7,
+    0,
+    6.2
+   ],
+   "to": [
+    10.7,
+    1.4,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_pt_d_1",
+   "bone": "legR",
+   "from": [
+    9.95,
+    0,
+    7.2
+   ],
+   "to": [
+    10.45,
+    0.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "b"
+    ],
+    "south": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_d_2",
+   "bone": "legR",
+   "from": [
+    11.6,
+    0,
+    6.2
+   ],
+   "to": [
+    12.6,
+    1.4,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "griffe_pt_d_2",
+   "bone": "legR",
+   "from": [
+    11.85,
+    0,
+    7.2
+   ],
+   "to": [
+    12.35,
+    0.8,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "south": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "eperon_d",
+   "bone": "legR",
+   "from": [
+    9.6,
+    0.6,
+    -2.0
+   ],
+   "to": [
+    10.8,
+    1.8,
+    -1.2
+   ],
+   "faces": {
+    "up": [
+     "i"
+    ],
+    "north": [
+     "i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "lien_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    2.6,
+    -0.5
+   ],
+   "to": [
+    12.7,
+    3.8,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "RrrrR"
+    ],
+    "north": [
+     "RrrrR"
+    ],
+    "east": [
+     "RrrrR"
+    ],
+    "up": [
+     "RrrrR",
+     "rrrRr",
+     "rrRrr",
+     "rRrrr",
+     "RrrrR"
+    ]
+   }
+  }
+ ]
+}

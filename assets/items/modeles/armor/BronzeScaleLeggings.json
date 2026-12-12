@@ -1,0 +1,195 @@
+{
+ "id": "BronzeScaleLeggings",
+ "name": "Chausses en bronze",
+ "slot": "legs",
+ "material": "Bronze",
+ "weight": "Moyen",
+ "palette": {
+  "h": "#d8b467",
+  "H": "#ecd896",
+  "o": "#a37b33",
+  "p": "#8f6a2a",
+  "d": "#6f4a16",
+  "D": "#2a1c09",
+  "k": "#170f0c",
+  "b": "#ecd896",
+  "L": "#3a2a22",
+  "M": "#4a372d",
+  "l": "#856957",
+  "K": "#170f0c",
+  "g": "#94a085",
+  "G": "#6b7660",
+  "q": "#7a866d",
+  "n": "#454e3f",
+  "r": "#3a2410",
+  "R": "#24100a"
+ },
+ "cubes": [
+  {
+   "name": "cuissard_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    8.0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "obobo",
+     "obobo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "obobo",
+     "obobo",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhh",
+     "obobo",
+     "dbpbp",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "toile_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    3.6,
+    -0.5
+   ],
+   "to": [
+    7.9,
+    8.0,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "gggg",
+     "GGGG",
+     "GGGq",
+     "nnnn"
+    ],
+    "north": [
+     "gggg",
+     "GGGG",
+     "GGqG",
+     "nnnn"
+    ],
+    "east": [
+     "ggggg",
+     "GGGqG",
+     "qGGGG",
+     "nnnnn"
+    ],
+    "west": [
+     "ggggg",
+     "GGGGG",
+     "GGGGG",
+     "nnnnn"
+    ]
+   }
+  },
+  {
+   "name": "cuissard_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    8.0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    12.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "obobo",
+     "pbpbo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "obpbo",
+     "obpbo",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhh",
+     "pbpbp",
+     "obobo",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "toile_d",
+   "bone": "legR",
+   "from": [
+    8.1,
+    3.6,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    8.0,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "gggg",
+     "GGGG",
+     "GqGG",
+     "nnnn"
+    ],
+    "north": [
+     "gggg",
+     "qGGq",
+     "GGGG",
+     "nnnn"
+    ],
+    "east": [
+     "ggggg",
+     "GGGGG",
+     "GGGGG",
+     "nnnnn"
+    ],
+    "west": [
+     "ggggg",
+     "GGGqG",
+     "GqGGG",
+     "nnnnn"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#6b7660",
+  "#626d58"
+ ]
+}

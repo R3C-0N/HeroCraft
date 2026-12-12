@@ -1,0 +1,414 @@
+{
+ "id": "SteelPlateHelmet",
+ "name": "Heaume en acier",
+ "slot": "head",
+ "material": "Steel",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#f2f7fb",
+  "H": "#dee8f2",
+  "o": "#b2bfcb",
+  "p": "#a1aebb",
+  "d": "#7a8998",
+  "D": "#3c4653",
+  "b": "#ffffff",
+  "g": "#f5c542",
+  "y": "#ffe08c",
+  "Y": "#4a2c0a"
+ },
+ "cubes": [
+  {
+   "name": "timbre",
+   "bone": "head",
+   "from": [
+    4.0,
+    23.6,
+    -3.0
+   ],
+   "to": [
+    12.0,
+    32.6,
+    7.0
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhh",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "hhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhh",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "DDDDDDDD"
+    ],
+    "north": [
+     "hhhhhhhh",
+     "oopHHooo",
+     "oooHHoop",
+     "dopHHpoo",
+     "oppHHooo",
+     "pooHHopo",
+     "oooHHooo",
+     "popooopo",
+     "DDDDDDDD"
+    ],
+    "east": [
+     "h........h",
+     "o........o",
+     "p........o",
+     "o........p",
+     "o........d",
+     "o........o",
+     "o........p",
+     "o........o",
+     "D........D"
+    ],
+    "west": [
+     "h........h",
+     "o........o",
+     "o........o",
+     "p........o",
+     "o........p",
+     "o........o",
+     "p........o",
+     "o........o",
+     "D........D"
+    ]
+   }
+  },
+  {
+   "name": "timbre_cotes",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.6,
+    -2.0
+   ],
+   "to": [
+    13.0,
+    32.6,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h"
+    ],
+    "south": [
+     "h........h",
+     "o........o",
+     "o........o",
+     "o........o",
+     "o........o",
+     "d........o",
+     "o........o",
+     "p........o",
+     "D........D"
+    ],
+    "north": [
+     "h........h",
+     "d........o",
+     "o........o",
+     "p........o",
+     "o........o",
+     "p........o",
+     "o........p",
+     "o........o",
+     "D........D"
+    ],
+    "east": [
+     "hhhhhhhh",
+     "poodoooo",
+     "oopdopop",
+     "oooooooo",
+     "opdooopo",
+     "dooooooo",
+     "oooooppo",
+     "oopddooo",
+     "DDDDDDDD"
+    ],
+    "west": [
+     "hhhhhhhh",
+     "ooppoooo",
+     "oopoopoo",
+     "ooopoopo",
+     "dooooooo",
+     "poooooop",
+     "oopopppo",
+     "oooooppo",
+     "DDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "dome_1",
+   "bone": "head",
+   "from": [
+    4.0,
+    32.6,
+    -2.0
+   ],
+   "to": [
+    12.0,
+    33.6,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhh",
+     "h......h",
+     "h......h",
+     "h......h",
+     "h......h",
+     "h......h",
+     "h......h",
+     "hhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhh"
+    ],
+    "east": [
+     "hhhhhhhh"
+    ],
+    "west": [
+     "hhhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "dome_2",
+   "bone": "head",
+   "from": [
+    5.4,
+    33.6,
+    -0.6
+   ],
+   "to": [
+    10.6,
+    34.4,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "hh.hh",
+     "hH.Hh",
+     "hH.Hh",
+     "hH.Hh",
+     "hh.hh"
+    ],
+    "south": [
+     "hhhhh"
+    ],
+    "north": [
+     "hhhhh"
+    ],
+    "east": [
+     "hhhhh"
+    ],
+    "west": [
+     "hhhhh"
+    ]
+   }
+  },
+  {
+   "name": "visiere",
+   "bone": "head",
+   "from": [
+    3.8,
+    24.6,
+    7.0
+   ],
+   "to": [
+    12.2,
+    30.6,
+    8.0
+   ],
+   "faces": {
+    "south": [
+     "hhhhhhhh",
+     "pooHHooo",
+     "dDDDDDDo",
+     "ooDHDpoo",
+     "ppDHDoop",
+     "gggggggg"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "o",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p",
+     "p",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "visiere_bord",
+   "bone": "head",
+   "from": [
+    3.6,
+    30.6,
+    6.8
+   ],
+   "to": [
+    12.4,
+    31.2,
+    8.2
+   ],
+   "faces": {
+    "up": [
+     "yyyyyyyyy"
+    ],
+    "south": [
+     "ggggggggg"
+    ],
+    "east": [
+     "g"
+    ],
+    "west": [
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "cimier",
+   "bone": "head",
+   "from": [
+    7.4,
+    34.4,
+    -2.4
+   ],
+   "to": [
+    8.6,
+    37.4,
+    4.4
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "h",
+     "o",
+     "."
+    ],
+    "north": [
+     "h",
+     ".",
+     "."
+    ],
+    "east": [
+     "hhhhhhh",
+     "poppooo",
+     "......."
+    ],
+    "west": [
+     "hhhhhhh",
+     "ppopopp",
+     "......."
+    ]
+   }
+  },
+  {
+   "name": "cimier_arriere",
+   "bone": "head",
+   "from": [
+    7.4,
+    33.2,
+    -4.4
+   ],
+   "to": [
+    8.6,
+    36.4,
+    -2.4
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h"
+    ],
+    "south": [
+     ".",
+     ".",
+     "D"
+    ],
+    "north": [
+     "h",
+     "o",
+     "D"
+    ],
+    "east": [
+     "hh",
+     "oo",
+     "DD"
+    ],
+    "west": [
+     "hh",
+     "oo",
+     "DD"
+    ]
+   }
+  },
+  {
+   "name": "cimier_or",
+   "bone": "head",
+   "from": [
+    7.2,
+    34.4,
+    -2.6
+   ],
+   "to": [
+    8.8,
+    35.0,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     "gg"
+    ],
+    "east": [
+     "ggggggg"
+    ],
+    "west": [
+     "ggggggg"
+    ]
+   }
+  }
+ ]
+}

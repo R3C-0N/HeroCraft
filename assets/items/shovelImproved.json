@@ -1,8 +1,0 @@
-{
-  "numeric_id": 16835,
-  "name": "Improved Shovel",
-  "category": "Outils",
-  "weapon": {"kind": "tool", "interval": 0.5},
-  "max_stack": 1,
-  "icon": "icones/shovelImproved.png"
-}

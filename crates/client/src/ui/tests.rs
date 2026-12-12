@@ -653,7 +653,7 @@ fn snapshot_menus() {
         |ui| {
             ui.player.stats.skills.insert("judgment".into(), 1);
             ui.player.stats.skills.insert("bastionOfLight".into(), 1);
-            ui.skill_bar.slots = [Some("judgment".into()), Some("bastionOfLight".into()), None, Some("igneousOrb".into())];
+            ui.skill_bar.slots = [Some("judgment".into()), Some("bastionOfLight".into()), None, Some("igneousOrb".into()), None];
             ui.skill_cooldowns[1] = (3.4, 8.0);
             ui.skill_notice = Some(("Jugement : pas assez de mana".into(), std::time::Instant::now()));
             // Une arbalète de Rôdeur qui recharge, des balles à fragmentation et un tir chargé

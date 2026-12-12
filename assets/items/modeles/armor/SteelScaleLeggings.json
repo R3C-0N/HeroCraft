@@ -1,0 +1,272 @@
+{
+ "id": "SteelScaleLeggings",
+ "name": "Chausses en acier",
+ "slot": "legs",
+ "material": "Steel",
+ "weight": "Moyen",
+ "palette": {
+  "h": "#b4c2d2",
+  "H": "#99a9bd",
+  "o": "#5f7192",
+  "p": "#52637f",
+  "d": "#2f3c52",
+  "D": "#151a1f",
+  "b": "#dee8f2",
+  "s": "#232a36",
+  "S": "#1a1f29"
+ },
+ "cubes": [
+  {
+   "name": "chausse_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "pddd",
+     "dddd",
+     "dddp",
+     "ddpd",
+     "dpdd"
+    ],
+    "south": [
+     "....",
+     "....",
+     "....",
+     "ddpd",
+     "....",
+     "....",
+     "....",
+     "DDDD"
+    ],
+    "north": [
+     "pddd",
+     "dddd",
+     "dddp",
+     "ddpd",
+     "dpdd",
+     "pddd",
+     "dddd",
+     "DDDD"
+    ],
+    "west": [
+     "pdddd",
+     "ddddp",
+     "dddpd",
+     "ddpdd",
+     "dpddd",
+     "pdddd",
+     "ddddp",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "plaque_haut_g",
+   "bone": "legL",
+   "from": [
+    3.9,
+    9.0,
+    4.5
+   ],
+   "to": [
+    7.6,
+    12.2,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "oooo",
+     "pppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "plaque_bas_g",
+   "bone": "legL",
+   "from": [
+    3.9,
+    5.0,
+    4.5
+   ],
+   "to": [
+    7.6,
+    8.8,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "oooo",
+     "oooo",
+     "pppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "chausse_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "pddd",
+     "dddd",
+     "dddp",
+     "ddpd",
+     "dpdd"
+    ],
+    "south": [
+     "....",
+     "....",
+     "....",
+     "ddpd",
+     "....",
+     "....",
+     "....",
+     "DDDD"
+    ],
+    "north": [
+     "pddd",
+     "dddd",
+     "dddp",
+     "ddpd",
+     "dpdd",
+     "pddd",
+     "dddd",
+     "DDDD"
+    ],
+    "east": [
+     "pdddd",
+     "ddddp",
+     "dddpd",
+     "ddpdd",
+     "dpddd",
+     "pdddd",
+     "ddddp",
+     "DDDDD"
+    ]
+   }
+  },
+  {
+   "name": "plaque_haut_d",
+   "bone": "legR",
+   "from": [
+    8.4,
+    9.0,
+    4.5
+   ],
+   "to": [
+    12.1,
+    12.2,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "oooo",
+     "pppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "plaque_bas_d",
+   "bone": "legR",
+   "from": [
+    8.4,
+    5.0,
+    4.5
+   ],
+   "to": [
+    12.1,
+    8.8,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "oooo",
+     "oooo",
+     "pppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "o",
+     "p"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2a3446",
+  "#242d3c"
+ ]
+}

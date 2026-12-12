@@ -1,0 +1,267 @@
+{
+ "id": "HideBoots",
+ "name": "Bottines de cuir",
+ "slot": "feet",
+ "material": "Hide",
+ "weight": "Léger",
+ "palette": {
+  "a": "#7e5236",
+  "b": "#71482f",
+  "c": "#553521",
+  "d": "#2c2016",
+  "r": "#a4553d",
+  "q": "#6b2a14",
+  "f": "#cb8a63",
+  "g": "#dcc096",
+  "i": "#2e1c11",
+  "j": "#1f130b",
+  "k": "#8c6549",
+  "l": "#91603f",
+  "w": "#9a6e4e",
+  "A": "#4a3b31",
+  "B": "#43352c",
+  "C": "#30261f",
+  "L": "#5c4a3d",
+  "W": "#665446",
+  "z": "#22160e",
+  "Z": "#140d08",
+  "y": "#d4ab55",
+  "Y": "#9c7a33"
+ },
+ "cubes": [
+  {
+   "name": "tige_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    1.0,
+    -0.6
+   ],
+   "to": [
+    8,
+    4.2,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     "LLLLL",
+     "rrqrr",
+     "....."
+    ],
+    "north": [
+     "LLLLL",
+     "rrqrr",
+     "CCCCC"
+    ],
+    "west": [
+     "LLLLL",
+     "rrqrr",
+     "CCCCC"
+    ]
+   }
+  },
+  {
+   "name": "bout_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    1.0,
+    4.6
+   ],
+   "to": [
+    7.7,
+    2.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "LLLL"
+    ],
+    "south": [
+     "LLLL"
+    ],
+    "east": [
+     "L"
+    ],
+    "west": [
+     "L"
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0,
+    -0.8
+   ],
+   "to": [
+    8.1,
+    1.0,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     "ZZZZZ"
+    ],
+    "north": [
+     "ZZZZZ"
+    ],
+    "west": [
+     "ZZZZZZZ"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    4.2,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    5.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "lllll",
+     "laabl",
+     "laabl",
+     "laaal",
+     "laaal",
+     "lllll"
+    ],
+    "south": [
+     "lllll"
+    ],
+    "north": [
+     "lllll"
+    ],
+    "west": [
+     "llllll"
+    ]
+   }
+  },
+  {
+   "name": "tige_d",
+   "bone": "legR",
+   "from": [
+    8,
+    1.0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    4.2,
+    4.6
+   ],
+   "faces": {
+    "south": [
+     "LLLLL",
+     "rrqrr",
+     "....."
+    ],
+    "north": [
+     "LLLLL",
+     "rrqrr",
+     "CCCCC"
+    ],
+    "east": [
+     "LLLLL",
+     "rrqrr",
+     "CCCCC"
+    ]
+   }
+  },
+  {
+   "name": "bout_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    1.0,
+    4.6
+   ],
+   "to": [
+    12.3,
+    2.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "LLLL"
+    ],
+    "south": [
+     "LLLL"
+    ],
+    "east": [
+     "L"
+    ],
+    "west": [
+     "L"
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.9,
+    0,
+    -0.8
+   ],
+   "to": [
+    12.7,
+    1.0,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     "ZZZZZ"
+    ],
+    "north": [
+     "ZZZZZ"
+    ],
+    "east": [
+     "ZZZZZZZ"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    4.2,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    5.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "lllll",
+     "laaal",
+     "laacl",
+     "laaal",
+     "laaal",
+     "lllll"
+    ],
+    "south": [
+     "lllll"
+    ],
+    "north": [
+     "lllll"
+    ],
+    "east": [
+     "llllll"
+    ]
+   }
+  }
+ ]
+}

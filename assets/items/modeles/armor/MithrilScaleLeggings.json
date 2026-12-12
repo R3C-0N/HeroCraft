@@ -1,0 +1,223 @@
+{
+ "id": "MithrilScaleLeggings",
+ "name": "Chausses en mithril",
+ "slot": "legs",
+ "material": "Mithril",
+ "weight": "Moyen",
+ "palette": {
+  "s": "#33527a",
+  "S": "#26405f",
+  "n": "#0b131e",
+  "h": "#ffffff",
+  "H": "#e6f5ff",
+  "o": "#b8d2ea",
+  "p": "#a5c2de",
+  "d": "#7099bc",
+  "D": "#33527a",
+  "b": "#bff4fa"
+ },
+ "cubes": [
+  {
+   "name": "chausse_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "Ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss"
+    ],
+    "south": [
+     "S..s",
+     "s..s",
+     "s..S",
+     "s..s",
+     "s..s",
+     "S..s",
+     "s..s",
+     "n..n"
+    ],
+    "north": [
+     "Ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss",
+     "Ssss",
+     "ssss",
+     "nnnn"
+    ],
+    "west": [
+     "Sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "Sssss",
+     "ssssS",
+     "nnnnn"
+    ]
+   }
+  },
+  {
+   "name": "jambiere_g",
+   "bone": "legL",
+   "from": [
+    4.3,
+    4.6,
+    4.5
+   ],
+   "to": [
+    7.2,
+    12.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "dHd",
+     "dHd",
+     "dHd",
+     "dHd",
+     "dHd",
+     "ddd"
+    ],
+    "east": [
+     "h",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "chausse_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "Ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss"
+    ],
+    "south": [
+     "S..s",
+     "s..s",
+     "s..S",
+     "s..s",
+     "s..s",
+     "S..s",
+     "s..s",
+     "n..n"
+    ],
+    "north": [
+     "Ssss",
+     "ssss",
+     "sssS",
+     "ssSs",
+     "sSss",
+     "Ssss",
+     "ssss",
+     "nnnn"
+    ],
+    "east": [
+     "Sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "Sssss",
+     "ssssS",
+     "nnnnn"
+    ]
+   }
+  },
+  {
+   "name": "jambiere_d",
+   "bone": "legR",
+   "from": [
+    8.8,
+    4.6,
+    4.5
+   ],
+   "to": [
+    11.7,
+    12.0,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "dHd",
+     "dHd",
+     "dHd",
+     "dHd",
+     "dHd",
+     "ddd"
+    ],
+    "east": [
+     "h",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d",
+     "d"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#26405f",
+  "#213753"
+ ]
+}

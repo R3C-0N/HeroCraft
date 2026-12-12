@@ -1,0 +1,264 @@
+{
+ "id": "LogBoots",
+ "name": "Solerets en rondins",
+ "slot": "feet",
+ "material": "Log",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#7a4d27",
+  "b": "#5f3a1c",
+  "c": "#3c240f",
+  "e": "#a77744",
+  "t": "#e6d08e",
+  "u": "#bfa05c",
+  "k": "#160c06",
+  "v": "#6b8a35",
+  "w": "#4a6426",
+  "f": "#86ad42",
+  "U": "#4f4232",
+  "V": "#463a2c",
+  "X": "#3a3025"
+ },
+ "cubes": [
+  {
+   "name": "sabot_g",
+   "bone": "legL",
+   "from": [
+    3.8,
+    0,
+    -0.8
+   ],
+   "to": [
+    5.9,
+    2.1,
+    6
+   ],
+   "faces": {
+    "up": [
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "south": [
+     "..",
+     "ae"
+    ],
+    "north": [
+     "..",
+     "ae"
+    ],
+    "west": [
+     ".......",
+     "aaacaaa"
+    ]
+   }
+  },
+  {
+   "name": "sabot2_g",
+   "bone": "legL",
+   "from": [
+    5.9,
+    0,
+    -0.8
+   ],
+   "to": [
+    8,
+    2.1,
+    6
+   ],
+   "faces": {
+    "up": [
+     "ac",
+     "ab",
+     "ab",
+     "ac",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "south": [
+     "..",
+     "ae"
+    ],
+    "north": [
+     "..",
+     "ae"
+    ]
+   }
+  },
+  {
+   "name": "liane_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    0.6,
+    -1.1
+   ],
+   "to": [
+    8.3,
+    1.6,
+    6.3
+   ],
+   "faces": {
+    "south": [
+     "vwvwf"
+    ],
+    "north": [
+     "vwvwf"
+    ],
+    "west": [
+     "vwvwvwv"
+    ]
+   }
+  },
+  {
+   "name": "liane_cheville_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    2.6,
+    -0.3
+   ],
+   "to": [
+    8.3,
+    3.6,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     "vwfwv"
+    ],
+    "north": [
+     "vwvwv"
+    ],
+    "west": [
+     "vwvwv"
+    ]
+   }
+  },
+  {
+   "name": "sabot_d",
+   "bone": "legR",
+   "from": [
+    8,
+    0,
+    -0.8
+   ],
+   "to": [
+    10.1,
+    2.1,
+    6
+   ],
+   "faces": {
+    "up": [
+     "ab",
+     "ab",
+     "ab",
+     "cb",
+     "ab",
+     "ab",
+     "ab"
+    ],
+    "south": [
+     "..",
+     "ae"
+    ],
+    "north": [
+     "..",
+     "ae"
+    ]
+   }
+  },
+  {
+   "name": "sabot2_d",
+   "bone": "legR",
+   "from": [
+    10.1,
+    0,
+    -0.8
+   ],
+   "to": [
+    12.2,
+    2.1,
+    6
+   ],
+   "faces": {
+    "up": [
+     "ab",
+     "ab",
+     "ab",
+     "ac",
+     "cb",
+     "ab",
+     "ab"
+    ],
+    "south": [
+     "..",
+     "ae"
+    ],
+    "north": [
+     "..",
+     "ae"
+    ],
+    "east": [
+     ".......",
+     "aaaacca"
+    ]
+   }
+  },
+  {
+   "name": "liane_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    0.6,
+    -1.1
+   ],
+   "to": [
+    12.5,
+    1.6,
+    6.3
+   ],
+   "faces": {
+    "south": [
+     "ffvwv"
+    ],
+    "north": [
+     "vwvff"
+    ],
+    "east": [
+     "vfvwvwv"
+    ]
+   }
+  },
+  {
+   "name": "liane_cheville_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    2.6,
+    -0.3
+   ],
+   "to": [
+    12.5,
+    3.6,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     "vwvwv"
+    ],
+    "north": [
+     "vwvfv"
+    ],
+    "east": [
+     "vwvwv"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,324 @@
+{
+ "id": "OrichalcumMailBoots",
+ "name": "Bottines en orichalque",
+ "slot": "feet",
+ "material": "Orichalcum",
+ "weight": "Léger",
+ "palette": {
+  "a": "#173238",
+  "A": "#28545c",
+  "l": "#3f7f88",
+  "K": "#07161a",
+  "i": "#040c0e",
+  "c": "#a9be3c",
+  "C": "#e9fba4",
+  "L": "#0e1f22",
+  "N": "#07161a",
+  "h": "#f4ffc8",
+  "H": "#e9fba4",
+  "o": "#c4d65a",
+  "p": "#a9be3c",
+  "d": "#556b18",
+  "D": "#1b2408",
+  "b": "#fffbd0",
+  "g": "#d9542a"
+ },
+ "cubes": [
+  {
+   "name": "bottine_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    5.4,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "AAAAA",
+     "Aaaaa",
+     "Aaaaa",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "AAAAA",
+     "aaaaa",
+     "aaaaa",
+     ".....",
+     "....."
+    ],
+    "west": [
+     "AAAAA",
+     "aaaaA",
+     "aaaaA",
+     ".....",
+     "....."
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0,
+    -0.7
+   ],
+   "to": [
+    8.1,
+    0.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "KKKKK"
+    ],
+    "north": [
+     "KKKKK"
+    ],
+    "west": [
+     "KKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "sangle_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    1.6,
+    -0.8
+   ],
+   "to": [
+    8.2,
+    2.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "NN.NN"
+    ],
+    "north": [
+     "NNNNN"
+    ],
+    "west": [
+     "NNNNNN"
+    ]
+   }
+  },
+  {
+   "name": "attache_g",
+   "bone": "legL",
+   "from": [
+    5.1,
+    1.4,
+    4.9
+   ],
+   "to": [
+    6.3,
+    2.6,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "C"
+    ],
+    "south": [
+     "C"
+    ],
+    "east": [
+     "C"
+    ],
+    "west": [
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    5.0,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    5.8,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "AAAAA"
+    ],
+    "north": [
+     "AAAAA"
+    ],
+    "west": [
+     "AAAAAA"
+    ],
+    "up": [
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA"
+    ]
+   }
+  },
+  {
+   "name": "bottine_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    5.4,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "AAAAA",
+     "aaaaa",
+     "aaaaa",
+     ".....",
+     "....."
+    ],
+    "north": [
+     "AAAAA",
+     "aaaaa",
+     "aaaaa",
+     ".....",
+     "....."
+    ],
+    "east": [
+     "AAAAA",
+     "aaaaa",
+     "aaaaa",
+     ".....",
+     "....."
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.9,
+    0,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    0.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "KKKKK"
+    ],
+    "north": [
+     "KKKKK"
+    ],
+    "east": [
+     "KKKKKK"
+    ]
+   }
+  },
+  {
+   "name": "sangle_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    1.6,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    2.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "NN.NN"
+    ],
+    "north": [
+     "NNNNN"
+    ],
+    "east": [
+     "NNNNNN"
+    ]
+   }
+  },
+  {
+   "name": "attache_d",
+   "bone": "legR",
+   "from": [
+    9.7,
+    1.4,
+    4.9
+   ],
+   "to": [
+    10.9,
+    2.6,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "C"
+    ],
+    "south": [
+     "C"
+    ],
+    "east": [
+     "C"
+    ],
+    "west": [
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    5.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    5.8,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "AAAAA"
+    ],
+    "north": [
+     "AAAAA"
+    ],
+    "east": [
+     "AAAAAA"
+    ],
+    "up": [
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA",
+     "AAAAA"
+    ]
+   }
+  }
+ ]
+}

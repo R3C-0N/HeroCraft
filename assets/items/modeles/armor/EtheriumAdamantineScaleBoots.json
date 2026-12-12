@@ -1,0 +1,625 @@
+{
+ "id": "EtheriumAdamantineScaleBoots",
+ "name": "Bottes en étherium (adamantine)",
+ "slot": "feet",
+ "material": "EtheriumAdamantine",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#2e2838",
+  "A": "#3b3348",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#17121e",
+  "i": "#06040a",
+  "g": "#b9a6e0",
+  "L": "#241d2d",
+  "N": "#120e18",
+  "m": "#201a2a",
+  "M": "#2b2338",
+  "h": "#b6a3e6",
+  "H": "#4e4270",
+  "o": "#3a3152",
+  "p": "#2e2742",
+  "d": "#221c31",
+  "D": "#0d0a14",
+  "e": "#ffe0ff",
+  "E": "#e14df5",
+  "t": "#a63ee2",
+  "q": "#5c1a8e",
+  "b": "#ffffff"
+ },
+ "cubes": [
+  {
+   "name": "botte_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0.6,
+    -0.7
+   ],
+   "to": [
+    8.1,
+    6.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HHHHH"
+    ],
+    "south": [
+     "hhhhh",
+     "dpopd",
+     "dpopd",
+     "dpodd",
+     "dpopd",
+     "dDDDd"
+    ],
+    "north": [
+     "hhhhh",
+     "dpopd",
+     "ddopd",
+     "dpopd",
+     "ddopd",
+     "dDDDd"
+    ],
+    "east": [
+     "hhhhhh",
+     "dpoopd",
+     "dpoodd",
+     "dpoopd",
+     "dpoopd",
+     "dDDDDd"
+    ],
+    "west": [
+     "hhhhhh",
+     "dpoopd",
+     "ddoopd",
+     "ddoopd",
+     "dpoopd",
+     "dDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    0,
+    -0.9
+   ],
+   "to": [
+    8.2,
+    0.6,
+    5.3
+   ],
+   "faces": {
+    "south": [
+     "DDDDD"
+    ],
+    "north": [
+     "DDDDD"
+    ],
+    "west": [
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    6.4,
+    -0.9
+   ],
+   "to": [
+    8.3,
+    7.2,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhhhh"
+    ],
+    "north": [
+     "hhhhh"
+    ],
+    "west": [
+     "hhhhhh"
+    ],
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HH.HH"
+    ]
+   }
+  },
+  {
+   "name": "revers_pointe_g",
+   "bone": "legL",
+   "from": [
+    4.7,
+    7.2,
+    4.4
+   ],
+   "to": [
+    6.7,
+    8.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh"
+    ],
+    "north": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "revers_pic_g",
+   "bone": "legL",
+   "from": [
+    5.3,
+    8.0,
+    4.5
+   ],
+   "to": [
+    6.1,
+    8.6,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "bande_g",
+   "bone": "legL",
+   "from": [
+    5.3,
+    1.0,
+    4.8
+   ],
+   "to": [
+    6.1,
+    6.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "liseré_mollet_g",
+   "bone": "legL",
+   "from": [
+    5.4,
+    1.2,
+    -1.0
+   ],
+   "to": [
+    6.0,
+    6.2,
+    -0.7
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "plaque_g",
+   "bone": "legL",
+   "from": [
+    2.9,
+    1.0,
+    0.2
+   ],
+   "to": [
+    3.3,
+    5.2,
+    3.8
+   ],
+   "faces": {
+    "up": [
+     "H",
+     "H",
+     "H",
+     "H"
+    ],
+    "south": [
+     "h",
+     "d",
+     "d",
+     "d"
+    ],
+    "north": [
+     "h",
+     "d",
+     "d",
+     "d"
+    ],
+    "west": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dDDd"
+    ]
+   }
+  },
+  {
+   "name": "botte_d",
+   "bone": "legR",
+   "from": [
+    7.9,
+    0.6,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    6.4,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HHHHH"
+    ],
+    "south": [
+     "hhhhh",
+     "dpopd",
+     "dpopd",
+     "dpopd",
+     "dpodd",
+     "dDDDd"
+    ],
+    "north": [
+     "hhhhh",
+     "dpodd",
+     "dpopd",
+     "dpopd",
+     "ddopd",
+     "dDDDd"
+    ],
+    "east": [
+     "hhhhhh",
+     "ddoopd",
+     "dpoopd",
+     "dpoopd",
+     "dpoopd",
+     "dDDDDd"
+    ],
+    "west": [
+     "hhhhhh",
+     "dpoopd",
+     "dpoopd",
+     "dpoodd",
+     "dpoopd",
+     "dDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    0,
+    -0.9
+   ],
+   "to": [
+    12.8,
+    0.6,
+    5.3
+   ],
+   "faces": {
+    "south": [
+     "DDDDD"
+    ],
+    "north": [
+     "DDDDD"
+    ],
+    "east": [
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    6.4,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    7.2,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhhhh"
+    ],
+    "north": [
+     "hhhhh"
+    ],
+    "east": [
+     "hhhhhh"
+    ],
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HH.HH"
+    ]
+   }
+  },
+  {
+   "name": "revers_pointe_d",
+   "bone": "legR",
+   "from": [
+    9.3,
+    7.2,
+    4.4
+   ],
+   "to": [
+    11.3,
+    8.0,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh"
+    ],
+    "north": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "revers_pic_d",
+   "bone": "legR",
+   "from": [
+    9.9,
+    8.0,
+    4.5
+   ],
+   "to": [
+    10.7,
+    8.6,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "H"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "bande_d",
+   "bone": "legR",
+   "from": [
+    9.9,
+    1.0,
+    4.8
+   ],
+   "to": [
+    10.7,
+    6.2,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "liseré_mollet_d",
+   "bone": "legR",
+   "from": [
+    10.0,
+    1.2,
+    -1.0
+   ],
+   "to": [
+    10.6,
+    6.2,
+    -0.7
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "plaque_d",
+   "bone": "legR",
+   "from": [
+    12.7,
+    1.0,
+    0.2
+   ],
+   "to": [
+    13.1,
+    5.2,
+    3.8
+   ],
+   "faces": {
+    "up": [
+     "H",
+     "H",
+     "H",
+     "H"
+    ],
+    "south": [
+     "h",
+     "d",
+     "d",
+     "d"
+    ],
+    "north": [
+     "h",
+     "d",
+     "d",
+     "d"
+    ],
+    "east": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dDDd"
+    ]
+   }
+  }
+ ]
+}

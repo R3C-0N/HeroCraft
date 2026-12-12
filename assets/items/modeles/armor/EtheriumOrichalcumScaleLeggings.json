@@ -1,0 +1,563 @@
+{
+ "id": "EtheriumOrichalcumScaleLeggings",
+ "name": "Chausses en étherium (orichalque)",
+ "slot": "legs",
+ "material": "EtheriumOrichalcum",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#5a1622",
+  "A": "#7a2433",
+  "K": "#2a0a10",
+  "i": "#12040a",
+  "g": "#f2c84b",
+  "L": "#2a1418",
+  "N": "#1a0b0e",
+  "m": "#4a1220",
+  "M": "#5e1a2a",
+  "h": "#fff6dc",
+  "H": "#ffe28a",
+  "o": "#f2c84b",
+  "p": "#dcaa30",
+  "d": "#a8741c",
+  "D": "#5e3a0c",
+  "b": "#ffffff",
+  "e": "#ffe0d8",
+  "E": "#e0203a",
+  "q": "#8e0c1e",
+  "t": "#c8102e"
+ },
+ "cubes": [
+  {
+   "name": "chausse_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "KKKK"
+    ],
+    "north": [
+     "Mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "mmmm",
+     "KKKK"
+    ],
+    "west": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "panneau_a_g",
+   "bone": "legL",
+   "from": [
+    3.8,
+    5.0,
+    4.5
+   ],
+   "to": [
+    5.65,
+    12.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "gg",
+     "gg",
+     "g.",
+     "g.",
+     "g.",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "panneau_b_g",
+   "bone": "legL",
+   "from": [
+    5.85,
+    5.0,
+    4.5
+   ],
+   "to": [
+    7.7,
+    12.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "gg",
+     "gg",
+     ".g",
+     ".g",
+     ".g",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "genou_g",
+   "bone": "legL",
+   "from": [
+    5.05,
+    7.0,
+    5.2
+   ],
+   "to": [
+    6.45,
+    9.8,
+    5.9
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E",
+     "E",
+     "E"
+    ],
+    "north": [
+     "E",
+     "E",
+     "E"
+    ],
+    "east": [
+     "E",
+     "E",
+     "E"
+    ],
+    "west": [
+     "E",
+     "E",
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "chausse_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "KKKK"
+    ],
+    "north": [
+     "Mmmm",
+     "mmmm",
+     "mmmM",
+     "mmMm",
+     "mMmm",
+     "Mmmm",
+     "mmmm",
+     "KKKK"
+    ],
+    "east": [
+     "Mmmmm",
+     "mmmmM",
+     "mmmMm",
+     "mmMmm",
+     "mMmmm",
+     "Mmmmm",
+     "mmmmM",
+     "KKKKK"
+    ]
+   }
+  },
+  {
+   "name": "panneau_a_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    5.0,
+    4.5
+   ],
+   "to": [
+    10.15,
+    12.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "gg",
+     "gg",
+     "g.",
+     "g.",
+     "g.",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "panneau_b_d",
+   "bone": "legR",
+   "from": [
+    10.35,
+    5.0,
+    4.5
+   ],
+   "to": [
+    12.2,
+    12.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "gg",
+     "gg",
+     ".g",
+     ".g",
+     ".g",
+     "gg",
+     "gg"
+    ],
+    "east": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "west": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "genou_d",
+   "bone": "legR",
+   "from": [
+    9.55,
+    7.0,
+    5.2
+   ],
+   "to": [
+    10.95,
+    9.8,
+    5.9
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E",
+     "E",
+     "E"
+    ],
+    "north": [
+     "E",
+     "E",
+     "E"
+    ],
+    "east": [
+     "E",
+     "E",
+     "E"
+    ],
+    "west": [
+     "E",
+     "E",
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "ceinture_energie",
+   "bone": "body",
+   "from": [
+    3.2,
+    12.2,
+    -1.0
+   ],
+   "to": [
+    12.8,
+    13.0,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "etetetetet"
+    ],
+    "north": [
+     "etetetetet"
+    ],
+    "east": [
+     "etetet"
+    ],
+    "west": [
+     "etetet"
+    ],
+    "up": [
+     "etetetetet",
+     "tetetetete",
+     "etetetetet",
+     "tetetetete",
+     "etetetetet",
+     "tetetetete"
+    ]
+   }
+  },
+  {
+   "name": "tassette_g",
+   "bone": "body",
+   "from": [
+    1.8,
+    8.4,
+    -0.4
+   ],
+   "to": [
+    2.6,
+    12.6,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "E",
+     "E",
+     "E",
+     "E"
+    ],
+    "north": [
+     "E",
+     "E",
+     "E",
+     "E"
+    ],
+    "east": [
+     "EhhhE",
+     "EoooE",
+     "EoooE",
+     "EoooE"
+    ],
+    "west": [
+     "EhhhE",
+     "EoooE",
+     "EoooE",
+     "EoooE"
+    ]
+   }
+  },
+  {
+   "name": "tassette_pointe_g",
+   "bone": "body",
+   "from": [
+    1.8,
+    7.2,
+    0.6
+   ],
+   "to": [
+    2.6,
+    8.4,
+    3.6
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "hhh"
+    ],
+    "west": [
+     "hhh"
+    ]
+   }
+  },
+  {
+   "name": "tassette_d",
+   "bone": "body",
+   "from": [
+    13.4,
+    8.4,
+    -0.4
+   ],
+   "to": [
+    14.2,
+    12.6,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "E",
+     "E",
+     "E",
+     "E"
+    ],
+    "north": [
+     "E",
+     "E",
+     "E",
+     "E"
+    ],
+    "east": [
+     "EhhhE",
+     "EoooE",
+     "EoooE",
+     "EoooE"
+    ],
+    "west": [
+     "EhhhE",
+     "EoooE",
+     "EoooE",
+     "EoooE"
+    ]
+   }
+  },
+  {
+   "name": "tassette_pointe_d",
+   "bone": "body",
+   "from": [
+    13.4,
+    7.2,
+    0.6
+   ],
+   "to": [
+    14.2,
+    8.4,
+    3.6
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "hhh"
+    ],
+    "west": [
+     "hhh"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#3a1418",
+  "#2e1013"
+ ]
+}

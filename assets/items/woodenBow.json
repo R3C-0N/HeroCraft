@@ -1,0 +1,12 @@
+{
+  "numeric_id": 16536,
+  "name": "Arc court en bois",
+  "category": "Armes",
+  "weapon": {"kind": "bow", "interval": 0.3, "ammo": "arrow"},
+  "max_stack": 1,
+  "icon": "icones/woodenBow.png",
+  "stats": {"Dégâts": 2, "Durabilité": 80},
+  "recipes": [
+    {"station": "workbench", "ingredients": {"stick": 3, "rope": 2}}
+  ]
+}

@@ -1,0 +1,485 @@
+{
+ "id": "SteelPlateLeggings",
+ "name": "Grèves en acier",
+ "slot": "legs",
+ "material": "Steel",
+ "weight": "Lourd",
+ "palette": {
+  "h": "#f2f7fb",
+  "H": "#dee8f2",
+  "o": "#b2bfcb",
+  "p": "#a1aebb",
+  "d": "#7a8998",
+  "D": "#3c4653",
+  "b": "#ffffff",
+  "g": "#f5c542",
+  "y": "#ffe08c",
+  "Y": "#4a2c0a"
+ },
+ "cubes": [
+  {
+   "name": "cuissard_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "doHoo",
+     "poHoo",
+     "....D"
+    ],
+    "north": [
+     "hhhhh",
+     "doHoo",
+     "poHop",
+     "DDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "opppoo",
+     "poppoo",
+     "DD...."
+    ]
+   }
+  },
+  {
+   "name": "greve_g",
+   "bone": "legL",
+   "from": [
+    3.1,
+    2.4,
+    -0.7
+   ],
+   "to": [
+    7.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "h...h",
+     "opHoo",
+     "poHod",
+     "poHop",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "ooHoo",
+     "opHpo",
+     "poHop",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "oopooo",
+     "oooppo",
+     "opppop",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "opppoo",
+     "ooooop",
+     "popooo",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    7.0,
+    4.7
+   ],
+   "to": [
+    7.3,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "p..o",
+     "DDDD"
+    ],
+    "north": [
+     "....",
+     "pbbp",
+     "...."
+    ],
+    "east": [
+     "h",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_g",
+   "bone": "legL",
+   "from": [
+    4.8,
+    7.6,
+    5.8
+   ],
+   "to": [
+    6.2,
+    9.2,
+    6.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "D"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "aile_ext_g",
+   "bone": "legL",
+   "from": [
+    2.2,
+    7.2,
+    1.0
+   ],
+   "to": [
+    3.0,
+    9.8,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "h",
+     "p",
+     "D"
+    ],
+    "north": [
+     "h",
+     "o",
+     "D"
+    ],
+    "east": [
+     "....",
+     "oooo",
+     "DDDD"
+    ],
+    "west": [
+     "hhhh",
+     "opoo",
+     "DDDD"
+    ]
+   }
+  },
+  {
+   "name": "aile_int_g",
+   "bone": "legL",
+   "from": [
+    3.2,
+    7.4,
+    4.4
+   ],
+   "to": [
+    3.7,
+    9.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "D"
+    ],
+    "north": [
+     ".",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "cuissard_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    8.8,
+    -0.8
+   ],
+   "to": [
+    13.0,
+    12.4,
+    4.9
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "hhhhh",
+     "ooHpd",
+     "ooHoo",
+     "....D"
+    ],
+    "north": [
+     "hhhhh",
+     "ooHoo",
+     "poHop",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "ooooop",
+     "oooooo",
+     "....DD"
+    ]
+   }
+  },
+  {
+   "name": "greve_d",
+   "bone": "legR",
+   "from": [
+    8.1,
+    2.4,
+    -0.7
+   ],
+   "to": [
+    12.9,
+    7.8,
+    4.8
+   ],
+   "faces": {
+    "up": [
+     "hhhhh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hHHHh",
+     "hhhhh"
+    ],
+    "south": [
+     "h...h",
+     "ppHoo",
+     "pdHpo",
+     "ooHpo",
+     "DDDDD"
+    ],
+    "north": [
+     "hhhhh",
+     "ooHpo",
+     "ppHoo",
+     "ooHoo",
+     "DDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "oopppo",
+     "opdopp",
+     "opopop",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "oppooo",
+     "oppoop",
+     "poppop",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "genouillere_d",
+   "bone": "legR",
+   "from": [
+    8.7,
+    7.0,
+    4.7
+   ],
+   "to": [
+    12.3,
+    9.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "hhhh"
+    ],
+    "south": [
+     "hhhh",
+     "o..o",
+     "DDDD"
+    ],
+    "north": [
+     "....",
+     "obbo",
+     "...."
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_pointe_d",
+   "bone": "legR",
+   "from": [
+    9.8,
+    7.6,
+    5.8
+   ],
+   "to": [
+    11.2,
+    9.2,
+    6.4
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "D"
+    ],
+    "east": [
+     "h",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "aile_ext_d",
+   "bone": "legR",
+   "from": [
+    13.0,
+    7.2,
+    1.0
+   ],
+   "to": [
+    13.8,
+    9.8,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "h",
+     "o",
+     "D"
+    ],
+    "north": [
+     "h",
+     "o",
+     "D"
+    ],
+    "east": [
+     "hhhh",
+     "pdoo",
+     "DDDD"
+    ],
+    "west": [
+     "....",
+     "oooo",
+     "DDDD"
+    ]
+   }
+  },
+  {
+   "name": "aile_int_d",
+   "bone": "legR",
+   "from": [
+    8.2,
+    7.4,
+    4.4
+   ],
+   "to": [
+    8.7,
+    9.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "h"
+    ],
+    "south": [
+     "h",
+     "D"
+    ],
+    "north": [
+     ".",
+     "D"
+    ],
+    "west": [
+     "h",
+     "D"
+    ]
+   }
+  }
+ ]
+}

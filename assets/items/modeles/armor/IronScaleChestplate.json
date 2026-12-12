@@ -1,0 +1,324 @@
+{
+ "id": "IronScaleChestplate",
+ "name": "Brigandine en fer",
+ "slot": "chest",
+ "material": "Iron",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#7e5236",
+  "A": "#91603f",
+  "c": "#71482f",
+  "C": "#553521",
+  "K": "#1b120c",
+  "r": "#a4553d",
+  "R": "#6b2a14",
+  "L": "#3a2410",
+  "N": "#24100a",
+  "s": "#2c2622",
+  "S": "#221d1a",
+  "h": "#6a757c",
+  "H": "#7f8a91",
+  "o": "#424b52",
+  "p": "#363e44",
+  "d": "#252c31",
+  "D": "#13181a",
+  "b": "#c2ccd2"
+ },
+ "cubes": [
+  {
+   "name": "brigandine",
+   "bone": "body",
+   "from": [
+    3.3,
+    12.6,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    24.4,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "..hhhhh..",
+     "..HHHHH..",
+     "..HHHHH..",
+     "..HHHHH..",
+     "..hhhhh.."
+    ],
+    "south": [
+     "..hhhhh..",
+     "..ooooo..",
+     "phodohooo",
+     "oopooopoo",
+     "ooppooooo",
+     "oopoopooo",
+     "ohpoohooo",
+     "oopooopoo",
+     "ooppoooop",
+     "opoodpopp",
+     "ohopohppo",
+     "........."
+    ],
+    "north": [
+     "..hhhhh..",
+     "..opooo..",
+     "phppohooo",
+     "oopdpoopo",
+     "oppooopop",
+     "opooodopo",
+     "phooohooo",
+     "ooooooooo",
+     "oppppoppo",
+     "ooooooopo",
+     "dhpophopo",
+     "........."
+    ],
+    "east": [
+     ".....",
+     ".....",
+     "ohopp",
+     "ooooo",
+     "opooo",
+     "popoo",
+     "ohopo",
+     "oopop",
+     "oppoo",
+     "ppood",
+     "ohooo",
+     "....."
+    ],
+    "west": [
+     ".....",
+     ".....",
+     "phoop",
+     "opoop",
+     "ooooo",
+     "dppop",
+     "ohppo",
+     "opooo",
+     "opooo",
+     "opooo",
+     "ohoop",
+     "....."
+    ]
+   }
+  },
+  {
+   "name": "jupe_rouge",
+   "bone": "body",
+   "from": [
+    3.5,
+    10.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.6,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "rrrrrrrrr",
+     "RRRRRRRRR"
+    ],
+    "north": [
+     "rrrrrrrrr",
+     "RRRRRRRRR"
+    ],
+    "east": [
+     "rrrrr",
+     "RRRRR"
+    ],
+    "west": [
+     "rrrrr",
+     "RRRRR"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.1,
+    12.4,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    13.4,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "NNNNNNNNNN"
+    ],
+    "north": [
+     "NNNNNNNNNN"
+    ],
+    "east": [
+     "NNNNNN"
+    ],
+    "west": [
+     "NNNNNN"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_g",
+   "bone": "armL",
+   "from": [
+    -1.2,
+    22.4,
+    -1.2
+   ],
+   "to": [
+    5.2,
+    25.2,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "hhhhhh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hhhhhh"
+    ],
+    "south": [
+     "hhhhhh",
+     "ooopop",
+     "DDDDDD"
+    ],
+    "north": [
+     "hhhhhh",
+     "pddopo",
+     "DDDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "......",
+     "......"
+    ],
+    "west": [
+     "hhhhhh",
+     "opoooo",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_lame_g",
+   "bone": "armL",
+   "from": [
+    -1.6,
+    20.4,
+    -1.0
+   ],
+   "to": [
+    1.2,
+    22.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhh",
+     "DDD"
+    ],
+    "north": [
+     "hhh",
+     "DDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_d",
+   "bone": "armR",
+   "from": [
+    10.8,
+    22.4,
+    -1.2
+   ],
+   "to": [
+    17.2,
+    25.2,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "hhhhhh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hHHHHh",
+     "hhhhhh"
+    ],
+    "south": [
+     "hhhhhh",
+     "oooopo",
+     "DDDDDD"
+    ],
+    "north": [
+     "hhhhhh",
+     "ooopoo",
+     "DDDDDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "ppoppp",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "......",
+     "......"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_lame_d",
+   "bone": "armR",
+   "from": [
+    14.8,
+    20.4,
+    -1.0
+   ],
+   "to": [
+    17.6,
+    22.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhh",
+     "DDD"
+    ],
+    "north": [
+     "hhh",
+     "DDD"
+    ],
+    "east": [
+     "hhhhhh",
+     "DDDDDD"
+    ],
+    "west": [
+     "hhhhhh",
+     "DDDDDD"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2c2622",
+  "#241f1c"
+ ]
+}

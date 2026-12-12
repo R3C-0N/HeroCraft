@@ -1,0 +1,262 @@
+{
+ "id": "OrichalcumMailLeggings",
+ "name": "Braies en orichalque",
+ "slot": "legs",
+ "material": "Orichalcum",
+ "weight": "Léger",
+ "palette": {
+  "a": "#173238",
+  "A": "#28545c",
+  "l": "#3f7f88",
+  "K": "#07161a",
+  "i": "#040c0e",
+  "c": "#a9be3c",
+  "C": "#e9fba4",
+  "L": "#0e1f22",
+  "N": "#07161a",
+  "h": "#f4ffc8",
+  "H": "#e9fba4",
+  "o": "#c4d65a",
+  "p": "#a9be3c",
+  "d": "#556b18",
+  "D": "#1b2408",
+  "b": "#fffbd0",
+  "g": "#d9542a"
+ },
+ "cubes": [
+  {
+   "name": "braie_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaaa",
+     "AAaa",
+     "A..a",
+     "a..a",
+     "a..a",
+     "aaaa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "KKKK"
+    ],
+    "west": [
+     "AAAAA",
+     "aacaa",
+     "aaAAA",
+     "aaAAA",
+     "AAcaa",
+     "AAaaa",
+     "aaaaa",
+     "KKcKK"
+    ]
+   }
+  },
+  {
+   "name": "genou_g",
+   "bone": "legL",
+   "from": [
+    4.15,
+    6.6,
+    4.5
+   ],
+   "to": [
+    7.35,
+    9.4,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "o.p",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "p",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_gemme_g",
+   "bone": "legL",
+   "from": [
+    5.35,
+    7.6,
+    5.4
+   ],
+   "to": [
+    6.15,
+    8.4,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "g"
+    ],
+    "south": [
+     "g"
+    ],
+    "east": [
+     "g"
+    ],
+    "west": [
+     "g"
+    ]
+   }
+  },
+  {
+   "name": "braie_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.4,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA",
+     "AAAA"
+    ],
+    "south": [
+     "AAAA",
+     "aaaa",
+     "aaaa",
+     "a..a",
+     "a..a",
+     "a..a",
+     "aaaa",
+     "KKKK"
+    ],
+    "north": [
+     "AAAA",
+     "aaaa",
+     "aaaa",
+     "aaaa",
+     "AAaa",
+     "AAaa",
+     "aaaa",
+     "KKKK"
+    ],
+    "east": [
+     "AAAAA",
+     "aacaa",
+     "aaaaa",
+     "aaaaa",
+     "aacaa",
+     "aaaaa",
+     "Aaaaa",
+     "KKcKK"
+    ]
+   }
+  },
+  {
+   "name": "genou_d",
+   "bone": "legR",
+   "from": [
+    8.65,
+    6.6,
+    4.5
+   ],
+   "to": [
+    11.85,
+    9.4,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "hhh"
+    ],
+    "south": [
+     "hhh",
+     "p.p",
+     "DDD"
+    ],
+    "east": [
+     "h",
+     "o",
+     "D"
+    ],
+    "west": [
+     "h",
+     "o",
+     "D"
+    ]
+   }
+  },
+  {
+   "name": "genou_gemme_d",
+   "bone": "legR",
+   "from": [
+    9.85,
+    7.6,
+    5.4
+   ],
+   "to": [
+    10.65,
+    8.4,
+    5.7
+   ],
+   "faces": {
+    "up": [
+     "g"
+    ],
+    "south": [
+     "g"
+    ],
+    "east": [
+     "g"
+    ],
+    "west": [
+     "g"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#173238",
+  "#132a2f"
+ ]
+}

@@ -1,0 +1,929 @@
+{
+ "id": "EtheriumAdamantinePlateBoots",
+ "name": "Solerets en étherium (adamantine)",
+ "slot": "feet",
+ "material": "EtheriumAdamantine",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#2e2838",
+  "A": "#3b3348",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#17121e",
+  "i": "#06040a",
+  "g": "#b9a6e0",
+  "L": "#241d2d",
+  "N": "#120e18",
+  "m": "#201a2a",
+  "M": "#2b2338",
+  "h": "#b6a3e6",
+  "H": "#4e4270",
+  "o": "#3a3152",
+  "p": "#2e2742",
+  "d": "#221c31",
+  "D": "#0d0a14",
+  "e": "#ffe0ff",
+  "E": "#e14df5",
+  "t": "#a63ee2",
+  "q": "#5c1a8e",
+  "b": "#ffffff"
+ },
+ "cubes": [
+  {
+   "name": "soleret_g",
+   "bone": "legL",
+   "from": [
+    2.9,
+    0.4,
+    -1.0
+   ],
+   "to": [
+    8.3,
+    6.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HHHHH"
+    ],
+    "south": [
+     "hhhhh",
+     "ddopd",
+     "dpodd",
+     "dpodd",
+     "ddopd",
+     "dDDDd"
+    ],
+    "north": [
+     "hhhhh",
+     "dpopd",
+     "dpodd",
+     "dpopd",
+     "ddopd",
+     "dDDDd"
+    ],
+    "east": [
+     "hhhhhh",
+     "dpoopd",
+     "dpoopd",
+     "ddoopd",
+     "ddoopd",
+     "dDDDDd"
+    ],
+    "west": [
+     "hhhhhh",
+     "ddoodd",
+     "dpoodd",
+     "dpoopd",
+     "ddoodd",
+     "dDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    2.8,
+    0,
+    -1.2
+   ],
+   "to": [
+    8.4,
+    0.4,
+    5.2
+   ],
+   "faces": {
+    "north": [
+     "DDDDDD"
+    ],
+    "west": [
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "revers_g",
+   "bone": "legL",
+   "from": [
+    2.7,
+    6.6,
+    -1.2
+   ],
+   "to": [
+    8.5,
+    7.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "hhhhhh"
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "west": [
+     "hhhhhh"
+    ],
+    "up": [
+     "HHHHHH",
+     "HppppH",
+     "HppppH",
+     "HppppH",
+     "HppppH",
+     "HHHHHH"
+    ]
+   }
+  },
+  {
+   "name": "arete_tibia_g",
+   "bone": "legL",
+   "from": [
+    5.3,
+    1.6,
+    5.0
+   ],
+   "to": [
+    5.9,
+    6.6,
+    5.3
+   ],
+   "faces": {
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "."
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "liseré_mollet_g",
+   "bone": "legL",
+   "from": [
+    5.3,
+    1.2,
+    -1.3
+   ],
+   "to": [
+    5.9,
+    6.6,
+    -1.0
+   ],
+   "faces": {
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "orteil_g_0",
+   "bone": "legL",
+   "from": [
+    3.0,
+    0,
+    5.0
+   ],
+   "to": [
+    4.533,
+    1.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "HH",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     ".."
+    ],
+    "east": [
+     "hh",
+     "dd"
+    ],
+    "west": [
+     "hh",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "orteil_arete_g_0",
+   "bone": "legL",
+   "from": [
+    3.567,
+    1.8,
+    5.0
+   ],
+   "to": [
+    3.967,
+    2.1,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "east": [
+     "tt"
+    ],
+    "west": [
+     "tt"
+    ]
+   }
+  },
+  {
+   "name": "griffe_g_0",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0,
+    6.6
+   ],
+   "to": [
+    4.233,
+    1.0,
+    7.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "orteil_g_1",
+   "bone": "legL",
+   "from": [
+    4.733,
+    0,
+    5.0
+   ],
+   "to": [
+    6.267,
+    1.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "HH",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     ".."
+    ],
+    "east": [
+     "hh",
+     "dd"
+    ],
+    "west": [
+     "hh",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "orteil_arete_g_1",
+   "bone": "legL",
+   "from": [
+    5.3,
+    1.8,
+    5.0
+   ],
+   "to": [
+    5.7,
+    2.1,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "east": [
+     "tt"
+    ],
+    "west": [
+     "tt"
+    ]
+   }
+  },
+  {
+   "name": "griffe_g_1",
+   "bone": "legL",
+   "from": [
+    5.033,
+    0,
+    6.6
+   ],
+   "to": [
+    5.967,
+    1.0,
+    7.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "orteil_g_2",
+   "bone": "legL",
+   "from": [
+    6.467,
+    0,
+    5.0
+   ],
+   "to": [
+    8.0,
+    1.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "HH",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     ".."
+    ],
+    "west": [
+     "hh",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "orteil_arete_g_2",
+   "bone": "legL",
+   "from": [
+    7.033,
+    1.8,
+    5.0
+   ],
+   "to": [
+    7.433,
+    2.1,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "east": [
+     "tt"
+    ],
+    "west": [
+     "tt"
+    ]
+   }
+  },
+  {
+   "name": "griffe_g_2",
+   "bone": "legL",
+   "from": [
+    6.767,
+    0,
+    6.6
+   ],
+   "to": [
+    7.7,
+    1.0,
+    7.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "soleret_d",
+   "bone": "legR",
+   "from": [
+    7.7,
+    0.4,
+    -1.0
+   ],
+   "to": [
+    13.1,
+    6.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "HHHHH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HpppH",
+     "HHHHH"
+    ],
+    "south": [
+     "hhhhh",
+     "dpopd",
+     "dpopd",
+     "ddodd",
+     "ddopd",
+     "dDDDd"
+    ],
+    "north": [
+     "hhhhh",
+     "dpopd",
+     "dpodd",
+     "dpopd",
+     "dpopd",
+     "dDDDd"
+    ],
+    "east": [
+     "hhhhhh",
+     "dpoodd",
+     "ddoopd",
+     "dpoopd",
+     "dpoopd",
+     "dDDDDd"
+    ],
+    "west": [
+     "hhhhhh",
+     "dpoopd",
+     "dpoopd",
+     "ddoopd",
+     "dpoodd",
+     "dDDDDd"
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.6,
+    0,
+    -1.2
+   ],
+   "to": [
+    13.2,
+    0.4,
+    5.2
+   ],
+   "faces": {
+    "north": [
+     "DDDDDD"
+    ],
+    "east": [
+     "DDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "revers_d",
+   "bone": "legR",
+   "from": [
+    7.5,
+    6.6,
+    -1.2
+   ],
+   "to": [
+    13.3,
+    7.6,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "hhhhhh"
+    ],
+    "north": [
+     "hhhhhh"
+    ],
+    "east": [
+     "hhhhhh"
+    ],
+    "up": [
+     "HHHHHH",
+     "HppppH",
+     "HppppH",
+     "HppppH",
+     "HppppH",
+     "HHHHHH"
+    ]
+   }
+  },
+  {
+   "name": "arete_tibia_d",
+   "bone": "legR",
+   "from": [
+    10.1,
+    1.6,
+    5.0
+   ],
+   "to": [
+    10.7,
+    6.6,
+    5.3
+   ],
+   "faces": {
+    "south": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "."
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "liseré_mollet_d",
+   "bone": "legR",
+   "from": [
+    10.1,
+    1.2,
+    -1.3
+   ],
+   "to": [
+    10.7,
+    6.6,
+    -1.0
+   ],
+   "faces": {
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "orteil_d_0",
+   "bone": "legR",
+   "from": [
+    7.8,
+    0,
+    5.0
+   ],
+   "to": [
+    9.333,
+    1.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "HH",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     ".."
+    ],
+    "east": [
+     "hh",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "orteil_arete_d_0",
+   "bone": "legR",
+   "from": [
+    8.367,
+    1.8,
+    5.0
+   ],
+   "to": [
+    8.767,
+    2.1,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "east": [
+     "tt"
+    ],
+    "west": [
+     "tt"
+    ]
+   }
+  },
+  {
+   "name": "griffe_d_0",
+   "bone": "legR",
+   "from": [
+    8.1,
+    0,
+    6.6
+   ],
+   "to": [
+    9.033,
+    1.0,
+    7.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "orteil_d_1",
+   "bone": "legR",
+   "from": [
+    9.533,
+    0,
+    5.0
+   ],
+   "to": [
+    11.067,
+    1.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "HH",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     ".."
+    ],
+    "east": [
+     "hh",
+     "dd"
+    ],
+    "west": [
+     "hh",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "orteil_arete_d_1",
+   "bone": "legR",
+   "from": [
+    10.1,
+    1.8,
+    5.0
+   ],
+   "to": [
+    10.5,
+    2.1,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "east": [
+     "tt"
+    ],
+    "west": [
+     "tt"
+    ]
+   }
+  },
+  {
+   "name": "griffe_d_1",
+   "bone": "legR",
+   "from": [
+    9.833,
+    0,
+    6.6
+   ],
+   "to": [
+    10.767,
+    1.0,
+    7.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "orteil_d_2",
+   "bone": "legR",
+   "from": [
+    11.267,
+    0,
+    5.0
+   ],
+   "to": [
+    12.8,
+    1.8,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "HH",
+     "HH"
+    ],
+    "south": [
+     "hh",
+     ".."
+    ],
+    "east": [
+     "hh",
+     "dd"
+    ],
+    "west": [
+     "hh",
+     "dd"
+    ]
+   }
+  },
+  {
+   "name": "orteil_arete_d_2",
+   "bone": "legR",
+   "from": [
+    11.833,
+    1.8,
+    5.0
+   ],
+   "to": [
+    12.233,
+    2.1,
+    6.6
+   ],
+   "faces": {
+    "up": [
+     "E",
+     "E"
+    ],
+    "south": [
+     "t"
+    ],
+    "east": [
+     "tt"
+    ],
+    "west": [
+     "tt"
+    ]
+   }
+  },
+  {
+   "name": "griffe_d_2",
+   "bone": "legR",
+   "from": [
+    11.567,
+    0,
+    6.6
+   ],
+   "to": [
+    12.5,
+    1.0,
+    7.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  }
+ ]
+}

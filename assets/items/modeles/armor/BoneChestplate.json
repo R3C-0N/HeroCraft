@@ -1,0 +1,1494 @@
+{
+ "id": "BoneChestplate",
+ "name": "Cuirasse en os",
+ "slot": "chest",
+ "material": "Bone",
+ "weight": "Lourd",
+ "palette": {
+  "i": "#f4eccd",
+  "b": "#d3c79e",
+  "c": "#c2b58a",
+  "d": "#9a8e6b",
+  "x": "#4a4130",
+  "r": "#3a2416",
+  "R": "#24100a",
+  "q": "#a4553d"
+ },
+ "cubes": [
+  {
+   "name": "dossier_av",
+   "bone": "body",
+   "from": [
+    3.6,
+    13.2,
+    4.0
+   ],
+   "to": [
+    12.4,
+    23.8,
+    4.4
+   ],
+   "faces": {
+    "up": [
+     "RrrrrRrrr"
+    ],
+    "south": [
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr"
+    ],
+    "north": [
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr"
+    ],
+    "east": [
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R"
+    ],
+    "west": [
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R"
+    ]
+   }
+  },
+  {
+   "name": "dossier_ar",
+   "bone": "body",
+   "from": [
+    3.6,
+    12.8,
+    -0.4
+   ],
+   "to": [
+    12.4,
+    23.8,
+    0.0
+   ],
+   "faces": {
+    "up": [
+     "RrrrrRrrr"
+    ],
+    "south": [
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr"
+    ],
+    "north": [
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr",
+     "rrrrRrrrr",
+     "rrrRrrrrR",
+     "rrRrrrrRr",
+     "rRrrrrRrr",
+     "RrrrrRrrr"
+    ],
+    "east": [
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R"
+    ],
+    "west": [
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R",
+     "r",
+     "r",
+     "r",
+     "r",
+     "R"
+    ]
+   }
+  },
+  {
+   "name": "sternum",
+   "bone": "body",
+   "from": [
+    7.2,
+    13.6,
+    4.4
+   ],
+   "to": [
+    8.8,
+    23.8,
+    6.0
+   ],
+   "faces": {
+    "up": [
+     "ii",
+     "ii"
+    ],
+    "south": [
+     "ii",
+     "bb",
+     "bb",
+     "bb",
+     "bb",
+     "bd",
+     "db",
+     "bb",
+     "bb",
+     "dd"
+    ],
+    "east": [
+     "..",
+     "..",
+     "bb",
+     "..",
+     "bb",
+     "..",
+     "bb",
+     "..",
+     "bb",
+     ".."
+    ],
+    "west": [
+     "..",
+     "..",
+     "bb",
+     "..",
+     "bd",
+     "..",
+     "bc",
+     "..",
+     "bb",
+     ".."
+    ]
+   }
+  },
+  {
+   "name": "cote_g_0",
+   "bone": "body",
+   "from": [
+    3.0,
+    22.0,
+    4.4
+   ],
+   "to": [
+    7.2,
+    23.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "..ib"
+    ],
+    "south": [
+     "iiii"
+    ]
+   }
+  },
+  {
+   "name": "cote_d_0",
+   "bone": "body",
+   "from": [
+    8.8,
+    22.0,
+    4.4
+   ],
+   "to": [
+    13.0,
+    23.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "iiib"
+    ],
+    "south": [
+     "iiii"
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_g_0",
+   "bone": "body",
+   "from": [
+    3.6,
+    22.0,
+    -1.4
+   ],
+   "to": [
+    7.0,
+    23.2,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     ".ib"
+    ],
+    "north": [
+     ".ii"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_d_0",
+   "bone": "body",
+   "from": [
+    9.0,
+    22.0,
+    -1.4
+   ],
+   "to": [
+    12.4,
+    23.2,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "iib"
+    ],
+    "north": [
+     "ii."
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_g_1",
+   "bone": "body",
+   "from": [
+    3.3,
+    19.8,
+    4.4
+   ],
+   "to": [
+    7.2,
+    21.2,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "bbib"
+    ],
+    "south": [
+     "iiii"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_d_1",
+   "bone": "body",
+   "from": [
+    8.8,
+    19.8,
+    4.4
+   ],
+   "to": [
+    12.7,
+    21.2,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "iiii"
+    ],
+    "south": [
+     "iiii"
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_g_1",
+   "bone": "body",
+   "from": [
+    3.6,
+    19.8,
+    -1.4
+   ],
+   "to": [
+    7.0,
+    21.0,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "iii"
+    ],
+    "north": [
+     "iii"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_d_1",
+   "bone": "body",
+   "from": [
+    9.0,
+    19.8,
+    -1.4
+   ],
+   "to": [
+    12.4,
+    21.0,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "iii"
+    ],
+    "north": [
+     "iii"
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_g_2",
+   "bone": "body",
+   "from": [
+    3.6,
+    17.6,
+    4.4
+   ],
+   "to": [
+    7.2,
+    19.0,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "bbii"
+    ],
+    "south": [
+     "iiii"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_d_2",
+   "bone": "body",
+   "from": [
+    8.8,
+    17.6,
+    4.4
+   ],
+   "to": [
+    12.4,
+    19.0,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "iiib"
+    ],
+    "south": [
+     "iiii"
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_g_2",
+   "bone": "body",
+   "from": [
+    3.6,
+    17.6,
+    -1.4
+   ],
+   "to": [
+    7.0,
+    18.8,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "bbi"
+    ],
+    "north": [
+     "iii"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_d_2",
+   "bone": "body",
+   "from": [
+    9.0,
+    17.6,
+    -1.4
+   ],
+   "to": [
+    12.4,
+    18.8,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "iii"
+    ],
+    "north": [
+     "iii"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_g_3",
+   "bone": "body",
+   "from": [
+    3.9,
+    15.4,
+    4.4
+   ],
+   "to": [
+    7.2,
+    16.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "iii"
+    ],
+    "south": [
+     "iii"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_d_3",
+   "bone": "body",
+   "from": [
+    8.8,
+    15.4,
+    4.4
+   ],
+   "to": [
+    12.1,
+    16.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "bii"
+    ],
+    "south": [
+     "iii"
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_g_3",
+   "bone": "body",
+   "from": [
+    3.6,
+    15.4,
+    -1.4
+   ],
+   "to": [
+    7.0,
+    16.6,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "bii"
+    ],
+    "north": [
+     "iii"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "cote_dos_d_3",
+   "bone": "body",
+   "from": [
+    9.0,
+    15.4,
+    -1.4
+   ],
+   "to": [
+    12.4,
+    16.6,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "bbi"
+    ],
+    "north": [
+     "iii"
+    ],
+    "east": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "vertebre_0",
+   "bone": "body",
+   "from": [
+    7.0,
+    13.0,
+    -2.4
+   ],
+   "to": [
+    9.0,
+    14.3,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "bi",
+     ".."
+    ],
+    "north": [
+     "ii"
+    ],
+    "east": [
+     ".i"
+    ],
+    "west": [
+     "i."
+    ]
+   }
+  },
+  {
+   "name": "apophyse_0",
+   "bone": "body",
+   "from": [
+    6.2,
+    13.3,
+    -1.8
+   ],
+   "to": [
+    9.8,
+    13.9,
+    -1.0
+   ],
+   "faces": {
+    "up": [
+     "b..b"
+    ],
+    "north": [
+     "i..i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "vertebre_1",
+   "bone": "body",
+   "from": [
+    7.0,
+    14.8,
+    -2.4
+   ],
+   "to": [
+    9.0,
+    16.1,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "bi",
+     "ib"
+    ],
+    "north": [
+     "ii"
+    ],
+    "east": [
+     ".i"
+    ],
+    "west": [
+     "i."
+    ]
+   }
+  },
+  {
+   "name": "apophyse_1",
+   "bone": "body",
+   "from": [
+    6.2,
+    15.1,
+    -1.8
+   ],
+   "to": [
+    9.8,
+    15.7,
+    -1.0
+   ],
+   "faces": {
+    "north": [
+     "i..i"
+    ]
+   }
+  },
+  {
+   "name": "vertebre_2",
+   "bone": "body",
+   "from": [
+    7.0,
+    16.6,
+    -2.4
+   ],
+   "to": [
+    9.0,
+    17.9,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "bi",
+     "ib"
+    ],
+    "north": [
+     "ii"
+    ],
+    "east": [
+     "ii"
+    ],
+    "west": [
+     "ii"
+    ]
+   }
+  },
+  {
+   "name": "apophyse_2",
+   "bone": "body",
+   "from": [
+    6.2,
+    16.9,
+    -1.8
+   ],
+   "to": [
+    9.8,
+    17.5,
+    -1.0
+   ],
+   "faces": {
+    "up": [
+     "i..i"
+    ],
+    "south": [
+     "i..i"
+    ],
+    "north": [
+     "i..i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "vertebre_3",
+   "bone": "body",
+   "from": [
+    7.0,
+    18.4,
+    -2.4
+   ],
+   "to": [
+    9.0,
+    19.7,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "ii",
+     "bi"
+    ],
+    "north": [
+     "ii"
+    ],
+    "east": [
+     "ii"
+    ],
+    "west": [
+     "ii"
+    ]
+   }
+  },
+  {
+   "name": "apophyse_3",
+   "bone": "body",
+   "from": [
+    6.2,
+    18.7,
+    -1.8
+   ],
+   "to": [
+    9.8,
+    19.3,
+    -1.0
+   ],
+   "faces": {
+    "up": [
+     "b..i"
+    ],
+    "south": [
+     "i..i"
+    ],
+    "north": [
+     "i..i"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "vertebre_4",
+   "bone": "body",
+   "from": [
+    7.0,
+    20.2,
+    -2.4
+   ],
+   "to": [
+    9.0,
+    21.5,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "ii",
+     "ii"
+    ],
+    "north": [
+     "ii"
+    ],
+    "east": [
+     ".i"
+    ],
+    "west": [
+     "i."
+    ]
+   }
+  },
+  {
+   "name": "apophyse_4",
+   "bone": "body",
+   "from": [
+    6.2,
+    20.5,
+    -1.8
+   ],
+   "to": [
+    9.8,
+    21.1,
+    -1.0
+   ],
+   "faces": {
+    "up": [
+     "i..i"
+    ],
+    "north": [
+     "i..i"
+    ]
+   }
+  },
+  {
+   "name": "vertebre_5",
+   "bone": "body",
+   "from": [
+    7.0,
+    22.0,
+    -2.4
+   ],
+   "to": [
+    9.0,
+    23.3,
+    -0.4
+   ],
+   "faces": {
+    "up": [
+     "ib",
+     "ii"
+    ],
+    "north": [
+     "ii"
+    ],
+    "east": [
+     ".i"
+    ],
+    "west": [
+     "i."
+    ]
+   }
+  },
+  {
+   "name": "apophyse_5",
+   "bone": "body",
+   "from": [
+    6.2,
+    22.3,
+    -1.8
+   ],
+   "to": [
+    9.8,
+    22.9,
+    -1.0
+   ],
+   "faces": {
+    "north": [
+     "i..i"
+    ]
+   }
+  },
+  {
+   "name": "sangle_taille",
+   "bone": "body",
+   "from": [
+    3.0,
+    13.6,
+    -1.2
+   ],
+   "to": [
+    13.0,
+    14.6,
+    5.6
+   ],
+   "faces": {
+    "south": [
+     "Rrrr..rrRr"
+    ],
+    "north": [
+     "Rrrr..rrRr"
+    ],
+    "east": [
+     "RrrrRrr"
+    ],
+    "west": [
+     "RrrrRrr"
+    ],
+    "up": [
+     "RrrrRrrrRr",
+     "rrrRrrrRrr",
+     "rrRrrrRrrr",
+     "rRrrrRrrrR",
+     "RrrrRrrrRr",
+     "r........r",
+     "rrRr..Rrrr"
+    ]
+   }
+  },
+  {
+   "name": "omoplate",
+   "bone": "armL",
+   "from": [
+    -1.4,
+    21.4,
+    -1.4
+   ],
+   "to": [
+    5.2,
+    25.6,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "iibibib",
+     "iiibiii",
+     "biiiiib",
+     ".......",
+     "iiiiiib",
+     "iiiiiii",
+     "ibbibii"
+    ],
+    "south": [
+     "iiiiiii",
+     "bbbbcbb",
+     "bbbbb..",
+     "ddddddd"
+    ],
+    "north": [
+     "iiiiiii",
+     "bxbbbbb",
+     "bbbcbbb",
+     "ddddddd"
+    ],
+    "east": [
+     "iiiiiii",
+     "bbbbbbb",
+     ".bxbbb.",
+     "ddddddd"
+    ],
+    "west": [
+     "iiiiiii",
+     "cbbbxbb",
+     "bbcbbbb",
+     "ddddddd"
+    ]
+   }
+  },
+  {
+   "name": "omoplate_crete",
+   "bone": "armL",
+   "from": [
+    -1.0,
+    25.6,
+    1.4
+   ],
+   "to": [
+    4.8,
+    26.4,
+    2.6
+   ],
+   "faces": {
+    "up": [
+     "iiiibi"
+    ],
+    "south": [
+     "iiiiii"
+    ],
+    "north": [
+     "iiiiii"
+    ],
+    "east": [
+     "i"
+    ],
+    "west": [
+     "i"
+    ]
+   }
+  },
+  {
+   "name": "femur",
+   "bone": "armR",
+   "from": [
+    11.0,
+    22.6,
+    -0.6
+   ],
+   "to": [
+    17.0,
+    25.4,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "iiiiii",
+     "i....i",
+     "b....i",
+     "i....i",
+     "iibbii"
+    ],
+    "south": [
+     "iiiiii",
+     "bbbbbb",
+     "..dddd"
+    ],
+    "north": [
+     "iiiiii",
+     "bbbbbb",
+     "ddddd."
+    ],
+    "east": [
+     "iiiii",
+     "b...b",
+     "d...d"
+    ],
+    "west": [
+     "iiiii",
+     "bbbbb",
+     ".ddd."
+    ]
+   }
+  },
+  {
+   "name": "femur_tete",
+   "bone": "armR",
+   "from": [
+    12.2,
+    25.4,
+    0.0
+   ],
+   "to": [
+    15.8,
+    27.2,
+    3.6
+   ],
+   "faces": {
+    "up": [
+     "iiii",
+     "iiii",
+     "iiii",
+     "iiii"
+    ],
+    "south": [
+     "iiii",
+     "dddd"
+    ],
+    "north": [
+     "iiii",
+     "dddd"
+    ],
+    "east": [
+     "iiii",
+     "dddd"
+    ],
+    "west": [
+     "iiii",
+     "dddd"
+    ]
+   }
+  },
+  {
+   "name": "femur_condyle",
+   "bone": "armR",
+   "from": [
+    16.6,
+    22.0,
+    0.6
+   ],
+   "to": [
+    17.6,
+    24.6,
+    3.4
+   ],
+   "faces": {
+    "up": [
+     "b",
+     "i",
+     "i"
+    ],
+    "south": [
+     "i",
+     "b",
+     "d"
+    ],
+    "north": [
+     "i",
+     "b",
+     "d"
+    ],
+    "east": [
+     "iii",
+     "bbb",
+     "ddd"
+    ],
+    "west": [
+     "...",
+     "...",
+     "ddd"
+    ]
+   }
+  },
+  {
+   "name": "sangle_bras_g",
+   "bone": "armL",
+   "from": [
+    -0.4,
+    19.6,
+    -0.4
+   ],
+   "to": [
+    4.4,
+    20.6,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     "Rrrr."
+    ],
+    "north": [
+     ".rrrR"
+    ],
+    "east": [
+     "RrrrR"
+    ],
+    "west": [
+     "RrrrR"
+    ],
+    "up": [
+     "RrrrR",
+     "rrrRr",
+     "rrRrr",
+     "rRrrr",
+     "RrrrR"
+    ]
+   }
+  },
+  {
+   "name": "sangle_bras_d",
+   "bone": "armR",
+   "from": [
+    11.6,
+    19.6,
+    -0.4
+   ],
+   "to": [
+    16.4,
+    20.6,
+    4.4
+   ],
+   "faces": {
+    "south": [
+     ".rrrR"
+    ],
+    "north": [
+     "Rrrr."
+    ],
+    "east": [
+     "RrrrR"
+    ],
+    "west": [
+     "RrrrR"
+    ],
+    "up": [
+     "RrrrR",
+     "rrrRr",
+     "rrRrr",
+     "rRrrr",
+     "RrrrR"
+    ]
+   }
+  },
+  {
+   "name": "brassard_g",
+   "bone": "armL",
+   "from": [
+    -1.2,
+    12.2,
+    -0.2
+   ],
+   "to": [
+    0.0,
+    17.4,
+    4.2
+   ],
+   "faces": {
+    "up": [
+     "b",
+     "i",
+     "i",
+     "i"
+    ],
+    "south": [
+     "i",
+     ".",
+     "b",
+     ".",
+     "d"
+    ],
+    "north": [
+     "i",
+     ".",
+     "b",
+     ".",
+     "d"
+    ],
+    "east": [
+     "iiii",
+     "....",
+     "cbcb",
+     "....",
+     "dddd"
+    ],
+    "west": [
+     "iiii",
+     "....",
+     "bbbb",
+     "....",
+     "dddd"
+    ]
+   }
+  },
+  {
+   "name": "lien_poignet_g",
+   "bone": "armL",
+   "from": [
+    -1.4,
+    12.8,
+    -0.5
+   ],
+   "to": [
+    4.6,
+    13.8,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "RrrrRr"
+    ],
+    "north": [
+     "RrrrRr"
+    ],
+    "east": [
+     ".rrr."
+    ],
+    "west": [
+     "RrrrR"
+    ],
+    "up": [
+     ".rrr..",
+     ".rrR..",
+     ".rRr..",
+     ".Rrr..",
+     ".rrr.."
+    ]
+   }
+  },
+  {
+   "name": "lien_coude_g",
+   "bone": "armL",
+   "from": [
+    -1.4,
+    15.6,
+    -0.5
+   ],
+   "to": [
+    4.6,
+    16.6,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "RrrrR."
+    ],
+    "north": [
+     ".rrrRr"
+    ],
+    "east": [
+     ".rrr."
+    ],
+    "west": [
+     "RrrrR"
+    ],
+    "up": [
+     ".rrrR.",
+     ".rrRrr",
+     ".rRrrr",
+     ".RrrrR",
+     ".rrrR."
+    ]
+   }
+  },
+  {
+   "name": "brassard_d",
+   "bone": "armR",
+   "from": [
+    16.0,
+    12.2,
+    -0.2
+   ],
+   "to": [
+    17.2,
+    17.4,
+    4.2
+   ],
+   "faces": {
+    "up": [
+     "b",
+     "i",
+     "b",
+     "i"
+    ],
+    "south": [
+     "i",
+     ".",
+     "b",
+     ".",
+     "d"
+    ],
+    "north": [
+     "i",
+     ".",
+     "b",
+     ".",
+     "d"
+    ],
+    "east": [
+     "iiii",
+     "....",
+     "xbbb",
+     "....",
+     "dddd"
+    ],
+    "west": [
+     "iiii",
+     "....",
+     "bbcb",
+     "....",
+     "dddd"
+    ]
+   }
+  },
+  {
+   "name": "lien_poignet_d",
+   "bone": "armR",
+   "from": [
+    11.4,
+    12.8,
+    -0.5
+   ],
+   "to": [
+    17.4,
+    13.8,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     "RrrrRr"
+    ],
+    "north": [
+     "RrrrRr"
+    ],
+    "east": [
+     "RrrrR"
+    ],
+    "west": [
+     ".rrr."
+    ],
+    "up": [
+     "..rrR.",
+     "..rRr.",
+     "..Rrr.",
+     "..rrr.",
+     "..rrR."
+    ]
+   }
+  },
+  {
+   "name": "lien_coude_d",
+   "bone": "armR",
+   "from": [
+    11.4,
+    15.6,
+    -0.5
+   ],
+   "to": [
+    17.4,
+    16.6,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     ".rrrRr"
+    ],
+    "north": [
+     "RrrrR."
+    ],
+    "east": [
+     "RrrrR"
+    ],
+    "west": [
+     ".rrr."
+    ],
+    "up": [
+     ".rrrR.",
+     "rrrRr.",
+     "rrRrr.",
+     "rRrrr.",
+     ".rrrR."
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#4a2228",
+  "#3e1d22"
+ ]
+}

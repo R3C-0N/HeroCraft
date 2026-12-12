@@ -1,0 +1,399 @@
+{
+ "id": "EtheriumOrichalcumPlateBoots",
+ "name": "Solerets en étherium (orichalque)",
+ "slot": "feet",
+ "material": "EtheriumOrichalcum",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#5a1622",
+  "A": "#7a2433",
+  "K": "#2a0a10",
+  "i": "#12040a",
+  "g": "#f2c84b",
+  "L": "#2a1418",
+  "N": "#1a0b0e",
+  "m": "#4a1220",
+  "M": "#5e1a2a",
+  "h": "#fff6dc",
+  "H": "#ffe28a",
+  "o": "#f2c84b",
+  "p": "#dcaa30",
+  "d": "#a8741c",
+  "D": "#5e3a0c",
+  "b": "#ffffff",
+  "e": "#ffe0d8",
+  "E": "#e0203a",
+  "q": "#8e0c1e",
+  "t": "#c8102e"
+ },
+ "cubes": [
+  {
+   "name": "soleret_g",
+   "bone": "legL",
+   "from": [
+    3.0,
+    0,
+    -1.0
+   ],
+   "to": [
+    8.0,
+    2.4,
+    5.6
+   ],
+   "faces": {
+    "south": [
+     "dhhhd",
+     "d...d"
+    ],
+    "north": [
+     "dhhhd",
+     "dd.dd"
+    ],
+    "west": [
+     "dhhhhhd",
+     "d.....d"
+    ]
+   }
+  },
+  {
+   "name": "pointe1_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    0,
+    5.6
+   ],
+   "to": [
+    7.3,
+    1.6,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "dddd"
+    ],
+    "south": [
+     "dhhd",
+     "d..d"
+    ],
+    "east": [
+     "d",
+     "d"
+    ],
+    "west": [
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_g",
+   "bone": "legL",
+   "from": [
+    5.0,
+    0,
+    6.8
+   ],
+   "to": [
+    6.0,
+    1.0,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "d"
+    ],
+    "south": [
+     "d"
+    ],
+    "east": [
+     "d"
+    ],
+    "west": [
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "eperon_g",
+   "bone": "legL",
+   "from": [
+    5.1,
+    0.6,
+    -2.2
+   ],
+   "to": [
+    5.9,
+    1.6,
+    -1.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "rebord_g",
+   "bone": "legL",
+   "from": [
+    2.7,
+    0,
+    0.0
+   ],
+   "to": [
+    3.0,
+    1.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "south": [
+     "g",
+     "g"
+    ],
+    "north": [
+     "g",
+     "g"
+    ],
+    "west": [
+     "ggggg",
+     "ggggg"
+    ]
+   }
+  },
+  {
+   "name": "cheville_g",
+   "bone": "legL",
+   "from": [
+    2.8,
+    2.4,
+    -1.2
+   ],
+   "to": [
+    8.2,
+    3.2,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "west": [
+     "ddddddd"
+    ],
+    "up": [
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd"
+    ]
+   }
+  },
+  {
+   "name": "soleret_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0,
+    -1.0
+   ],
+   "to": [
+    13.0,
+    2.4,
+    5.6
+   ],
+   "faces": {
+    "south": [
+     "dhhhd",
+     "d...d"
+    ],
+    "north": [
+     "dhhhd",
+     "dd.dd"
+    ],
+    "east": [
+     "dhhhhhd",
+     "d.....d"
+    ]
+   }
+  },
+  {
+   "name": "pointe1_d",
+   "bone": "legR",
+   "from": [
+    8.7,
+    0,
+    5.6
+   ],
+   "to": [
+    12.3,
+    1.6,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "dddd"
+    ],
+    "south": [
+     "dhhd",
+     "d..d"
+    ],
+    "east": [
+     "d",
+     "d"
+    ],
+    "west": [
+     "d",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "pointe2_d",
+   "bone": "legR",
+   "from": [
+    10.0,
+    0,
+    6.8
+   ],
+   "to": [
+    11.0,
+    1.0,
+    7.8
+   ],
+   "faces": {
+    "up": [
+     "d"
+    ],
+    "south": [
+     "d"
+    ],
+    "east": [
+     "d"
+    ],
+    "west": [
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "eperon_d",
+   "bone": "legR",
+   "from": [
+    10.1,
+    0.6,
+    -2.2
+   ],
+   "to": [
+    10.9,
+    1.6,
+    -1.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "north": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "rebord_d",
+   "bone": "legR",
+   "from": [
+    13.0,
+    0,
+    0.0
+   ],
+   "to": [
+    13.3,
+    1.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "g",
+     "g",
+     "g",
+     "g",
+     "g"
+    ],
+    "south": [
+     "g",
+     "g"
+    ],
+    "north": [
+     "g",
+     "g"
+    ],
+    "east": [
+     "ggggg",
+     "ggggg"
+    ]
+   }
+  },
+  {
+   "name": "cheville_d",
+   "bone": "legR",
+   "from": [
+    7.8,
+    2.4,
+    -1.2
+   ],
+   "to": [
+    13.2,
+    3.2,
+    5.8
+   ],
+   "faces": {
+    "south": [
+     "ddddd"
+    ],
+    "north": [
+     "ddddd"
+    ],
+    "east": [
+     "ddddddd"
+    ],
+    "up": [
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd",
+     "ddddd"
+    ]
+   }
+  }
+ ]
+}

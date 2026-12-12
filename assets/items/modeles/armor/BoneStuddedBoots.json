@@ -1,0 +1,383 @@
+{
+ "id": "BoneStuddedBoots",
+ "name": "Bottes de silex",
+ "slot": "feet",
+ "material": "BoneStudded",
+ "weight": "Moyen",
+ "palette": {
+  "k": "#101419",
+  "s": "#333b45",
+  "m": "#4f5b67",
+  "n": "#6b7884",
+  "e": "#aebbc6",
+  "w": "#bdbaa9",
+  "L": "#1c201a",
+  "N": "#262b23",
+  "O": "#454e3f",
+  "r": "#3a2616",
+  "R": "#24170d",
+  "y": "#8f8a6a",
+  "p": "#4a5664",
+  "o": "#56636f",
+  "t": "#6c7b8c",
+  "u": "#3f4956"
+ },
+ "cubes": [
+  {
+   "name": "tige_g",
+   "bone": "legL",
+   "from": [
+    3.4,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    8.0,
+    5.6,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "LLLLL",
+     "LNNNN",
+     "LLLNN",
+     "LLLNN",
+     "LLLLL"
+    ],
+    "south": [
+     "L...O",
+     "L...L",
+     "L...O",
+     "LNNLL",
+     "....."
+    ],
+    "north": [
+     "LLLLO",
+     "LLLLL",
+     "LLNNO",
+     "LLNNL",
+     "kkkkk"
+    ],
+    "west": [
+     "LLLLO",
+     "LLLLL",
+     "LLLLO",
+     "LLLLL",
+     "kkkkk"
+    ]
+   }
+  },
+  {
+   "name": "semelle_g",
+   "bone": "legL",
+   "from": [
+    3.3,
+    0,
+    -0.8
+   ],
+   "to": [
+    8.1,
+    0.6,
+    5.0
+   ],
+   "faces": {
+    "north": [
+     "kkkkk"
+    ],
+    "west": [
+     "kkkkkk"
+    ]
+   }
+  },
+  {
+   "name": "lamelle_g_0",
+   "bone": "legL",
+   "from": [
+    4.0,
+    2.2,
+    4.7
+   ],
+   "to": [
+    7.4,
+    3.3,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "ene"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "lamelle_g_1",
+   "bone": "legL",
+   "from": [
+    4.0,
+    3.4,
+    4.7
+   ],
+   "to": [
+    7.4,
+    4.5,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "ene"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "lamelle_g_2",
+   "bone": "legL",
+   "from": [
+    4.0,
+    4.6,
+    4.7
+   ],
+   "to": [
+    7.4,
+    5.7,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "ene"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "coque_g",
+   "bone": "legL",
+   "from": [
+    3.7,
+    0.2,
+    4.7
+   ],
+   "to": [
+    7.7,
+    1.6,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "nnnn"
+    ],
+    "south": [
+     "enen"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "tige_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    0.6,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    5.6,
+    4.7
+   ],
+   "faces": {
+    "up": [
+     "NNLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLLLL",
+     "LLNNL"
+    ],
+    "south": [
+     "L...O",
+     "L...L",
+     "L...O",
+     "LLLLL",
+     "....."
+    ],
+    "north": [
+     "LLLNO",
+     "LLLNN",
+     "LLLNO",
+     "LLLNN",
+     "kkkkk"
+    ],
+    "east": [
+     "LLLLO",
+     "LLLLL",
+     "LLLNO",
+     "LLLNL",
+     "kkkkk"
+    ]
+   }
+  },
+  {
+   "name": "semelle_d",
+   "bone": "legR",
+   "from": [
+    7.9,
+    0,
+    -0.8
+   ],
+   "to": [
+    12.7,
+    0.6,
+    5.0
+   ],
+   "faces": {
+    "north": [
+     "kkkkk"
+    ],
+    "east": [
+     "kkkkkk"
+    ]
+   }
+  },
+  {
+   "name": "lamelle_d_0",
+   "bone": "legR",
+   "from": [
+    8.6,
+    2.2,
+    4.7
+   ],
+   "to": [
+    12.0,
+    3.3,
+    5.1
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "ene"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "lamelle_d_1",
+   "bone": "legR",
+   "from": [
+    8.6,
+    3.4,
+    4.7
+   ],
+   "to": [
+    12.0,
+    4.5,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "ene"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "lamelle_d_2",
+   "bone": "legR",
+   "from": [
+    8.6,
+    4.6,
+    4.7
+   ],
+   "to": [
+    12.0,
+    5.7,
+    5.3
+   ],
+   "faces": {
+    "up": [
+     "nnn"
+    ],
+    "south": [
+     "ene"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  },
+  {
+   "name": "coque_d",
+   "bone": "legR",
+   "from": [
+    8.3,
+    0.2,
+    4.7
+   ],
+   "to": [
+    12.3,
+    1.6,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "nnnn"
+    ],
+    "south": [
+     "enen"
+    ],
+    "east": [
+     "e"
+    ],
+    "west": [
+     "e"
+    ]
+   }
+  }
+ ]
+}

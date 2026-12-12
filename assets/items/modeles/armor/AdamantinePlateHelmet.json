@@ -1,0 +1,468 @@
+{
+ "id": "AdamantinePlateHelmet",
+ "name": "Heaume en adamantine",
+ "slot": "head",
+ "material": "Adamantine",
+ "weight": "Lourd",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "heaume",
+   "bone": "head",
+   "from": [
+    4.0,
+    23.4,
+    -3.0
+   ],
+   "to": [
+    12.0,
+    33.0,
+    7.2
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHH",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "hooooooh",
+     "hhhhhhhh"
+    ],
+    "south": [
+     "HHHHHHHH",
+     "hppovpph",
+     "hppovpph",
+     ".ppovpp.",
+     "...ov...",
+     "...ov...",
+     "hdpovdph",
+     "hppovpph",
+     "hppovpdh",
+     "h......h"
+    ],
+    "north": [
+     "HHHHHHHH",
+     "hppovpph",
+     "hpdovpph",
+     "hppovpph",
+     "hdpovpph",
+     "hpdovpph",
+     "hppovpph",
+     "hppovpph",
+     "hppovpph",
+     "hDDDDDDh"
+    ],
+    "east": [
+     "H........H",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h"
+    ],
+    "west": [
+     "H........H",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h"
+    ]
+   }
+  },
+  {
+   "name": "heaume_cotes",
+   "bone": "head",
+   "from": [
+    3.0,
+    23.4,
+    -2.0
+   ],
+   "to": [
+    13.0,
+    33.0,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "H........H",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "hhhhhhhhhh"
+    ],
+    "south": [
+     "H........H",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h"
+    ],
+    "north": [
+     "H........H",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h",
+     "h........h"
+    ],
+    "east": [
+     "HHHHH...",
+     "hp.....h",
+     "hp.....h",
+     "hp.....h",
+     "hp.....h",
+     "hd.....h",
+     "hppoopph",
+     "hppoopph",
+     "hppoopph",
+     "hDDDDDDh"
+    ],
+    "west": [
+     "...HHHHH",
+     "h.....ph",
+     "h.....ph",
+     "h.....ph",
+     "h.....dh",
+     "h.....ph",
+     "hpdoopph",
+     "hpdoopph",
+     "hppoopph",
+     "hDDDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "dome",
+   "bone": "head",
+   "from": [
+    4.4,
+    33.0,
+    -1.6
+   ],
+   "to": [
+    11.6,
+    34.0,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "HHH.HHH",
+     "hoo.ooh",
+     "hoo.ooh",
+     "hoo.ooh",
+     "hoo.ooh",
+     "hoo.ooh",
+     "hhh.hhh"
+    ],
+    "south": [
+     "HHHHHHH"
+    ],
+    "north": [
+     "HHHHHHH"
+    ],
+    "east": [
+     "HHHHHHH"
+    ],
+    "west": [
+     "HHHHHHH"
+    ]
+   }
+  },
+  {
+   "name": "crete",
+   "bone": "head",
+   "from": [
+    7.5,
+    34.0,
+    -3.0
+   ],
+   "to": [
+    8.5,
+    35.4,
+    6.2
+   ],
+   "faces": {
+    "up": [
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v"
+    ],
+    "south": [
+     "v"
+    ],
+    "north": [
+     "v"
+    ],
+    "east": [
+     "vvvvvvvvv"
+    ],
+    "west": [
+     "vvvvvvvvv"
+    ]
+   }
+  },
+  {
+   "name": "mentonniere",
+   "bone": "head",
+   "from": [
+    5.0,
+    22.6,
+    6.4
+   ],
+   "to": [
+    11.0,
+    24.6,
+    7.8
+   ],
+   "faces": {
+    "south": [
+     "HHHHHH",
+     "hDDDDh"
+    ],
+    "north": [
+     "......",
+     "hDDDDh"
+    ],
+    "east": [
+     ".",
+     "h"
+    ],
+    "west": [
+     ".",
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "mentonniere_pointe",
+   "bone": "head",
+   "from": [
+    7.0,
+    22.0,
+    7.0
+   ],
+   "to": [
+    9.0,
+    23.0,
+    8.4
+   ],
+   "faces": {
+    "south": [
+     "HH"
+    ],
+    "north": [
+     "HH"
+    ],
+    "east": [
+     "H"
+    ],
+    "west": [
+     "H"
+    ]
+   }
+  },
+  {
+   "name": "flanc_g",
+   "bone": "head",
+   "from": [
+    1.8,
+    27.0,
+    -1.0
+   ],
+   "to": [
+    3.0,
+    31.6,
+    4.0
+   ],
+   "faces": {
+    "up": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "north": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "west": [
+     "HHHHH",
+     "hdoph",
+     "hpoph",
+     "hpoph",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "flanc_pointe_g",
+   "bone": "head",
+   "from": [
+    2.2,
+    31.6,
+    -1.6
+   ],
+   "to": [
+    3.0,
+    33.4,
+    1.0
+   ],
+   "faces": {
+    "up": [
+     "H",
+     "h",
+     "h"
+    ],
+    "south": [
+     "H",
+     "h"
+    ],
+    "north": [
+     "H",
+     "h"
+    ],
+    "west": [
+     "HHH",
+     "hDh"
+    ]
+   }
+  },
+  {
+   "name": "flanc_d",
+   "bone": "head",
+   "from": [
+    13.0,
+    27.0,
+    -1.0
+   ],
+   "to": [
+    14.2,
+    31.6,
+    4.0
+   ],
+   "faces": {
+    "up": [
+     ".",
+     ".",
+     "h",
+     "h",
+     "h"
+    ],
+    "south": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "north": [
+     "H",
+     "h",
+     "h",
+     "h",
+     "h"
+    ],
+    "east": [
+     "HHHHH",
+     "hpoph",
+     "hpoph",
+     "hpodh",
+     "hDDDh"
+    ]
+   }
+  },
+  {
+   "name": "flanc_pointe_d",
+   "bone": "head",
+   "from": [
+    13.0,
+    31.6,
+    -1.6
+   ],
+   "to": [
+    13.8,
+    33.4,
+    1.0
+   ],
+   "faces": {
+    "up": [
+     "H",
+     "h",
+     "h"
+    ],
+    "south": [
+     "H",
+     "h"
+    ],
+    "north": [
+     "H",
+     "h"
+    ],
+    "east": [
+     "HHH",
+     "hDh"
+    ]
+   }
+  }
+ ]
+}

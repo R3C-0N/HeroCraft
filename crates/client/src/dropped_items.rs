@@ -9,7 +9,7 @@ use glam::{Quat, Vec3};
 use herocraft_common::{BlockId, ItemId, StoneEvent, StoneKind, blocks};
 use herocraft_world::PlanetWorldGenerator;
 
-use crate::block_textures::{block_textures, face_uv};
+use crate::block_textures::{TEXTURE_SIZE as ICON_TEXELS, block_textures, face_uv};
 use crate::collision::VoxelCollider;
 use crate::inventory::{Inventory, item_colors};
 use crate::planet_mesh::{PlanetMesh, PlanetVertex};
@@ -20,6 +20,10 @@ const ITEM_SIZE: f32 = 0.28;
 const GRAVITY: f32 = 22.0;
 /// Délai avant de pouvoir ramasser un objet qui vient de tomber
 const PICKUP_DELAY: f32 = 0.4;
+/// Délai avant de pouvoir ramasser un objet jeté par le joueur : le temps qu'il s'éloigne
+const THROWN_PICKUP_DELAY: f32 = 2.0;
+/// Vitesse d'un objet jeté, en blocs par seconde
+const THROW_SPEED: f32 = 6.0;
 /// En deçà (en blocs, depuis le milieu du corps du joueur), l'objet est attiré vers le joueur
 const ATTRACT_RADIUS: f32 = 2.5;
 /// En deçà, l'objet entre dans l'inventaire
@@ -47,6 +51,8 @@ pub(crate) struct DroppedItem {
     /// Attiré par le joueur proche ; sinon (œuf pondu) il reste là où il est posé, et ne se
     /// ramasse qu'en marchant dessus
     attracted: bool,
+    /// Délai avant de pouvoir le ramasser
+    pickup_delay: f32,
 }
 
 #[derive(Default)]
@@ -90,6 +96,7 @@ impl DroppedItems {
             age: 0.0,
             phase,
             attracted: true,
+            pickup_delay: PICKUP_DELAY,
         });
         self.evict_oldest();
         self.dirty = true;
@@ -99,7 +106,15 @@ impl DroppedItems {
     /// sol et y reste, sans être attiré par le joueur qui passe près (il se ramasse en marchant dessus)
     pub(crate) fn lay(&mut self, item: impl Into<ItemId>, center: Vec3) {
         let phase = (center.x * 12.9898 + center.y * 78.233 + center.z * 37.719).sin().fract().abs() * std::f32::consts::TAU;
-        self.items.push(DroppedItem { item: item.into(), position: center, velocity: Vec3::ZERO, age: 0.0, phase, attracted: false });
+        self.items.push(DroppedItem {
+            item: item.into(),
+            position: center,
+            velocity: Vec3::ZERO,
+            age: 0.0,
+            phase,
+            attracted: false,
+            pickup_delay: PICKUP_DELAY,
+        });
         self.evict_oldest();
         self.dirty = true;
     }
@@ -108,7 +123,34 @@ impl DroppedItems {
     /// tombe droit au sol et s'attire vers le joueur qui s'approche, comme un butin
     pub(crate) fn place(&mut self, item: impl Into<ItemId>, center: Vec3) {
         let phase = (center.x * 12.9898 + center.y * 78.233 + center.z * 37.719).sin().fract().abs() * std::f32::consts::TAU;
-        self.items.push(DroppedItem { item: item.into(), position: center, velocity: Vec3::ZERO, age: 0.0, phase, attracted: true });
+        self.items.push(DroppedItem {
+            item: item.into(),
+            position: center,
+            velocity: Vec3::ZERO,
+            age: 0.0,
+            phase,
+            attracted: true,
+            pickup_delay: PICKUP_DELAY,
+        });
+        self.evict_oldest();
+        self.dirty = true;
+    }
+
+    /// Jette `item` depuis `from` (devant les yeux du joueur) dans la direction du regard `look`,
+    /// un peu vers le haut. Il ne se ramasse qu'au bout de quelques secondes, le temps de s'éloigner.
+    pub(crate) fn throw(&mut self, item: impl Into<ItemId>, from: Vec3, look: Vec3, block_height: f32) {
+        let up = from.normalize_or_zero();
+        let phase =
+            (from.x * 12.9898 + from.y * 78.233 + from.z * 37.719).sin().fract().abs() * std::f32::consts::TAU + self.items.len() as f32;
+        self.items.push(DroppedItem {
+            item: item.into(),
+            position: from,
+            velocity: (look.normalize_or_zero() * THROW_SPEED + up * 2.0) * block_height,
+            age: 0.0,
+            phase,
+            attracted: true,
+            pickup_delay: THROWN_PICKUP_DELAY,
+        });
         self.evict_oldest();
         self.dirty = true;
     }
@@ -156,7 +198,7 @@ impl DroppedItems {
             let up = item.position.normalize_or_zero();
 
             // Attiré par le joueur proche, à travers tout
-            if let Some(center) = player_center.filter(|_| item.age >= PICKUP_DELAY) {
+            if let Some(center) = player_center.filter(|_| item.age >= item.pickup_delay) {
                 let to_player = center - item.position;
                 let distance = to_player.length() / h;
                 if distance < PICKUP_RADIUS && inventory.add(item.item) {
@@ -220,12 +262,13 @@ impl DroppedItems {
     }
 }
 
-/// Plaque verticale de l'icône de l'objet `item`, centrée en `center`, de demi-largeur `right` et
-/// de demi-hauteur `up`, dessinée des deux côtés. Un objet sans icône chargée reste un cube gris.
+/// Icône de l'objet `item` en relief, d'un texel d'épaisseur, centrée en `center`, de demi-largeur
+/// `right` et de demi-hauteur `up` : ses deux faces, puis le chant de chaque texel visible qui
+/// borde le vide. Un objet sans icône chargée reste un cube gris.
 fn push_icon(mesh: &mut PlanetMesh, center: Vec3, right: Vec3, up: Vec3, item: ItemId) {
     // Une Pierre du Néant luit de sa propre lumière, même dans la nuit d'une crypte
     let light = if item.is_void_stone() { 1.0 } else { 0.0 };
-    let Some(layer) = block_textures().icon_layer(item) else {
+    let (Some(layer), Some(mask)) = (block_textures().icon_layer(item), block_textures().icon_mask(item)) else {
         push_cube(
             mesh,
             center,
@@ -236,24 +279,57 @@ fn push_icon(mesh: &mut PlanetMesh, center: Vec3, right: Vec3, up: Vec3, item: I
         return;
     };
     let mean = block_textures().mean(layer).unwrap_or([1.0; 3]);
-    let normal = right.cross(up).normalize_or_zero();
-    for side in [1.0f32, -1.0] {
+    let n = ICON_TEXELS as i32;
+    // Un texel : vers la droite, vers le bas, et l'épaisseur
+    let du = right * (2.0 / ICON_TEXELS as f32);
+    let dv = -up * (2.0 / ICON_TEXELS as f32);
+    let depth = right.cross(up).normalize_or_zero() * du.length();
+    // Coin haut gauche de la face avant
+    let origin = center - right + up + depth * 0.5;
+    let at = |x: f32, y: f32, z: f32| origin + du * x + dv * y - depth * z;
+    let visible = |x: i32, y: i32| (0..n).contains(&x) && (0..n).contains(&y) && mask[y as usize] >> x & 1 == 1;
+    let color = [mean[0], mean[1], mean[2], 1.0];
+    // Quadrilatère `corners` (vus de dehors, sens trigonométrique), coordonnées de texture `uv`
+    let mut quad = |corners: [Vec3; 4], uv: [(u8, u8); 4]| {
+        let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
         let base = mesh.vertices.len() as u32;
-        // Coins dans l'ordre bas-gauche, bas-droite, haut-droite, haut-gauche, vus du côté `side`
-        for (su, sv) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-            let corner = center + right * su * side + up * sv;
-            let tu = if su * side > 0.0 { 16 } else { 0 };
-            let tv = if sv > 0.0 { 0 } else { 16 };
-            let texture = PlanetVertex::pack_texture(layer, tu, tv);
+        for (corner, (tu, tv)) in corners.into_iter().zip(uv) {
             mesh.vertices.push(PlanetVertex {
                 position: corner.to_array(),
-                normal: (normal * side).to_array(),
-                color: [mean[0], mean[1], mean[2], 1.0],
-                texture,
+                normal: normal.to_array(),
+                color,
+                texture: PlanetVertex::pack_texture(layer, tu, tv),
                 light,
             });
         }
         mesh.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    };
+    let m = n as u8;
+    let f = n as f32;
+    // Faces avant et arrière
+    quad([at(0.0, f, 0.0), at(f, f, 0.0), at(f, 0.0, 0.0), at(0.0, 0.0, 0.0)], [(0, m), (m, m), (m, 0), (0, 0)]);
+    quad([at(f, f, 1.0), at(0.0, f, 1.0), at(0.0, 0.0, 1.0), at(f, 0.0, 1.0)], [(m, m), (0, m), (0, 0), (m, 0)]);
+    // Chants : chacun montre son texel, étiré sur l'épaisseur
+    for y in 0..n {
+        for x in 0..n {
+            if !visible(x, y) {
+                continue;
+            }
+            let (xf, yf, xu, yu) = (x as f32, y as f32, x as u8, y as u8);
+            let uv = [(xu, yu), (xu + 1, yu), (xu + 1, yu + 1), (xu, yu + 1)];
+            if !visible(x - 1, y) {
+                quad([at(xf, yf + 1.0, 1.0), at(xf, yf + 1.0, 0.0), at(xf, yf, 0.0), at(xf, yf, 1.0)], uv);
+            }
+            if !visible(x + 1, y) {
+                quad([at(xf + 1.0, yf + 1.0, 0.0), at(xf + 1.0, yf + 1.0, 1.0), at(xf + 1.0, yf, 1.0), at(xf + 1.0, yf, 0.0)], uv);
+            }
+            if !visible(x, y - 1) {
+                quad([at(xf, yf, 0.0), at(xf + 1.0, yf, 0.0), at(xf + 1.0, yf, 1.0), at(xf, yf, 1.0)], uv);
+            }
+            if !visible(x, y + 1) {
+                quad([at(xf, yf + 1.0, 1.0), at(xf + 1.0, yf + 1.0, 1.0), at(xf + 1.0, yf + 1.0, 0.0), at(xf, yf + 1.0, 0.0)], uv);
+            }
+        }
     }
 }
 

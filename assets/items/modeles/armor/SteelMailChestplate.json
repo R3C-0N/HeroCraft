@@ -1,0 +1,1255 @@
+{
+ "id": "SteelMailChestplate",
+ "name": "Pourpoint en acier",
+ "slot": "chest",
+ "material": "Steel",
+ "weight": "Léger",
+ "palette": {
+  "a": "#c8bc9a",
+  "A": "#d8cdae",
+  "q": "#b9ad8a",
+  "c": "#9a8b67",
+  "C": "#6d6045",
+  "K": "#2b2519",
+  "L": "#3a2a1c",
+  "N": "#24180f",
+  "h": "#f2f7fb",
+  "H": "#dee8f2",
+  "o": "#b2bfcb",
+  "p": "#a1aebb",
+  "d": "#7a8998",
+  "D": "#3c4653",
+  "b": "#ffffff",
+  "i": "#2a2419",
+  "s": "#2b2a2c",
+  "S": "#1f1e20",
+  "M": "#4a3626"
+ },
+ "cubes": [
+  {
+   "name": "chemise",
+   "bone": "body",
+   "from": [
+    3.5,
+    11.6,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    24.2,
+    4.5
+   ],
+   "faces": {
+    "south": [
+     ".........",
+     ".qaaaqaa.",
+     "..aaaaa..",
+     ".q.aaa.a.",
+     ".qa.a.aa.",
+     ".aa...aa.",
+     ".aaa.aaa.",
+     "aqq.a.aaa",
+     "aa.aqa.aa",
+     "q.aaaaa.q",
+     "a.aaaaa.a",
+     ".........",
+     "CCCCCCCCC"
+    ],
+    "north": [
+     ".........",
+     ".aaaaqaa.",
+     "..aaaaa..",
+     ".a.aaa.a.",
+     ".aa.a.aa.",
+     ".aa...qa.",
+     ".aqa.aaa.",
+     "aaq.a.aaa",
+     "aa.aaa.aa",
+     "a.aaaaa.a",
+     "a.aaaqa.q",
+     ".........",
+     "CCCCCCCCC"
+    ]
+   }
+  },
+  {
+   "name": "col",
+   "bone": "body",
+   "from": [
+    3.3,
+    23.6,
+    -0.7
+   ],
+   "to": [
+    12.7,
+    24.8,
+    4.7
+   ],
+   "faces": {
+    "south": [
+     "..SSSSS.."
+    ],
+    "north": [
+     "..SSSSS.."
+    ],
+    "up": [
+     "SssssSsss",
+     "ssssSssss",
+     "sssSssssS",
+     "ssSssssSs",
+     "sSssssSss"
+    ]
+   }
+  },
+  {
+   "name": "manche_g",
+   "bone": "armL",
+   "from": [
+    -0.8,
+    17.2,
+    -0.8
+   ],
+   "to": [
+    4.8,
+    24.2,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "AAAAA.",
+     "aqqqa.",
+     "aaqaaa",
+     "qqaqaq",
+     "qaaaqa",
+     "aqaqaq",
+     "CCCCCC"
+    ],
+    "north": [
+     ".AAAAA",
+     ".qqqaq",
+     "aaqaaa",
+     "aqaqaq",
+     "qaaaqa",
+     "qqaqaq",
+     "CCCCCC"
+    ],
+    "west": [
+     "AAAAAA",
+     "aqaqaq",
+     "aaqaaa",
+     "aqaqaq",
+     "qaaaqa",
+     "aqqqaq",
+     "CCCCCC"
+    ]
+   }
+  },
+  {
+   "name": "avantbras_g",
+   "bone": "armL",
+   "from": [
+    -0.3,
+    12.0,
+    -0.3
+   ],
+   "to": [
+    4.3,
+    17.2,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     "Ssss.",
+     "ssss.",
+     "sssS.",
+     "ssSs.",
+     "SSSS."
+    ],
+    "north": [
+     ".ssss",
+     ".sssS",
+     ".ssSs",
+     ".sSss",
+     ".SSSS"
+    ],
+    "west": [
+     "Sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "SSSSS"
+    ]
+   }
+  },
+  {
+   "name": "epaulette_g",
+   "bone": "armL",
+   "from": [
+    -1.0,
+    23.9,
+    -1.0
+   ],
+   "to": [
+    5.0,
+    24.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "dddddd",
+     "dLLLLd",
+     "dLLLLd",
+     "dLLLLd",
+     "dLLLLd",
+     "dddddd"
+    ],
+    "south": [
+     "dddddd"
+    ],
+    "north": [
+     "dddddd"
+    ],
+    "west": [
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "manche_d",
+   "bone": "armR",
+   "from": [
+    11.2,
+    17.2,
+    -0.8
+   ],
+   "to": [
+    16.8,
+    24.2,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     ".AAAAA",
+     ".qaqaq",
+     "aaqaqa",
+     "aqaqaq",
+     "qaaaqa",
+     "aqaqaq",
+     "CCCCCC"
+    ],
+    "north": [
+     "AAAAA.",
+     "qqaqa.",
+     "aaqaaa",
+     "aqaqaq",
+     "qaaaqa",
+     "aqaqaq",
+     "CCCCCC"
+    ],
+    "east": [
+     "AAAAAA",
+     "aqaqaq",
+     "qaqaaa",
+     "aqqqaq",
+     "qaaaqa",
+     "aqaqaq",
+     "CCCCCC"
+    ]
+   }
+  },
+  {
+   "name": "avantbras_d",
+   "bone": "armR",
+   "from": [
+    11.7,
+    12.0,
+    -0.3
+   ],
+   "to": [
+    16.3,
+    17.2,
+    4.3
+   ],
+   "faces": {
+    "south": [
+     ".ssss",
+     ".sssS",
+     ".ssSs",
+     ".sSss",
+     ".SSSS"
+    ],
+    "north": [
+     "Ssss.",
+     "ssss.",
+     "sssS.",
+     "ssSs.",
+     "SSSS."
+    ],
+    "east": [
+     "Sssss",
+     "ssssS",
+     "sssSs",
+     "ssSss",
+     "SSSSS"
+    ]
+   }
+  },
+  {
+   "name": "epaulette_d",
+   "bone": "armR",
+   "from": [
+    11.0,
+    23.9,
+    -1.0
+   ],
+   "to": [
+    17.0,
+    24.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "dddddd",
+     "dLLLLd",
+     "dLLLLd",
+     "dLLLLd",
+     "dLLLLd",
+     "dddddd"
+    ],
+    "south": [
+     "dddddd"
+    ],
+    "north": [
+     "dddddd"
+    ],
+    "east": [
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_0",
+   "bone": "body",
+   "from": [
+    3.5,
+    22.4,
+    4.5
+   ],
+   "to": [
+    4.9,
+    23.8,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_0",
+   "bone": "body",
+   "from": [
+    11.1,
+    22.4,
+    4.5
+   ],
+   "to": [
+    12.5,
+    23.8,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_0",
+   "bone": "body",
+   "from": [
+    3.5,
+    22.4,
+    -1.0
+   ],
+   "to": [
+    4.9,
+    23.8,
+    -0.5
+   ],
+   "faces": {
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_0",
+   "bone": "body",
+   "from": [
+    11.1,
+    22.4,
+    -1.0
+   ],
+   "to": [
+    12.5,
+    23.8,
+    -0.5
+   ],
+   "faces": {
+    "north": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_1",
+   "bone": "body",
+   "from": [
+    4.5,
+    21.2,
+    4.5
+   ],
+   "to": [
+    5.9,
+    22.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_1",
+   "bone": "body",
+   "from": [
+    10.1,
+    21.2,
+    4.5
+   ],
+   "to": [
+    11.5,
+    22.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_1",
+   "bone": "body",
+   "from": [
+    4.5,
+    21.2,
+    -1.0
+   ],
+   "to": [
+    5.9,
+    22.6,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_1",
+   "bone": "body",
+   "from": [
+    10.1,
+    21.2,
+    -1.0
+   ],
+   "to": [
+    11.5,
+    22.6,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_2",
+   "bone": "body",
+   "from": [
+    5.5,
+    20.0,
+    4.5
+   ],
+   "to": [
+    6.9,
+    21.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_2",
+   "bone": "body",
+   "from": [
+    9.1,
+    20.0,
+    4.5
+   ],
+   "to": [
+    10.5,
+    21.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_2",
+   "bone": "body",
+   "from": [
+    5.5,
+    20.0,
+    -1.0
+   ],
+   "to": [
+    6.9,
+    21.4,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_2",
+   "bone": "body",
+   "from": [
+    9.1,
+    20.0,
+    -1.0
+   ],
+   "to": [
+    10.5,
+    21.4,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_3",
+   "bone": "body",
+   "from": [
+    6.5,
+    18.8,
+    4.5
+   ],
+   "to": [
+    7.9,
+    20.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_3",
+   "bone": "body",
+   "from": [
+    8.1,
+    18.8,
+    4.5
+   ],
+   "to": [
+    9.5,
+    20.2,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_3",
+   "bone": "body",
+   "from": [
+    6.5,
+    18.8,
+    -1.0
+   ],
+   "to": [
+    7.9,
+    20.2,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_3",
+   "bone": "body",
+   "from": [
+    8.1,
+    18.8,
+    -1.0
+   ],
+   "to": [
+    9.5,
+    20.2,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_4",
+   "bone": "body",
+   "from": [
+    7.5,
+    17.6,
+    4.5
+   ],
+   "to": [
+    8.9,
+    19.0,
+    5.0
+   ],
+   "faces": {
+    "east": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_4",
+   "bone": "body",
+   "from": [
+    7.1,
+    17.6,
+    4.5
+   ],
+   "to": [
+    8.5,
+    19.0,
+    5.0
+   ],
+   "faces": {
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_4",
+   "bone": "body",
+   "from": [
+    7.5,
+    17.6,
+    -1.0
+   ],
+   "to": [
+    8.9,
+    19.0,
+    -0.5
+   ],
+   "faces": {
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_4",
+   "bone": "body",
+   "from": [
+    7.1,
+    17.6,
+    -1.0
+   ],
+   "to": [
+    8.5,
+    19.0,
+    -0.5
+   ],
+   "faces": {
+    "north": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_5",
+   "bone": "body",
+   "from": [
+    8.5,
+    16.4,
+    4.5
+   ],
+   "to": [
+    9.9,
+    17.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_5",
+   "bone": "body",
+   "from": [
+    6.1,
+    16.4,
+    4.5
+   ],
+   "to": [
+    7.5,
+    17.8,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_5",
+   "bone": "body",
+   "from": [
+    8.5,
+    16.4,
+    -1.0
+   ],
+   "to": [
+    9.9,
+    17.8,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_5",
+   "bone": "body",
+   "from": [
+    6.1,
+    16.4,
+    -1.0
+   ],
+   "to": [
+    7.5,
+    17.8,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_6",
+   "bone": "body",
+   "from": [
+    9.5,
+    15.2,
+    4.5
+   ],
+   "to": [
+    10.9,
+    16.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_6",
+   "bone": "body",
+   "from": [
+    5.1,
+    15.2,
+    4.5
+   ],
+   "to": [
+    6.5,
+    16.6,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_6",
+   "bone": "body",
+   "from": [
+    9.5,
+    15.2,
+    -1.0
+   ],
+   "to": [
+    10.9,
+    16.6,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_6",
+   "bone": "body",
+   "from": [
+    5.1,
+    15.2,
+    -1.0
+   ],
+   "to": [
+    6.5,
+    16.6,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_a_7",
+   "bone": "body",
+   "from": [
+    10.5,
+    14.0,
+    4.5
+   ],
+   "to": [
+    11.9,
+    15.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_b_7",
+   "bone": "body",
+   "from": [
+    4.1,
+    14.0,
+    4.5
+   ],
+   "to": [
+    5.5,
+    15.4,
+    5.0
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "south": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_a_7",
+   "bone": "body",
+   "from": [
+    10.5,
+    14.0,
+    -1.0
+   ],
+   "to": [
+    11.9,
+    15.4,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "harnais_dos_b_7",
+   "bone": "body",
+   "from": [
+    4.1,
+    14.0,
+    -1.0
+   ],
+   "to": [
+    5.5,
+    15.4,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "N"
+    ],
+    "north": [
+     "N"
+    ],
+    "east": [
+     "N"
+    ],
+    "west": [
+     "N"
+    ]
+   }
+  },
+  {
+   "name": "boucle_harnais",
+   "bone": "body",
+   "from": [
+    7.1,
+    17.6,
+    5.0
+   ],
+   "to": [
+    8.9,
+    19.4,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "bb"
+    ],
+    "south": [
+     "bb",
+     "bb"
+    ],
+    "east": [
+     "b",
+     "b"
+    ],
+    "west": [
+     "b",
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.2,
+    12.4,
+    -0.8
+   ],
+   "to": [
+    12.8,
+    13.6,
+    4.8
+   ],
+   "faces": {
+    "south": [
+     "NNNN..NNNN"
+    ],
+    "north": [
+     "NNNNNNNNNN"
+    ],
+    "east": [
+     "N....N"
+    ],
+    "west": [
+     "N....N"
+    ]
+   }
+  },
+  {
+   "name": "boucle",
+   "bone": "body",
+   "from": [
+    7.0,
+    12.2,
+    4.8
+   ],
+   "to": [
+    9.0,
+    13.8,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "bb"
+    ],
+    "south": [
+     "bb",
+     "bb"
+    ],
+    "east": [
+     "b",
+     "b"
+    ],
+    "west": [
+     "b",
+     "b"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#9a8b67",
+  "#8d7f5d"
+ ]
+}

@@ -1,0 +1,435 @@
+{
+ "id": "SteelScaleChestplate",
+ "name": "Brigandine en acier",
+ "slot": "chest",
+ "material": "Steel",
+ "weight": "Moyen",
+ "palette": {
+  "h": "#b4c2d2",
+  "H": "#99a9bd",
+  "o": "#5f7192",
+  "p": "#52637f",
+  "d": "#2f3c52",
+  "D": "#151a1f",
+  "b": "#dee8f2",
+  "s": "#232a36",
+  "S": "#1a1f29"
+ },
+ "cubes": [
+  {
+   "name": "cotte",
+   "bone": "body",
+   "from": [
+    3.4,
+    11.0,
+    -0.6
+   ],
+   "to": [
+    12.6,
+    24.4,
+    4.6
+   ],
+   "faces": {
+    "up": [
+     "SsssSsssS",
+     "sssSsssSs",
+     "ssSsssSss",
+     "sSsssSsss",
+     "SsssSsssS"
+    ],
+    "south": [
+     "SsssSsssS",
+     "sssSsssSs",
+     "ssSsssSss",
+     "sSsssSsss",
+     "SsssSsssS",
+     "sssSsssSs",
+     "ssSsssSss",
+     "sSsssSsss",
+     "SsssSsssS",
+     "sssSsssSs",
+     "ssSsssSss",
+     "sSsssSsss",
+     "SSSSSSSSS"
+    ],
+    "north": [
+     "SsssSsssS",
+     "sssSsssSs",
+     "ssSsssSss",
+     "sSsssSsss",
+     "SsssSsssS",
+     "sssSsssSs",
+     "ssSsssSss",
+     "sSsssSsss",
+     "SsssSsssS",
+     "sssSsssSs",
+     "ssSsssSss",
+     "sSsssSsss",
+     "SSSSSSSSS"
+    ],
+    "east": [
+     "SsssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "SsssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "SsssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "SSSSS"
+    ],
+    "west": [
+     "SsssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "SsssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "SsssS",
+     "sssSs",
+     "ssSss",
+     "sSsss",
+     "SSSSS"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_0",
+   "bone": "body",
+   "from": [
+    3.2,
+    21.0,
+    4.6
+   ],
+   "to": [
+    12.8,
+    23.8,
+    5.8
+   ],
+   "faces": {
+    "up": [
+     "..hhhhhh.."
+    ],
+    "south": [
+     "hhhhhhhhhh",
+     "oooooooooo",
+     "pppppppppp"
+    ],
+    "east": [
+     ".",
+     ".",
+     "p"
+    ],
+    "west": [
+     ".",
+     ".",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_0",
+   "bone": "body",
+   "from": [
+    3.2,
+    21.0,
+    -1.8
+   ],
+   "to": [
+    12.8,
+    23.8,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "..hhhhhh.."
+    ],
+    "north": [
+     "hhhhhhhhhh",
+     "oooooooooo",
+     "pppppppppp"
+    ],
+    "east": [
+     ".",
+     ".",
+     "p"
+    ],
+    "west": [
+     ".",
+     ".",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_1",
+   "bone": "body",
+   "from": [
+    3.4,
+    17.8,
+    4.6
+   ],
+   "to": [
+    12.6,
+    20.4,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhhh",
+     "ooooooooo",
+     "ppppppppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_1",
+   "bone": "body",
+   "from": [
+    3.4,
+    17.8,
+    -1.6
+   ],
+   "to": [
+    12.6,
+    20.4,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhhh",
+     "ooooooooo",
+     "ppppppppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "plaque_av_2",
+   "bone": "body",
+   "from": [
+    3.6,
+    14.6,
+    4.6
+   ],
+   "to": [
+    12.4,
+    17.2,
+    5.4
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhh"
+    ],
+    "south": [
+     "hhhhhhhhh",
+     "ooooooooo",
+     "ppppppppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "plaque_dos_2",
+   "bone": "body",
+   "from": [
+    3.6,
+    14.6,
+    -1.4
+   ],
+   "to": [
+    12.4,
+    17.2,
+    -0.6
+   ],
+   "faces": {
+    "up": [
+     "hhhhhhhhh"
+    ],
+    "north": [
+     "hhhhhhhhh",
+     "ooooooooo",
+     "ppppppppp"
+    ],
+    "east": [
+     "h",
+     "o",
+     "p"
+    ],
+    "west": [
+     "h",
+     "o",
+     "p"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.2,
+    12.6,
+    -1.0
+   ],
+   "to": [
+    12.8,
+    13.6,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "dddddddddd"
+    ],
+    "north": [
+     "dddddddddd"
+    ],
+    "east": [
+     "dddddd"
+    ],
+    "west": [
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_g",
+   "bone": "armL",
+   "from": [
+    -1.4,
+    21.6,
+    -1.2
+   ],
+   "to": [
+    5.0,
+    25.2,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "dddddd",
+     "dHHHHd",
+     "dHHHHd",
+     "dHHHHd",
+     "dHHHHd",
+     "dddddd"
+    ],
+    "south": [
+     "dhhhhd",
+     "doHHod",
+     "doHH..",
+     "dddd.."
+    ],
+    "north": [
+     "dhhhhd",
+     "doHHod",
+     "..HHod",
+     "..dddd"
+    ],
+    "east": [
+     "dhhhhd",
+     "d....d",
+     "......",
+     "......"
+    ],
+    "west": [
+     "dhhhhd",
+     "doHHod",
+     "doHHod",
+     "dddddd"
+    ]
+   }
+  },
+  {
+   "name": "epauliere_d",
+   "bone": "armR",
+   "from": [
+    11.0,
+    21.6,
+    -1.2
+   ],
+   "to": [
+    17.4,
+    25.2,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "dddddd",
+     "dHHHHd",
+     "dHHHHd",
+     "dHHHHd",
+     "dHHHHd",
+     "dddddd"
+    ],
+    "south": [
+     "dhhhhd",
+     "doHHod",
+     "..HHod",
+     "..dddd"
+    ],
+    "north": [
+     "dhhhhd",
+     "doHHod",
+     "doHH..",
+     "dddd.."
+    ],
+    "east": [
+     "dhhhhd",
+     "doHHod",
+     "doHHod",
+     "dddddd"
+    ],
+    "west": [
+     "dhhhhd",
+     "d....d",
+     "......",
+     "......"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#2a3446",
+  "#242d3c"
+ ]
+}

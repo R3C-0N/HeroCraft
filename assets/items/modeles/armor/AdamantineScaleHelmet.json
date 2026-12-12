@@ -1,0 +1,201 @@
+{
+ "id": "AdamantineScaleHelmet",
+ "name": "Camail en adamantine",
+ "slot": "head",
+ "material": "Adamantine",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#3a363e",
+  "A": "#4a4650",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#141216",
+  "i": "#060508",
+  "g": "#55505c",
+  "h": "#5f5784",
+  "H": "#8e7cc6",
+  "o": "#2e2748",
+  "p": "#231d3c",
+  "d": "#18142c",
+  "D": "#03030a",
+  "b": "#b14be8",
+  "v": "#b14be8",
+  "V": "#d48bff",
+  "w": "#2a0640"
+ },
+ "cubes": [
+  {
+   "name": "camail",
+   "bone": "head",
+   "from": [
+    3.2,
+    24.2,
+    -2.8
+   ],
+   "to": [
+    12.8,
+    32.8,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "HHHH..HHHH",
+     "hooo..oooh",
+     "hooo..oooh",
+     "hooo..oooh",
+     "hooo..oooh",
+     "hooo..oooh",
+     "hooo..oooh",
+     "hooo..oooh",
+     "hooo..oooh",
+     "hhhh..hhhh"
+    ],
+    "south": [
+     "HHHHHHHHHH",
+     "hppoovopph",
+     "hppoovopph",
+     "hppoovopph",
+     "h.p.o.o.ph",
+     "h........h",
+     "h.d.o.o.ph",
+     "hdpoovopdh",
+     "hDDDDDDDDh"
+    ],
+    "north": [
+     "HHHHHHHHHH",
+     "hppoovopph",
+     "hdpoovodph",
+     "hppoovopdh",
+     "hppoovopdh",
+     "hdpoovodph",
+     "hdpoovodph",
+     "hppoovopdh",
+     "hDDDDDDDDh"
+    ],
+    "east": [
+     "HHHHHHHHHH",
+     "hppoooopdh",
+     "hppoooopph",
+     "hpdoooopph",
+     "hppoooodph",
+     "hppoooodph",
+     "hpdoooodph",
+     "hppoooopph",
+     "hDDDDDDDDh"
+    ],
+    "west": [
+     "HHHHHHHHHH",
+     "hppoooopph",
+     "hppoooopph",
+     "hppoooopph",
+     "hppoooopph",
+     "hpdoooopdh",
+     "hppoooopph",
+     "hppoooopdh",
+     "hDDDDDDDDh"
+    ]
+   }
+  },
+  {
+   "name": "ombre_interieure",
+   "bone": "head",
+   "from": [
+    4.0,
+    25.6,
+    6.05
+   ],
+   "to": [
+    12.0,
+    29.6,
+    6.3
+   ],
+   "faces": {
+    "south": [
+     "DDDDDDDD",
+     "DDDDDDDD",
+     "D..DD..D",
+     "DDDDDDDD"
+    ]
+   }
+  },
+  {
+   "name": "crete",
+   "bone": "head",
+   "from": [
+    7.5,
+    32.8,
+    -3.0
+   ],
+   "to": [
+    8.5,
+    33.8,
+    6.8
+   ],
+   "faces": {
+    "up": [
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v",
+     "v"
+    ],
+    "south": [
+     "h"
+    ],
+    "north": [
+     "h"
+    ],
+    "east": [
+     "hhhhhhhhhh"
+    ],
+    "west": [
+     "hhhhhhhhhh"
+    ]
+   }
+  },
+  {
+   "name": "couvre_nuque",
+   "bone": "head",
+   "from": [
+    2.8,
+    22.6,
+    -3.4
+   ],
+   "to": [
+    13.2,
+    24.4,
+    2.0
+   ],
+   "faces": {
+    "up": [
+     "HHHHHHHHHH",
+     "..........",
+     "..........",
+     "..........",
+     ".........."
+    ],
+    "south": [
+     "HHHHHHHHHH",
+     "hDDDDDDDDh"
+    ],
+    "north": [
+     "HHHHHHHHHH",
+     "hDDDDDDDDh"
+    ],
+    "east": [
+     "HHHHH",
+     "hDDDh"
+    ],
+    "west": [
+     "HHHHH",
+     "hDDDh"
+    ]
+   }
+  }
+ ]
+}

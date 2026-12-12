@@ -1,0 +1,901 @@
+{
+ "id": "EtheriumAdamantineScaleLeggings",
+ "name": "Chausses en étherium (adamantine)",
+ "slot": "legs",
+ "material": "EtheriumAdamantine",
+ "weight": "Moyen",
+ "palette": {
+  "a": "#2e2838",
+  "A": "#3b3348",
+  "s": "#2a272e",
+  "l": "#867f90",
+  "K": "#17121e",
+  "i": "#06040a",
+  "g": "#b9a6e0",
+  "L": "#241d2d",
+  "N": "#120e18",
+  "m": "#201a2a",
+  "M": "#2b2338",
+  "h": "#b6a3e6",
+  "H": "#4e4270",
+  "o": "#3a3152",
+  "p": "#2e2742",
+  "d": "#221c31",
+  "D": "#0d0a14",
+  "e": "#ffe0ff",
+  "E": "#e14df5",
+  "t": "#a63ee2",
+  "q": "#5c1a8e",
+  "b": "#ffffff"
+ },
+ "cubes": [
+  {
+   "name": "cuissard_g",
+   "bone": "legL",
+   "from": [
+    3.5,
+    4.6,
+    -0.5
+   ],
+   "to": [
+    8.0,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "HHHH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HHHH"
+    ],
+    "south": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd",
+     "dDDd"
+    ],
+    "north": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd",
+     "dDDd"
+    ],
+    "east": [
+     "hhhhh",
+     "ddopd",
+     "ddopd",
+     "dpopd",
+     "dpodd",
+     "ddopd",
+     "dDDDd",
+     "dDDDd"
+    ],
+    "west": [
+     "hhhhh",
+     "dpodd",
+     "dpopd",
+     "ddopd",
+     "ddopd",
+     "ddodd",
+     "dDDDd",
+     "dDDDd"
+    ]
+   }
+  },
+  {
+   "name": "veine_g_0",
+   "bone": "legL",
+   "from": [
+    3.2,
+    10.6,
+    1.0
+   ],
+   "to": [
+    3.5,
+    12.4,
+    2.0
+   ],
+   "faces": {
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "veine_g_1",
+   "bone": "legL",
+   "from": [
+    3.2,
+    9.0,
+    1.8
+   ],
+   "to": [
+    3.5,
+    10.8,
+    2.8
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "veine_g_2",
+   "bone": "legL",
+   "from": [
+    3.2,
+    7.4,
+    1.2
+   ],
+   "to": [
+    3.5,
+    9.2,
+    2.2
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "veine_g_3",
+   "bone": "legL",
+   "from": [
+    3.2,
+    5.8,
+    2.0
+   ],
+   "to": [
+    3.5,
+    7.6,
+    3.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "losange_g_0",
+   "bone": "legL",
+   "from": [
+    5.35,
+    9.6,
+    4.5
+   ],
+   "to": [
+    6.15,
+    10.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_g_1",
+   "bone": "legL",
+   "from": [
+    4.75,
+    8.9,
+    4.5
+   ],
+   "to": [
+    6.75,
+    9.6,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_g_2",
+   "bone": "legL",
+   "from": [
+    4.25,
+    7.9,
+    4.5
+   ],
+   "to": [
+    7.25,
+    8.9,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "h.h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_g_3",
+   "bone": "legL",
+   "from": [
+    4.75,
+    7.2,
+    4.5
+   ],
+   "to": [
+    6.75,
+    7.9,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_g_4",
+   "bone": "legL",
+   "from": [
+    5.35,
+    6.6,
+    4.5
+   ],
+   "to": [
+    6.15,
+    7.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_coeur_g",
+   "bone": "legL",
+   "from": [
+    5.35,
+    8.0,
+    5.2
+   ],
+   "to": [
+    6.15,
+    8.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "liseré_dos_g",
+   "bone": "legL",
+   "from": [
+    5.45,
+    4.8,
+    -0.8
+   ],
+   "to": [
+    6.05,
+    11.6,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "cuissard_d",
+   "bone": "legR",
+   "from": [
+    8.0,
+    4.6,
+    -0.5
+   ],
+   "to": [
+    12.5,
+    12.4,
+    4.5
+   ],
+   "faces": {
+    "up": [
+     "HHHH",
+     "HppH",
+     "HppH",
+     "HppH",
+     "HHHH"
+    ],
+    "south": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd",
+     "dDDd"
+    ],
+    "north": [
+     "hhhh",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dood",
+     "dDDd",
+     "dDDd"
+    ],
+    "east": [
+     "hhhhh",
+     "ddopd",
+     "dpodd",
+     "dpopd",
+     "dpopd",
+     "dpopd",
+     "dDDDd",
+     "dDDDd"
+    ],
+    "west": [
+     "hhhhh",
+     "dpodd",
+     "dpodd",
+     "dpopd",
+     "ddopd",
+     "dpodd",
+     "dDDDd",
+     "dDDDd"
+    ]
+   }
+  },
+  {
+   "name": "veine_d_0",
+   "bone": "legR",
+   "from": [
+    12.5,
+    10.6,
+    1.0
+   ],
+   "to": [
+    12.8,
+    12.4,
+    2.0
+   ],
+   "faces": {
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "veine_d_1",
+   "bone": "legR",
+   "from": [
+    12.5,
+    9.0,
+    1.8
+   ],
+   "to": [
+    12.8,
+    10.8,
+    2.8
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "veine_d_2",
+   "bone": "legR",
+   "from": [
+    12.5,
+    7.4,
+    1.2
+   ],
+   "to": [
+    12.8,
+    9.2,
+    2.2
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "veine_d_3",
+   "bone": "legR",
+   "from": [
+    12.5,
+    5.8,
+    2.0
+   ],
+   "to": [
+    12.8,
+    7.6,
+    3.0
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "t",
+     "t"
+    ],
+    "north": [
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "losange_d_0",
+   "bone": "legR",
+   "from": [
+    9.85,
+    9.6,
+    4.5
+   ],
+   "to": [
+    10.65,
+    10.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_d_1",
+   "bone": "legR",
+   "from": [
+    9.25,
+    8.9,
+    4.5
+   ],
+   "to": [
+    11.25,
+    9.6,
+    5.2
+   ],
+   "faces": {
+    "up": [
+     "HH"
+    ],
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_d_2",
+   "bone": "legR",
+   "from": [
+    8.75,
+    7.9,
+    4.5
+   ],
+   "to": [
+    11.75,
+    8.9,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "h.h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_d_3",
+   "bone": "legR",
+   "from": [
+    9.25,
+    7.2,
+    4.5
+   ],
+   "to": [
+    11.25,
+    7.9,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "hh"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_d_4",
+   "bone": "legR",
+   "from": [
+    9.85,
+    6.6,
+    4.5
+   ],
+   "to": [
+    10.65,
+    7.2,
+    5.2
+   ],
+   "faces": {
+    "south": [
+     "h"
+    ],
+    "east": [
+     "h"
+    ],
+    "west": [
+     "h"
+    ]
+   }
+  },
+  {
+   "name": "losange_coeur_d",
+   "bone": "legR",
+   "from": [
+    9.85,
+    8.0,
+    5.2
+   ],
+   "to": [
+    10.65,
+    8.8,
+    5.6
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "south": [
+     "E"
+    ],
+    "east": [
+     "E"
+    ],
+    "west": [
+     "E"
+    ]
+   }
+  },
+  {
+   "name": "liseré_dos_d",
+   "bone": "legR",
+   "from": [
+    9.95,
+    4.8,
+    -0.8
+   ],
+   "to": [
+    10.55,
+    11.6,
+    -0.5
+   ],
+   "faces": {
+    "up": [
+     "E"
+    ],
+    "north": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "east": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ],
+    "west": [
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t",
+     "t"
+    ]
+   }
+  },
+  {
+   "name": "ceinture",
+   "bone": "body",
+   "from": [
+    3.1,
+    12.0,
+    -0.9
+   ],
+   "to": [
+    12.9,
+    12.8,
+    4.9
+   ],
+   "faces": {
+    "south": [
+     "NNNNNNNNNN"
+    ],
+    "north": [
+     "NNNNNNNNNN"
+    ],
+    "east": [
+     "NNNNNN"
+    ],
+    "west": [
+     "NNNNNN"
+    ],
+    "up": [
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL",
+     "LLLLLLLLLL"
+    ]
+   }
+  },
+  {
+   "name": "tassette_g",
+   "bone": "body",
+   "from": [
+    3.2,
+    10.0,
+    4.5
+   ],
+   "to": [
+    6.4,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhh",
+     "dDd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  },
+  {
+   "name": "tassette_d",
+   "bone": "body",
+   "from": [
+    9.6,
+    10.0,
+    4.5
+   ],
+   "to": [
+    12.8,
+    12.2,
+    5.0
+   ],
+   "faces": {
+    "south": [
+     "hhh",
+     "dDd"
+    ],
+    "east": [
+     "h",
+     "d"
+    ],
+    "west": [
+     "h",
+     "d"
+    ]
+   }
+  }
+ ],
+ "under": [
+  "#231c2e",
+  "#1c1625"
+ ]
+}
