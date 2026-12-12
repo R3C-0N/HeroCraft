@@ -266,6 +266,16 @@ impl App {
             }
             bench
         });
+        // Lancement direct (--seed, bancs d'essai, scénarios) : les règles du monde s'il en a, sinon
+        // l'aventure avec les triches, outils des essais ; les bancs les gardent toujours
+        if direct_start {
+            let dev = herocraft_common::GameRules { mode: herocraft_common::GameMode::Adventure, cheats: true };
+            let mut rules = saves::solo_world_rules(current_seed).unwrap_or(dev);
+            if bench_requested || skill_bench.is_some() {
+                rules.cheats = true;
+            }
+            ui_state.set_rules(rules);
+        }
         if skill_bench.is_some() {
             // Banc d'essai des compétences : un héros jetable, qui ne touche pas à la sauvegarde
             ui_state.player = player_stats::PlayerStats::load_or_default(None);

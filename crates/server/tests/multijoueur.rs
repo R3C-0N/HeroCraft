@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 
 use glam::Vec3;
 use herocraft_common::net::Connection;
-use herocraft_common::{BlockId, BlockInteractionAction, ClientPacket, PROTOCOL_VERSION, PlanetFace, PlayerId, ServerPacket};
+use herocraft_common::{
+    BlockId, BlockInteractionAction, ClientPacket, GameMode, GameRules, PROTOCOL_VERSION, PlanetFace, PlayerId, ServerPacket,
+};
 use herocraft_server::{Server, ServerConfig};
 use herocraft_world::{BlockGeometry, BlockPos, WORLD_HEIGHT};
 
@@ -44,8 +46,13 @@ fn wait_for<T>(client: &Client, mut pick: impl FnMut(ServerPacket) -> Option<T>)
 }
 
 fn test_server() -> Server {
+    server_with(GameRules { mode: GameMode::Adventure, cheats: true })
+}
+
+fn server_with(rules: GameRules) -> Server {
     let mut config = ServerConfig::new("127.0.0.1:0", 4242);
     config.save_dir = None;
+    config.rules = rules;
     Server::bind(config).unwrap()
 }
 
@@ -787,4 +794,34 @@ fn un_joueur_vit_seul_la_vision_du_temple_puis_revient() {
     });
     assert!(back.distance(feet) < 1e-3);
     pump(&mut server, &bob, |p| matches!(p, ServerPacket::PlayerJoined { player_id, .. } if player_id == alice_id).then_some(()));
+}
+
+#[test]
+fn sans_triches_le_serveur_refuse_les_commandes_de_triche() {
+    let mut server = server_with(GameRules::new(GameMode::Survival));
+    let addr = server.local_addr().unwrap().to_string();
+    let client = Client::connect(&addr, WAIT).unwrap();
+    client.send(&ClientPacket::Connect {
+        player_name: "Alice".into(),
+        protocol_version: PROTOCOL_VERSION,
+        skills: herocraft_common::skills().fingerprint(),
+    });
+    let rules = pump(&mut server, &client, |p| match p {
+        ServerPacket::ConnectAck { rules, .. } => Some(rules),
+        _ => None,
+    });
+    assert_eq!(rules, GameRules { mode: GameMode::Survival, cheats: false });
+    let refused = |p: ServerPacket| match p {
+        ServerPacket::ChatMessage { sender, message } if sender.is_empty() && message.contains("Cheats are disabled") => Some(()),
+        _ => None,
+    };
+    client.send(&ClientPacket::GainExperience(100_000));
+    pump(&mut server, &client, refused);
+    client.send(&ClientPacket::Vision { enter: true });
+    pump(&mut server, &client, refused);
+    client.send(&ClientPacket::VisionAwaken);
+    pump(&mut server, &client, |p| match p {
+        ServerPacket::ChatMessage { message, .. } if message.contains("No visions") => Some(()),
+        _ => None,
+    });
 }

@@ -157,8 +157,12 @@ pub(crate) struct SingleplayerUi {
     pub worlds: Vec<crate::saves::SoloWorldInfo>,
     pub new_name: String,
     pub new_seed: String,
+    /// Mode et triches de la nouvelle partie
+    pub new_rules: herocraft_common::GameRules,
     pub selected_seed: u64,
     pub selected_name: Option<String>,
+    /// Règles d'une partie à créer, `None` pour une partie existante (ses règles sont gardées)
+    pub selected_rules: Option<herocraft_common::GameRules>,
     pub confirm_delete: Option<u64>,
     pub delete_seed: Option<u64>,
     pub notice: Option<String>,
@@ -189,6 +193,8 @@ pub(crate) struct MultiplayerUi {
     pub host_name: String,
     pub host_seed: String,
     pub host_port: String,
+    /// Mode et triches du serveur créé (une partie existante garde les siens)
+    pub host_rules: herocraft_common::GameRules,
     /// La recherche sur le réseau local fonctionne (port d'écoute disponible)
     pub lan_search_ok: bool,
     /// Dernier message (erreur de connexion, déconnexion…)
@@ -209,6 +215,7 @@ impl Default for MultiplayerUi {
             host_name: String::new(),
             host_seed: String::new(),
             host_port: String::new(),
+            host_rules: herocraft_common::GameRules::default(),
             lan_search_ok: true,
             notice: None,
         }
@@ -365,6 +372,10 @@ pub(crate) struct UiState {
     pub name_tags: Vec<(egui::Pos2, String)>,
     pub singleplayer: SingleplayerUi,
     pub multiplayer: MultiplayerUi,
+    /// Mode de jeu et triches de la partie en cours (`set_rules`)
+    pub rules: herocraft_common::GameRules,
+    /// Recherche dans le catalogue du mode créatif
+    pub catalog_search: String,
     /// Blocs et objets du joueur : barre d'objets en bas de l'écran, sac dans l'écran d'inventaire
     pub inventory: Inventory,
     /// Recettes de l'écran d'inventaire
@@ -474,6 +485,8 @@ impl UiState {
             name_tags: Vec::new(),
             singleplayer: SingleplayerUi::default(),
             multiplayer: MultiplayerUi::default(),
+            rules: herocraft_common::GameRules::default(),
+            catalog_search: String::new(),
             inventory: Inventory::default(),
             crafting: CraftingPanel::default(),
             station: None,
@@ -681,6 +694,12 @@ impl UiState {
 
     pub(crate) fn set_fps(&mut self, fps: u32) {
         self.current_fps = fps;
+    }
+
+    /// Règles de la partie où l'on entre : le chat ne propose les triches qu'avec elles
+    pub(crate) fn set_rules(&mut self, rules: herocraft_common::GameRules) {
+        self.rules = rules;
+        self.chat.cheats = rules.cheats;
     }
 
     pub(crate) fn set_settings_open(&mut self, is_open: bool) {

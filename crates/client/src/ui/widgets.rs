@@ -153,3 +153,21 @@ pub(in crate::ui) fn show_tooltip_at_pointer(ctx: &egui::Context, id: &str, add_
     egui::Tooltip::always_open(ctx.clone(), egui::LayerId::new(egui::Order::Tooltip, id), id, egui::PopupAnchor::Pointer)
         .show(add_contents);
 }
+
+/// Choix du mode de jeu et des triches d'une nouvelle partie : changer de mode remet les triches
+/// à la valeur de ce mode (actives en créatif seulement)
+pub(in crate::ui) fn rules_picker(ui: &mut egui::Ui, rules: &mut herocraft_common::GameRules) {
+    use herocraft_common::{GameMode, GameRules};
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new("Mode").color(TEXT_SOFT));
+        for mode in GameMode::ALL {
+            if ui.selectable_label(rules.mode == mode, mode.label()).on_hover_text(mode.description()).clicked() && rules.mode != mode {
+                *rules = GameRules::new(mode);
+            }
+        }
+        ui.add_space(12.0_f32);
+        ui.checkbox(&mut rules.cheats, egui::RichText::new("Triches").color(TEXT_SOFT))
+            .on_hover_text("Commandes /give, /tp, /summon, /fly… dans le chat");
+    });
+    ui.label(egui::RichText::new(rules.mode.description()).size(11.5_f32).color(TEXT_DIM));
+}

@@ -18,8 +18,8 @@ use glam::Vec3;
 use herocraft_common::lan::{LanAnnounce, LanAnnouncer};
 use herocraft_common::net::{Connection, encode_frame};
 use herocraft_common::{
-    BlockId, BlockInteractionAction, CharacterStats, ClientPacket, CreatureId, CreatureRegistry, CreatureState, DamageKind, ItemId,
-    PROTOCOL_VERSION, PlayerClass, PlayerId, PlayerState, ServerPacket, SkillWheel, fall_damage,
+    BlockId, BlockInteractionAction, CharacterStats, ClientPacket, CreatureId, CreatureRegistry, CreatureState, DamageKind, GameRules,
+    ItemId, PROTOCOL_VERSION, PlayerClass, PlayerId, PlayerState, ServerPacket, SkillWheel, fall_damage,
 };
 use herocraft_voxel_engine::ChunkStorage;
 use herocraft_world::{
@@ -85,6 +85,8 @@ pub struct ServerConfig {
     pub seed: u64,
     /// Dossier de la sauvegarde du monde, ou `None` pour ne rien enregistrer (tests)
     pub save_dir: Option<PathBuf>,
+    /// Mode de jeu et triches de la partie
+    pub rules: GameRules,
 }
 
 impl ServerConfig {
@@ -93,6 +95,7 @@ impl ServerConfig {
             bind: bind.into(),
             seed,
             save_dir: Some(herocraft_common::paths::data_path(herocraft_world::save_dir_name("serveur_monde", seed))),
+            rules: GameRules::default(),
         }
     }
 }
@@ -181,6 +184,8 @@ pub struct Server {
     instance: u64,
     /// Lignes tapées dans la console du serveur dédié (`set_console`)
     console: Option<Receiver<String>>,
+    /// Mode de jeu et triches : les paquets de triche sont refusés sans elles
+    rules: GameRules,
 }
 
 impl Server {
@@ -236,6 +241,7 @@ impl Server {
             lan: None,
             instance,
             console: None,
+            rules: config.rules,
         })
     }
 
@@ -620,6 +626,7 @@ impl Server {
             spawn_position: self.last_positions.get(&name).copied(),
             server_tickrate: TICK_RATE,
             edited_chunks: chunks.len() as u32,
+            rules: self.rules,
         });
         for (coord, chunk) in chunks {
             connection.send(&ServerPacket::ChunkData { coord, compressed_voxels: chunk.compress_rle() });
@@ -720,6 +727,22 @@ impl Server {
                 info!("<{}> {}", player.name, text);
                 let sender = player.name.clone();
                 self.broadcast(&ServerPacket::ChatMessage { sender, message: text });
+            }
+            ClientPacket::Summon { .. }
+            | ClientPacket::Heal
+            | ClientPacket::GainExperience(_)
+            | ClientPacket::SetSky { .. }
+            | ClientPacket::Vision { enter: true }
+                if !self.rules.cheats =>
+            {
+                if let Some(player) = self.players.get(&id) {
+                    tell(player, "Cheats are disabled on this server");
+                }
+            }
+            ClientPacket::Vision { enter: true } | ClientPacket::VisionAwaken if !self.rules.mode.has_visions() => {
+                if let Some(player) = self.players.get(&id) {
+                    tell(player, &format!("No visions in {} mode", self.rules.mode.label()));
+                }
             }
             ClientPacket::Summon { species, count, feet } => self.summon(id, &species, count, feet),
             ClientPacket::Respawn => {
@@ -1368,7 +1391,13 @@ mod tests {
     use super::*;
 
     fn test_server(seed: u64) -> Server {
-        Server::bind(ServerConfig { bind: "127.0.0.1:0".into(), seed, save_dir: None }).unwrap()
+        Server::bind(ServerConfig {
+            bind: "127.0.0.1:0".into(),
+            seed,
+            save_dir: None,
+            rules: GameRules { mode: herocraft_common::GameMode::Adventure, cheats: true },
+        })
+        .unwrap()
     }
 
     #[test]
