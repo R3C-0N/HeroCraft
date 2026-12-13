@@ -7,6 +7,7 @@
 //! cours. Rien n'est définitif avant le baptême, qui vérifie chaque choix contre l'atlas
 //! ([`Legend::verify`]) et scelle le héros pour de bon.
 
+use crate::equipment_models::Outfit;
 use crate::hero_model::{Figure, FigureCache, FigurePose};
 use herocraft_common::PlayerClass;
 use herocraft_common::hero::{self, Appearance, CLASSES, ClassSheet, Dice, Family, Legend, NAME_MAX, SHEET_SIZE, atlas};
@@ -576,15 +577,22 @@ const FRAME_METRES: f32 = 2.05;
 impl Preview {
     /// Avance la rotation et dessine le héros `cfg` dans `frame` : la rotation suit l'horloge de
     /// l'interface, comme dans le créateur
+    #[cfg(test)]
     pub(crate) fn paint(&mut self, painter: &egui::Painter, frame: egui::Rect, cfg: &Appearance) {
+        self.paint_dressed(painter, frame, cfg, &Outfit::default());
+    }
+
+    /// Comme `paint`, le héros vêtu de l'armure `outfit` : ses cheveux et sa barbe plaqués
+    /// dessous, comme dans le monde
+    pub(crate) fn paint_dressed(&mut self, painter: &egui::Painter, frame: egui::Rect, cfg: &Appearance, outfit: &Outfit) {
         let now = std::time::Instant::now();
         let dt = self.last_time.map_or(0.0_f32, |t| now.duration_since(t).as_secs_f32().min(0.25_f32));
         self.last_time = Some(now);
         self.update(dt);
         let texture = self.texture(painter.ctx(), cfg);
         let (angle, tilt) = (self.angle, self.tilt);
-        let figure = self.figure.get(cfg);
-        draw_figure(painter, frame, &texture, cfg, figure, angle, tilt);
+        let figure = self.figure.get_covered(cfg, outfit.cover());
+        draw_dressed_figure(painter, frame, &texture, cfg, figure, &FigurePose::default(), outfit, angle, tilt);
         painter.ctx().request_repaint();
     }
 
@@ -635,6 +643,28 @@ fn draw_posed_figure(
     angle: f32,
     tilt: f32,
 ) {
+    draw_dressed_figure(painter, frame, texture, cfg, figure, pose, &Outfit::default(), angle, tilt);
+}
+
+/// Une face à peindre : un texel de la planche, ou un morceau d'une pièce d'armure de sa couleur
+enum Paint {
+    Texel([f32; 4], u8),
+    Plain(egui::Color32),
+}
+
+/// Comme `draw_posed_figure`, le héros vêtu de l'armure `outfit`
+#[allow(clippy::too_many_arguments)]
+fn draw_dressed_figure(
+    painter: &egui::Painter,
+    frame: egui::Rect,
+    texture: &egui::TextureHandle,
+    cfg: &Appearance,
+    figure: &Figure,
+    pose: &FigurePose,
+    outfit: &Outfit,
+    angle: f32,
+    tilt: f32,
+) {
     let rotation = glam::Quat::from_rotation_x(-tilt) * glam::Quat::from_rotation_y(-angle);
     let width = cfg.width_scale();
     // Mètres par unité du patron : la taille va des pieds au sommet du crâne
@@ -655,7 +685,7 @@ fn draw_posed_figure(
     // Sans tampon de profondeur, l'ordre se joue face par face : une grande face de la couche 1
     // passerait devant les mèches en relief posées sur elle. Elle est donc découpée en texels,
     // à la taille des pavés.
-    let mut quads: Vec<(f32, [glam::Vec3; 4], [f32; 4], f32)> = Vec::new();
+    let mut quads: Vec<(f32, [glam::Vec3; 4], Paint)> = Vec::new();
     for q in figure.posed_with(pose, width) {
         let c = q.corners.map(|p| rotation * p);
         let normal = (c[1] - c[0]).cross(c[3] - c[0]).normalize_or_zero();
@@ -677,27 +707,74 @@ fn draw_posed_figure(
                 let cell = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
                 let uv = [u + i as f32 * w / cols as f32, v + (rows - 1 - j) as f32 * h / rows as f32, w / cols as f32, h / rows as f32];
                 let depth = (cell[0] + cell[1] + cell[2] + cell[3]).z * 0.25_f32;
-                quads.push((depth, cell, uv, shade));
+                let g = (255.0_f32 * shade) as u8;
+                quads.push((depth, cell, Paint::Texel(uv, g)));
             }
         }
     }
+    // Les pièces d'armure, découpées comme le corps en pavés d'une unité du patron pour se ranger
+    // parmi ses texels
+    crate::equipment_models::outfit_quads(cfg, figure, pose, outfit, crate::equipment_models::Shown::All, &mut |corners, color| {
+        let c = corners.map(|p| rotation * p);
+        let normal = (c[1] - c[0]).cross(c[3] - c[0]).normalize_or_zero();
+        if normal.z <= 1e-4 {
+            return;
+        }
+        let shade = 0.5_f32 + 0.5_f32 * normal.dot(light).max(0.0_f32);
+        let paint = egui::Color32::from_rgb(
+            (255.0_f32 * color[0] * shade) as u8,
+            (255.0_f32 * color[1] * shade) as u8,
+            (255.0_f32 * color[2] * shade) as u8,
+        );
+        let (cols, rows) = ((c[1] - c[0]).length().ceil().max(1.0_f32) as usize, (c[3] - c[0]).length().ceil().max(1.0_f32) as usize);
+        let at = |i: usize, j: usize| {
+            let (a, b) = (i as f32 / cols as f32, j as f32 / rows as f32);
+            c[0].lerp(c[1], a).lerp(c[3].lerp(c[2], a), b)
+        };
+        for j in 0..rows {
+            for i in 0..cols {
+                let cell = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+                // Un peu devant : posée à fleur du corps, la pièce passe devant le texel qu'elle couvre
+                let depth = (cell[0] + cell[1] + cell[2] + cell[3]).z * 0.25_f32 + 0.05_f32;
+                quads.push((depth, cell, Paint::Plain(paint)));
+            }
+        }
+    });
     quads.sort_by(|a, b| a.0.total_cmp(&b.0));
 
-    let mut mesh = egui::Mesh::with_texture(texture.id());
+    // Les texels se peignent avec la planche, l'armure d'une couleur unie : un maillage par suite
+    // de faces de même sorte, dans l'ordre des profondeurs
     let sheet = SHEET_SIZE as f32;
     let margin = 0.01_f32;
-    for (_, c, [u, v, w, h], shade) in &quads {
-        let g = (255.0_f32 * shade) as u8;
-        let color = egui::Color32::from_rgb(g, g, g);
-        let (u0, v0, u1, v1) = ((u + margin) / sheet, (v + margin) / sheet, (u + w - margin) / sheet, (v + h - margin) / sheet);
-        let uvs = [egui::pos2(u0, v1), egui::pos2(u1, v1), egui::pos2(u1, v0), egui::pos2(u0, v0)];
+    let mut mesh = egui::Mesh::with_texture(texture.id());
+    for (_, c, paint) in &quads {
+        let (texture_id, uvs, color) = match paint {
+            Paint::Texel([u, v, w, h], g) => {
+                let g = *g;
+                let (u0, v0, u1, v1) = ((u + margin) / sheet, (v + margin) / sheet, (u + w - margin) / sheet, (v + h - margin) / sheet);
+                (
+                    texture.id(),
+                    [egui::pos2(u0, v1), egui::pos2(u1, v1), egui::pos2(u1, v0), egui::pos2(u0, v0)],
+                    egui::Color32::from_rgb(g, g, g),
+                )
+            }
+            Paint::Plain(color) => (egui::TextureId::default(), [egui::epaint::WHITE_UV; 4], *color),
+        };
+        if mesh.texture_id != texture_id {
+            if !mesh.is_empty() {
+                painter.add(egui::Shape::mesh(std::mem::take(&mut mesh)));
+            }
+            mesh = egui::Mesh::with_texture(texture_id);
+        }
         let base = mesh.vertices.len() as u32;
         for (p, uv) in c.iter().zip(uvs) {
             mesh.vertices.push(egui::epaint::Vertex { pos: egui::pos2(feet.x + p.x * units, feet.y - p.y * units), uv, color });
         }
         mesh.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
-    painter.add(egui::Shape::mesh(mesh));
+    if !mesh.is_empty() {
+        painter.add(egui::Shape::mesh(mesh));
+    }
 }
 
 /* -------------------------------------------------------------------- petits éléments */
@@ -1103,6 +1180,66 @@ mod tests {
             snapshot.paint(&primitives, output.pixels_per_point);
             snapshot.save(&dir.join(format!("habitant-{id}.png")));
         }
+    }
+
+    /// L'aperçu de l'inventaire vêtu : un héros sans armure, puis avec des armures portées, de
+    /// trois quarts et de dos.
+    /// `HEROCRAFT_CAPTURES=dossier cargo test -p herocraft_client snapshot_apercu_armure -- --ignored`
+    #[test]
+    #[ignore]
+    fn snapshot_apercu_armure() {
+        let Ok(dir) = std::env::var("HEROCRAFT_CAPTURES") else { return };
+        let dir = std::path::PathBuf::from(dir);
+        let items = herocraft_common::items::items();
+        let item = |id: &str| items.find(id).unwrap_or_else(|| panic!("objet {id} introuvable"));
+        let mut cfg = hero::atlas().defaut("humain");
+        cfg.retouch(true);
+        let sets: Vec<Vec<_>> = vec![
+            vec![],
+            vec![item("boneHelmet"), item("copperPlateChestplate"), item("copperPlateLeggings"), item("copperPlateBoots")],
+            vec![item("steelPlateChestplate")],
+        ];
+        let angles = [46.0_f32, 200.0];
+        let cell = egui::vec2(220.0, 330.0);
+        let (width, height) = ((cell.x * (sets.len() * angles.len()) as f32) as usize, cell.y as usize);
+        let ctx = egui::Context::default();
+        let mut snapshot = crate::ui_snapshot::Snapshot::new(width, height);
+        snapshot.set_background(None);
+        let mut preview = Preview::default();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width as f32, height as f32))),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |root| {
+            egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
+                let mut i = 0;
+                for set in &sets {
+                    let outfit = Outfit::new(set.iter().copied(), None);
+                    for angle in angles {
+                        let rect = egui::Rect::from_min_size(egui::pos2(i as f32 * cell.x, 0.0), cell).shrink(4.0);
+                        ui.painter().rect_filled(rect, 0.0, egui::Color32::from_rgb(58, 46, 36));
+                        let texture = preview.texture(ui.ctx(), &cfg);
+                        let figure = preview.figure.get_covered(&cfg, outfit.cover());
+                        draw_dressed_figure(
+                            ui.painter(),
+                            rect,
+                            &texture,
+                            &cfg,
+                            figure,
+                            &FigurePose::default(),
+                            &outfit,
+                            angle.to_radians(),
+                            (-4.0_f32).to_radians(),
+                        );
+                        i += 1;
+                    }
+                }
+            });
+        });
+        snapshot.apply_textures(&mut output.textures_delta);
+        let primitives = ctx.tessellate(output.shapes, output.pixels_per_point);
+        snapshot.paint(&primitives, output.pixels_per_point);
+        snapshot.save(&dir.join("apercu-armure.png"));
     }
 
     /// Planche des articulations : quelques héros dans des poses qui plient coudes, poignets et
