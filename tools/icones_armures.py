@@ -23,8 +23,36 @@ from PIL import Image
 N = 16
 ICONES = Path(__file__).resolve().parent.parent / "assets" / "items" / "icones"
 
+# Palettes : contour, ombre, base, clair, éclat
 MATERIAUX = {
+    "copper": {"o": (42, 22, 14), "d": (138, 70, 40), "m": (194, 108, 62), "l": (230, 150, 96), "w": (255, 206, 160)},
+    "bronze": {"o": (36, 26, 12), "d": (104, 80, 42), "m": (150, 118, 66), "l": (190, 158, 100), "w": (232, 210, 160)},
     "iron": {"o": (24, 26, 34), "d": (82, 90, 106), "m": (140, 150, 168), "l": (190, 200, 216), "w": (240, 244, 250)},
+    "steel": {"o": (18, 24, 36), "d": (92, 108, 134), "m": (156, 174, 200), "l": (206, 220, 238), "w": (252, 254, 255)},
+    "mithril": {"o": (16, 30, 46), "d": (84, 138, 176), "m": (146, 198, 228), "l": (198, 236, 250), "w": (255, 255, 255)},
+    "orichalcum": {"o": (46, 30, 8), "d": (168, 116, 28), "m": (222, 170, 58), "l": (248, 212, 108), "w": (255, 246, 200)},
+    "adamantine": {"o": (22, 12, 32), "d": (66, 42, 96), "m": (108, 74, 146), "l": (152, 116, 194), "w": (212, 184, 240)},
+}
+
+
+def etherium(pal):
+    """Variante éthérée : teinte tirée vers le violet nuit, éclats turquoise lumineux"""
+    nuit = (70, 40, 130)
+    mix = lambda c, t: tuple(round(a + (b - a) * t) for a, b in zip(c, nuit))
+    return {"o": (14, 8, 28), "d": mix(pal["d"], 0.45), "m": mix(pal["m"], 0.35), "l": mix(pal["l"], 0.25), "w": (130, 255, 236)}
+
+
+for base in ("adamantine", "mithril", "orichalcum"):
+    MATERIAUX["etherium" + base[0].upper() + base[1:]] = etherium(MATERIAUX[base])
+
+# Armures sans métal : (palette, poids dont elles prennent la silhouette, rendu des mailles)
+SANS_METAL = {
+    "hide": ({"b": (88, 52, 28), "B": (62, 36, 20), "o": (36, 20, 10), "d": (100, 62, 34), "m": (146, 96, 56), "l": (186, 134, 86), "w": (220, 178, 130)}, "Mail", "lisse"),
+    "wicker": ({"o": (46, 34, 12), "d": (140, 110, 50), "m": (190, 158, 86), "l": (222, 196, 126), "w": (246, 226, 170)}, "Mail", "damier"),
+    "plank": ({"o": (40, 24, 10), "d": (120, 80, 40), "m": (168, 120, 66), "l": (204, 158, 98), "w": (230, 196, 140)}, "Scale", None),
+    "boneStudded": ({"o": (44, 38, 28), "d": (166, 156, 126), "m": (212, 204, 176), "l": (236, 230, 208), "w": (90, 96, 110)}, "Scale", None),
+    "log": ({"o": (30, 18, 10), "d": (80, 52, 30), "m": (118, 82, 48), "l": (152, 112, 70), "w": (196, 160, 110)}, "Plate", None),
+    "bone": ({"o": (44, 38, 28), "d": (170, 160, 130), "m": (214, 206, 178), "l": (238, 232, 210), "w": (255, 252, 240)}, "Plate", None),
 }
 FIXES = {"b": (150, 98, 56), "B": (96, 60, 34), "f": (40, 30, 32)}
 
@@ -245,7 +273,7 @@ MODELES = {
 POIDS = ["Mail", "Scale", "Plate"]
 
 
-def dessiner(modele, pal):
+def dessiner(modele, pal, mailles="damier"):
     rangs = modele.strip("\n").split("\n")
     assert len(rangs) == N and all(len(r) == N for r in rangs), [len(r) for r in rangs]
     plein = lambda x, y: 0 <= x < N and 0 <= y < N and rangs[y][x] != "."
@@ -256,11 +284,14 @@ def dessiner(modele, pal):
                 if any(plein(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     img.putpixel((x, y), (*pal["o"], 255))
                 continue
-            if c == "x":  # mailles : damier
+            lisse = c == "m" or (c == "x" and mailles == "lisse")  # plaque, ou cuir sans mailles
+            if lisse:
+                c = "m"
+            elif c == "x":  # mailles : damier
                 c = "m" if (x + y) % 2 else "d"
             elif c == "s":  # écailles : rang sombre, puis rang clair pointé de reflets
                 c = "d" if y % 2 else ("l" if (x + y // 2) % 2 else "m")
-            elif c == "m":  # plaque : clair en haut à gauche, sombre en bas à droite
+            if lisse:  # clair en haut à gauche, sombre en bas à droite
                 if not plein(x - 1, y) or not plein(x, y - 1):
                     c = "l"
                 elif not plein(x + 1, y) or not plein(x, y + 1):
@@ -270,25 +301,63 @@ def dessiner(modele, pal):
     return img
 
 
-def main():
-    icones = {}
+def familles():
+    """(préfixe des fichiers, palette, {pièce: {poids: suffixe}}, rendu des mailles)"""
     for materiau, pal in MATERIAUX.items():
-        for piece, formes in MODELES.items():
-            for poids in POIDS:
-                nom = f"{materiau}{poids}{piece}"
-                icones[nom] = dessiner(formes[poids], pal)
-                icones[nom].save(ICONES / f"{nom}.png")
+        yield materiau, pal, {p: {w: w + p for w in POIDS} for p in MODELES}, "damier"
+    for nom, (pal, poids, mailles) in SANS_METAL.items():
+        yield nom, pal, {p: {poids: p} for p in MODELES}, mailles
+
+
+NOMS = {
+    "copper": "Cuivre", "bronze": "Bronze", "iron": "Fer", "steel": "Acier", "mithril": "Mithril",
+    "orichalcum": "Orichalque", "adamantine": "Adamantine", "etheriumAdamantine": "Éthérium-adamantine",
+    "etheriumMithril": "Éthérium-mithril", "etheriumOrichalcum": "Éthérium-orichalque", "hide": "Cuir",
+    "wicker": "Osier", "plank": "Planches", "boneStudded": "Os et silex", "log": "Rondins", "bone": "Os",
+}
+
+
+def main():
+    lignes = []  # (nom, {poids: [icônes]})
+    for prefixe, pal, pieces, mailles in familles():
+        ligne = {}
+        for poids in POIDS:
+            for piece, formes in MODELES.items():
+                suffixe = pieces[piece].get(poids)
+                if suffixe is None:
+                    continue
+                nom = prefixe + suffixe
+                assert (ICONES.parent / f"{nom}.json").is_file(), nom
+                img = dessiner(formes[poids], pal, mailles)
+                img.save(ICONES / f"{nom}.png")
+                ligne.setdefault(poids, []).append(img)
+        lignes.append((NOMS[prefixe], ligne))
     if len(sys.argv) > 1:
-        # Planche : une ligne par poids, une colonne par pièce, à x8 sur fond d'inventaire
-        z, m = 8, 16
-        c = N * z + m
-        planche = Image.new("RGB", (c * len(MODELES) + m, c * len(POIDS) + m), (92, 58, 34))
-        for materiau in MATERIAUX:
-            for col, piece in enumerate(MODELES):
-                for row, poids in enumerate(POIDS):
-                    i = icones[f"{materiau}{poids}{piece}"].resize((N * z, N * z), Image.NEAREST)
-                    planche.paste(i, (m + col * c, m + row * c), i)
-        planche.save(sys.argv[1])
+        planche(lignes, sys.argv[1])
+
+
+def planche(lignes, chemin):
+    """Une ligne par matériau, une colonne de 4 pièces par poids, à x3 sur fond d'inventaire"""
+    from PIL import ImageDraw, ImageFont
+    z, m, g, gauche, haut = 3, 4, 28, 230, 44
+    c = N * z + m
+    groupe = 4 * c + g
+    img = Image.new("RGB", (gauche + 3 * groupe, haut + len(lignes) * c + 12), (92, 58, 34))
+    d = ImageDraw.Draw(img)
+    try:  # une police qui a les accents, sinon celle de Pillow
+        police = ImageFont.truetype("DejaVuSans.ttf", 18)
+    except OSError:
+        police = ImageFont.load_default(size=18)
+    for k, titre in enumerate(("Léger (mailles)", "Moyen (écailles)", "Lourd (plaques)")):
+        d.text((gauche + k * groupe, 12), titre, fill=(246, 226, 180), font=police)
+    for i, (nom, ligne) in enumerate(lignes):
+        y = haut + i * c
+        d.text((12, y + 12), nom, fill=(246, 226, 180), font=police)
+        for k, poids in enumerate(POIDS):
+            for j, icone in enumerate(ligne.get(poids, [])):
+                grand = icone.resize((N * z, N * z), Image.NEAREST)
+                img.paste(grand, (gauche + k * groupe + j * c, y), grand)
+    img.save(chemin)
 
 
 if __name__ == "__main__":
