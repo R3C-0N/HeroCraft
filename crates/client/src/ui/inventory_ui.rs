@@ -184,7 +184,11 @@ impl UiState {
                                     egui::StrokeKind::Middle,
                                 );
                                 match &self.legend {
-                                    Some(legend) => self.hero_portrait.paint(ui.painter(), well.shrink(4.0_f32), &legend.appearance),
+                                    Some(legend) => {
+                                        // Le héros dans l'armure qu'il porte, comme dans le monde
+                                        let outfit = crate::equipment_models::Outfit::new(self.inventory.worn(), None);
+                                        self.hero_portrait.paint_dressed(ui.painter(), well.shrink(4.0_f32), &legend.appearance, &outfit)
+                                    }
                                     None => {
                                         ui.painter().text(
                                             well.center(),

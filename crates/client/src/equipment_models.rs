@@ -513,22 +513,17 @@ impl Shown {
     }
 }
 
-/// Ajoute les modèles de `outfit` au maillage des créatures, sur la figure `figure` posée en `pose`.
-/// `place` mène un point de la figure posée (élargie, soulevée) dans le monde ; `shown` choisit
-/// les pièces dessinées.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn push_outfit(
-    frame: &mut CreatureFrame,
+/// Les quadrilatères des modèles de `outfit` sur la figure `figure` posée en `pose`, dans le repère
+/// de la figure posée (élargie, soulevée) : `quad` reçoit les coins vus de dehors et la couleur
+/// de chacun ; `shown` choisit les pièces dessinées
+pub(crate) fn outfit_quads(
     cfg: &Appearance,
     figure: &Figure,
     pose: &FigurePose,
     outfit: &Outfit,
     shown: Shown,
-    place: &dyn Fn(Vec3) -> Vec3,
+    quad: &mut dyn FnMut([Vec3; 4], [f32; 3]),
 ) {
-    if outfit.is_empty() {
-        return;
-    }
     let fit = Fit::new(cfg);
     let width = cfg.width_scale();
     let scale = vec3(width, 1.0, width);
@@ -538,8 +533,6 @@ pub(crate) fn push_outfit(
     // Déplacement du poing, que suit seul un bouclier
     let fist = fit.place(Mount::Hand, mirror(FIST));
     let fist_shift = frames[Bone::RightHand.index()].apply(fist) - fist;
-    let tint = pose.tint;
-    let start = frame.indices.len() as u32;
     for model in outfit.worn.iter().chain(&outfit.held) {
         for part in &model.parts {
             if part.wrist && hide_wrist {
@@ -556,25 +549,49 @@ pub(crate) fn push_outfit(
                 let corners = q.corners.map(|p| {
                     let rest = fit.place(part.mount, p);
                     let posed = if upright { rest + fist_shift } else { figure.bent(bone_frame, &locals, joints, rest) };
-                    place(posed * scale + lift)
+                    posed * scale + lift
                 });
-                let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
-                let color = [q.color[0] * tint[0], q.color[1] * tint[1], q.color[2] * tint[2], 1.0];
-                let base = frame.vertices.len() as u32;
-                for c in corners {
-                    frame.vertices.push(PlanetVertex {
-                        position: c.to_array(),
-                        normal: normal.to_array(),
-                        color,
-                        texture: PlanetVertex::UNTEXTURED,
-                        light: pose.glow,
-                    });
-                    frame.uvs.push([0.5, 0.5]);
-                }
-                frame.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+                quad(corners, q.color);
             }
         }
     }
+}
+
+/// Ajoute les modèles de `outfit` au maillage des créatures, sur la figure `figure` posée en `pose`.
+/// `place` mène un point de la figure posée (élargie, soulevée) dans le monde ; `shown` choisit
+/// les pièces dessinées.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn push_outfit(
+    frame: &mut CreatureFrame,
+    cfg: &Appearance,
+    figure: &Figure,
+    pose: &FigurePose,
+    outfit: &Outfit,
+    shown: Shown,
+    place: &dyn Fn(Vec3) -> Vec3,
+) {
+    if outfit.is_empty() {
+        return;
+    }
+    let tint = pose.tint;
+    let start = frame.indices.len() as u32;
+    outfit_quads(cfg, figure, pose, outfit, shown, &mut |corners, color| {
+        let corners = corners.map(place);
+        let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
+        let color = [color[0] * tint[0], color[1] * tint[1], color[2] * tint[2], 1.0];
+        let base = frame.vertices.len() as u32;
+        for c in corners {
+            frame.vertices.push(PlanetVertex {
+                position: c.to_array(),
+                normal: normal.to_array(),
+                color,
+                texture: PlanetVertex::UNTEXTURED,
+                light: pose.glow,
+            });
+            frame.uvs.push([0.5, 0.5]);
+        }
+        frame.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    });
     if frame.indices.len() as u32 > start {
         frame.draws.push((None, start..frame.indices.len() as u32));
     }
