@@ -13,8 +13,8 @@ use std::collections::{HashMap, HashSet};
 use std::f32::consts::PI;
 
 use glam::{Mat4, Vec3, Vec3Swizzles, vec3};
-use herocraft_common::{BlockId, PlayerClass};
 use herocraft_common::hero::{self, Appearance, Dice, Legend, SHEET_SIZE, atlas};
+use herocraft_common::{BlockId, PlayerClass};
 use herocraft_world::{BlockGeometry, BlockPos};
 use winit::keyboard::KeyCode;
 
@@ -587,7 +587,8 @@ impl VoidCreator {
     fn lean_camera(&self, dir: glam::Vec2) -> (Vec3, Vec3) {
         let right = glam::vec2(dir.y, -dir.x);
         let lean_eye = fountain::FOUNTAIN_CENTER + vec3(dir.x * 3.15 + right.x * 0.72, 2.28, dir.y * 3.15 + right.y * 0.72);
-        let lean_tg = fountain::FOUNTAIN_CENTER + vec3(dir.x * 1.48 - right.x * 0.08, fountain::WATER_Y - 0.12, dir.y * 1.48 - right.y * 0.08);
+        let lean_tg =
+            fountain::FOUNTAIN_CENTER + vec3(dir.x * 1.48 - right.x * 0.08, fountain::WATER_Y - 0.12, dir.y * 1.48 - right.y * 0.08);
         (lean_eye, lean_tg)
     }
 
@@ -791,7 +792,11 @@ impl VoidCreator {
             return;
         }
 
-        if self.body_molded && self.player_pos.z >= 123.5 && self.player_pos.z <= 160.8 && matches!(self.phase, VoidPhase::VoidPath | VoidPhase::RiftWalk) {
+        if self.body_molded
+            && self.player_pos.z >= 123.5
+            && self.player_pos.z <= 160.8
+            && matches!(self.phase, VoidPhase::VoidPath | VoidPhase::RiftWalk)
+        {
             self.phase = VoidPhase::WheelArena;
         } else if self.player_pos.z < 122.5 && matches!(self.phase, VoidPhase::WheelArena) {
             self.phase = VoidPhase::VoidPath;
@@ -816,16 +821,8 @@ impl VoidCreator {
                 let dir = (self.player_pos - fountain::FOUNTAIN_CENTER).xz().normalize_or(glam::vec2(0.0, -1.0));
                 let (lean_eye, lean_tg) = self.lean_camera(dir);
                 let s = smootherstep(elapsed / LEAN_MOVE_DUR);
-                let start_eye = if self.dive_start_eye.length_squared() > 0.1 {
-                    self.dive_start_eye
-                } else {
-                    self.tps_eye_target().0
-                };
-                let start_tg = if self.dive_start_eye.length_squared() > 0.1 {
-                    self.dive_start_target
-                } else {
-                    self.tps_eye_target().1
-                };
+                let start_eye = if self.dive_start_eye.length_squared() > 0.1 { self.dive_start_eye } else { self.tps_eye_target().0 };
+                let start_tg = if self.dive_start_eye.length_squared() > 0.1 { self.dive_start_target } else { self.tps_eye_target().1 };
                 (start_eye.lerp(lean_eye, s), start_tg.lerp(lean_tg, s))
             }
             VoidPhase::FountainDive { elapsed, entering } => {
@@ -834,16 +831,9 @@ impl VoidCreator {
                 let dir = (self.player_pos - fountain::FOUNTAIN_CENTER).xz().normalize_or(glam::vec2(0.0, -1.0));
                 if entering {
                     let s = smootherstep(elapsed / DIVE_ENTER_DUR);
-                    let start_eye = if self.dive_start_eye.length_squared() > 0.1 {
-                        self.dive_start_eye
-                    } else {
-                        self.tps_eye_target().0
-                    };
-                    let start_tg = if self.dive_start_eye.length_squared() > 0.1 {
-                        self.dive_start_target
-                    } else {
-                        self.tps_eye_target().1
-                    };
+                    let start_eye = if self.dive_start_eye.length_squared() > 0.1 { self.dive_start_eye } else { self.tps_eye_target().0 };
+                    let start_tg =
+                        if self.dive_start_eye.length_squared() > 0.1 { self.dive_start_target } else { self.tps_eye_target().1 };
                     let eye = cubic_bezier(
                         start_eye,
                         fountain::FOUNTAIN_CENTER + vec3(dir.x * 1.65, 1.35, dir.y * 1.65),
@@ -1040,12 +1030,7 @@ impl VoidCreator {
         // L'Arène de la Roue et ses statues restent totalement invisibles avant la sortie de la Fontaine (et masquées sous l'eau)
         let show_arena = self.body_molded && !submerged;
         if show_arena {
-            statues::push_arena_floor(
-                &mut self.opaque_mesh,
-                &mut self.ethereal_flat_mesh,
-                &mut self.crystal_mesh,
-                self.time,
-            );
+            statues::push_arena_floor(&mut self.opaque_mesh, &mut self.ethereal_flat_mesh, &mut self.crystal_mesh, self.time);
             statues::push_statue_class_fx(
                 &mut self.fx_meshes,
                 self.player_pos,
@@ -1070,12 +1055,14 @@ impl VoidCreator {
         let player_front_tex = if self.body_molded { "hero_live" } else { "white" };
         if !in_fountain_area {
             if !self.body_molded {
-                let soul_offset = if lean_s > 0.0 {
-                    vec3(self.player_yaw.sin(), -0.10, self.player_yaw.cos()) * (0.28 * lean_s)
-                } else {
-                    Vec3::ZERO
-                };
-                geometry::push_amorphous_soul(&mut self.player_front_mesh, &mut self.ethereal_flat_mesh, self.player_pos + soul_offset, self.time);
+                let soul_offset =
+                    if lean_s > 0.0 { vec3(self.player_yaw.sin(), -0.10, self.player_yaw.cos()) * (0.28 * lean_s) } else { Vec3::ZERO };
+                geometry::push_amorphous_soul(
+                    &mut self.player_front_mesh,
+                    &mut self.ethereal_flat_mesh,
+                    self.player_pos + soul_offset,
+                    self.time,
+                );
             } else {
                 let player_tint = match sel_col {
                     Some(c) => [0.58 + 0.42 * c[0], 0.70 + 0.30 * c[1], 0.86 + 0.14 * c[2], 0.88],
@@ -1181,8 +1168,8 @@ impl VoidCreator {
             let wy = fountain::WATER_Y;
             let m_eye = vec3(eye.x, 2.0 * wy - eye.y, eye.z);
             let m_target = vec3(target.x, 2.0 * wy - target.y, target.z);
-            let m_vp = Mat4::perspective_rh(58.0_f32.to_radians(), aspect.max(0.1), 0.12, 320.0)
-                * Mat4::look_at_rh(m_eye, m_target, Vec3::Y);
+            let m_vp =
+                Mat4::perspective_rh(58.0_f32.to_radians(), aspect.max(0.1), 0.12, 320.0) * Mat4::look_at_rh(m_eye, m_target, Vec3::Y);
             let mut ru = uniforms;
             ru.view_proj = m_vp.to_cols_array_2d();
             ru.inv_view_proj = m_vp.inverse().to_cols_array_2d();
@@ -1194,17 +1181,14 @@ impl VoidCreator {
             ru
         });
 
-        let opaque_batches = [
-            ("void_atlas", &self.opaque_mesh),
-            ("pierre_du_neant", &self.crystal_mesh),
-            ("hero_live", &self.refl_mesh),
-        ];
+        let opaque_batches = [("void_atlas", &self.opaque_mesh), ("pierre_du_neant", &self.crystal_mesh), ("hero_live", &self.refl_mesh)];
         let ethereal_flat_batches = [("void_atlas", &self.ethereal_flat_mesh)];
         let mut ethereal_front_batches: Vec<(&str, &VoidMesh)> = vec![(player_front_tex, &self.player_front_mesh)];
         for (k, m) in &self.spectral_graft_meshes {
             ethereal_front_batches.push((k.as_str(), m));
         }
-        let fx_batches: Vec<(&str, &VoidMesh)> = self.fx_meshes.iter().filter(|(_, m)| !m.indices.is_empty()).map(|(k, m)| (*k, m)).collect();
+        let fx_batches: Vec<(&str, &VoidMesh)> =
+            self.fx_meshes.iter().filter(|(_, m)| !m.indices.is_empty()).map(|(k, m)| (*k, m)).collect();
         let water_batches = [("fountain_refl", &self.water_mirror_mesh)];
         let portal_batches = [("rift_portal", &self.portal_mesh)];
         let refl_hero_batches = [("hero_live", &self.refl_hero_mesh)];
@@ -1452,8 +1436,8 @@ fn is_scenic_land_biome(biome: herocraft_world::BiomeType, elev: f64) -> bool {
 }
 
 fn find_scenic_land_dir(generator: &herocraft_world::PlanetWorldGenerator) -> Vec3 {
-    use herocraft_world::cubed_sphere::unit_sphere_to_lat_lon;
     use herocraft_world::BiomeType;
+    use herocraft_world::cubed_sphere::unit_sphere_to_lat_lon;
     let sea = herocraft_world::SEA_LEVEL_BLOCKS;
     let golden = std::f64::consts::PI * (3.0 - 5.0_f64.sqrt());
     let n = 96_usize;
@@ -1549,8 +1533,7 @@ pub(crate) fn ensure_planet_stone(
     let ground_r = camera.ground_radius_at(ahead, generator);
     let (mut solid_top_r, top_block) = column_solid_top_r(ahead, ground_r, block, &geometry, edits, generator);
     let is_open_ground = |tb: BlockId, top_r: f32, g_r: f32| {
-        matches!(tb, BlockId::GRASS | BlockId::DIRT | BlockId::STONE | BlockId::SAND | BlockId::SNOW)
-            && top_r <= g_r + 2.5 * block
+        matches!(tb, BlockId::GRASS | BlockId::DIRT | BlockId::STONE | BlockId::SAND | BlockId::SNOW) && top_r <= g_r + 2.5 * block
     };
     if !is_open_ground(top_block, solid_top_r, ground_r) {
         let perp = up.cross(forward).normalize_or_zero();
@@ -1650,16 +1633,8 @@ pub(crate) fn ensure_planet_stone(
     let end_dir = (center + best_dir * 1.15 * block).normalize_or_zero();
     let eye_end = end_dir * (center_r + 0.04 * block);
 
-    vc.planet_crystal = Some(PlanetCrystalPlacement {
-        pos,
-        previous,
-        previous_forced_weather,
-        center,
-        up: ahead,
-        block,
-        eye_start,
-        eye_end,
-    });
+    vc.planet_crystal =
+        Some(PlanetCrystalPlacement { pos, previous, previous_forced_weather, center, up: ahead, block, eye_start, eye_end });
 }
 
 /// Prépare le panorama planétaire en direct vu à travers la Brèche (terre ferme, plein soleil, LOD chaud).

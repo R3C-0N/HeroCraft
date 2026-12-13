@@ -37,7 +37,14 @@ pub(crate) fn push_rift_geometry(
     // 1. Parvis du seuil de la Brèche à gradins sculptés, bordure runique lumineuse et quille effilée
     opaque.push_box(c + vec3(0.0, -0.28, -1.4), vec3(4.6, 0.26, 3.6), Quat::IDENTITY, [0.78, 0.72, 0.98, 1.0], Some(Tile::Obsidian), 0.12);
     opaque.push_box(c + vec3(0.0, -0.06, -1.4), vec3(3.8, 0.07, 2.8), Quat::IDENTITY, [0.92, 0.84, 1.0, 1.0], Some(Tile::Pedestal), 0.18);
-    opaque.push_box(c + vec3(0.0, -0.01, -1.4), vec3(3.1, 0.02, 2.1), Quat::IDENTITY, [0.96, 0.82, 0.64, 1.0], Some(Tile::WheelFloor), 0.22);
+    opaque.push_box(
+        c + vec3(0.0, -0.01, -1.4),
+        vec3(3.1, 0.02, 2.1),
+        Quat::IDENTITY,
+        [0.96, 0.82, 0.64, 1.0],
+        Some(Tile::WheelFloor),
+        0.22,
+    );
     // Fines lisières lumineuses dorées autour du parvis du seuil (sans barre rose isolée)
     for (off, half) in [
         (vec3(-3.08, 0.015, -1.4), vec3(0.08, 0.015, 2.1)),
@@ -46,15 +53,50 @@ pub(crate) fn push_rift_geometry(
     ] {
         ethereal.push_box(c + off, half, Quat::IDENTITY, [1.0, 0.80, 0.44, 0.88 * open], None, 1.55 * open);
     }
-    opaque.push_box(c + vec3(0.0, -1.35, -1.4), vec3(2.8, 0.85, 2.2), Quat::from_rotation_y(PI / 8.0), [0.58, 0.52, 0.84, 1.0], Some(Tile::Obsidian), 0.08);
-    opaque.push_box(c + vec3(0.0, -2.75, -1.4), vec3(1.3, 0.85, 1.1), Quat::from_rotation_y(PI / 4.0), [0.46, 0.40, 0.74, 1.0], Some(Tile::Obsidian), 0.08);
+    opaque.push_box(
+        c + vec3(0.0, -1.35, -1.4),
+        vec3(2.8, 0.85, 2.2),
+        Quat::from_rotation_y(PI / 8.0),
+        [0.58, 0.52, 0.84, 1.0],
+        Some(Tile::Obsidian),
+        0.08,
+    );
+    opaque.push_box(
+        c + vec3(0.0, -2.75, -1.4),
+        vec3(1.3, 0.85, 1.1),
+        Quat::from_rotation_y(PI / 4.0),
+        [0.46, 0.40, 0.74, 1.0],
+        Some(Tile::Obsidian),
+        0.08,
+    );
 
     // Deux obélisques gardiens sculptés encadrant le parvis de la Brèche (remplacent les blocs noirs)
     for sx in [-4.05_f32, 4.05] {
         let gp = c + vec3(sx, 0.0, -1.2);
-        opaque.push_box(gp + vec3(0.0, 0.35, 0.0), vec3(0.55, 0.35, 0.55), Quat::IDENTITY, [0.84, 0.80, 0.98, 1.0], Some(Tile::Pedestal), 0.16);
-        opaque.push_box(gp + vec3(0.0, 1.65, 0.0), vec3(0.36, 1.05, 0.36), Quat::IDENTITY, [0.80, 0.72, 1.0, 1.0], Some(Tile::RiftFrame), 0.24);
-        opaque.push_box(gp + vec3(0.0, 2.85, 0.0), vec3(0.46, 0.16, 0.46), Quat::IDENTITY, [0.92, 0.86, 1.0, 1.0], Some(Tile::Pedestal), 0.22);
+        opaque.push_box(
+            gp + vec3(0.0, 0.35, 0.0),
+            vec3(0.55, 0.35, 0.55),
+            Quat::IDENTITY,
+            [0.84, 0.80, 0.98, 1.0],
+            Some(Tile::Pedestal),
+            0.16,
+        );
+        opaque.push_box(
+            gp + vec3(0.0, 1.65, 0.0),
+            vec3(0.36, 1.05, 0.36),
+            Quat::IDENTITY,
+            [0.80, 0.72, 1.0, 1.0],
+            Some(Tile::RiftFrame),
+            0.24,
+        );
+        opaque.push_box(
+            gp + vec3(0.0, 2.85, 0.0),
+            vec3(0.46, 0.16, 0.46),
+            Quat::IDENTITY,
+            [0.92, 0.86, 1.0, 1.0],
+            Some(Tile::Pedestal),
+            0.22,
+        );
         crate::void_creator::geometry::push_void_crystal(crystal_mesh, ethereal, gp + vec3(0.0, 3.05, 0.0), 0.65, time + sx);
     }
 
@@ -78,7 +120,14 @@ pub(crate) fn push_rift_geometry(
         let spread = vec3(off.x * open, off.y * (0.2 + 0.8 * open), off.z);
         let wobble_rot = Quat::from_rotation_z(tilt + sway * 0.30) * Quat::from_rotation_y((time * 0.9 + fi).sin() * 0.06);
         let pulse = 0.32 + 0.18 * (time * 2.8 + fi * 0.8).sin();
-        opaque.push_box(c + spread + vec3(0.0, sway, 0.0), half * (0.5 + 0.5 * open), wobble_rot, [0.88, 0.78, 1.0, 1.0], Some(Tile::RiftFrame), pulse * open);
+        opaque.push_box(
+            c + spread + vec3(0.0, sway, 0.0),
+            half * (0.5 + 0.5 * open),
+            wobble_rot,
+            [0.88, 0.78, 1.0, 1.0],
+            Some(Tile::RiftFrame),
+            pulse * open,
+        );
     }
 
     // 3. Double contour énergétique animé (anneau violet extérieur + arc doré intérieur ondulant)
@@ -110,7 +159,14 @@ pub(crate) fn push_rift_geometry(
         if k % 2 == 0 {
             let orb_ang = (time * 1.3 + f0 * TAU) % PI;
             let op = arch_pt(orb_ang / PI, time * 1.5, k as f32, 2.58, 5.30);
-            ethereal.push_box(op, vec3(0.09, 0.09, 0.09) * open, Quat::from_rotation_y(time * 3.0), [1.0, 0.90, 0.56, 0.95], None, 2.3 * open);
+            ethereal.push_box(
+                op,
+                vec3(0.09, 0.09, 0.09) * open,
+                Quat::from_rotation_y(time * 3.0),
+                [1.0, 0.90, 0.56, 0.95],
+                None,
+                2.3 * open,
+            );
         }
     }
 
@@ -157,9 +213,7 @@ fn push_portal_membrane(portal: &mut VoidMesh, c: Vec3, open: f32, player_pos: V
             c + vec3((-1.0 + 2.0 * u) * rx, base_y, 0.06)
         }
     };
-    let to_uv = |p: Vec3| -> [f32; 2] {
-        [((p.x - c.x) / rx.max(0.01)) * 0.5 + 0.5, 1.0 - ((p.y - base_y) / ry.max(0.01)).clamp(0.0, 1.0)]
-    };
+    let to_uv = |p: Vec3| -> [f32; 2] { [((p.x - c.x) / rx.max(0.01)) * 0.5 + 0.5, 1.0 - ((p.y - base_y) / ry.max(0.01)).clamp(0.0, 1.0)] };
 
     let rings = 6_usize;
     let hub_uv = to_uv(hub);
@@ -202,59 +256,69 @@ pub(crate) fn draw_rift_name_prompt(
     let w = 440.0_f32.min(screen.width() - 40.0);
     let pos = egui::pos2((screen.width() - w) * 0.5, screen.center().y - 110.0);
 
-    egui::Area::new(egui::Id::unique("void_rift_name_prompt"))
-        .fixed_pos(pos)
-        .order(egui::Order::Foreground)
-        .show(ctx, |ui| {
-            egui::Frame::NONE
-                .fill(PANEL)
-                .stroke(egui::Stroke::new(1.5, GOLD))
-                .corner_radius(6.0)
-                .inner_margin(egui::Margin::same(18))
-                .show(ui, |ui| {
-                    ui.set_width(w - 36.0);
-                    ui.label(egui::RichText::new("SEUIL DE LA BRÈCHE").size(11.0).strong().color(GOLD));
-                    ui.label(egui::RichText::new("Quel nom portera cette âme ?").size(20.0).strong().color(INK));
-                    ui.label(egui::RichText::new("Un nom est requis avant de traverser vers la première vision.").size(12.0).color(INK_SOFT));
-                    ui.add_space(10.0);
+    egui::Area::new(egui::Id::unique("void_rift_name_prompt")).fixed_pos(pos).order(egui::Order::Foreground).show(ctx, |ui| {
+        egui::Frame::NONE.fill(PANEL).stroke(egui::Stroke::new(1.5, GOLD)).corner_radius(6.0).inner_margin(egui::Margin::same(18)).show(
+            ui,
+            |ui| {
+                ui.set_width(w - 36.0);
+                ui.label(egui::RichText::new("SEUIL DE LA BRÈCHE").size(11.0).strong().color(GOLD));
+                ui.label(egui::RichText::new("Quel nom portera cette âme ?").size(20.0).strong().color(INK));
+                ui.label(egui::RichText::new("Un nom est requis avant de traverser vers la première vision.").size(12.0).color(INK_SOFT));
+                ui.add_space(10.0);
 
-                    ui.horizontal(|ui| {
-                        let edit = egui::TextEdit::singleline(name)
-                            .char_limit(NAME_MAX)
-                            .hint_text("Nom du héros…")
-                            .desired_width(ui.available_width() - 42.0);
-                        let resp = ui.add(edit);
-                        if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                ui.horizontal(|ui| {
+                    let edit = egui::TextEdit::singleline(name)
+                        .char_limit(NAME_MAX)
+                        .hint_text("Nom du héros…")
+                        .desired_width(ui.available_width() - 42.0);
+                    let resp = ui.add(edit);
+                    if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        action = Some(RiftNameAction::Confirm);
+                    }
+                    if ui
+                        .add(
+                            egui::Button::new(egui::RichText::new("🎲").size(14.0).color(GOLD_BRIGHT))
+                                .fill(CASE)
+                                .stroke(egui::Stroke::new(1.0, EDGE))
+                                .min_size(egui::vec2(30.0, 26.0)),
+                        )
+                        .clicked()
+                    {
+                        *name = hero::random_name(&mut || dice.roll());
+                    }
+                });
+                if let Some(msg) = refusal {
+                    ui.add_space(6.0);
+                    ui.label(egui::RichText::new(msg).size(12.0).color(DANGER));
+                }
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    if ui
+                        .add(
+                            egui::Button::new(egui::RichText::new("Reculer").color(INK_DIM))
+                                .fill(CASE)
+                                .stroke(egui::Stroke::new(1.0, EDGE)),
+                        )
+                        .clicked()
+                    {
+                        action = Some(RiftNameAction::Cancel);
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let ok = ui.add_enabled(
+                            !name.trim().is_empty(),
+                            egui::Button::new(egui::RichText::new("Traverser la Brèche").strong().color(GOLD_BRIGHT))
+                                .fill(CASE_ON)
+                                .stroke(egui::Stroke::new(1.5, GOLD))
+                                .min_size(egui::vec2(170.0, 32.0)),
+                        );
+                        if ok.clicked() {
                             action = Some(RiftNameAction::Confirm);
                         }
-                        if ui.add(egui::Button::new(egui::RichText::new("🎲").size(14.0).color(GOLD_BRIGHT)).fill(CASE).stroke(egui::Stroke::new(1.0, EDGE)).min_size(egui::vec2(30.0, 26.0))).clicked() {
-                            *name = hero::random_name(&mut || dice.roll());
-                        }
-                    });
-                    if let Some(msg) = refusal {
-                        ui.add_space(6.0);
-                        ui.label(egui::RichText::new(msg).size(12.0).color(DANGER));
-                    }
-                    ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        if ui.add(egui::Button::new(egui::RichText::new("Reculer").color(INK_DIM)).fill(CASE).stroke(egui::Stroke::new(1.0, EDGE))).clicked() {
-                            action = Some(RiftNameAction::Cancel);
-                        }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let ok = ui.add_enabled(
-                                !name.trim().is_empty(),
-                                egui::Button::new(egui::RichText::new("Traverser la Brèche").strong().color(GOLD_BRIGHT))
-                                    .fill(CASE_ON)
-                                    .stroke(egui::Stroke::new(1.5, GOLD))
-                                    .min_size(egui::vec2(170.0, 32.0)),
-                            );
-                            if ok.clicked() {
-                                action = Some(RiftNameAction::Confirm);
-                            }
-                        });
                     });
                 });
-        });
+            },
+        );
+    });
 
     action
 }

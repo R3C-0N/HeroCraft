@@ -282,13 +282,22 @@ impl App {
             ui_state.chat.close();
         } else if let Some(vc) = self.void_creator.as_mut().filter(|_| !ui_state.in_main_menu) {
             let egui_typing = ui_state.ctx.egui_wants_keyboard_input();
-            if key_code == KeyCode::Escape && is_pressed && !ui_state.is_settings_open && (vc.is_fountain_open() || matches!(vc.phase, crate::void_creator::VoidPhase::RiftNamePrompt)) {
+            if key_code == KeyCode::Escape
+                && is_pressed
+                && !ui_state.is_settings_open
+                && (vc.is_fountain_open() || matches!(vc.phase, crate::void_creator::VoidPhase::RiftNamePrompt))
+            {
                 vc.handle_key(key_code, true, repeat, &ui_state.controls, egui_typing);
             } else if key_code == KeyCode::Escape && is_pressed {
                 let _ = ui_state.handle_escape();
                 vc.clear_inputs();
             } else if !ui_state.is_settings_open && !ui_state.chat.open {
-                if is_pressed && !repeat && !egui_typing && ui_state.controls.action_for(key_code) == Some(Action::OpenChat) && !matches!(vc.phase, crate::void_creator::VoidPhase::StoneZoom { .. }) {
+                if is_pressed
+                    && !repeat
+                    && !egui_typing
+                    && ui_state.controls.action_for(key_code) == Some(Action::OpenChat)
+                    && !matches!(vc.phase, crate::void_creator::VoidPhase::StoneZoom { .. })
+                {
                     vc.clear_inputs();
                     ui_state.chat.open();
                 } else {

@@ -893,7 +893,8 @@ impl State {
         self.effects.set_target(device, target);
         self.cards.set_target(device, target);
         self.void_creator.set_target(device, target);
-        (self.portal_color, self.portal_color_view, self.portal_msaa_view, self.portal_depth_view) = Self::create_portal_targets(device, target);
+        (self.portal_color, self.portal_color_view, self.portal_msaa_view, self.portal_depth_view) =
+            Self::create_portal_targets(device, target);
         self.void_creator.set_external_texture(device, "rift_portal", &self.portal_color_view);
         log::info!("Anti-Aliasing MSAA : sample_count = {}, cible HDR : {}", sample_count, target.describe());
         herocraft_common::profiler::set_meta("msaa_sample_count", sample_count.to_string());
@@ -1337,7 +1338,8 @@ impl State {
             self.creatures.encode_skinning(&mut encoder);
             {
                 herocraft_common::prof_scope!("render::encode_shadows");
-                let mut terrain: Vec<Option<crate::terrain_pool::PreparedDraws>> = (0..self.shadows.cascade_count()).map(|_| None).collect();
+                let mut terrain: Vec<Option<crate::terrain_pool::PreparedDraws>> =
+                    (0..self.shadows.cascade_count()).map(|_| None).collect();
                 if self.terrain_pool.gpu_culling() {
                     herocraft_common::prof_scope!("render::terrain_gpu_cull");
                     let cascades = self.shadows.cascades_to_draw();
@@ -1391,10 +1393,7 @@ impl State {
                     depth_slice: None,
                     view: p_view,
                     resolve_target: p_resolve,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color { r: 0.04, g: 0.08, b: 0.16, a: 1.0 }),
-                        store: p_store,
-                    },
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: 0.04, g: 0.08, b: 0.16, a: 1.0 }), store: p_store },
                 })],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.portal_depth_view,
@@ -1483,87 +1482,86 @@ impl State {
             if self.void_mode {
                 self.void_creator.draw(&mut render_pass);
             } else {
-            // Les morceaux hors du champ de vision ou sous l'horizon ne sont pas dessinés
-            if let Some(draws) = main_terrain.take() {
-                render_pass.set_pipeline(&self.render_pipeline);
-                render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
-                render_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
-                render_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
-                self.terrain_pool.draw(&mut render_pass, &draws, true);
-            }
-            let (meshes, eye, cull) = (&self.lod_gpu_meshes, self.camera_eye, self.terrain_cull);
-            self.lod_visible_list.clear();
-            if !self.terrain_pool.gpu_culling() {
-                self.lod_visible_list.extend(
-                    self.lod_draw_list
-                        .iter()
-                        .copied()
-                        .filter(|id| meshes.get(id).is_some_and(|m| cull.is_none_or(|c| c.is_visible(m.center, m.radius, m.max_radius)))),
-                );
-                self.lod_visible_list
-                    .sort_by_cached_key(|id| meshes.get(id).map_or(u32::MAX, |m| m.center.distance_squared(eye).to_bits()));
-                herocraft_common::prof_value!("render.draws_terrain_visibles", self.lod_visible_list.len());
-                if !self.lod_visible_list.is_empty() {
-                    // Tous les morceaux visibles en un dessin indirect (ou un dessin chacun), depuis
-                    // les tampons partagés attachés une seule fois
-                    let draws = self.terrain_pool.prepare_draws(
-                        &self.queue,
-                        self.lod_visible_list.iter().filter_map(|id| self.lod_gpu_meshes.get(id)).map(|m| &m.slot),
-                    );
+                // Les morceaux hors du champ de vision ou sous l'horizon ne sont pas dessinés
+                if let Some(draws) = main_terrain.take() {
                     render_pass.set_pipeline(&self.render_pipeline);
                     render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
                     render_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
                     render_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
                     self.terrain_pool.draw(&mut render_pass, &draws, true);
                 }
-            }
-            // Créatures, éclairées comme le relief
-            self.creatures.draw(&mut render_pass, &self.atmosphere.scene_bind_group, &self.shadows.receiver_bind_group);
-            // Blocs tombés au sol : même pipeline que le relief (éclairage, ombres reçues)
-            if self.dropped_items.num_indices > 0 {
-                render_pass.set_pipeline(&self.render_pipeline);
+                let (meshes, eye, cull) = (&self.lod_gpu_meshes, self.camera_eye, self.terrain_cull);
+                self.lod_visible_list.clear();
+                if !self.terrain_pool.gpu_culling() {
+                    self.lod_visible_list.extend(
+                        self.lod_draw_list.iter().copied().filter(|id| {
+                            meshes.get(id).is_some_and(|m| cull.is_none_or(|c| c.is_visible(m.center, m.radius, m.max_radius)))
+                        }),
+                    );
+                    self.lod_visible_list
+                        .sort_by_cached_key(|id| meshes.get(id).map_or(u32::MAX, |m| m.center.distance_squared(eye).to_bits()));
+                    herocraft_common::prof_value!("render.draws_terrain_visibles", self.lod_visible_list.len());
+                    if !self.lod_visible_list.is_empty() {
+                        // Tous les morceaux visibles en un dessin indirect (ou un dessin chacun), depuis
+                        // les tampons partagés attachés une seule fois
+                        let draws = self.terrain_pool.prepare_draws(
+                            &self.queue,
+                            self.lod_visible_list.iter().filter_map(|id| self.lod_gpu_meshes.get(id)).map(|m| &m.slot),
+                        );
+                        render_pass.set_pipeline(&self.render_pipeline);
+                        render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                        render_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
+                        render_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
+                        self.terrain_pool.draw(&mut render_pass, &draws, true);
+                    }
+                }
+                // Créatures, éclairées comme le relief
+                self.creatures.draw(&mut render_pass, &self.atmosphere.scene_bind_group, &self.shadows.receiver_bind_group);
+                // Blocs tombés au sol : même pipeline que le relief (éclairage, ombres reçues)
+                if self.dropped_items.num_indices > 0 {
+                    render_pass.set_pipeline(&self.render_pipeline);
+                    render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                    render_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
+                    render_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
+                    render_pass.set_vertex_buffer(0, self.dropped_items.positions.slice(..));
+                    render_pass.set_vertex_buffer(1, self.dropped_items.attributes.slice(..));
+                    render_pass.set_index_buffer(self.dropped_items.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+                    render_pass.draw_indexed(0..self.dropped_items.num_indices, 0, 0..1);
+                }
+                // Fissures puis contour du bloc visé, sur la profondeur du relief
+                self.block_cracks.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
+                self.block_outline.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
+                self.player_outlines.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
+                if let Some(query_set) = timer_queries.filter(|_| timer_inside_passes) {
+                    render_pass.write_timestamp(query_set, gpu_timer::TS_AFTER_TERRAIN);
+                }
+
+                // 1.b. Ciel : atmosphère, Soleil, Lune et étoiles sur les pixels non couverts
+                render_pass.set_pipeline(&self.sky_pipeline);
                 render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
-                render_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
-                render_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
-                render_pass.set_vertex_buffer(0, self.dropped_items.positions.slice(..));
-                render_pass.set_vertex_buffer(1, self.dropped_items.attributes.slice(..));
-                render_pass.set_index_buffer(self.dropped_items.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-                render_pass.draw_indexed(0..self.dropped_items.num_indices, 0, 0..1);
-            }
-            // Fissures puis contour du bloc visé, sur la profondeur du relief
-            self.block_cracks.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
-            self.block_outline.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
-            self.player_outlines.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
-            if let Some(query_set) = timer_queries.filter(|_| timer_inside_passes) {
-                render_pass.write_timestamp(query_set, gpu_timer::TS_AFTER_TERRAIN);
-            }
+                render_pass.draw(0..3, 0..1);
+                if let Some(query_set) = timer_queries.filter(|_| timer_inside_passes) {
+                    render_pass.write_timestamp(query_set, gpu_timer::TS_AFTER_SKY);
+                }
 
-            // 1.b. Ciel : atmosphère, Soleil, Lune et étoiles sur les pixels non couverts
-            render_pass.set_pipeline(&self.sky_pipeline);
-            render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
-            render_pass.draw(0..3, 0..1);
-            if let Some(query_set) = timer_queries.filter(|_| timer_inside_passes) {
-                render_pass.write_timestamp(query_set, gpu_timer::TS_AFTER_SKY);
-            }
+                // 1.c. Nuages 3D physiques réels (traversables et visibles à leur altitude)
+                if self.num_cloud_indices > 0 {
+                    render_pass.set_pipeline(&self.cloud_pipeline);
+                    render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                    render_pass.set_vertex_buffer(0, self.cloud_vertex_buffer.slice(..));
+                    render_pass.set_vertex_buffer(1, self.cloud_weather_buffer.slice(..));
+                    render_pass.set_index_buffer(self.cloud_index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+                    render_pass.draw_indexed(0..self.num_cloud_indices, 0, 0..1);
+                }
 
-            // 1.c. Nuages 3D physiques réels (traversables et visibles à leur altitude)
-            if self.num_cloud_indices > 0 {
-                render_pass.set_pipeline(&self.cloud_pipeline);
-                render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
-                render_pass.set_vertex_buffer(0, self.cloud_vertex_buffer.slice(..));
-                render_pass.set_vertex_buffer(1, self.cloud_weather_buffer.slice(..));
-                render_pass.set_index_buffer(self.cloud_index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-                render_pass.draw_indexed(0..self.num_cloud_indices, 0, 0..1);
-            }
+                // 1.c bis. Cartes de papier des cinématiques, opaques
+                self.cards.draw(&mut render_pass);
 
-            // 1.c bis. Cartes de papier des cinématiques, opaques
-            self.cards.draw(&mut render_pass);
+                // 1.d. Pluie et neige, transparentes, devant le relief et les nuages
+                self.precipitation.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
 
-            // 1.d. Pluie et neige, transparentes, devant le relief et les nuages
-            self.precipitation.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
-
-            // 1.d bis. Effets des compétences, lueurs ajoutées avant le bloom
-            self.effects.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
+                // 1.d bis. Effets des compétences, lueurs ajoutées avant le bloom
+                self.effects.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
             }
         }
 

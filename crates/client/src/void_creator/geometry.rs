@@ -307,11 +307,7 @@ pub(crate) fn push_void_crystal(crystal_mesh: &mut VoidMesh, fx_mesh: &mut VoidM
         let p = center + vec3(angle.cos() * radius, tilt * (1.0 - phase), angle.sin() * radius);
         let dark = i % 3 == 0;
         let s = (0.028 + 0.014 * (i % 3) as f32) * scale * (1.0 - phase * 0.5);
-        let (col, em) = if dark {
-            ([0.03, 0.01, 0.07, 0.85 * (1.0 - phase)], 0.0)
-        } else {
-            ([0.62, 0.28, 1.0, 0.9 * (1.0 - phase)], 1.5)
-        };
+        let (col, em) = if dark { ([0.03, 0.01, 0.07, 0.85 * (1.0 - phase)], 0.0) } else { ([0.62, 0.28, 1.0, 0.9 * (1.0 - phase)], 1.5) };
         fx_mesh.push_box(p, vec3(s, s, s), Quat::IDENTITY, col, None, em);
     }
 }
@@ -382,10 +378,24 @@ pub(crate) fn push_start_and_abyss(opaque: &mut VoidMesh, crystal_mesh: &mut Voi
 
     // Balustrades et 4 bornes cristallines d'angle (sans encombrer la sortie nord +Z)
     for sx in [-2.85_f32, 2.85] {
-        opaque.push_box(c + vec3(sx, 0.22, 0.0), vec3(0.24, 0.22, 2.8), Quat::IDENTITY, [0.84, 0.80, 0.96, 1.0], Some(Tile::Pedestal), 0.14);
+        opaque.push_box(
+            c + vec3(sx, 0.22, 0.0),
+            vec3(0.24, 0.22, 2.8),
+            Quat::IDENTITY,
+            [0.84, 0.80, 0.96, 1.0],
+            Some(Tile::Pedestal),
+            0.14,
+        );
         for sz in [-2.55_f32, 2.25] {
             let bp = c + vec3(sx, 0.0, sz);
-            opaque.push_box(bp + vec3(0.0, 0.58, 0.0), vec3(0.28, 0.58, 0.28), Quat::IDENTITY, [0.88, 0.84, 1.0, 1.0], Some(Tile::Pedestal), 0.18);
+            opaque.push_box(
+                bp + vec3(0.0, 0.58, 0.0),
+                vec3(0.28, 0.58, 0.28),
+                Quat::IDENTITY,
+                [0.88, 0.84, 1.0, 1.0],
+                Some(Tile::Pedestal),
+                0.18,
+            );
             ethereal.push_box(
                 bp + vec3(0.0, 1.28 + 0.04 * (time * 2.2 + sx + sz).sin(), 0.0),
                 vec3(0.12, 0.18, 0.12),
@@ -397,8 +407,22 @@ pub(crate) fn push_start_and_abyss(opaque: &mut VoidMesh, crystal_mesh: &mut Voi
         }
     }
     opaque.push_box(c + vec3(0.0, 0.22, -2.85), vec3(2.8, 0.22, 0.24), Quat::IDENTITY, [0.84, 0.80, 0.96, 1.0], Some(Tile::Pedestal), 0.14);
-    opaque.push_box(c + vec3(0.0, -1.20, 0.0), vec3(1.7, 0.75, 1.7), Quat::from_rotation_y(PI / 8.0), [0.64, 0.58, 0.86, 1.0], Some(Tile::Obsidian), 0.08);
-    opaque.push_box(c + vec3(0.0, -2.45, 0.0), vec3(0.85, 0.85, 0.85), Quat::from_rotation_y(PI / 4.0), [0.54, 0.48, 0.78, 1.0], Some(Tile::Obsidian), 0.08);
+    opaque.push_box(
+        c + vec3(0.0, -1.20, 0.0),
+        vec3(1.7, 0.75, 1.7),
+        Quat::from_rotation_y(PI / 8.0),
+        [0.64, 0.58, 0.86, 1.0],
+        Some(Tile::Obsidian),
+        0.08,
+    );
+    opaque.push_box(
+        c + vec3(0.0, -2.45, 0.0),
+        vec3(0.85, 0.85, 0.85),
+        Quat::from_rotation_y(PI / 4.0),
+        [0.54, 0.48, 0.78, 1.0],
+        Some(Tile::Obsidian),
+        0.08,
+    );
 
     // Flèches d'obsidienne sculptées multi-étages et cristaux lointains (lignes de vue dégagées)
     for i in 0..38 {
@@ -428,8 +452,22 @@ pub(crate) fn push_start_and_abyss(opaque: &mut VoidMesh, crystal_mesh: &mut Voi
         } else {
             // Corps principal biseauté + chapiteau runique + pointe inférieure (jamais un simple pavé noir)
             opaque.push_box(center, vec3(sx, sy, sx), rot, [0.76, 0.68, 0.98, 1.0], Some(Tile::Obsidian), 0.12);
-            opaque.push_box(center + rot * vec3(0.0, sy + 0.16, 0.0), vec3(sx * 0.74, 0.16, sx * 0.74), rot, [0.88, 0.76, 1.0, 1.0], Some(Tile::RiftFrame), 0.32);
-            opaque.push_box(center + rot * vec3(0.0, -sy - 0.38, 0.0), vec3(sx * 0.55, 0.38, sx * 0.55), rot, [0.64, 0.56, 0.88, 1.0], Some(Tile::Obsidian), 0.10);
+            opaque.push_box(
+                center + rot * vec3(0.0, sy + 0.16, 0.0),
+                vec3(sx * 0.74, 0.16, sx * 0.74),
+                rot,
+                [0.88, 0.76, 1.0, 1.0],
+                Some(Tile::RiftFrame),
+                0.32,
+            );
+            opaque.push_box(
+                center + rot * vec3(0.0, -sy - 0.38, 0.0),
+                vec3(sx * 0.55, 0.38, sx * 0.55),
+                rot,
+                [0.64, 0.56, 0.88, 1.0],
+                Some(Tile::Obsidian),
+                0.10,
+            );
         }
     }
 }
@@ -512,7 +550,12 @@ fn push_curved_ribbon(
         let q0r = vec3(x0, 0.0, z) + right0 * w;
         let q1r = vec3(x1, 0.0, z1) + right1 * w;
         let q1l = vec3(x1, 0.0, z1) - right1 * w;
-        ethereal.push_tile_quad([q0l, q0r, q1r, q1l], [tint[0], tint[1], tint[2], 0.84 * alpha], Tile::LightRibbon, (0.78 + 0.38 * alpha) * pulse);
+        ethereal.push_tile_quad(
+            [q0l, q0r, q1r, q1l],
+            [tint[0], tint[1], tint[2], 0.84 * alpha],
+            Tile::LightRibbon,
+            (0.78 + 0.38 * alpha) * pulse,
+        );
 
         // Fines lisières lumineuses gauche/droite (rail texel HDR sans saturation du centre)
         for sign in [-1.0_f32, 1.0] {
@@ -545,7 +588,14 @@ fn push_curved_ribbon(
         if alpha > 0.15 && alpha < 0.88 && seg.is_multiple_of(2) {
             let rise = (1.0 - alpha) * 0.85;
             let px = x0 + (seg as f32 * 1.3).sin() * w * 0.7;
-            ethereal.push_box(vec3(px, 0.12 + rise, z), vec3(0.045, 0.045, 0.045), Quat::from_rotation_y(time * 2.0), [tint[0], tint[1], tint[2], alpha], None, 1.75);
+            ethereal.push_box(
+                vec3(px, 0.12 + rise, z),
+                vec3(0.045, 0.045, 0.045),
+                Quat::from_rotation_y(time * 2.0),
+                [tint[0], tint[1], tint[2], alpha],
+                None,
+                1.75,
+            );
         }
 
         z += step;
@@ -666,8 +716,7 @@ pub(crate) fn build_void_atlas() -> Vec<u8> {
             put_px(&mut data, Tile::Pedestal, x, y, pd);
 
             // RiftFrame (8) : pierre d'obsidienne ciselée avec fines incrustations latérales (aucun symbole Z répété)
-            let inlay = (x == 3 && (3..=12).contains(&y) && y % 3 != 0)
-                || (x == 12 && (3..=12).contains(&y) && y % 3 != 1);
+            let inlay = (x == 3 && (3..=12).contains(&y) && y % 3 != 0) || (x == 12 && (3..=12).contains(&y) && y % 3 != 1);
             let rf = if inlay {
                 [176, 128, 240, 255]
             } else if border {

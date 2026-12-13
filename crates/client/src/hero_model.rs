@@ -807,6 +807,50 @@ const FULL_STRIDE_SPEED: f32 = 2.5;
 const STRIDE_BASE_BLOCKS: f32 = 1.1;
 const STRIDE_PER_SPEED: f32 = 0.3;
 
+/* -------------------------------------------------------------- la tête et le corps */
+
+/// Angle (radians) dont la tête tourne au plus sur les épaules ; au-delà, le corps suit
+const HEAD_TURN_MAX: f32 = 50.0 * std::f32::consts::PI / 180.0;
+/// Vitesse (par seconde) à laquelle le corps rattrape le regard quand le héros marche ou agit
+const BODY_FOLLOW_RATE: f32 = 8.0;
+
+/// Le regard du héros vu de dehors : la tête tourne d'abord, le corps ne suit que si elle tourne
+/// trop loin, quand le héros marche ou quand il fait un geste
+#[derive(Default)]
+pub(crate) struct HeadTurn {
+    body_yaw: Option<f32>,
+}
+
+impl HeadTurn {
+    /// Avance de `dt` secondes vers le cap du regard `view_yaw` ; `walk` : allure (0 à 1),
+    /// `acting` : un geste se joue. Rend le cap du corps.
+    pub(crate) fn update(&mut self, view_yaw: f32, walk: f32, acting: bool, dt: f32) -> f32 {
+        let body = *self.body_yaw.get_or_insert(view_yaw);
+        let mut offset = wrap_angle(view_yaw - body);
+        // Le corps se remet dans l'axe du regard en marchant ou pendant un geste
+        let follow = if acting { 1.0 } else { walk.clamp(0.0, 1.0) };
+        offset -= offset * (dt * BODY_FOLLOW_RATE * follow).min(1.0);
+        // La tête ne dépasse jamais sa butée : le corps est entraîné
+        offset = offset.clamp(-HEAD_TURN_MAX, HEAD_TURN_MAX);
+        let body = wrap_angle(view_yaw - offset);
+        self.body_yaw = Some(body);
+        body
+    }
+
+    /// Tourne la tête de la pose vers le regard `view_yaw`, depuis le corps tourné vers `body_yaw`
+    pub(crate) fn turn_head(pose: &mut FigurePose, view_yaw: f32, body_yaw: f32) {
+        let offset = wrap_angle(view_yaw - body_yaw);
+        // Le cap tourne vers l'est (la droite du héros) ; la rotation y du patron, vers sa gauche
+        let head = pose.bone_mut(Bone::Head);
+        head.rotation = Quat::from_rotation_y(-offset) * head.rotation;
+    }
+}
+
+/// L'angle `a` ramené entre −π et π
+fn wrap_angle(a: f32) -> f32 {
+    (a + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI
+}
+
 /// La marche du héros : le balancement de ses membres suit son déplacement
 #[derive(Default)]
 pub(crate) struct HeroGait {
@@ -1436,6 +1480,37 @@ mod tests {
         assert!((high - cfg.taille as f32).abs() < 0.12, "tête à {high}, taille {}", cfg.taille);
         // Le visage (première face de la tête) regarde vers le nord quand le cap est nul
         assert!(frame.vertices[..4].iter().all(|v| (Vec3::from(v.position) - feet).dot(north) > 0.2));
+    }
+
+    #[test]
+    fn the_head_turns_first_and_the_body_follows_past_its_limit() {
+        let mut turn = HeadTurn::default();
+        assert_eq!(turn.update(0.0, 0.0, false, 0.016), 0.0);
+        // Un petit coup d'œil : seule la tête tourne
+        assert_eq!(turn.update(0.5, 0.0, false, 0.016), 0.0);
+        // Trop loin : le corps est entraîné, la tête reste en butée
+        let body = turn.update(1.5, 0.0, false, 0.016);
+        assert!((1.5 - body - HEAD_TURN_MAX).abs() < 1e-5, "{body}");
+        // En marchant, le corps se remet dans l'axe du regard
+        let mut body = body;
+        for _ in 0..120 {
+            body = turn.update(1.5, 1.0, false, 1.0 / 60.0);
+        }
+        assert!((body - 1.5).abs() < 0.01, "{body}");
+        // Le tour complet ne fait pas tourner le corps dans le mauvais sens
+        let mut turn = HeadTurn::default();
+        turn.update(3.1, 0.0, false, 0.016);
+        let body = turn.update(-3.1, 0.0, false, 0.016);
+        assert!((body - 3.1).abs() < 1e-5, "{body}");
+    }
+
+    #[test]
+    fn the_head_looks_to_the_right_when_the_view_turns_east() {
+        let mut pose = FigurePose::default();
+        HeadTurn::turn_head(&mut pose, 0.5, 0.0);
+        // Le nez (+z) part vers la droite du héros (−x, sa gauche étant +x)
+        let nose = pose.bone(Bone::Head).rotation * Vec3::Z;
+        assert!(nose.x < -0.4, "{nose}");
     }
 
     #[test]

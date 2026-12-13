@@ -383,7 +383,19 @@ impl App {
     /// Écrans fermés hors du sol, créateur de légende à la première arrivée, souris capturée ou
     /// libérée
     fn update_screens_and_cursor(&mut self) {
-        let Self { ui_state, camera, bench, window_focused, cursor_captured, window, is_dragging, cinematics, void_creator, classic_creator, .. } = self;
+        let Self {
+            ui_state,
+            camera,
+            bench,
+            window_focused,
+            cursor_captured,
+            window,
+            is_dragging,
+            cinematics,
+            void_creator,
+            classic_creator,
+            ..
+        } = self;
         // Souris capturée en jeu (au sol ou en 3e personne) ; le menu, la vue satellite
         // et la perte du focus la libèrent
         // L'inventaire ne s'ouvre qu'au sol
@@ -413,7 +425,12 @@ impl App {
         // Banc d'essai : la souris reste libre (le jeu se pilote seul, la fenêtre peut
         // être déplacée sur un autre écran pendant la mesure)
         let want_capture = if let Some(vc) = void_creator.as_ref() {
-            *window_focused && bench.is_none() && !ui_state.in_main_menu && !ui_state.is_settings_open && !ui_state.chat.open && vc.wants_cursor_capture()
+            *window_focused
+                && bench.is_none()
+                && !ui_state.in_main_menu
+                && !ui_state.is_settings_open
+                && !ui_state.chat.open
+                && vc.wants_cursor_capture()
         } else {
             *window_focused
                 && bench.is_none()
