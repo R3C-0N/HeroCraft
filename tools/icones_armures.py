@@ -22,37 +22,93 @@ from PIL import Image
 N = 16
 ICONES = Path(__file__).resolve().parent.parent / "assets" / "items" / "icones"
 
-# Palettes : contour, ombre, base, clair, éclat
-MATERIAUX = {
-    "copper": {"o": (42, 22, 14), "d": (138, 70, 40), "m": (194, 108, 62), "l": (230, 150, 96), "w": (255, 206, 160)},
-    "bronze": {"o": (36, 26, 12), "d": (104, 80, 42), "m": (150, 118, 66), "l": (190, 158, 100), "w": (232, 210, 160)},
+# Palettes figées : contour, ombre, base, clair, éclat. Les autres armures prennent les couleurs de
+# leur modèle 3D (`assets/items/modeles/armor/`), pour que l'icône ressemble à ce qu'on porte.
+FIGEES = {
     "iron": {"o": (24, 26, 34), "d": (82, 90, 106), "m": (140, 150, 168), "l": (190, 200, 216), "w": (240, 244, 250)},
     "steel": {"o": (18, 24, 36), "d": (92, 108, 134), "m": (156, 174, 200), "l": (206, 220, 238), "w": (252, 254, 255)},
-    "mithril": {"o": (16, 30, 46), "d": (84, 138, 176), "m": (146, 198, 228), "l": (198, 236, 250), "w": (255, 255, 255)},
-    "orichalcum": {"o": (46, 30, 8), "d": (168, 116, 28), "m": (222, 170, 58), "l": (248, 212, 108), "w": (255, 246, 200)},
-    "adamantine": {"o": (22, 12, 32), "d": (66, 42, 96), "m": (108, 74, 146), "l": (152, 116, 194), "w": (212, 184, 240)},
 }
+# Le mithril écailles et plaques mêle bleu nuit et blanc à parts presque égales : le tri par teinte
+# hésite, on fixe son bleu argenté à la main
+MITHRIL_CLAIR = {"o": (8, 13, 21), "d": (70, 110, 150), "m": (140, 184, 216), "l": (196, 226, 246), "w": (255, 255, 255),
+                 "b": (51, 82, 122), "B": (35, 56, 83)}
+RETOUCHES = {"mithrilScale": MITHRIL_CLAIR, "mithrilPlate": MITHRIL_CLAIR}
+METAUX = ["copper", "bronze", "iron", "steel", "mithril", "orichalcum", "adamantine",
+          "etheriumAdamantine", "etheriumMithril", "etheriumOrichalcum"]
+MODELES_3D = Path(__file__).resolve().parent.parent / "assets" / "items" / "modeles" / "armor"
 
-
-def etherium(pal):
-    """Variante éthérée : teinte tirée vers le violet nuit, éclats turquoise lumineux"""
-    nuit = (70, 40, 130)
-    mix = lambda c, t: tuple(round(a + (b - a) * t) for a, b in zip(c, nuit))
-    return {"o": (14, 8, 28), "d": mix(pal["d"], 0.45), "m": mix(pal["m"], 0.35), "l": mix(pal["l"], 0.25), "w": (130, 255, 236)}
-
-
-for base in ("adamantine", "mithril", "orichalcum"):
-    MATERIAUX["etherium" + base[0].upper() + base[1:]] = etherium(MATERIAUX[base])
-
-# Armures sans métal : (palette, poids dont elles prennent la silhouette, rendu des mailles)
+# Armures sans métal : (poids dont elles prennent la silhouette, rendu des mailles)
 SANS_METAL = {
-    "hide": ({"b": (88, 52, 28), "B": (62, 36, 20), "o": (36, 20, 10), "d": (100, 62, 34), "m": (146, 96, 56), "l": (186, 134, 86), "w": (220, 178, 130)}, "Mail", "lisse"),
-    "wicker": ({"o": (46, 34, 12), "d": (140, 110, 50), "m": (190, 158, 86), "l": (222, 196, 126), "w": (246, 226, 170)}, "Mail", "damier"),
-    "plank": ({"o": (40, 24, 10), "d": (120, 80, 40), "m": (168, 120, 66), "l": (204, 158, 98), "w": (230, 196, 140)}, "Scale", None),
-    "boneStudded": ({"o": (44, 38, 28), "d": (166, 156, 126), "m": (212, 204, 176), "l": (236, 230, 208), "w": (90, 96, 110)}, "Scale", None),
-    "log": ({"o": (30, 18, 10), "d": (80, 52, 30), "m": (118, 82, 48), "l": (152, 112, 70), "w": (196, 160, 110)}, "Plate", None),
-    "bone": ({"o": (44, 38, 28), "d": (170, 160, 130), "m": (214, 206, 178), "l": (238, 232, 210), "w": (255, 252, 240)}, "Plate", None),
+    "hide": ("Mail", "lisse"),
+    "wicker": ("Mail", "damier"),
+    "plank": ("Scale", None),
+    "boneStudded": ("Scale", None),
+    "log": ("Plate", None),
+    "bone": ("Plate", None),
 }
+
+
+def palette_3d(noms):
+    """Palette tirée des modèles 3D `noms` : la teinte la plus visible donne ombre, base, clair ;
+    une couleur vive plus rare donne l'éclat (rivets, reflets) ; la teinte suivante, le cuir"""
+    import colorsys
+    import json
+
+    comptes = {}
+    for nom in noms:
+        modele = json.loads((MODELES_3D / f"{nom}.json").read_text())
+        pal = {k: tuple(int(v.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) for k, v in modele["palette"].items()}
+        for cube in modele["cubes"]:
+            if cube.get("bone") == "hand":
+                continue
+            for face in cube["faces"].values():
+                for rang in face:
+                    for ch in rang:
+                        if ch in pal:
+                            comptes[pal[ch]] = comptes.get(pal[ch], 0) + 1
+    lum = lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+    sat = lambda c: colorsys.rgb_to_hsv(*(v / 255 for v in c))[1]
+    teinte = lambda c: "gris" if sat(c) < 0.18 else int(colorsys.rgb_to_hsv(*(v / 255 for v in c))[0] * 6 + 0.5) % 6
+    total = sum(comptes.values())
+    groupes = {}
+    for c, n in comptes.items():
+        if lum(c) >= 30:
+            groupes.setdefault(teinte(c), []).append((c, n))
+    ordre = sorted(groupes, key=lambda g: -sum(n * lum(c) ** 0.5 for c, n in groupes[g]))  # les teintes claires comptent plus
+    principal = sorted(groupes[ordre[0]], key=lambda cn: lum(cn[0]))
+
+    def rang(q):
+        poids = sum(n for _, n in principal)
+        cumul = 0
+        for c, n in principal:
+            cumul += n
+            if cumul >= q * poids:
+                return c
+        return principal[-1][0]
+
+    eclaircir = lambda c, t: tuple(round(v + (255 - v) * t) for v in c)
+    assombrir = lambda c, t: tuple(round(v * t) for v in c)
+    m = rang(0.55)
+    d = rang(0.15)
+    l = rang(0.9)
+    if lum(m) - lum(d) < 18:
+        d = assombrir(m, 0.68)
+    if lum(l) - lum(m) < 18:
+        l = eclaircir(m, 0.3)
+    w = eclaircir(principal[-1][0], 0.35)
+    vives = [(c, n) for g in ordre[1:] for c, n in groupes[g] if sat(c) > 0.45 and lum(c) > 90 and n < 0.2 * total]
+    if vives:
+        w = max(vives, key=lambda cn: sat(cn[0]) * cn[1] ** 0.5)[0]
+    sombre = min(comptes, key=lum)
+    pal = {"o": assombrir(sombre, 0.7), "d": d, "m": m, "l": l, "w": w}
+    autres = [g for g in ordre[1:] if not any(c == w for c, _ in groupes[g])]
+    if autres:
+        cuir = sorted(groupes[autres[0]], key=lambda cn: -cn[1])[0][0]
+        pal["b"] = cuir
+        pal["B"] = assombrir(cuir, 0.65)
+    return pal
+
+
 FIXES = {"b": (150, 98, 56), "B": (96, 60, 34), "f": (40, 30, 32)}
 
 MODELES = {
@@ -301,11 +357,16 @@ def dessiner(modele, pal, mailles="damier"):
 
 
 def familles():
-    """(préfixe des fichiers, palette, {pièce: {poids: suffixe}}, rendu des mailles)"""
-    for materiau, pal in MATERIAUX.items():
-        yield materiau, pal, {p: {w: w + p for w in POIDS} for p in MODELES}, "damier"
-    for nom, (pal, poids, mailles) in SANS_METAL.items():
-        yield nom, pal, {p: {poids: p} for p in MODELES}, mailles
+    """(préfixe des fichiers, {poids: (palette, {pièce: suffixe})}, rendu des mailles)"""
+    pascal = lambda n: n[0].upper() + n[1:]
+    for materiau in METAUX:
+        poids = {}
+        for w in POIDS:
+            pal = FIGEES.get(materiau) or RETOUCHES.get(materiau + w) or palette_3d([pascal(materiau) + w + p for p in MODELES])
+            poids[w] = (pal, {p: w + p for p in MODELES})
+        yield materiau, poids, "damier"
+    for nom, (w, mailles) in SANS_METAL.items():
+        yield nom, {w: (palette_3d([pascal(nom) + p for p in MODELES]), {p: p for p in MODELES})}, mailles
 
 
 NOMS = {
@@ -318,14 +379,11 @@ NOMS = {
 
 def main():
     lignes = []  # (nom, {poids: [icônes]})
-    for prefixe, pal, pieces, mailles in familles():
+    for prefixe, par_poids, mailles in familles():
         ligne = {}
-        for poids in POIDS:
+        for poids, (pal, pieces) in par_poids.items():
             for piece, formes in MODELES.items():
-                suffixe = pieces[piece].get(poids)
-                if suffixe is None:
-                    continue
-                nom = prefixe + suffixe
+                nom = prefixe + pieces[piece]
                 assert (ICONES.parent / f"{nom}.json").is_file(), nom
                 img = dessiner(formes[poids], pal, mailles)
                 img.save(ICONES / f"{nom}.png")
