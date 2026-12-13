@@ -675,7 +675,7 @@ pub(crate) fn build_void_atlas() -> Vec<u8> {
             put_px(&mut data, Tile::FountainStone, x, y, fs);
 
             // FountainWater (4) : ondulations aqueuses douces turquoise-saphir (sans gros damier)
-            let wv = ((x as i32 * 2 + y as i32 * 3) & 7) as i32;
+            let wv = (x as i32 * 2 + y as i32 * 3) & 7;
             let fw = if wv <= 1 {
                 [166, 238, 255, 215]
             } else if wv <= 4 {

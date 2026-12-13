@@ -64,12 +64,12 @@ impl GpuMesh {
         Self { vb, ib, vb_cap, ib_cap }
     }
 
-    fn upload_batches<'a>(
+    fn upload_batches(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         label: &str,
-        batches: &[(&str, &'a VoidMesh)],
+        batches: &[(&str, &VoidMesh)],
     ) -> Vec<(String, Range<u32>)> {
         let total_v: usize = batches.iter().map(|(_, m)| m.vertices.len()).sum();
         let total_i: usize = batches.iter().map(|(_, m)| m.indices.len()).sum();
