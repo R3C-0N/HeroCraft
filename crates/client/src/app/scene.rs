@@ -57,10 +57,22 @@ impl App {
         self.update_skill_effects(anim_dt, block, hero_anchors);
         self.update_void_sites_and_tutorial(anim_dt, block);
         self.state.update_effects(&self.effect_quads);
+        self.update_fires(dt);
         self.state.set_creature_frame(&frame);
         let creature_vertices = frame.vertices.len() + frame.skinned_vertices as usize;
         self.probe.section("créatures : animation et maillage", section);
         (terrain_edited, creature_vertices)
+    }
+
+    /// Les flammes des feux proches : ceux de la partie solo, ou ceux que montre le serveur
+    fn update_fires(&mut self, dt: f32) {
+        let fires = match self.net.as_ref() {
+            Some(client) => client.fires().to_vec(),
+            None => self.solo_fires.states(),
+        };
+        let geometry = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64);
+        self.fire_visual.update(dt, &fires, &geometry, self.camera.eye_position());
+        self.state.update_fires(&mut self.fire_visual);
     }
 
     /// Les créatures de l'image : reçues du serveur en ligne ; en solo, simulées ici (plantes
@@ -75,6 +87,7 @@ impl App {
             current_seed,
             solo_creatures,
             solo_fields,
+            solo_fires,
             camera,
             ui_state,
             state,
@@ -95,6 +108,7 @@ impl App {
                 if *creatures_seed != *current_seed {
                     *solo_creatures = solo_creature_world(camera.base_radius as f64, *current_seed, creature_registry);
                     *solo_fields = solo_fields_of(*current_seed);
+                    *solo_fires = herocraft_world::Fires::new();
                     *creatures_seed = *current_seed;
                 }
                 if !ui_state.is_settings_open && creature_mode != benchmark::CreatureMode::Off {
@@ -117,6 +131,14 @@ impl App {
                         state.simulated_time as f64,
                     ) {
                         terrain_edited |= lod_manager.set_block(generator, pos, block);
+                        block_interaction.invalidate();
+                    }
+                    // Les feux brûlent et gagnent leurs voisins ; les blocs consumés changent
+                    for (pos, block) in solo_fires.tick(dt, generator, lod_manager.terrain_edits()) {
+                        if lod_manager.set_block(generator, pos, block) {
+                            terrain_edited = true;
+                            solo_fields.observe(pos, block);
+                        }
                         block_interaction.invalidate();
                     }
                     // Morsures et charges des bêtes agressives

@@ -576,6 +576,7 @@ impl App {
         let edits = solo_terrain(seed);
         self.solo_creatures = solo_creature_world(self.camera.base_radius as f64, seed, &self.creature_registry);
         self.solo_fields = solo_fields_of(seed);
+        self.solo_fires = herocraft_world::Fires::new();
         let Self { current_seed, generator, lod_manager, camera, state, ui_state, client_weather, dropped_items, .. } = self;
         switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
         dropped_items.clear();

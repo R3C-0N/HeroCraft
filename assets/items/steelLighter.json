@@ -1,0 +1,12 @@
+{
+  "numeric_id": 17009,
+  "name": "Briquet en acier",
+  "description": "Un anneau d'acier trempé frotté sur un silex : l'étincelle jaillit presque à chaque coup. Clic droit pour mettre le feu.",
+  "category": "Outils",
+  "max_stack": 1,
+  "icon": "icones/steelLighter.png",
+  "stats": {"Allumage": 90, "Durabilité": 300},
+  "recipes": [
+    {"station": "workbench", "ingredients": {"steelIngot": 1, "flint": 1}, "repair": {"steelIngot": 1}}
+  ]
+}

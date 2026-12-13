@@ -59,6 +59,10 @@ pub(crate) struct App {
     solo_creatures: herocraft_world::CreatureWorld,
     /// Plantes semées de la partie solo, qui poussent ici (en ligne, sur le serveur)
     solo_fields: herocraft_world::Fields,
+    /// Feux de la partie solo (en ligne, le serveur s'en charge)
+    solo_fires: herocraft_world::Fires,
+    /// Flammes des feux : variantes simulées et copies à dessiner
+    fire_visual: crate::fire_render::FireVisual,
     /// Graine demandée par `/planet <graine>` pour la prochaine planète
     next_planet_seed: Option<u64>,
     /// Planète où vivent `solo_creatures` et `solo_fields`
@@ -332,6 +336,8 @@ impl App {
             creature_registry,
             solo_creatures,
             solo_fields,
+            solo_fires: herocraft_world::Fires::new(),
+            fire_visual: crate::fire_render::FireVisual::new(),
             next_planet_seed: None,
             creatures_seed: current_seed,
             creature_animator: creatures::CreatureAnimator::default(),

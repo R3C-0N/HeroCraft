@@ -8,5 +8,6 @@
   "textures": {"side": "textures/Plank.png"},
   "shape": "dalle",
   "rotation": "face",
-  "sound": "wood"
+  "sound": "wood",
+  "burn": {"seconds": 20, "becomes": null}
 }

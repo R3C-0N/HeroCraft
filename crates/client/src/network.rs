@@ -206,6 +206,7 @@ pub(crate) fn join(addr: &str, name: &str) -> anyhow::Result<JoinedWorld> {
         players: HashMap::new(),
         creatures: HashMap::new(),
         villager_cards: HashMap::new(),
+        fires: Vec::new(),
         last_move_sent: None,
         last_move: None,
         last_equipment: None,
@@ -464,6 +465,8 @@ pub(crate) struct NetClient {
     creatures: HashMap<herocraft_common::CreatureId, RemoteCreature>,
     /// Fiches des habitants et des voyageurs du voisinage, par créature
     villager_cards: HashMap<herocraft_common::CreatureId, std::sync::Arc<herocraft_common::VillagerCard>>,
+    /// Les feux en cours, tels que le serveur les a envoyés la dernière fois
+    fires: Vec<herocraft_common::FireState>,
     last_move_sent: Option<Instant>,
     last_move: Option<(Vec3, f32, f32, bool, bool, Option<u16>)>,
     /// Dernières pièces portées envoyées au serveur
@@ -652,6 +655,7 @@ impl NetClient {
     fn handle(&mut self, at: Instant, packet: ServerPacket) -> Option<NetEvent> {
         match packet {
             ServerPacket::VoxelUpdate { block, block_id } => return Some(NetEvent::BlockChanged(block.into(), BlockId(block_id))),
+            ServerPacket::Fires(fires) => self.fires = fires,
             ServerPacket::PlayerJoined { player_id, name } if player_id != self.player_id => {
                 self.players.insert(player_id, RemotePlayer::new(name));
             }
@@ -801,6 +805,16 @@ impl NetClient {
 
     /// Créatures du voisinage à dessiner, leur espèce cherchée dans `registry`
     /// Fiche de l'habitant ou du voyageur qu'incarne la créature `id`
+    /// Les feux en cours
+    pub(crate) fn fires(&self) -> &[herocraft_common::FireState] {
+        &self.fires
+    }
+
+    /// Met le feu au bloc visé (le briquet a déjà fait son tirage)
+    pub(crate) fn send_ignite(&mut self, pos: BlockPos) {
+        self.connection.send(&ClientPacket::Ignite { block: pos.into() });
+    }
+
     pub(crate) fn villager_card(&self, id: herocraft_common::CreatureId) -> Option<&std::sync::Arc<herocraft_common::VillagerCard>> {
         self.villager_cards.get(&id)
     }

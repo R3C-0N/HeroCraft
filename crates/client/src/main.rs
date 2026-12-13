@@ -35,6 +35,7 @@ mod creatures;
 mod dropped_items;
 mod effects;
 mod equipment_models;
+mod fire_render;
 mod first_person_body;
 mod first_person_sway;
 mod gestures;

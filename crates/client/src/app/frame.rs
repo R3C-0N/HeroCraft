@@ -1217,6 +1217,9 @@ impl App {
             cinematics,
             dropped_items,
             skill_bench,
+            block_interaction,
+            lod_manager,
+            solo_fires,
             ..
         } = self;
         // Commandes de test (`HEROCRAFT_COMMANDES=fichier`) : les lignes déposées dans
@@ -1248,6 +1251,21 @@ impl App {
                     .find(|a| !a.eq_ignore_ascii_case("ui"))
                     .map_or_else(crate::capture::timestamp_name, str::to_string);
                 state.capture_requests.push(crate::capture::CaptureRequest { path: crate::capture::path_for(&name), with_ui });
+                continue;
+            }
+            // Essais, avec les triches : le feu au bloc visé, ou sous les pieds du joueur
+            if line.trim() == "/ignite" && ui_state.rules.cheats {
+                ui_state.chat.echo(&line);
+                let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                let feet = geometry.block_at_point(camera.player_pos.as_dvec3()).map(|p| herocraft_world::BlockPos { y: p.y - 1, ..p });
+                if let Some(target) = block_interaction.target().map(|hit| hit.block).or(feet) {
+                    match net.as_mut() {
+                        Some(client) => client.send_ignite(target),
+                        None => {
+                            solo_fires.ignite(generator, lod_manager.terrain_edits(), target);
+                        }
+                    }
+                }
                 continue;
             }
             if line.starts_with('/') {

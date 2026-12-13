@@ -7,5 +7,6 @@
   "textures": {"top": "textures/Grass.png", "side": "textures/GrassSides.png", "bottom": "textures/GrassBottom.png"},
   "texture_tint": "#73c754",
   "sound": "grass",
-  "drop": "dirt"
+  "drop": "dirt",
+  "burn": {"seconds": 4, "becomes": "ash"}
 }

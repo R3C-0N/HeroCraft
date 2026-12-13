@@ -7,5 +7,6 @@
   "textures": {"side": "textures/GreenLeaf.png"},
   "texture_tint": "#73c754",
   "opaque": false,
-  "sound": "grass"
+  "sound": "grass",
+  "burn": {"seconds": 7, "becomes": null}
 }
