@@ -145,8 +145,10 @@ impl App {
                     let start = Instant::now();
                     let burnt = solo_fires.tick(dt, generator, lod_manager.terrain_edits());
                     debug.fire_sim += start.elapsed();
-                    for (pos, block) in burnt {
-                        if lod_manager.set_block(generator, pos, block) {
+                    // Remaillés en tâche de fond, une fois par colonne : un grand feu en consume
+                    // des dizaines par image
+                    if !burnt.is_empty() {
+                        for (pos, block) in lod_manager.set_blocks_later(generator, burnt) {
                             terrain_edited = true;
                             solo_fields.observe(pos, block);
                         }
