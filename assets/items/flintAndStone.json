@@ -3,6 +3,7 @@
   "name": "Pierre et silex",
   "description": "On frappe le silex contre la pierre, et parfois une étincelle prend. Clic droit pour mettre le feu.",
   "category": "Outils",
+  "weapon": {"kind": "tool", "interval": 0.5},
   "max_stack": 1,
   "icon": "icones/flintAndStone.png",
   "stats": {"Allumage": 30, "Durabilité": 40},

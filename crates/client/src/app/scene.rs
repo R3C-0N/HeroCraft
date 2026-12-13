@@ -72,6 +72,7 @@ impl App {
         };
         let geometry = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64);
         self.fire_visual.update(dt, &fires, &geometry, self.camera.eye_position());
+        self.fire_visual.add_lights(&mut self.state.spell_lights);
         self.state.update_fires(&mut self.fire_visual);
     }
 

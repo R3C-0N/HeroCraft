@@ -1,17 +1,23 @@
 //! Flammes des feux : le feu de Doom (PlayStation) porté en 3D.
 //!
-//! Quelques variantes de feu sont simulées en permanence dans une petite grille de cellules d'un
-//! quart de bloc (8 × 8 × 22) : chaque cellule reprend la chaleur de celle du dessous, décalée par
-//! un bruit lisse qui monte avec les flammes, mêlée à ses voisines, puis refroidie (plus vite loin
-//! de l'axe, et l'air aspiré ramène les flammes vers le milieu). La source vacille par blocs de
-//! 2 × 2 cellules, ce qui sépare les langues de flamme. La valeur affichée est une moyenne
-//! glissante de la valeur simulée.
+//! Quelques variantes de feu sont simulées en permanence dans une grille de cellules d'un
+//! seizième de bloc, la taille d'un texel (32 × 32 × 48) : chaque cellule reprend la chaleur de
+//! celle du dessous, décalée par un bruit lisse qui monte avec les flammes, mêlée à ses voisines,
+//! puis refroidie (plus vite loin de l'axe, et l'air aspiré ramène les flammes vers le milieu).
+//! La source vacille par carrés d'un quart de bloc, ce qui sépare les langues de flamme. La
+//! valeur affichée est une moyenne glissante de la valeur simulée.
 //!
-//! Chaque variante est maillée en ne gardant que les faces des cubes qui donnent sur l'extérieur ;
-//! chaque feu du monde en est une copie instanciée (variante et quart de tour tirés de sa
-//! position), posée dans le repère de son bloc, et grandie ou rapetissée selon sa taille. Le GPU
-//! dessine donc une requête par variante, quel que soit le nombre de feux, et le processeur ne
-//! simule que les variantes.
+//! Pour rester léger : la simulation ne parcourt, couche par couche, que la boîte qui entoure la
+//! chaleur de la couche du dessous, et coupe toute chaleur sous le seuil visible ; le bruit est
+//! tiré sur une grille quatre fois plus lâche. Chaque variante est maillée en ne gardant que les
+//! faces qui donnent sur l'extérieur, en sommets de 8 octets, et en deux finesses : au texel
+//! près pour les feux proches, au quart de bloc pour les lointains. Chaque feu du monde en est
+//! une copie instanciée (variante et quart de tour tirés de sa position), posée dans le repère
+//! de son bloc, grandie ou rapetissée selon sa taille. Le GPU fait une requête par variante et
+//! par finesse, quel que soit le nombre de feux.
+//!
+//! Les feux éclairent aussi les alentours : regroupés par paquets de quelques blocs, les plus
+//! forts près de l'œil prennent les places libres des lumières des sorts (`spell_lights`).
 
 use std::ops::Range;
 
@@ -22,49 +28,74 @@ use herocraft_world::{BlockGeometry, BlockPos};
 use crate::post;
 
 /// Variantes simulées
-const VARIANTS: usize = 6;
+const VARIANTS: usize = 4;
 /// Côtés de la grille, en cellules (x, z) et hauteur
-const W: usize = 8;
-const D: usize = 8;
-const H: usize = 22;
+const W: usize = 32;
+const D: usize = 32;
+const H: usize = 48;
 const CELLS: usize = W * D * H;
-/// Cellules par bloc
-const CELLS_PER_BLOCK: f64 = 4.0;
+/// Cellules par bloc : une par texel
+const CELLS_PER_BLOCK: f64 = 16.0;
+/// Le combustible : le carré du milieu, d'un bloc de côté
+const SOURCE: Range<usize> = 8..24;
+/// Côté des carrés de la source qui s'allument et s'éteignent ensemble, en cellules
+const SOURCE_TILE: usize = 4;
+/// Pas de la grille du bruit, en cellules
+const NOISE_STEP: usize = 4;
+const NW: usize = W / NOISE_STEP + 1;
+const ND: usize = D / NOISE_STEP + 1;
+const NH: usize = H / NOISE_STEP + 1;
+/// Côté d'une cellule du maillage lointain, en cellules
+const COARSE: usize = 4;
 /// Chaleur au plus fort (37 couleurs, comme le feu de Doom)
 const MAX_HEAT: f32 = 36.0;
 /// Pas de simulation par seconde
-const SIM_HZ: f32 = 20.0;
-/// Faces au plus dans le maillage d'une variante
-const MAX_FACES: usize = 1600;
+const SIM_HZ: f32 = 15.0;
+/// Faces au plus dans le maillage fin et dans le lointain d'une variante
+const MAX_FINE_FACES: usize = 16_000;
+const MAX_COARSE_FACES: usize = 2_000;
 /// Feux dessinés au plus
 const MAX_INSTANCES: usize = 4096;
-/// Au-delà, en blocs, un feu n'est pas dessiné
+/// Au-delà, en blocs, un feu n'est pas dessiné ; au-delà de `FINE_DISTANCE_BLOCKS`, il l'est en
+/// gros cubes
 const DRAW_DISTANCE_BLOCKS: f64 = 192.0;
+const FINE_DISTANCE_BLOCKS: f64 = 28.0;
+/// Côté, en blocs, des paquets de feux qui font une seule lumière
+const LIGHT_CLUSTER_BLOCKS: f64 = 6.0;
+/// Portée de la lumière d'un feu seul, et en plus par feu du paquet (racine), en blocs
+const LIGHT_BLOCKS: f32 = 7.0;
+const LIGHT_BLOCKS_PER_FIRE: f32 = 1.5;
+/// Couleur de la lumière des flammes, et sa force pour un feu seul
+const LIGHT_COLOR: [f32; 3] = [1.0, 0.55, 0.22];
+const LIGHT_POWER: f32 = 0.9;
 
-// Réglages, repris du banc d'essai de l'artefact « Feu Doom en 3D »
+// Réglages, repris du banc d'essai de l'artefact « Feu Doom en 3D », ramenés au seizième de bloc
 /// Seuil d'affichage : une cellule plus froide ne se voit pas (et la simulation la coupe)
 const THRESHOLD: f32 = 12.0;
 /// Refroidissement moyen par cellule montée
-const COOLING: f32 = 1.05;
+const COOLING: f32 = 0.3;
 /// Refroidissement en plus loin de l'axe
-const EDGE_COOLING: f32 = 0.9;
+const EDGE_COOLING: f32 = 0.35;
 /// Part de la moyenne des voisins du dessous
-const DIFFUSION: f32 = 0.2;
+const DIFFUSION: f32 = 0.12;
 /// Part de l'ancienne valeur dans la valeur affichée
 const SMOOTHING: f32 = 0.5;
 /// Part du bruit lisse (le reste : du hasard pur) dans le décalage
 const COHERENCE: f32 = 0.85;
-/// Chance par pas qu'un bloc de la source change d'état
+/// Fréquence du bruit, par cellule
+const NOISE_SCALE: f32 = 0.11;
+/// Chance par pas qu'un carré de la source change d'état
 const FLICKER: f32 = 0.08;
 /// Aspiration vers l'axe
-const PULL: f32 = 0.15;
+const PULL: f32 = 0.35;
 
-/// Sommet d'une variante : coin de cube en cellules depuis le pied du feu, couleur ombrée et chaleur
+/// Sommet : coin de cube en cellules depuis le pied du feu (et numéro de la face, pour l'ombre),
+/// couleur et chaleur de la cellule
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct FireVertex {
-    local: [f32; 3],
-    color: [f32; 4],
+    local: [u8; 4],
+    color: [u8; 4],
 }
 
 /// Un feu à dessiner : son pied (et sa taille en `w`), et une cellule le long de chaque axe
@@ -81,8 +112,13 @@ pub(crate) struct FireInstance {
 struct Variant {
     heat: Vec<f32>,
     shown: Vec<f32>,
-    /// Blocs de 2 × 2 cellules de la source, allumés ou non
-    source: [bool; 16],
+    /// Carrés de la source, allumés ou non
+    source: Vec<bool>,
+    /// Décalages tirés du bruit à ce pas, sur la grille lâche
+    drift: Vec<[i8; 2]>,
+    /// Boîte (x0, x1, z0, z1) de la chaleur de chaque couche, au pas précédent
+    boxes: Vec<[usize; 4]>,
+    top: usize,
     step: u32,
     /// Décalage dans le bruit : chaque variante a ses propres flammes
     offset: f32,
@@ -91,15 +127,19 @@ struct Variant {
 
 impl Variant {
     fn new(k: usize) -> Self {
+        let tiles = (W / SOURCE_TILE) * (D / SOURCE_TILE);
         let mut v = Self {
             heat: vec![0.0; CELLS],
             shown: vec![0.0; CELLS],
-            source: [true; 16],
+            source: vec![true; tiles],
+            drift: vec![[0, 0]; NW * ND * NH],
+            boxes: vec![[0, W - 1, 0, D - 1]; H],
+            top: H - 1,
             step: k as u32 * 53,
             offset: k as f32 * 11.3,
             seed: 0x2545_f491 ^ (k as u32 + 1).wrapping_mul(0x9e37_79b9),
         };
-        for i in 0..16 {
+        for i in 0..tiles {
             v.source[i] = v.random() < 0.6;
         }
         // Un feu déjà formé dès la première image
@@ -119,105 +159,197 @@ impl Variant {
     fn simulate(&mut self) {
         self.step += 1;
         let cut = THRESHOLD * 0.75;
-        let rise = self.step as f32 * 0.35 * 0.25;
         let (cx, cz) = ((W as f32 - 1.0) / 2.0, (D as f32 - 1.0) / 2.0);
-        let radius = W as f32 * 0.36;
-        for i in 0..16 {
+        let radius = W as f32 * 0.25;
+        for i in 0..self.source.len() {
             if self.random() < FLICKER {
                 self.source[i] = self.random() < 0.6;
             }
         }
-        // La source : le carré de 4 × 4 cellules du milieu (un bloc)
         for z in 0..D {
             for x in 0..W {
-                let inside = (2..6).contains(&x) && (2..6).contains(&z);
-                self.heat[z * W + x] = if inside && self.source[(z / 2) * 4 + x / 2] { MAX_HEAT } else { 0.0 };
+                let lit =
+                    SOURCE.contains(&x) && SOURCE.contains(&z) && self.source[(z / SOURCE_TILE) * (W / SOURCE_TILE) + x / SOURCE_TILE];
+                self.heat[z * W + x] = if lit { MAX_HEAT } else { 0.0 };
             }
         }
+        // Seules les couches jusqu'au sommet précédent, plus une, peuvent être chaudes
+        let y1 = (self.top + 1).min(H - 1);
+        // Le décalage de chaque point de la grille lâche : bruit lisse qui monte, et aspiration
+        let rise = self.step as f32 * 0.35;
+        for gy in 0..=(y1 / NOISE_STEP + 1).min(NH - 1) {
+            for gz in 0..ND {
+                for gx in 0..NW {
+                    let (x, y, z) = ((gx * NOISE_STEP) as f32, (gy * NOISE_STEP) as f32, (gz * NOISE_STEP) as f32);
+                    let (nx, ny, nz) = (x * NOISE_SCALE + self.offset, (y - rise) * NOISE_SCALE, z * NOISE_SCALE);
+                    let (px, pz) = ((x - cx) / radius, (z - cz) / radius);
+                    let dx = COHERENCE * (noise(nx, ny, nz) * 2.0 - 1.0) * 1.4 - px * PULL;
+                    let dz = COHERENCE * (noise(nx + 31.7, ny, nz + 17.3) * 2.0 - 1.0) * 1.4 - pz * PULL;
+                    // Gardé en dixièmes de cellule : le hasard pur s'ajoute avant d'arrondir
+                    self.drift[(gy * ND + gz) * NW + gx] = [(dx * 10.0) as i8, (dz * 10.0) as i8];
+                }
+            }
+        }
+        let jitter = (1.0 - COHERENCE) * 2.6;
+        let mut top = 0;
         // Du haut vers le bas : la couche du dessous n'a pas encore été changée
-        for y in (1..H).rev() {
+        for y in (1..=y1).rev() {
             let (below, here) = ((y - 1) * W * D, y * W * D);
-            for z in 0..D {
-                for x in 0..W {
-                    let (px, pz) = ((x as f32 - cx) / radius, (z as f32 - cz) / radius);
-                    let (nx, ny, nz) = (x as f32 * 0.45 + self.offset, y as f32 * 0.45 - rise, z as f32 * 0.45);
-                    let jitter = (1.0 - COHERENCE) * 2.6;
-                    let drift = |n: f32, r: f32| (COHERENCE * (n * 2.0 - 1.0) * 1.3 + (r - 0.5) * jitter).round() as i32;
+            self.heat[here..here + W * D].fill(0.0);
+            let [bx0, bx1, bz0, bz1] = self.boxes[y - 1];
+            let fresh = y == 1;
+            if !fresh && bx1 < bx0 {
+                self.boxes[y] = [W, 0, D, 0];
+                continue;
+            }
+            // Seules les colonnes près de la chaleur du dessous peuvent en recevoir
+            let (xa, xb, za, zb) = if fresh {
+                (0, W - 1, 0, D - 1)
+            } else {
+                (bx0.saturating_sub(3), (bx1 + 3).min(W - 1), bz0.saturating_sub(3), (bz1 + 3).min(D - 1))
+            };
+            let mut b = [W, 0, D, 0];
+            let gy = y / NOISE_STEP;
+            for z in za..=zb {
+                let gz = z / NOISE_STEP;
+                for x in xa..=xb {
+                    let [ddx, ddz] = self.drift[(gy * ND + gz) * NW + x / NOISE_STEP];
                     let (r1, r2) = (self.random(), self.random());
-                    let dx = drift(noise(nx, ny, nz), r1) - (px * PULL).round() as i32;
-                    let dz = drift(noise(nx + 31.7, ny, nz + 17.3), r2) - (pz * PULL).round() as i32;
+                    let dx = (ddx as f32 / 10.0 + (r1 - 0.5) * jitter).round() as i32;
+                    let dz = (ddz as f32 / 10.0 + (r2 - 0.5) * jitter).round() as i32;
                     let (sx, sz) = (x as i32 - dx, z as i32 - dz);
-                    let k = here + z * W + x;
                     if !(0..W as i32).contains(&sx) || !(0..D as i32).contains(&sz) {
-                        self.heat[k] = 0.0;
                         continue;
                     }
                     let (sx, sz) = (sx as usize, sz as usize);
                     let s = below + sz * W + sx;
                     let mut p = self.heat[s];
                     let (mut sum, mut n) = (p, 1.0);
-                    for (ok, i) in [(sx > 0, s.wrapping_sub(1)), (sx + 1 < W, s + 1), (sz > 0, s.wrapping_sub(W)), (sz + 1 < D, s + W)] {
-                        if ok {
-                            sum += self.heat[i];
-                            n += 1.0;
-                        }
+                    if sx > 0 {
+                        sum += self.heat[s - 1];
+                        n += 1.0;
+                    }
+                    if sx + 1 < W {
+                        sum += self.heat[s + 1];
+                        n += 1.0;
+                    }
+                    if sz > 0 {
+                        sum += self.heat[s - W];
+                        n += 1.0;
+                    }
+                    if sz + 1 < D {
+                        sum += self.heat[s + W];
+                        n += 1.0;
                     }
                     p += (sum / n - p) * DIFFUSION;
                     if p < cut {
-                        self.heat[k] = 0.0;
                         continue;
                     }
-                    let edge = (px * px + pz * pz) * EDGE_COOLING * 0.6;
-                    let v = p - COOLING * (0.4 + 1.2 * self.random()) - edge;
-                    self.heat[k] = if v >= cut { v } else { 0.0 };
+                    let (px, pz) = ((x as f32 - cx) / radius, (z as f32 - cz) / radius);
+                    let v = p - COOLING * (0.4 + 1.2 * self.random()) - (px * px + pz * pz) * EDGE_COOLING * 0.6;
+                    if v >= cut {
+                        self.heat[here + z * W + x] = v;
+                        b = [b[0].min(x), b[1].max(x), b[2].min(z), b[3].max(z)];
+                    }
                 }
             }
+            self.boxes[y] = b;
+            if b[1] >= b[0] && top == 0 {
+                top = y;
+            }
         }
-        for (shown, heat) in self.shown.iter_mut().zip(&self.heat) {
+        self.top = top.max(1);
+        let limit = ((y1 + 2).min(H)) * W * D;
+        for (shown, heat) in self.shown[..limit].iter_mut().zip(&self.heat[..limit]) {
             let v = *shown * SMOOTHING + heat * (1.0 - SMOOTHING);
             *shown = if v < 0.5 { 0.0 } else { v };
         }
+        // Ce qui reste affiché au-dessus s'efface aussi
+        for shown in self.shown[limit..].iter_mut().filter(|s| **s > 0.0) {
+            *shown *= SMOOTHING;
+            if *shown < 0.5 {
+                *shown = 0.0;
+            }
+        }
     }
 
-    fn visible(&self, x: i32, y: i32, z: i32) -> bool {
-        (0..W as i32).contains(&x)
-            && (0..D as i32).contains(&z)
-            && (1..H as i32).contains(&y)
-            && self.shown[(y as usize * D + z as usize) * W + x as usize] >= THRESHOLD
-    }
-
-    /// Faces des cubes visibles qui donnent sur l'extérieur, en cellules depuis le pied du feu
-    fn mesh(&self, out: &mut Vec<FireVertex>) {
-        out.clear();
+    /// Les deux maillages de la variante : fin (une cellule par cube) et lointain
+    fn mesh(&self, fine: &mut Vec<FireVertex>, coarse: &mut Vec<FireVertex>) {
         let palette = palette();
-        for y in 1..H as i32 {
-            for z in 0..D as i32 {
-                for x in 0..W as i32 {
-                    if !self.visible(x, y, z) {
+        let at = |x: i32, y: i32, z: i32| -> f32 {
+            if (0..W as i32).contains(&x) && (0..D as i32).contains(&z) && (1..H as i32).contains(&y) {
+                self.shown[(y as usize * D + z as usize) * W + x as usize]
+            } else {
+                0.0
+            }
+        };
+        build_mesh(fine, MAX_FINE_FACES, (W, H, D), 1, at, &palette);
+        // Lointain : chaque gros cube prend la chaleur moyenne de ses cellules visibles, s'il en a
+        // assez
+        let coarse_heat = |x: i32, y: i32, z: i32| -> f32 {
+            let (mut sum, mut n) = (0.0, 0);
+            for dy in 0..COARSE as i32 {
+                for dz in 0..COARSE as i32 {
+                    for dx in 0..COARSE as i32 {
+                        let h = at(x * COARSE as i32 + dx, y * COARSE as i32 + dy + 1, z * COARSE as i32 + dz);
+                        if h >= THRESHOLD {
+                            sum += h;
+                            n += 1;
+                        }
+                    }
+                }
+            }
+            if n * 3 >= COARSE * COARSE * COARSE { sum / n as f32 } else { 0.0 }
+        };
+        build_mesh(coarse, MAX_COARSE_FACES, (W / COARSE, H / COARSE, D / COARSE), COARSE as u8, coarse_heat, &palette);
+    }
+}
+
+/// Faces des cubes visibles d'une grille qui donnent sur l'extérieur. `heat(x, y, z)` : chaleur
+/// d'un cube (la couche 1 est celle du pied pour la grille fine, la couche 0 pour la lointaine).
+/// Les coins sont en cellules fines (`scale` cellules par cube).
+fn build_mesh(
+    out: &mut Vec<FireVertex>,
+    max_faces: usize,
+    (w, h, d): (usize, usize, usize),
+    scale: u8,
+    heat: impl Fn(i32, i32, i32) -> f32,
+    palette: &[[f32; 3]; 37],
+) {
+    out.clear();
+    let first = if scale == 1 { 1 } else { 0 };
+    let visible = |x: i32, y: i32, z: i32| heat(x, y, z) >= THRESHOLD;
+    for y in first..h as i32 {
+        for z in 0..d as i32 {
+            for x in 0..w as i32 {
+                let v = heat(x, y, z);
+                if v < THRESHOLD {
+                    continue;
+                }
+                let mut rgb = palette[(v.round() as usize).min(MAX_HEAT as usize)];
+                // Au ras du combustible, la flamme la plus chaude vire au bleu
+                let foot = (y - first) as f32 * scale as f32;
+                if foot < 6.0 && v > 26.0 {
+                    let b = (1.0 - foot / 6.0) * 0.55 * (v - 26.0) / 10.0;
+                    for (c, blue) in rgb.iter_mut().zip([0.45, 0.65, 1.0]) {
+                        *c += (blue - *c) * b;
+                    }
+                }
+                let warmth = ((v - THRESHOLD) / (MAX_HEAT - THRESHOLD)).clamp(0.0, 1.0);
+                let color = [rgb[0], rgb[1], rgb[2], warmth].map(|c| (c * 255.0 + 0.5) as u8);
+                let base = [x as u8 * scale, (y - first) as u8 * scale, z as u8 * scale];
+                for (f, face) in FACES.iter().enumerate() {
+                    if visible(x + face.dir[0], y + face.dir[1], z + face.dir[2]) {
                         continue;
                     }
-                    let heat = self.shown[(y as usize * D + z as usize) * W + x as usize];
-                    let mut rgb = palette[(heat.round() as usize).min(MAX_HEAT as usize)];
-                    // Au ras du combustible, la flamme la plus chaude vire au bleu
-                    if y <= 2 && heat > 26.0 {
-                        let b = if y == 1 { 0.55 } else { 0.25 } * (heat - 26.0) / 10.0;
-                        for (c, blue) in rgb.iter_mut().zip([0.45, 0.65, 1.0]) {
-                            *c += (blue - *c) * b;
-                        }
+                    if out.len() / 4 >= max_faces {
+                        return;
                     }
-                    let warmth = ((heat - THRESHOLD) / (MAX_HEAT - THRESHOLD)).clamp(0.0, 1.0);
-                    let base = [x as f32 - W as f32 / 2.0, (y - 1) as f32, z as f32 - D as f32 / 2.0];
-                    for face in &FACES {
-                        if self.visible(x + face.dir[0], y + face.dir[1], z + face.dir[2]) {
-                            continue;
-                        }
-                        if out.len() / 4 >= MAX_FACES {
-                            return;
-                        }
-                        let color = [rgb[0] * face.shade, rgb[1] * face.shade, rgb[2] * face.shade, warmth];
-                        for corner in face.corners {
-                            out.push(FireVertex { local: [base[0] + corner[0], base[1] + corner[1], base[2] + corner[2]], color });
-                        }
+                    for corner in face.corners {
+                        out.push(FireVertex {
+                            local: [base[0] + corner[0] * scale, base[1] + corner[1] * scale, base[2] + corner[2] * scale, f as u8],
+                            color,
+                        });
                     }
                 }
             }
@@ -225,20 +357,20 @@ impl Variant {
     }
 }
 
-/// Une face de cube : le voisin qu'elle regarde, ses coins (sens direct vu de dehors) et son ombre
+/// Une face de cube : le voisin qu'elle regarde et ses coins (sens direct vu de dehors). L'ombre
+/// de chaque face est dans `fire.wgsl`, dans le même ordre.
 struct Face {
     dir: [i32; 3],
-    corners: [[f32; 3]; 4],
-    shade: f32,
+    corners: [[u8; 3]; 4],
 }
 
 const FACES: [Face; 6] = [
-    Face { dir: [1, 0, 0], corners: [[1., 0., 0.], [1., 1., 0.], [1., 1., 1.], [1., 0., 1.]], shade: 0.8 },
-    Face { dir: [-1, 0, 0], corners: [[0., 0., 0.], [0., 0., 1.], [0., 1., 1.], [0., 1., 0.]], shade: 0.8 },
-    Face { dir: [0, 1, 0], corners: [[0., 1., 0.], [0., 1., 1.], [1., 1., 1.], [1., 1., 0.]], shade: 1.0 },
-    Face { dir: [0, -1, 0], corners: [[0., 0., 0.], [1., 0., 0.], [1., 0., 1.], [0., 0., 1.]], shade: 0.45 },
-    Face { dir: [0, 0, 1], corners: [[0., 0., 1.], [1., 0., 1.], [1., 1., 1.], [0., 1., 1.]], shade: 0.62 },
-    Face { dir: [0, 0, -1], corners: [[0., 0., 0.], [0., 1., 0.], [1., 1., 0.], [1., 0., 0.]], shade: 0.62 },
+    Face { dir: [1, 0, 0], corners: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
+    Face { dir: [-1, 0, 0], corners: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
+    Face { dir: [0, 1, 0], corners: [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]] },
+    Face { dir: [0, -1, 0], corners: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+    Face { dir: [0, 0, 1], corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
+    Face { dir: [0, 0, -1], corners: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
 ];
 
 /// Du noir au blanc par le rouge, l'orange et le jaune : la couleur de chaque chaleur
@@ -278,47 +410,81 @@ fn noise(x: f32, y: f32, z: f32) -> f32 {
     )
 }
 
-/// Ce que le CPU prépare pour dessiner les feux : les maillages des variantes et les copies
+/// Case de regroupement des lumières : face du cube et coordonnées de la case
+type LightCell = (u8, i64, i64, i64);
+
+/// Ce que le CPU prépare pour dessiner les feux : les maillages des variantes, les copies et les
+/// lumières
 pub(crate) struct FireVisual {
     variants: Vec<Variant>,
-    meshes: Vec<Vec<FireVertex>>,
-    meshes_changed: bool,
+    /// Maillages fins puis lointains, une paire par variante
+    fine: Vec<Vec<FireVertex>>,
+    coarse: Vec<Vec<FireVertex>>,
+    /// Maillages pas encore envoyés au GPU (fins puis lointains) : ils partent quand ils servent
+    dirty: Vec<bool>,
+    /// Prochaine variante à avancer : une par pas, pour étaler le calcul sur les images
+    next: usize,
     instances: Vec<FireInstance>,
-    ranges: Vec<Range<u32>>,
+    /// Copies de chaque variante, en fin puis en lointain
+    fine_ranges: Vec<Range<u32>>,
+    coarse_ranges: Vec<Range<u32>>,
+    /// Lumières des feux les plus forts près de l'œil : position et portée, couleur et force
+    lights: Vec<[[f32; 4]; 2]>,
     clock: f32,
+    time: f32,
 }
 
 impl FireVisual {
     pub(crate) fn new() -> Self {
         let variants: Vec<Variant> = (0..VARIANTS).map(Variant::new).collect();
-        let mut meshes = vec![Vec::new(); VARIANTS];
-        for (v, m) in variants.iter().zip(meshes.iter_mut()) {
-            v.mesh(m);
+        let (mut fine, mut coarse) = (vec![Vec::new(); VARIANTS], vec![Vec::new(); VARIANTS]);
+        for ((v, f), c) in variants.iter().zip(fine.iter_mut()).zip(coarse.iter_mut()) {
+            v.mesh(f, c);
         }
-        Self { variants, meshes, meshes_changed: true, instances: Vec::new(), ranges: vec![0..0; VARIANTS], clock: 0.0 }
+        Self {
+            variants,
+            fine,
+            coarse,
+            dirty: vec![true; VARIANTS * 2],
+            next: 0,
+            instances: Vec::new(),
+            fine_ranges: vec![0..0; VARIANTS],
+            coarse_ranges: vec![0..0; VARIANTS],
+            lights: Vec::new(),
+            clock: 0.0,
+            time: 0.0,
+        }
     }
 
-    /// Avance les flammes et place une copie par feu proche de l'œil. Sans feu, rien ne tourne.
+    /// Avance les flammes, place une copie par feu proche de l'œil et en tire les lumières. Sans
+    /// feu, rien ne tourne.
     pub(crate) fn update(&mut self, dt: f32, fires: &[FireState], geometry: &BlockGeometry, eye: Vec3) {
         herocraft_common::prof_scope!("feux::flammes");
         self.instances.clear();
-        self.ranges.iter_mut().for_each(|r| *r = 0..0);
+        self.lights.clear();
+        self.fine_ranges.iter_mut().chain(self.coarse_ranges.iter_mut()).for_each(|r| *r = 0..0);
         if fires.is_empty() {
             return;
         }
+        self.time += dt;
         self.clock += dt;
-        let step = 1.0 / SIM_HZ;
+        // Chaque variante avance à SIM_HZ, mais une seule par pas : le coût d'une image reste
+        // celui d'une variante
+        let step = 1.0 / (SIM_HZ * VARIANTS as f32);
         if self.clock >= step {
             self.clock = (self.clock - step).min(step);
-            for (v, m) in self.variants.iter_mut().zip(self.meshes.iter_mut()) {
-                v.simulate();
-                v.mesh(m);
-            }
-            self.meshes_changed = true;
+            let k = self.next;
+            self.next = (k + 1) % VARIANTS;
+            self.variants[k].simulate();
+            self.variants[k].mesh(&mut self.fine[k], &mut self.coarse[k]);
+            self.dirty[k] = true;
+            self.dirty[VARIANTS + k] = true;
         }
         let eye = eye.as_dvec3();
-        let reach = DRAW_DISTANCE_BLOCKS * geometry.block_height;
-        let mut grouped: Vec<Vec<FireInstance>> = vec![Vec::new(); VARIANTS];
+        let block = geometry.block_height;
+        let mut grouped: Vec<Vec<FireInstance>> = vec![Vec::new(); VARIANTS * 2];
+        // Par case de LIGHT_CLUSTER_BLOCKS : somme des positions, des niveaux et nombre de feux
+        let mut clusters: std::collections::HashMap<LightCell, (DVec3, f32, u32)> = std::collections::HashMap::new();
         let mut count = 0;
         for fire in fires.iter().filter(|f| f.level > 0) {
             let pos = BlockPos::from(fire.block);
@@ -326,9 +492,20 @@ impl FireVisual {
             let (x, y, z) = (pos.x as f64, pos.y as f64 + lift, pos.z as f64);
             let at = |dx: f64, dy: f64, dz: f64| geometry.corner(pos.face, x + dx, y + dy, z + dz);
             let origin = at(0.5, 0.0, 0.5);
-            if origin.distance(eye) > reach || count >= MAX_INSTANCES {
+            let distance = origin.distance(eye) / block;
+            if distance > DRAW_DISTANCE_BLOCKS || count >= MAX_INSTANCES {
                 continue;
             }
+            let level = fire.level as f32 / 255.0;
+            // Lumière : les feux voisins font une seule lumière, au milieu de leurs flammes
+            let c = LIGHT_CLUSTER_BLOCKS;
+            let key =
+                (pos.face as u8, (pos.x as f64 / c).floor() as i64, (pos.y as f64 / c).floor() as i64, (pos.z as f64 / c).floor() as i64);
+            let entry = clusters.entry(key).or_insert((DVec3::ZERO, 0.0, 0));
+            entry.0 += at(0.5, 0.6, 0.5) * level as f64;
+            entry.1 += level;
+            entry.2 += 1;
+
             let cell = |a: DVec3, b: DVec3| ((b - a) / CELLS_PER_BLOCK).as_vec3();
             let ax = cell(at(0.0, 0.0, 0.5), at(1.0, 0.0, 0.5));
             let ay = cell(origin, at(0.5, 1.0, 0.5));
@@ -341,19 +518,56 @@ impl FireVisual {
                 2 => (-ax, -az),
                 _ => (-az, ax),
             };
-            let o = origin.as_vec3();
-            grouped[h as usize % VARIANTS].push(FireInstance {
-                origin: [o.x, o.y, o.z, fire.level as f32 / 255.0],
+            // Le maillage part du coin de la grille : on recule d'une demi-grille le long de x et z
+            let o = origin.as_vec3() - ax * (W as f32 / 2.0) - az * (D as f32 / 2.0);
+            let lod = if distance <= FINE_DISTANCE_BLOCKS { 0 } else { VARIANTS };
+            grouped[lod + h as usize % VARIANTS].push(FireInstance {
+                origin: [o.x, o.y, o.z, level],
                 axis_x: ax.extend(0.0).to_array(),
                 axis_y: ay.extend(0.0).to_array(),
                 axis_z: az.extend(0.0).to_array(),
             });
             count += 1;
         }
-        for (group, range) in grouped.into_iter().zip(self.ranges.iter_mut()) {
+        for (k, group) in grouped.into_iter().enumerate() {
             let start = self.instances.len() as u32;
             self.instances.extend(group);
-            *range = start..self.instances.len() as u32;
+            let range = start..self.instances.len() as u32;
+            if k < VARIANTS {
+                self.fine_ranges[k] = range;
+            } else {
+                self.coarse_ranges[k - VARIANTS] = range;
+            }
+        }
+        // Les paquets les plus forts vus de l'œil, qui vacillent un peu chacun à son rythme
+        let mut lights: Vec<(f64, [[f32; 4]; 2])> = clusters
+            .into_values()
+            .filter(|(_, sum, _)| *sum > 0.05)
+            .map(|(weighted, sum, n)| {
+                let center = weighted / sum as f64;
+                let radius = (LIGHT_BLOCKS + LIGHT_BLOCKS_PER_FIRE * (n as f32).sqrt()) * block as f32;
+                let phase = (center.x * 0.37 + center.z * 0.21) as f32;
+                let flicker = 0.85 + 0.1 * (self.time * 9.0 + phase).sin() + 0.05 * (self.time * 23.0 + phase * 2.0).sin();
+                let power = LIGHT_POWER * sum.sqrt().min(2.0) * flicker;
+                let weight = power as f64 / (1.0 + center.distance(eye) / (radius as f64 * 2.0));
+                let c = center.as_vec3();
+                (weight, [[c.x, c.y, c.z, radius], [LIGHT_COLOR[0] * power, LIGHT_COLOR[1] * power, LIGHT_COLOR[2] * power, 0.0]])
+            })
+            .collect();
+        lights.sort_by(|a, b| b.0.total_cmp(&a.0));
+        self.lights = lights.into_iter().take(4).map(|(_, l)| l).collect();
+    }
+
+    /// Ajoute les lumières des feux aux places libres des lumières des sorts
+    pub(crate) fn add_lights(&self, uniform: &mut [[f32; 4]; 8]) {
+        let mut fires = self.lights.iter();
+        for slot in 0..4 {
+            if uniform[slot * 2][3] > 0.0 {
+                continue;
+            }
+            let Some(light) = fires.next() else { break };
+            uniform[slot * 2] = light[0];
+            uniform[slot * 2 + 1] = light[1];
         }
     }
 }
@@ -362,6 +576,7 @@ impl FireVisual {
 pub(crate) struct FireRenderer {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::PipelineLayout,
+    /// Maillages fins puis lointains des variantes
     vertices: Vec<wgpu::Buffer>,
     faces: Vec<u32>,
     indices: wgpu::Buffer,
@@ -381,7 +596,7 @@ fn create_pipeline(device: &wgpu::Device, layout: &wgpu::PipelineLayout, target:
                 Some(wgpu::VertexBufferLayout {
                     array_stride: std::mem::size_of::<FireVertex>() as wgpu::BufferAddress,
                     step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4],
+                    attributes: &wgpu::vertex_attr_array![0 => Uint8x4, 1 => Unorm8x4],
                 }),
                 Some(wgpu::VertexBufferLayout {
                     array_stride: std::mem::size_of::<FireInstance>() as wgpu::BufferAddress,
@@ -419,18 +634,19 @@ impl FireRenderer {
             bind_group_layouts: &[Some(scene_layout)],
             immediate_size: 0,
         });
-        let vertices = (0..VARIANTS)
-            .map(|_| {
+        let vertices = (0..VARIANTS * 2)
+            .map(|k| {
+                let faces = if k < VARIANTS { MAX_FINE_FACES } else { MAX_COARSE_FACES };
                 device.create_buffer(&wgpu::BufferDescriptor {
                     label: Some("Fire Vertices"),
-                    size: (MAX_FACES * 4 * std::mem::size_of::<FireVertex>()) as wgpu::BufferAddress,
+                    size: (faces * 4 * std::mem::size_of::<FireVertex>()) as wgpu::BufferAddress,
                     usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                     mapped_at_creation: false,
                 })
             })
             .collect();
         // Deux triangles par face, les mêmes pour toutes les variantes
-        let quads: Vec<u32> = (0..MAX_FACES as u32).flat_map(|q| [0, 1, 2, 0, 2, 3].map(|i| q * 4 + i)).collect();
+        let quads: Vec<u32> = (0..MAX_FINE_FACES as u32).flat_map(|q| [0, 1, 2, 0, 2, 3].map(|i| q * 4 + i)).collect();
         let indices = wgpu::util::DeviceExt::create_buffer_init(
             device,
             &wgpu::util::BufferInitDescriptor {
@@ -449,10 +665,10 @@ impl FireRenderer {
             pipeline: create_pipeline(device, &layout, target),
             layout,
             vertices,
-            faces: vec![0; VARIANTS],
+            faces: vec![0; VARIANTS * 2],
             indices,
             instances,
-            ranges: vec![0..0; VARIANTS],
+            ranges: vec![0..0; VARIANTS * 2],
         }
     }
 
@@ -461,18 +677,23 @@ impl FireRenderer {
     }
 
     pub(crate) fn update(&mut self, queue: &wgpu::Queue, visual: &mut FireVisual) {
-        self.ranges.clone_from(&visual.ranges);
-        if !visual.instances.is_empty() {
-            queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&visual.instances));
-            if visual.meshes_changed {
-                for ((buffer, mesh), faces) in self.vertices.iter().zip(&visual.meshes).zip(self.faces.iter_mut()) {
-                    *faces = (mesh.len() / 4) as u32;
-                    if !mesh.is_empty() {
-                        queue.write_buffer(buffer, 0, bytemuck::cast_slice(mesh));
-                    }
-                }
-                visual.meshes_changed = false;
+        self.ranges.clear();
+        self.ranges.extend(visual.fine_ranges.iter().chain(&visual.coarse_ranges).cloned());
+        if visual.instances.is_empty() {
+            return;
+        }
+        queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&visual.instances));
+        // Seuls les maillages changés qui servent à cette image partent vers le GPU ; les autres
+        // attendent d'en avoir besoin
+        for (k, mesh) in visual.fine.iter().chain(&visual.coarse).enumerate() {
+            if !visual.dirty[k] || self.ranges[k].is_empty() {
+                continue;
             }
+            self.faces[k] = (mesh.len() / 4) as u32;
+            if !mesh.is_empty() {
+                queue.write_buffer(&self.vertices[k], 0, bytemuck::cast_slice(mesh));
+            }
+            visual.dirty[k] = false;
         }
     }
 
@@ -499,13 +720,13 @@ impl FireRenderer {
 mod tests {
     use super::*;
 
-    /// Hauteur des flammes en cellules : un bloc de large, environ un bloc et demi à deux de haut
+    /// Hauteur des flammes : un bloc de large, environ deux blocs de haut
     #[test]
     fn flames_rise_about_two_blocks() {
         let mut tops = Vec::new();
         for k in 0..VARIANTS {
             let mut v = Variant::new(k);
-            for _ in 0..200 {
+            for _ in 0..150 {
                 v.simulate();
                 let top = (1..H).rev().find(|&y| (0..W * D).any(|i| v.shown[y * W * D + i] >= THRESHOLD)).unwrap_or(0);
                 tops.push(top);
@@ -513,16 +734,47 @@ mod tests {
         }
         let mean = tops.iter().sum::<usize>() as f32 / tops.len() as f32;
         println!("sommet moyen des flammes : {mean:.1} cellules");
-        assert!((4.0..=12.0).contains(&mean), "{mean}");
+        assert!((20.0..=44.0).contains(&mean), "{mean}");
     }
 
     #[test]
-    fn meshes_fit_and_only_outer_faces() {
-        let mut out = Vec::new();
+    fn meshes_fit_and_coarse_is_lighter() {
+        let (mut fine, mut coarse) = (Vec::new(), Vec::new());
         for k in 0..VARIANTS {
             let v = Variant::new(k);
-            v.mesh(&mut out);
-            assert!(!out.is_empty() && out.len() / 4 < MAX_FACES, "{}", out.len() / 4);
+            v.mesh(&mut fine, &mut coarse);
+            println!("variante {k} : {} faces fines, {} lointaines", fine.len() / 4, coarse.len() / 4);
+            assert!(!fine.is_empty() && fine.len() / 4 < MAX_FINE_FACES);
+            assert!(!coarse.is_empty() && coarse.len() / 4 < MAX_COARSE_FACES);
+            assert!(coarse.len() * 4 < fine.len());
         }
+    }
+
+    /// Coût d'un pas de simulation et de maillage des variantes (à lancer en release)
+    #[test]
+    fn simulation_cost() {
+        let mut variants: Vec<Variant> = (0..VARIANTS).map(Variant::new).collect();
+        let (mut fine, mut coarse) = (Vec::new(), Vec::new());
+        let start = std::time::Instant::now();
+        for _ in 0..30 {
+            for v in &mut variants {
+                v.simulate();
+                v.mesh(&mut fine, &mut coarse);
+            }
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / 30.0;
+        println!("un pas des {VARIANTS} variantes : {ms:.2} ms, soit {:.2} ms par image (une variante par pas)", ms / VARIANTS as f64);
+    }
+
+    #[test]
+    fn fire_lights_fill_only_free_slots() {
+        let mut visual = FireVisual::new();
+        visual.lights = vec![[[1.0, 2.0, 3.0, 4.0], [0.5, 0.2, 0.1, 0.0]]; 3];
+        let mut uniform = [[0.0; 4]; 8];
+        uniform[0] = [9.0, 9.0, 9.0, 5.0];
+        visual.add_lights(&mut uniform);
+        assert_eq!(uniform[0], [9.0, 9.0, 9.0, 5.0]);
+        assert_eq!(uniform[2], [1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(uniform[6], [1.0, 2.0, 3.0, 4.0]);
     }
 }
