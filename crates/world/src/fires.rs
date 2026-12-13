@@ -31,7 +31,7 @@ const SPREAD_PLANT: f32 = 0.6;
 const SPREAD_LEAVES: f32 = 0.35;
 const SPREAD_WOOD: f32 = 0.12;
 /// L'herbe rase : peu, pour qu'un feu de prairie s'éteigne de lui-même
-const SPREAD_GRASS: f32 = 0.025;
+const SPREAD_GRASS: f32 = 0.012;
 /// Facteur pour un voisin collé par une arête ou un coin (plus loin)
 const DIAGONAL_FACTOR: f32 = 0.45;
 /// Facteur pour un voisin au-dessus (les flammes montent) et en dessous

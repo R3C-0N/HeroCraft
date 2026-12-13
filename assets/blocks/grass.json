@@ -8,5 +8,5 @@
   "texture_tint": "#73c754",
   "sound": "grass",
   "drop": "dirt",
-  "burn": {"seconds": 4, "becomes": "ash"}
+  "burn": {"seconds": 10, "becomes": "ash"}
 }
