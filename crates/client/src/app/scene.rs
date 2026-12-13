@@ -435,18 +435,20 @@ impl App {
             .filter(|_| camera.view_mode() == camera::CameraViewMode::ThirdPerson && (local_morph.hero || local_morph.shape.is_some()))
         {
             state.set_hero_sheet(&legend.appearance);
-            let figure = hero_figure.get(&legend.appearance);
-            let mut pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
-            pose.glow = local_morph.glow;
-            // L'armure portée et l'objet tenu, le bras qui le tient levé vers l'avant
+            // L'armure portée et l'objet tenu, le bras qui le tient levé vers l'avant ; le corps
+            // plaque sous l'armure ses cheveux et sa barbe
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
             let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
+            let cover = outfit.cover();
+            let figure = hero_figure.get_covered(&legend.appearance, cover);
+            let mut pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
+            pose.glow = local_morph.glow;
             outfit.raise_holding_arm(&mut pose);
             skill_play.layer_swing(&mut pose, crate::equipment_models::HOLD_RAISE, figure.units_per_block(&legend.appearance));
             if let Some((form, s)) = &local_morph.shape {
                 silhouette(frame, form, *s, &legend.appearance, figure, &pose, camera.player_pos, camera.player_yaw);
             } else {
-                let key = legend.appearance.sheet_key();
+                let key = cover.key(&legend.appearance);
                 if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
                     hero_model::push_figure_skinned(
                         frame,
@@ -497,13 +499,14 @@ impl App {
             camera.view_mode() == camera::CameraViewMode::FirstPerson && !camera.is_dead && local_morph.hero && local_morph.shape.is_none()
         }) {
             state.set_hero_sheet(&legend.appearance);
-            let figure = hero_figure.get(&legend.appearance);
-            let mut pose = hero_model::FigurePose { swing: hero_gait.swing(), ..hero_model::FigurePose::default() };
-            first_person_body::crouch(figure, &mut pose, camera.crouch_blend());
-            let handle = state.villager_gpu_mesh(&legend.appearance.sheet_key(), figure);
             // L'armure portée ; l'objet tenu et les bras levés passent par les bras devant l'œil
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
             let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
+            let cover = outfit.cover();
+            let figure = hero_figure.get_covered(&legend.appearance, cover);
+            let mut pose = hero_model::FigurePose { swing: hero_gait.swing(), ..hero_model::FigurePose::default() };
+            first_person_body::crouch(figure, &mut pose, camera.crouch_blend());
+            let handle = state.villager_gpu_mesh(&cover.key(&legend.appearance), figure);
             let arms = skill_play.local_play().is_none() && outfit.held.is_none();
             first_person_body::push_body(
                 frame,
@@ -556,7 +559,8 @@ impl App {
             .filter(|_| camera.view_mode() == camera::CameraViewMode::FirstPerson && skill_play.local_play().is_some())
         {
             state.set_hero_sheet(&legend.appearance);
-            let figure = hero_figure.get(&legend.appearance);
+            let figure =
+                hero_figure.get_covered(&legend.appearance, crate::equipment_models::Outfit::new(ui_state.inventory.worn(), None).cover());
             let pose = skill_play.hero_pose(0.0, figure.units_per_block(&legend.appearance));
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
             let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
@@ -584,7 +588,8 @@ impl App {
             // temps d'un coup
             let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
             let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
-            let figure = hero_figure.get(&legend.appearance);
+            let figure =
+                hero_figure.get_covered(&legend.appearance, crate::equipment_models::Outfit::new(ui_state.inventory.worn(), None).cover());
             // Le balancement des pas et le recul du dernier coup
             let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
             let mut pose = hero_model::FigurePose::default();

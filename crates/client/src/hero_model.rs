@@ -619,8 +619,35 @@ pub(crate) fn proportions(cfg: &Appearance) -> (f32, f32, f32, f32) {
     (ratio(m.tete), ratio(m.torse), ratio(m.bras), ratio(m.jambes))
 }
 
+/// Ce que l'armure portée recouvre : le volume des cheveux et de la barbe qui passerait au travers
+/// y est aplati ou retiré
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Cover {
+    /// Un casque : cheveux plaqués sur le crâne, barbe et mèches tombantes plaquées et coupées au
+    /// menton
+    pub head: bool,
+    /// Un plastron ou un col : barbe et mèches tombantes coupées au menton
+    pub chest: bool,
+}
+
+impl Cover {
+    /// Clé du corps de l'apparence `cfg` sous cette armure
+    pub(crate) fn key(self, cfg: &Appearance) -> String {
+        let key = cfg.sheet_key();
+        if self == Cover::default() { key } else { format!("{key}|couvert{}{}", self.head as u8, self.chest as u8) }
+    }
+}
+
+/// Épaisseur des cheveux et de la barbe plaqués sous un casque
+const PLAQUE: f32 = 0.1;
+
 /// Le corps du héros pour l'apparence `cfg`, en relief sur sa planche peinte `sheet`
 pub(crate) fn figure(cfg: &Appearance, sheet: &Sheet) -> Figure {
+    figure_covered(cfg, sheet, Cover::default())
+}
+
+/// Comme `figure`, sous l'armure qui couvre `cover`
+pub(crate) fn figure_covered(cfg: &Appearance, sheet: &Sheet, cover: Cover) -> Figure {
     let m = atlas().mods_de(cfg);
     let (k, sx, ab, lj) = proportions(cfg);
     let legs = 12.0 * lj;
@@ -673,6 +700,7 @@ pub(crate) fn figure(cfg: &Appearance, sheet: &Sheet) -> Figure {
         (Bone::LeftLeg, leg(Bone::LeftShin), 2.0, 0.0, vec3(4.0, legs, 4.0), [4.0, 12.0, 4.0], (16.0, 48.0), (0.0, 48.0), RELIEF_CORPS),
     ];
     for (bone, joints, cx, bottom, size, pat, (u1, v1), (u2, v2), t) in membres {
+        let t = if bone == Bone::Head && cover.head { PLAQUE } else { t };
         let bends = !joints.is_empty();
         piece(bone, joints, &|q| {
             let faces = boite(cx, bottom, size, pat, u1, v1, 0.0);
@@ -681,18 +709,22 @@ pub(crate) fn figure(cfg: &Appearance, sheet: &Sheet) -> Figure {
             } else {
                 q.extend(faces);
             }
-            relief(q, sheet, cx, bottom, size, pat, u2, v2, t, t == RELIEF_TETE);
+            relief(q, sheet, cx, bottom, size, pat, u2, v2, t, bone == Bone::Head);
         });
     }
 
     let mouth = shoulders + 4.0 * k;
     let front = 4.0 * k + 0.05;
     let back = 4.0 * sx;
+    // Sous un casque, barbe et mèches se plaquent sur la tête ; sous un casque, un plastron ou un
+    // col, elles s'arrêtent au menton (les quatre premiers rangs) au lieu de tomber sur l'armure
+    let (thick, gap) = if cover.head { (PLAQUE, PLAQUE / 2.0) } else { (1.0, 0.5) };
+    let rows = if cover.head || cover.chest { 4 } else { 8 };
     piece(Bone::Head, vec![], &|q| {
         // Barbe : couvre le bas du visage et tombe sous le menton
-        extrude(q, sheet, (0, 0, 8, 8), vec3(-4.0 * k, mouth, front + 0.5), Vec3::X * k, Vec3::NEG_Y * k, Vec3::Z, false);
+        extrude(q, sheet, (0, 0, 8, rows), vec3(-4.0 * k, mouth, front + gap), Vec3::X * k, Vec3::NEG_Y * k, Vec3::Z * thick, false);
         // Cheveux tombants : derrière la tête, vus de dos
-        extrude(q, sheet, (24, 0, 8, 8), vec3(4.0 * k, mouth, -front - 0.5), Vec3::NEG_X * k, Vec3::NEG_Y * k, Vec3::Z, false);
+        extrude(q, sheet, (24, 0, 8, rows), vec3(4.0 * k, mouth, -front - gap), Vec3::NEG_X * k, Vec3::NEG_Y * k, Vec3::Z * thick, false);
         // Appendice crânien : plan dressé sur le crâne, les deux côtés dans la même case ; son
         // rang peint le plus bas s'enfonce un peu dans la chevelure
         let empty = (0..8).rev().take_while(|&j| (0..8).all(|i| !peint(sheet, 32 + i, j))).count();
@@ -749,10 +781,15 @@ pub(crate) struct FigureCache {
 
 impl FigureCache {
     pub(crate) fn get(&mut self, cfg: &Appearance) -> &Figure {
-        let key = cfg.sheet_key();
+        self.get_covered(cfg, Cover::default())
+    }
+
+    /// Le corps de `cfg` sous l'armure qui couvre `cover`
+    pub(crate) fn get_covered(&mut self, cfg: &Appearance, cover: Cover) -> &Figure {
+        let key = cover.key(cfg);
         if self.entry.as_ref().is_none_or(|(k, _)| *k != key) {
             let sheet = paint(cfg);
-            self.entry = Some((key, figure(cfg, &sheet)));
+            self.entry = Some((key, figure_covered(cfg, &sheet, cover)));
         }
         &self.entry.as_ref().expect("figure posée juste au-dessus").1
     }
