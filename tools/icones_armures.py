@@ -11,9 +11,8 @@ Lettres des modèles : `.` vide, `x` mailles, `s` écailles, `m` plaque (ombrée
 `l` clair, `w` éclat, `d` ombre, `o` contour, `b`/`B` cuir clair/sombre, `f` creux (visage, col).
 Le contour d'un texel autour de la silhouette est ajouté seul.
 
-Essai : seulement les pièces de fer pour l'instant.
-    python3 tools/icones_armures.py              # écrit assets/items/icones/iron*.png
-    python3 tools/icones_armures.py planche.png  # et une planche agrandie pour comparer
+    python3 tools/icones_armures.py              # écrit les icônes de toutes les armures
+    python3 tools/icones_armures.py planche.png  # et une planche : un matériau par ligne, un poids par colonne
 """
 import sys
 from pathlib import Path
