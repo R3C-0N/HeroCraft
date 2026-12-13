@@ -1220,6 +1220,7 @@ impl App {
             block_interaction,
             lod_manager,
             solo_fires,
+            debug,
             ..
         } = self;
         // Commandes de test (`HEROCRAFT_COMMANDES=fichier`) : les lignes déposées dans
@@ -1231,6 +1232,23 @@ impl App {
             for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
                 ui_state.chat.inject(line.to_string());
             }
+        }
+        // Essais en cours : ce qu'ils demandent, ce qu'ils disent
+        for action in debug.take_actions() {
+            match action {
+                crate::debug_run::DebugAction::Ignite { radius } => {
+                    let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                    if let Some(feet) = geometry.block_at_point(camera.player_pos.as_dvec3()) {
+                        let start = Instant::now();
+                        let lit = solo_fires.ignite_area(generator, lod_manager.terrain_edits(), feet, radius);
+                        debug.ignited(lit, start.elapsed());
+                    }
+                }
+                crate::debug_run::DebugAction::Extinguish => solo_fires.clear(),
+            }
+        }
+        for reply in debug.take_replies() {
+            ui_state.chat.info(reply);
         }
         // Captures écrites depuis l'image précédente
         for path in crate::capture::take_saved() {
@@ -1251,6 +1269,12 @@ impl App {
                     .find(|a| !a.eq_ignore_ascii_case("ui"))
                     .map_or_else(crate::capture::timestamp_name, str::to_string);
                 state.capture_requests.push(crate::capture::CaptureRequest { path: crate::capture::path_for(&name), with_ui });
+                continue;
+            }
+            // Essais en jeu, avec les triches (`/debug`)
+            if line.starts_with("/debug") && ui_state.rules.cheats {
+                ui_state.chat.echo(&line);
+                debug.command(&line, net.is_none());
                 continue;
             }
             // Essais, avec les triches : le feu au bloc visé, ou sous les pieds du joueur
@@ -1418,6 +1442,9 @@ impl App {
             }
             self.ui_state.set_hitch(total_ms);
         }
+        let fires = self.net.as_ref().map_or_else(|| self.solo_fires.len(), |client| client.fires().len());
+        let facts = crate::debug_run::FrameFacts { fires, drawn: self.fire_visual.drawn(), triangles: self.fire_visual.triangles() };
+        self.debug.after_frame(dt, &record, facts);
         if let Some(b) = self.bench.as_mut() {
             let shown = if self.net.is_none() { self.solo_creatures.creatures().len() } else { self.creature_views.len() };
             if b.after_frame(dt, &record, shown, creature_vertices) {

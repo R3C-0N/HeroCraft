@@ -10,8 +10,9 @@
 //! Pour rester léger : la simulation ne parcourt, couche par couche, que la boîte qui entoure la
 //! chaleur de la couche du dessous, et coupe toute chaleur sous le seuil visible ; le bruit est
 //! tiré sur une grille quatre fois plus lâche. Chaque variante est maillée en ne gardant que les
-//! faces qui donnent sur l'extérieur, en sommets de 8 octets, et en deux finesses : au texel
-//! près pour les feux proches, au quart de bloc pour les lointains. Chaque feu du monde en est
+//! faces qui donnent sur l'extérieur, en sommets de 8 octets, et en trois finesses : au texel
+//! près pour les feux proches, au huitième puis au quart de bloc plus loin. Les feux hors du
+//! champ de vision ne sont pas envoyés. Chaque feu du monde en est
 //! une copie instanciée (variante et quart de tour tirés de sa position), posée dans le repère
 //! de son bloc, grandie ou rapetissée selon sa taille. Le GPU fait une requête par variante et
 //! par finesse, quel que soit le nombre de feux.
@@ -21,7 +22,7 @@
 
 use std::ops::Range;
 
-use glam::{DVec3, Vec3};
+use glam::{DVec3, Mat4, Vec3, Vec4};
 use herocraft_common::FireState;
 use herocraft_world::{BlockGeometry, BlockPos};
 
@@ -45,21 +46,24 @@ const NOISE_STEP: usize = 4;
 const NW: usize = W / NOISE_STEP + 1;
 const ND: usize = D / NOISE_STEP + 1;
 const NH: usize = H / NOISE_STEP + 1;
-/// Côté d'une cellule du maillage lointain, en cellules
-const COARSE: usize = 4;
 /// Chaleur au plus fort (37 couleurs, comme le feu de Doom)
 const MAX_HEAT: f32 = 36.0;
 /// Pas de simulation par seconde
 const SIM_HZ: f32 = 15.0;
-/// Faces au plus dans le maillage fin et dans le lointain d'une variante
-const MAX_FINE_FACES: usize = 16_000;
-const MAX_COARSE_FACES: usize = 2_000;
+/// Finesses des maillages : côté d'un cube (en cellules), faces au plus par variante, et distance
+/// (en blocs) jusqu'où un feu est dessiné avec
+const LODS: [(usize, usize, f64); 3] = [(1, 16_000, 14.0), (2, 6_000, 36.0), (4, 2_000, DRAW_DISTANCE_BLOCKS)];
+const LOD_COUNT: usize = LODS.len();
+/// Maillages : un par finesse et par variante (`lod * VARIANTS + variante`)
+const MESHES: usize = LOD_COUNT * VARIANTS;
+/// Faces au plus dans un maillage (le plus fin)
+const MAX_FACES: usize = LODS[0].1;
 /// Feux dessinés au plus
-const MAX_INSTANCES: usize = 4096;
-/// Au-delà, en blocs, un feu n'est pas dessiné ; au-delà de `FINE_DISTANCE_BLOCKS`, il l'est en
-/// gros cubes
+const MAX_INSTANCES: usize = 16_384;
+/// Au-delà, en blocs, un feu n'est pas dessiné
 const DRAW_DISTANCE_BLOCKS: f64 = 192.0;
-const FINE_DISTANCE_BLOCKS: f64 = 28.0;
+/// Rayon d'un feu autour du milieu de ses flammes, en blocs, pour savoir s'il est dans le champ
+const CULL_RADIUS_BLOCKS: f32 = 2.0;
 /// Côté, en blocs, des paquets de feux qui font une seule lumière
 const LIGHT_CLUSTER_BLOCKS: f64 = 6.0;
 /// Portée de la lumière d'un feu seul, et en plus par feu du paquet (racine), en blocs
@@ -273,8 +277,9 @@ impl Variant {
         }
     }
 
-    /// Les deux maillages de la variante : fin (une cellule par cube) et lointain
-    fn mesh(&self, fine: &mut Vec<FireVertex>, coarse: &mut Vec<FireVertex>) {
+    /// Les maillages de la variante, un par finesse : au texel (une cellule par cube), puis en
+    /// cubes de plus en plus gros
+    fn mesh(&self, out: &mut [Vec<FireVertex>]) {
         let palette = palette();
         let at = |x: i32, y: i32, z: i32| -> f32 {
             if (0..W as i32).contains(&x) && (0..D as i32).contains(&z) && (1..H as i32).contains(&y) {
@@ -283,25 +288,30 @@ impl Variant {
                 0.0
             }
         };
-        build_mesh(fine, MAX_FINE_FACES, (W, H, D), 1, at, &palette);
-        // Lointain : chaque gros cube prend la chaleur moyenne de ses cellules visibles, s'il en a
-        // assez
-        let coarse_heat = |x: i32, y: i32, z: i32| -> f32 {
-            let (mut sum, mut n) = (0.0, 0);
-            for dy in 0..COARSE as i32 {
-                for dz in 0..COARSE as i32 {
-                    for dx in 0..COARSE as i32 {
-                        let h = at(x * COARSE as i32 + dx, y * COARSE as i32 + dy + 1, z * COARSE as i32 + dz);
-                        if h >= THRESHOLD {
-                            sum += h;
-                            n += 1;
+        for (mesh, &(size, max_faces, _)) in out.iter_mut().zip(&LODS) {
+            if size == 1 {
+                build_mesh(mesh, max_faces, (W, H, D), 1, at, &palette);
+                continue;
+            }
+            // Chaque gros cube prend la chaleur moyenne de ses cellules visibles, s'il en a assez
+            let n = size as i32;
+            let heat = |x: i32, y: i32, z: i32| -> f32 {
+                let (mut sum, mut count) = (0.0, 0);
+                for dy in 0..n {
+                    for dz in 0..n {
+                        for dx in 0..n {
+                            let h = at(x * n + dx, y * n + dy + 1, z * n + dz);
+                            if h >= THRESHOLD {
+                                sum += h;
+                                count += 1;
+                            }
                         }
                     }
                 }
-            }
-            if n * 3 >= COARSE * COARSE * COARSE { sum / n as f32 } else { 0.0 }
-        };
-        build_mesh(coarse, MAX_COARSE_FACES, (W / COARSE, H / COARSE, D / COARSE), COARSE as u8, coarse_heat, &palette);
+                if count * 3 >= size * size * size { sum / count as f32 } else { 0.0 }
+            };
+            build_mesh(mesh, max_faces, (W / size, H / size, D / size), size as u8, heat, &palette);
+        }
     }
 }
 
@@ -373,6 +383,24 @@ const FACES: [Face; 6] = [
     Face { dir: [0, 0, -1], corners: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
 ];
 
+/// Remaille la variante `k` dans toutes les finesses
+fn mesh_variant(meshes: &mut [Vec<FireVertex>], dirty: &mut [bool], variant: &Variant, k: usize) {
+    let mut own: Vec<Vec<FireVertex>> = (0..LOD_COUNT).map(|lod| std::mem::take(&mut meshes[lod * VARIANTS + k])).collect();
+    variant.mesh(&mut own);
+    for (lod, mesh) in own.into_iter().enumerate() {
+        meshes[lod * VARIANTS + k] = mesh;
+        dirty[lod * VARIANTS + k] = true;
+    }
+}
+
+/// Plans du champ de vision (gauche, droite, bas, haut, proche) : un point `p` est du bon côté
+/// d'un plan `n` si `n.xyz · p + n.w >= 0`
+fn frustum_planes(view_proj: Mat4) -> [Vec4; 5] {
+    let (r0, r1, r3) = (view_proj.row(0), view_proj.row(1), view_proj.row(3));
+    let r2 = view_proj.row(2);
+    [r3 + r0, r3 - r0, r3 + r1, r3 - r1, r2].map(|p| p / p.truncate().length().max(1e-12))
+}
+
 /// Du noir au blanc par le rouge, l'orange et le jaune : la couleur de chaque chaleur
 fn palette() -> [[f32; 3]; 37] {
     const STOPS: [(f32, [f32; 3]); 6] = [
@@ -417,17 +445,15 @@ type LightCell = (u8, i64, i64, i64);
 /// lumières
 pub(crate) struct FireVisual {
     variants: Vec<Variant>,
-    /// Maillages fins puis lointains, une paire par variante
-    fine: Vec<Vec<FireVertex>>,
-    coarse: Vec<Vec<FireVertex>>,
-    /// Maillages pas encore envoyés au GPU (fins puis lointains) : ils partent quand ils servent
+    /// Maillages des variantes, par finesse puis par variante
+    meshes: Vec<Vec<FireVertex>>,
+    /// Maillages pas encore envoyés au GPU : ils partent quand ils servent
     dirty: Vec<bool>,
     /// Prochaine variante à avancer : une par pas, pour étaler le calcul sur les images
     next: usize,
     instances: Vec<FireInstance>,
-    /// Copies de chaque variante, en fin puis en lointain
-    fine_ranges: Vec<Range<u32>>,
-    coarse_ranges: Vec<Range<u32>>,
+    /// Copies de chaque maillage dans `instances`
+    ranges: Vec<Range<u32>>,
     /// Lumières des feux les plus forts près de l'œil : position et portée, couleur et force
     lights: Vec<[[f32; 4]; 2]>,
     clock: f32,
@@ -437,32 +463,41 @@ pub(crate) struct FireVisual {
 impl FireVisual {
     pub(crate) fn new() -> Self {
         let variants: Vec<Variant> = (0..VARIANTS).map(Variant::new).collect();
-        let (mut fine, mut coarse) = (vec![Vec::new(); VARIANTS], vec![Vec::new(); VARIANTS]);
-        for ((v, f), c) in variants.iter().zip(fine.iter_mut()).zip(coarse.iter_mut()) {
-            v.mesh(f, c);
-        }
-        Self {
-            variants,
-            fine,
-            coarse,
-            dirty: vec![true; VARIANTS * 2],
+        let mut visual = Self {
+            variants: Vec::new(),
+            meshes: vec![Vec::new(); MESHES],
+            dirty: vec![true; MESHES],
             next: 0,
             instances: Vec::new(),
-            fine_ranges: vec![0..0; VARIANTS],
-            coarse_ranges: vec![0..0; VARIANTS],
+            ranges: vec![0..0; MESHES],
             lights: Vec::new(),
             clock: 0.0,
             time: 0.0,
+        };
+        for (k, v) in variants.iter().enumerate() {
+            mesh_variant(&mut visual.meshes, &mut visual.dirty, v, k);
         }
+        visual.variants = variants;
+        visual
     }
 
-    /// Avance les flammes, place une copie par feu proche de l'œil et en tire les lumières. Sans
-    /// feu, rien ne tourne.
-    pub(crate) fn update(&mut self, dt: f32, fires: &[FireState], geometry: &BlockGeometry, eye: Vec3) {
+    /// Feux dessinés à cette image, par finesse (du plus fin au plus grossier)
+    pub(crate) fn drawn(&self) -> [usize; LOD_COUNT] {
+        std::array::from_fn(|lod| self.ranges[lod * VARIANTS..(lod + 1) * VARIANTS].iter().map(|r| r.len()).sum())
+    }
+
+    /// Triangles envoyés au GPU à cette image
+    pub(crate) fn triangles(&self) -> usize {
+        self.ranges.iter().zip(&self.meshes).map(|(r, m)| r.len() * m.len() / 2).sum()
+    }
+
+    /// Avance les flammes, place une copie par feu proche de l'œil et dans le champ de
+    /// `view_proj` (s'il est donné), et en tire les lumières. Sans feu, rien ne tourne.
+    pub(crate) fn update(&mut self, dt: f32, fires: &[FireState], geometry: &BlockGeometry, eye: Vec3, view_proj: Option<Mat4>) {
         herocraft_common::prof_scope!("feux::flammes");
         self.instances.clear();
         self.lights.clear();
-        self.fine_ranges.iter_mut().chain(self.coarse_ranges.iter_mut()).for_each(|r| *r = 0..0);
+        self.ranges.iter_mut().for_each(|r| *r = 0..0);
         if fires.is_empty() {
             return;
         }
@@ -476,13 +511,12 @@ impl FireVisual {
             let k = self.next;
             self.next = (k + 1) % VARIANTS;
             self.variants[k].simulate();
-            self.variants[k].mesh(&mut self.fine[k], &mut self.coarse[k]);
-            self.dirty[k] = true;
-            self.dirty[VARIANTS + k] = true;
+            mesh_variant(&mut self.meshes, &mut self.dirty, &self.variants[k], k);
         }
+        let planes = view_proj.map(frustum_planes);
         let eye = eye.as_dvec3();
         let block = geometry.block_height;
-        let mut grouped: Vec<Vec<FireInstance>> = vec![Vec::new(); VARIANTS * 2];
+        let mut grouped: Vec<Vec<FireInstance>> = vec![Vec::new(); MESHES];
         // Par case de LIGHT_CLUSTER_BLOCKS : somme des positions, des niveaux et nombre de feux
         let mut clusters: std::collections::HashMap<LightCell, (DVec3, f32, u32)> = std::collections::HashMap::new();
         let mut count = 0;
@@ -497,7 +531,7 @@ impl FireVisual {
                 continue;
             }
             let level = fire.level as f32 / 255.0;
-            // Lumière : les feux voisins font une seule lumière, au milieu de leurs flammes
+            // Lumière (avant le tri du champ de vision : un feu derrière soi éclaire quand même) : les feux voisins font une seule lumière, au milieu de leurs flammes
             let c = LIGHT_CLUSTER_BLOCKS;
             let key =
                 (pos.face as u8, (pos.x as f64 / c).floor() as i64, (pos.y as f64 / c).floor() as i64, (pos.z as f64 / c).floor() as i64);
@@ -506,6 +540,12 @@ impl FireVisual {
             entry.1 += level;
             entry.2 += 1;
 
+            // Hors du champ de vision : pas dessiné
+            let middle = at(0.5, 1.0, 0.5).as_vec3();
+            let radius = CULL_RADIUS_BLOCKS * block as f32;
+            if planes.as_ref().is_some_and(|planes| planes.iter().any(|p| p.truncate().dot(middle) + p.w < -radius)) {
+                continue;
+            }
             let cell = |a: DVec3, b: DVec3| ((b - a) / CELLS_PER_BLOCK).as_vec3();
             let ax = cell(at(0.0, 0.0, 0.5), at(1.0, 0.0, 0.5));
             let ay = cell(origin, at(0.5, 1.0, 0.5));
@@ -520,8 +560,8 @@ impl FireVisual {
             };
             // Le maillage part du coin de la grille : on recule d'une demi-grille le long de x et z
             let o = origin.as_vec3() - ax * (W as f32 / 2.0) - az * (D as f32 / 2.0);
-            let lod = if distance <= FINE_DISTANCE_BLOCKS { 0 } else { VARIANTS };
-            grouped[lod + h as usize % VARIANTS].push(FireInstance {
+            let lod = LODS.iter().position(|l| distance <= l.2).unwrap_or(LOD_COUNT - 1);
+            grouped[lod * VARIANTS + h as usize % VARIANTS].push(FireInstance {
                 origin: [o.x, o.y, o.z, level],
                 axis_x: ax.extend(0.0).to_array(),
                 axis_y: ay.extend(0.0).to_array(),
@@ -532,12 +572,7 @@ impl FireVisual {
         for (k, group) in grouped.into_iter().enumerate() {
             let start = self.instances.len() as u32;
             self.instances.extend(group);
-            let range = start..self.instances.len() as u32;
-            if k < VARIANTS {
-                self.fine_ranges[k] = range;
-            } else {
-                self.coarse_ranges[k - VARIANTS] = range;
-            }
+            self.ranges[k] = start..self.instances.len() as u32;
         }
         // Les paquets les plus forts vus de l'œil, qui vacillent un peu chacun à son rythme
         let mut lights: Vec<(f64, [[f32; 4]; 2])> = clusters
@@ -634,9 +669,9 @@ impl FireRenderer {
             bind_group_layouts: &[Some(scene_layout)],
             immediate_size: 0,
         });
-        let vertices = (0..VARIANTS * 2)
+        let vertices = (0..MESHES)
             .map(|k| {
-                let faces = if k < VARIANTS { MAX_FINE_FACES } else { MAX_COARSE_FACES };
+                let faces = LODS[k / VARIANTS].1;
                 device.create_buffer(&wgpu::BufferDescriptor {
                     label: Some("Fire Vertices"),
                     size: (faces * 4 * std::mem::size_of::<FireVertex>()) as wgpu::BufferAddress,
@@ -646,7 +681,7 @@ impl FireRenderer {
             })
             .collect();
         // Deux triangles par face, les mêmes pour toutes les variantes
-        let quads: Vec<u32> = (0..MAX_FINE_FACES as u32).flat_map(|q| [0, 1, 2, 0, 2, 3].map(|i| q * 4 + i)).collect();
+        let quads: Vec<u32> = (0..MAX_FACES as u32).flat_map(|q| [0, 1, 2, 0, 2, 3].map(|i| q * 4 + i)).collect();
         let indices = wgpu::util::DeviceExt::create_buffer_init(
             device,
             &wgpu::util::BufferInitDescriptor {
@@ -665,10 +700,10 @@ impl FireRenderer {
             pipeline: create_pipeline(device, &layout, target),
             layout,
             vertices,
-            faces: vec![0; VARIANTS * 2],
+            faces: vec![0; MESHES],
             indices,
             instances,
-            ranges: vec![0..0; VARIANTS * 2],
+            ranges: vec![0..0; MESHES],
         }
     }
 
@@ -678,14 +713,14 @@ impl FireRenderer {
 
     pub(crate) fn update(&mut self, queue: &wgpu::Queue, visual: &mut FireVisual) {
         self.ranges.clear();
-        self.ranges.extend(visual.fine_ranges.iter().chain(&visual.coarse_ranges).cloned());
+        self.ranges.extend(visual.ranges.iter().cloned());
         if visual.instances.is_empty() {
             return;
         }
         queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&visual.instances));
         // Seuls les maillages changés qui servent à cette image partent vers le GPU ; les autres
         // attendent d'en avoir besoin
-        for (k, mesh) in visual.fine.iter().chain(&visual.coarse).enumerate() {
+        for (k, mesh) in visual.meshes.iter().enumerate() {
             if !visual.dirty[k] || self.ranges[k].is_empty() {
                 continue;
             }
@@ -739,14 +774,18 @@ mod tests {
 
     #[test]
     fn meshes_fit_and_coarse_is_lighter() {
-        let (mut fine, mut coarse) = (Vec::new(), Vec::new());
+        let mut meshes = vec![Vec::new(); LOD_COUNT];
         for k in 0..VARIANTS {
             let v = Variant::new(k);
-            v.mesh(&mut fine, &mut coarse);
-            println!("variante {k} : {} faces fines, {} lointaines", fine.len() / 4, coarse.len() / 4);
-            assert!(!fine.is_empty() && fine.len() / 4 < MAX_FINE_FACES);
-            assert!(!coarse.is_empty() && coarse.len() / 4 < MAX_COARSE_FACES);
-            assert!(coarse.len() * 4 < fine.len());
+            v.mesh(&mut meshes);
+            let faces: Vec<usize> = meshes.iter().map(|m| m.len() / 4).collect();
+            println!("variante {k} : faces par finesse {faces:?}");
+            for (lod, &n) in faces.iter().enumerate() {
+                assert!(n > 0 && n < LODS[lod].1, "{lod} : {n}");
+                if lod > 0 {
+                    assert!(n * 2 < faces[lod - 1]);
+                }
+            }
         }
     }
 
@@ -754,16 +793,55 @@ mod tests {
     #[test]
     fn simulation_cost() {
         let mut variants: Vec<Variant> = (0..VARIANTS).map(Variant::new).collect();
-        let (mut fine, mut coarse) = (Vec::new(), Vec::new());
+        let mut meshes = vec![Vec::new(); LOD_COUNT];
         let start = std::time::Instant::now();
         for _ in 0..30 {
             for v in &mut variants {
                 v.simulate();
-                v.mesh(&mut fine, &mut coarse);
+                v.mesh(&mut meshes);
             }
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / 30.0;
         println!("un pas des {VARIANTS} variantes : {ms:.2} ms, soit {:.2} ms par image (une variante par pas)", ms / VARIANTS as f64);
+    }
+
+    /// Un champ de feu de 60 blocs de rayon (`/debug feu 60`), vu du milieu : coût de la mise en
+    /// place des copies, et ce que le GPU reçoit avec et sans tri du champ de vision
+    #[test]
+    fn big_field_cost() {
+        use herocraft_common::PlanetFace;
+        let geometry = BlockGeometry::new(20_000.0);
+        let (cx, cy, cz) = (herocraft_world::FACE_BLOCKS / 2, 200, herocraft_world::FACE_BLOCKS / 2);
+        let mut fires = Vec::new();
+        for dz in -60..=60 {
+            for dx in -60..=60 {
+                if dx * dx + dz * dz <= 3600 {
+                    let pos = BlockPos::new(PlanetFace::PosZ, cx + dx, cy, cz + dz);
+                    fires.push(FireState { block: pos.into(), level: 255, lift: 16 });
+                }
+            }
+        }
+        let foot = geometry.corner(PlanetFace::PosZ, cx as f64, cy as f64 + 1.0, cz as f64);
+        let up = foot.normalize().as_vec3();
+        let eye = foot.as_vec3() + up * 1.6 * geometry.block_height as f32;
+        let ahead = up.any_orthonormal_vector();
+        let view_proj = Mat4::perspective_rh(70f32.to_radians(), 16.0 / 9.0, 0.01, 1e5) * Mat4::look_at_rh(eye, eye + ahead, up);
+        let mut visual = FireVisual::new();
+        for (name, cull) in [("sans tri", None), ("avec tri", Some(view_proj))] {
+            visual.update(0.0, &fires, &geometry, eye, cull);
+            let start = std::time::Instant::now();
+            for _ in 0..20 {
+                visual.update(1.0 / 60.0, &fires, &geometry, eye, cull);
+            }
+            let ms = start.elapsed().as_secs_f64() * 1000.0 / 20.0;
+            println!(
+                "{} feux, {name} : {ms:.2} ms par image, feux dessinés par finesse {:?}, {:.1} M triangles",
+                fires.len(),
+                visual.drawn(),
+                visual.triangles() as f64 / 1e6
+            );
+        }
+        assert!(visual.drawn().iter().sum::<usize>() < fires.len() / 2);
     }
 
     #[test]

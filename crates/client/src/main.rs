@@ -32,6 +32,7 @@ mod cinematic;
 mod collision;
 mod creature_render;
 mod creatures;
+mod debug_run;
 mod dropped_items;
 mod effects;
 mod equipment_models;
