@@ -654,6 +654,7 @@ impl App {
             tutorial,
             dropped_items,
             solo_fields,
+            first_person_sway,
             ..
         } = self;
         let mut terrain_edited = false;
@@ -780,6 +781,11 @@ impl App {
         if let Some(block) = block_interaction.take_hit() {
             audio.block_hit(audio::synth::Material::of(block), &ui_state.audio_settings);
         }
+        // L'objet tenu recule d'un coup sec quand son geste porte (bête frappée, bloc miné)
+        if skill_play.take_swing_impact() {
+            first_person_sway.kick(1.0);
+        }
+        first_person_sway.update(dt);
         if let Some(action) = action {
             for (pos, block, previous) in block_interaction.apply(action, camera, generator, lod_manager, &mut ui_state.inventory) {
                 block_sound(audio, Some(previous), block, 0.0, &ui_state.audio_settings);
