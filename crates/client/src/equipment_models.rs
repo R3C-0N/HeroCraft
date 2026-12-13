@@ -22,7 +22,7 @@ use herocraft_common::items::{ItemId, items};
 use serde::Deserialize;
 
 use crate::creatures::CreatureFrame;
-use crate::hero_model::{Bone, Figure, FigurePose, proportions};
+use crate::hero_model::{Bone, Cover, Figure, FigurePose, proportions};
 use crate::planet_mesh::PlanetVertex;
 
 /// Sous-dossiers des modèles
@@ -37,6 +37,9 @@ pub(crate) const HOLD_RAISE: f32 = 20.0 * std::f32::consts::PI / 180.0;
 pub(crate) const FIRST_PERSON_RAISE: f32 = 60.0 * std::f32::consts::PI / 180.0;
 /// Le poing du pantin (où passe la poignée), dans son repère
 const FIST: Vec3 = vec3(14.0, 13.0, 2.6);
+/// Hauteur du pantin au-dessus de laquelle une pièce du torse couvre la poitrine (un plastron, le
+/// col d'un casque) et pas seulement la taille (des jambières)
+const CHEST: f32 = 18.0;
 
 #[derive(Deserialize)]
 struct ModelFile {
@@ -121,6 +124,8 @@ pub(crate) struct ItemModel {
     upright: bool,
     /// Gantelet : masque les poignets de l'armure de torse
     gauntlet: bool,
+    /// Ce que la pièce recouvre du corps
+    cover: Cover,
 }
 
 /// Couleur `#rrggbb` en composantes de 0 à 1
@@ -194,7 +199,11 @@ impl ItemModel {
                 }
             }
         }
-        Ok(Self { parts, upright: file.upright != 0, gauntlet })
+        let cover = Cover {
+            head: parts.iter().any(|p| p.mount == Mount::Head),
+            chest: parts.iter().filter(|p| p.mount == Mount::Body).flat_map(|p| &p.quads).flat_map(|q| q.corners).any(|c| c.y > CHEST),
+        };
+        Ok(Self { parts, upright: file.upright != 0, gauntlet, cover })
     }
 
     #[cfg(test)]
@@ -267,6 +276,11 @@ impl Outfit {
     /// Les modèles des pièces `worn` et de l'objet `held`
     pub(crate) fn new(worn: impl IntoIterator<Item = ItemId>, held: Option<ItemId>) -> Self {
         Self { worn: worn.into_iter().filter_map(model).collect(), held: held.and_then(model) }
+    }
+
+    /// Ce que couvrent les pièces portées
+    pub(crate) fn cover(&self) -> Cover {
+        self.worn.iter().fold(Cover::default(), |c, m| Cover { head: c.head || m.cover.head, chest: c.chest || m.cover.chest })
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -414,6 +428,31 @@ mod tests {
 
     fn item(id: &str) -> ItemId {
         items().find(id).unwrap_or_else(|| panic!("objet {id} introuvable"))
+    }
+
+    #[test]
+    fn worn_armour_flattens_the_hair_and_the_beard_beneath_it() {
+        use crate::hero_model::figure_covered;
+        let outfit = Outfit::new([item("ironPlateHelmet"), item("ironPlateChestplate")], None);
+        assert_eq!(outfit.cover(), Cover { head: true, chest: true });
+        assert_eq!(Outfit::new([item("ironPlateLeggings")], None).cover(), Cover::default());
+        assert_eq!(Outfit::new([item("ironPlateChestplate")], None).cover(), Cover { head: false, chest: true });
+        // Une barbe épaisse et des cheveux tombants : rien ne dépasse plus du casque ni ne tombe
+        // sur le plastron
+        let mut cfg = atlas().defaut("nain");
+        cfg.retouch(true);
+        let sheet = paint(&cfg);
+        let bare = figure(&cfg, &sheet);
+        let covered = figure_covered(&cfg, &sheet, outfit.cover());
+        let head = |f: &Figure| -> Vec<Vec3> {
+            f.pieces.iter().filter(|p| p.bone == Bone::Head).flat_map(|p| p.quads.iter()).flat_map(|q| q.corners).collect()
+        };
+        let (k, ..) = proportions(&cfg);
+        let reach = |f: &Figure| head(f).iter().fold(0.0_f32, |m, p| m.max(p.z.abs()).max(p.x.abs()));
+        let low = |f: &Figure| head(f).iter().fold(f32::MAX, |m, p| m.min(p.y));
+        assert!(reach(&bare) > 4.0 * k + 0.5, "la barbe du nain dépasse du visage : {}", reach(&bare));
+        assert!(reach(&covered) <= 4.0 * k + 0.2, "la tête couverte va jusqu'à {}", reach(&covered));
+        assert!(low(&covered) >= low(&bare), "{} / {}", low(&covered), low(&bare));
     }
 
     #[test]
