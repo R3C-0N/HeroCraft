@@ -396,6 +396,7 @@ impl App {
     fn push_heroes(&mut self, frame: &mut creatures::CreatureFrame, anim_dt: f32, block: f32) -> hero_model::HeroAnchors {
         let Self {
             hero_gait,
+            head_turn,
             first_person_sway,
             camera,
             ui_state,
@@ -429,6 +430,10 @@ impl App {
             return hero_anchors;
         }
         let local_morph = skill_play.morph(None);
+        // Hors de la troisième personne, le corps repartira dans l'axe du regard
+        if camera.view_mode() != camera::CameraViewMode::ThirdPerson {
+            *head_turn = hero_model::HeadTurn::default();
+        }
         if let Some(legend) = ui_state
             .legend
             .as_ref()
@@ -445,8 +450,12 @@ impl App {
             pose.glow = local_morph.glow;
             outfit.raise_holding_arm(&mut pose);
             skill_play.layer_swing(&mut pose, crate::equipment_models::HOLD_RAISE, figure.units_per_block(&legend.appearance));
+            // La tête suit le regard ; le corps ne tourne que si elle va trop loin, en marchant ou
+            // pendant un geste
+            let body_yaw = head_turn.update(camera.player_yaw, hero_gait.walk(), skill_play.local_play().is_some(), anim_dt);
+            hero_model::HeadTurn::turn_head(&mut pose, camera.player_yaw, body_yaw);
             if let Some((form, s)) = &local_morph.shape {
-                silhouette(frame, form, *s, &legend.appearance, figure, &pose, camera.player_pos, camera.player_yaw);
+                silhouette(frame, form, *s, &legend.appearance, figure, &pose, camera.player_pos, body_yaw);
             } else {
                 let key = cover.key(&legend.appearance);
                 if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
@@ -456,15 +465,15 @@ impl App {
                         figure,
                         &handle,
                         camera.player_pos,
-                        camera.player_yaw,
+                        body_yaw,
                         &pose,
                         hero_model::HERO_TEXTURE,
                         block,
                     );
                 } else {
-                    hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+                    hero_model::push_hero_posed(frame, &legend.appearance, figure, camera.player_pos, body_yaw, &pose, block);
                 }
-                let place = hero_model::world_placement(&legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+                let place = hero_model::world_placement(&legend.appearance, figure, camera.player_pos, body_yaw, &pose, block);
                 crate::equipment_models::push_outfit(
                     frame,
                     &legend.appearance,
@@ -483,14 +492,14 @@ impl App {
                         &legend.appearance,
                         figure,
                         camera.player_pos,
-                        camera.player_yaw,
+                        body_yaw,
                         &pose,
                         slot,
                         block,
                     );
                 }
             }
-            hero_anchors = hero_model::HeroAnchors::posed(&legend.appearance, figure, camera.player_pos, camera.player_yaw, &pose, block);
+            hero_anchors = hero_model::HeroAnchors::posed(&legend.appearance, figure, camera.player_pos, body_yaw, &pose, block);
         }
         // À la première personne : le corps sans la tête, avec son armure, en retrait de l'œil,
         // penché quand on s'accroupit ; ses bras se cachent quand ceux du geste ou de l'objet tenu

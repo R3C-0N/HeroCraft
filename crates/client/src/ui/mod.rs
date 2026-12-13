@@ -948,10 +948,8 @@ impl UiState {
         herocraft_common::prof_scope!("ui::update_void_ui");
         let mut raw_input = std::mem::take(&mut self.raw_input);
         let ppp = self.scale_factor.max(0.1_f32);
-        raw_input.screen_rect = Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(self.screen_width / ppp, self.screen_height / ppp),
-        ));
+        raw_input.screen_rect =
+            Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.screen_width / ppp, self.screen_height / ppp)));
         self.ctx.set_pixels_per_point(ppp);
 
         let mut action: Option<UiAction> = None;

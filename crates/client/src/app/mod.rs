@@ -66,6 +66,8 @@ pub(crate) struct App {
     creature_animator: creatures::CreatureAnimator,
     villager_animator: villagers::VillagerAnimator,
     hero_gait: hero_model::HeroGait,
+    /// À la troisième personne, la tête tourne avant le corps
+    head_turn: hero_model::HeadTurn,
     /// Balancement et recul de l'objet tenu à la première personne
     first_person_sway: first_person_sway::FirstPersonSway,
     /// Démarche des héros des autres joueurs
@@ -335,6 +337,7 @@ impl App {
             creature_animator: creatures::CreatureAnimator::default(),
             villager_animator: villagers::VillagerAnimator::default(),
             hero_gait: hero_model::HeroGait::default(),
+            head_turn: hero_model::HeadTurn::default(),
             first_person_sway: first_person_sway::FirstPersonSway::default(),
             remote_gaits: std::collections::HashMap::new(),
             form_feet: std::collections::HashMap::new(),

@@ -190,11 +190,7 @@ impl VoidCreatorRenderer {
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         });
@@ -372,7 +368,15 @@ impl VoidCreatorRenderer {
         self.upload_texture_filtered(device, queue, key, width, height, rgba, false);
     }
 
-    pub(crate) fn upload_texture_linear(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, key: &str, width: u32, height: u32, rgba: &[u8]) {
+    pub(crate) fn upload_texture_linear(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        key: &str,
+        width: u32,
+        height: u32,
+        rgba: &[u8],
+    ) {
         self.upload_texture_filtered(device, queue, key, width, height, rgba, true);
     }
 
@@ -652,22 +656,26 @@ struct VoidPipelines {
 }
 
 fn create_pipelines(device: &wgpu::Device, layout: &wgpu::PipelineLayout, target: SceneTarget) -> VoidPipelines {
-    let shader = crate::shaders::create_shader_module(
-        device,
-        "Void Creator Shader",
-        include_str!("void_scene.wgsl"),
-        "void_scene.wgsl",
-    );
+    let shader = crate::shaders::create_shader_module(device, "Void Creator Shader", include_str!("void_scene.wgsl"), "void_scene.wgsl");
 
     let make_sky = |label, sample_count| {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(label),
             layout: Some(layout),
-            vertex: wgpu::VertexState { module: &shader, entry_point: Some("vs_void_sky"), buffers: &[], compilation_options: Default::default() },
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_void_sky"),
+                buffers: &[],
+                compilation_options: Default::default(),
+            },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
                 entry_point: Some("fs_void_sky"),
-                targets: &[Some(wgpu::ColorTargetState { format: target.format, blend: Some(wgpu::BlendState::REPLACE), write_mask: wgpu::ColorWrites::ALL })],
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: target.format,
+                    blend: Some(wgpu::BlendState::REPLACE),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
                 compilation_options: Default::default(),
             }),
             primitive: wgpu::PrimitiveState::default(),
@@ -717,14 +725,78 @@ fn create_pipelines(device: &wgpu::Device, layout: &wgpu::PipelineLayout, target
     let sc = target.sample_count;
     VoidPipelines {
         sky: make_sky("Void Sky Pipeline", sc),
-        opaque: make_mesh("Void Opaque Pipeline", "fs_void_mesh", Some(wgpu::BlendState::REPLACE), wgpu::ColorWrites::ALL, true, wgpu::CompareFunction::LessEqual, sc),
-        ethereal: make_mesh("Void Ethereal Flat Pipeline", "fs_void_ethereal", Some(wgpu::BlendState::ALPHA_BLENDING), wgpu::ColorWrites::ALL, false, wgpu::CompareFunction::LessEqual, sc),
-        ethereal_depth: make_mesh("Void Ethereal Depth Pipeline", "fs_void_depth", None, wgpu::ColorWrites::empty(), true, wgpu::CompareFunction::LessEqual, sc),
-        ethereal_front: make_mesh("Void Ethereal Front Pipeline", "fs_void_ethereal", Some(wgpu::BlendState::ALPHA_BLENDING), wgpu::ColorWrites::ALL, false, wgpu::CompareFunction::Equal, sc),
-        fx: make_mesh("Void Statue FX Pipeline", "fs_void_fx", Some(wgpu::BlendState::ALPHA_BLENDING), wgpu::ColorWrites::ALL, false, wgpu::CompareFunction::LessEqual, sc),
-        mirror_water: make_mesh("Void Mirror Water Pipeline", "fs_void_mirror_water", Some(wgpu::BlendState::ALPHA_BLENDING), wgpu::ColorWrites::ALL, false, wgpu::CompareFunction::LessEqual, sc),
-        portal: make_mesh("Void Portal Pipeline", "fs_void_portal", Some(wgpu::BlendState::ALPHA_BLENDING), wgpu::ColorWrites::ALL, true, wgpu::CompareFunction::LessEqual, sc),
+        opaque: make_mesh(
+            "Void Opaque Pipeline",
+            "fs_void_mesh",
+            Some(wgpu::BlendState::REPLACE),
+            wgpu::ColorWrites::ALL,
+            true,
+            wgpu::CompareFunction::LessEqual,
+            sc,
+        ),
+        ethereal: make_mesh(
+            "Void Ethereal Flat Pipeline",
+            "fs_void_ethereal",
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+            wgpu::ColorWrites::ALL,
+            false,
+            wgpu::CompareFunction::LessEqual,
+            sc,
+        ),
+        ethereal_depth: make_mesh(
+            "Void Ethereal Depth Pipeline",
+            "fs_void_depth",
+            None,
+            wgpu::ColorWrites::empty(),
+            true,
+            wgpu::CompareFunction::LessEqual,
+            sc,
+        ),
+        ethereal_front: make_mesh(
+            "Void Ethereal Front Pipeline",
+            "fs_void_ethereal",
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+            wgpu::ColorWrites::ALL,
+            false,
+            wgpu::CompareFunction::Equal,
+            sc,
+        ),
+        fx: make_mesh(
+            "Void Statue FX Pipeline",
+            "fs_void_fx",
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+            wgpu::ColorWrites::ALL,
+            false,
+            wgpu::CompareFunction::LessEqual,
+            sc,
+        ),
+        mirror_water: make_mesh(
+            "Void Mirror Water Pipeline",
+            "fs_void_mirror_water",
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+            wgpu::ColorWrites::ALL,
+            false,
+            wgpu::CompareFunction::LessEqual,
+            sc,
+        ),
+        portal: make_mesh(
+            "Void Portal Pipeline",
+            "fs_void_portal",
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+            wgpu::ColorWrites::ALL,
+            true,
+            wgpu::CompareFunction::LessEqual,
+            sc,
+        ),
         refl_sky: make_sky("Void Reflection Sky Pipeline", 1),
-        refl_opaque: make_mesh("Void Reflection Opaque Pipeline", "fs_void_mesh", Some(wgpu::BlendState::REPLACE), wgpu::ColorWrites::ALL, true, wgpu::CompareFunction::LessEqual, 1),
+        refl_opaque: make_mesh(
+            "Void Reflection Opaque Pipeline",
+            "fs_void_mesh",
+            Some(wgpu::BlendState::REPLACE),
+            wgpu::ColorWrites::ALL,
+            true,
+            wgpu::CompareFunction::LessEqual,
+            1,
+        ),
     }
 }

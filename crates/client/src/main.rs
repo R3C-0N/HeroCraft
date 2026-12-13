@@ -1424,7 +1424,9 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
         }
         Command::VoidCreator(phase) => {
             let target = match phase.as_deref() {
-                Some(p) => Some(ui::VoidPhaseTarget::parse(p).ok_or_else(|| format!("Unknown phase \"{p}\" (stone|path|fountain|arena|rift)"))?),
+                Some(p) => {
+                    Some(ui::VoidPhaseTarget::parse(p).ok_or_else(|| format!("Unknown phase \"{p}\" (stone|path|fountain|arena|rift)"))?)
+                }
                 None => None,
             };
             game.pending_actions.push(UiAction::VoidCreator(target));

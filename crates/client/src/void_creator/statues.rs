@@ -242,21 +242,81 @@ fn pose_paladin() -> FigurePose {
 
 /// Ordre exact de la roue (`assets/skills/classes.json`), avec leurs couleurs RGB exactes.
 pub(crate) const STATUE_RING: [StatueSpec; 15] = [
-    StatueSpec { class: PlayerClass::WarPriest, color: [224, 101, 183], species: "humain", grafts: &["warhammer", "scepterL"], pose: pose_war_priest },
+    StatueSpec {
+        class: PlayerClass::WarPriest,
+        color: [224, 101, 183],
+        species: "humain",
+        grafts: &["warhammer", "scepterL"],
+        pose: pose_war_priest,
+    },
     StatueSpec { class: PlayerClass::Chaplain, color: [186, 70, 194], species: "humain", grafts: &["scepter"], pose: pose_chaplain },
-    StatueSpec { class: PlayerClass::Necromancer, color: [156, 79, 224], species: "revenant", grafts: &["lichStaff", "soulLantern"], pose: pose_necromancer },
-    StatueSpec { class: PlayerClass::Druid, color: [87, 70, 194], species: "humain", grafts: &["wolfPaw", "elkLegs", "bearHide", "druidTotemBelt"], pose: pose_druid },
+    StatueSpec {
+        class: PlayerClass::Necromancer,
+        color: [156, 79, 224],
+        species: "revenant",
+        grafts: &["lichStaff", "soulLantern"],
+        pose: pose_necromancer,
+    },
+    StatueSpec {
+        class: PlayerClass::Druid,
+        color: [87, 70, 194],
+        species: "humain",
+        grafts: &["wolfPaw", "elkLegs", "bearHide", "druidTotemBelt"],
+        pose: pose_druid,
+    },
     StatueSpec { class: PlayerClass::Sorcerer, color: [87, 124, 224], species: "humain", grafts: &["runicGauntlets"], pose: pose_sorcerer },
     StatueSpec { class: PlayerClass::Rogue, color: [87, 158, 194], species: "humain", grafts: &["handCrossbowR"], pose: pose_rogue },
-    StatueSpec { class: PlayerClass::Ranger, color: [93, 224, 216], species: "humain", grafts: &["handCrossbowR", "handCrossbowL"], pose: pose_ranger },
+    StatueSpec {
+        class: PlayerClass::Ranger,
+        color: [93, 224, 216],
+        species: "humain",
+        grafts: &["handCrossbowR", "handCrossbowL"],
+        pose: pose_ranger,
+    },
     StatueSpec { class: PlayerClass::Archer, color: [68, 194, 135], species: "elfe", grafts: &["longbow"], pose: pose_archer },
     StatueSpec { class: PlayerClass::Engineer, color: [84, 224, 103], species: "nain", grafts: &["tinkerKit"], pose: pose_engineer },
-    StatueSpec { class: PlayerClass::MonsterHunter, color: [117, 194, 90], species: "humain", grafts: &["longsword", "handCrossbowL"], pose: pose_monster_hunter },
-    StatueSpec { class: PlayerClass::WindBlade, color: [183, 224, 101], species: "sylphe", grafts: &["galeFeathers", "saber"], pose: pose_wind_blade },
-    StatueSpec { class: PlayerClass::Soldier, color: [194, 186, 73], species: "humain", grafts: &["runeblade", "heavyShield"], pose: pose_soldier },
-    StatueSpec { class: PlayerClass::Champion, color: [224, 156, 79], species: "humain", grafts: &["longsword", "heavyShield"], pose: pose_champion },
-    StatueSpec { class: PlayerClass::Berserker, color: [194, 91, 75], species: "demiOrque", grafts: &["battleAxe", "bearHide"], pose: pose_berserker },
-    StatueSpec { class: PlayerClass::Paladin, color: [224, 95, 130], species: "humain", grafts: &["warhammer", "heavyShield"], pose: pose_paladin },
+    StatueSpec {
+        class: PlayerClass::MonsterHunter,
+        color: [117, 194, 90],
+        species: "humain",
+        grafts: &["longsword", "handCrossbowL"],
+        pose: pose_monster_hunter,
+    },
+    StatueSpec {
+        class: PlayerClass::WindBlade,
+        color: [183, 224, 101],
+        species: "sylphe",
+        grafts: &["galeFeathers", "saber"],
+        pose: pose_wind_blade,
+    },
+    StatueSpec {
+        class: PlayerClass::Soldier,
+        color: [194, 186, 73],
+        species: "humain",
+        grafts: &["runeblade", "heavyShield"],
+        pose: pose_soldier,
+    },
+    StatueSpec {
+        class: PlayerClass::Champion,
+        color: [224, 156, 79],
+        species: "humain",
+        grafts: &["longsword", "heavyShield"],
+        pose: pose_champion,
+    },
+    StatueSpec {
+        class: PlayerClass::Berserker,
+        color: [194, 91, 75],
+        species: "demiOrque",
+        grafts: &["battleAxe", "bearHide"],
+        pose: pose_berserker,
+    },
+    StatueSpec {
+        class: PlayerClass::Paladin,
+        color: [224, 95, 130],
+        species: "humain",
+        grafts: &["warhammer", "heavyShield"],
+        pose: pose_paladin,
+    },
 ];
 
 pub(crate) fn class_linear_color(c: PlayerClass) -> [f32; 3] {
@@ -422,10 +482,9 @@ impl StatuesCache {
         if let Some(eng_idx) = STATUE_RING.iter().position(|s| s.class == PlayerClass::Engineer) {
             let dir = herocraft_common::paths::asset_dir("assets/skills/models")
                 .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skills/models"));
-            if let (Ok(turret_model), Ok(turret_tex)) = (
-                SkinnedModel::load(&dir.join("ballisticTurret.gltf")),
-                Texture::load(&dir.join("ballisticTurret.png")),
-            ) {
+            if let (Ok(turret_model), Ok(turret_tex)) =
+                (SkinnedModel::load(&dir.join("ballisticTurret.gltf")), Texture::load(&dir.join("ballisticTurret.png")))
+            {
                 stone_textures.push((
                     "statue_graft:ballisticTurret".to_string(),
                     turret_tex.width,
@@ -441,12 +500,7 @@ impl StatuesCache {
                 let base = tmesh.vertices.len() as u32;
                 for v in &turret_model.vertices {
                     let p = turret_origin + rot * (v.position * 0.85);
-                    tmesh.vertices.push(VoidVertex {
-                        position: p.to_array(),
-                        color: [0.92, 0.91, 0.98, 1.0],
-                        uv: v.uv,
-                        emissive: 0.04,
-                    });
+                    tmesh.vertices.push(VoidVertex { position: p.to_array(), color: [0.92, 0.91, 0.98, 1.0], uv: v.uv, emissive: 0.04 });
                 }
                 tmesh.indices.extend(turret_model.indices.iter().map(|idx| base + *idx));
                 static_batches.push(CachedBatch { tex_key: "statue_graft:ballisticTurret".to_string(), mesh: tmesh });
@@ -705,12 +759,7 @@ const fn fx_style_for_idx(idx: usize) -> ClassFxStyle {
 }
 
 /// Construit le sol de l'Arène de la Roue (sans halos, rayons de runes ni cylindres autour des socles).
-pub(crate) fn push_arena_floor(
-    opaque: &mut VoidMesh,
-    ethereal: &mut VoidMesh,
-    crystal_mesh: &mut VoidMesh,
-    time: f32,
-) {
+pub(crate) fn push_arena_floor(opaque: &mut VoidMesh, ethereal: &mut VoidMesh, crystal_mesh: &mut VoidMesh, time: f32) {
     let c = ARENA_CENTER;
 
     // 1. Disque sombre d'obsidienne avec gradins & quille sous l'arène
@@ -720,10 +769,7 @@ pub(crate) fn push_arena_floor(
     for i in 0..segs {
         let a0 = i as f32 * ring_step;
         let a1 = (i + 1) as f32 * ring_step;
-        for (r_in, r_hi, col) in [
-            (3.0_f32, 10.6_f32, [0.58, 0.50, 0.82, 1.0]),
-            (10.6_f32, r_out, [0.66, 0.58, 0.90, 1.0]),
-        ] {
+        for (r_in, r_hi, col) in [(3.0_f32, 10.6_f32, [0.58, 0.50, 0.82, 1.0]), (10.6_f32, r_out, [0.66, 0.58, 0.90, 1.0])] {
             let q = [
                 c + vec3(a0.sin() * r_in, -0.01, a0.cos() * r_in),
                 c + vec3(a1.sin() * r_in, -0.01, a1.cos() * r_in),
@@ -754,11 +800,32 @@ pub(crate) fn push_arena_floor(
         let is_corridor = a_signed.abs() < GAP_HALF || (PI - a_signed.abs()) < GAP_HALF;
         if !is_corridor {
             let wall_p = c + vec3(a_mid.sin() * (ARENA_RADIUS + 0.3), 0.55, a_mid.cos() * (ARENA_RADIUS + 0.3));
-            opaque.push_box(wall_p, vec3(1.85, 0.55, 0.35), Quat::from_rotation_y(-a_mid), [0.76, 0.70, 0.96, 1.0], Some(Tile::Pedestal), 0.12);
+            opaque.push_box(
+                wall_p,
+                vec3(1.85, 0.55, 0.35),
+                Quat::from_rotation_y(-a_mid),
+                [0.76, 0.70, 0.96, 1.0],
+                Some(Tile::Pedestal),
+                0.12,
+            );
         }
     }
-    opaque.push_box(c + vec3(0.0, -1.9, 0.0), vec3(10.0, 1.4, 10.0), Quat::from_rotation_y(PI / 8.0), [0.54, 0.48, 0.78, 1.0], Some(Tile::Obsidian), 0.08);
-    opaque.push_box(c + vec3(0.0, -4.6, 0.0), vec3(4.5, 1.8, 4.5), Quat::from_rotation_y(PI / 4.0), [0.46, 0.40, 0.72, 1.0], Some(Tile::Obsidian), 0.08);
+    opaque.push_box(
+        c + vec3(0.0, -1.9, 0.0),
+        vec3(10.0, 1.4, 10.0),
+        Quat::from_rotation_y(PI / 8.0),
+        [0.54, 0.48, 0.78, 1.0],
+        Some(Tile::Obsidian),
+        0.08,
+    );
+    opaque.push_box(
+        c + vec3(0.0, -4.6, 0.0),
+        vec3(4.5, 1.8, 4.5),
+        Quat::from_rotation_y(PI / 4.0),
+        [0.46, 0.40, 0.72, 1.0],
+        Some(Tile::Obsidian),
+        0.08,
+    );
 
     // Avenues d'entrée (-Z) et de sortie (+Z) pavées en dalles carrées 2×2m avec rails latéraux fins
     for z_band in [(123.0_f32, 139.0_f32), (145.0_f32, 161.2_f32)] {
@@ -803,7 +870,14 @@ pub(crate) fn push_arena_floor(
     }
 
     // 3. Moyeu central en relief + authentique Cristal du Néant (voidStonePlaced)
-    opaque.push_box(c + vec3(0.0, -0.02, 0.0), vec3(3.1, 0.10, 3.1), Quat::from_rotation_y(PI / 4.0), [0.68, 0.64, 0.86, 1.0], Some(Tile::Obsidian), 0.10);
+    opaque.push_box(
+        c + vec3(0.0, -0.02, 0.0),
+        vec3(3.1, 0.10, 3.1),
+        Quat::from_rotation_y(PI / 4.0),
+        [0.68, 0.64, 0.86, 1.0],
+        Some(Tile::Obsidian),
+        0.10,
+    );
     opaque.push_box(c + vec3(0.0, 0.35, 0.0), vec3(0.72, 0.35, 0.72), Quat::IDENTITY, [0.72, 0.68, 0.88, 1.0], Some(Tile::Pedestal), 0.16);
     push_void_crystal(crystal_mesh, ethereal, c + vec3(0.0, 0.76, 0.0), 0.95, time);
 }
@@ -989,10 +1063,24 @@ pub(crate) fn push_statue_class_fx(
                 let dist = (0.40 + (b % 5) as f32 * 0.48) * ease * 3.3;
                 let pos = origin + dir * dist + vec3(0.0, -0.55 * p * p, 0.0);
                 let sz = (0.26 + (b % 3) as f32 * 0.11) * (1.0 - 0.35 * p);
-                let spr = if b % 3 == 0 { "fx:smoke" } else if b % 2 == 0 { style.burst_sprite } else { "fx:spark" };
+                let spr = if b % 3 == 0 {
+                    "fx:smoke"
+                } else if b % 2 == 0 {
+                    style.burst_sprite
+                } else {
+                    "fx:spark"
+                };
                 let col = if spr == "fx:smoke" { style.smoke_color } else { style.burst_color };
                 emit(spr, &mut |m| {
-                    push_sprite_quad(m, pos, eye, sz, fb + time * 4.0, [col[0], col[1], col[2], fade * 0.96], if spr == "fx:smoke" { 0.12 } else { 1.95 });
+                    push_sprite_quad(
+                        m,
+                        pos,
+                        eye,
+                        sz,
+                        fb + time * 4.0,
+                        [col[0], col[1], col[2], fade * 0.96],
+                        if spr == "fx:smoke" { 0.12 } else { 1.95 },
+                    );
                 });
             }
         }
@@ -1005,11 +1093,7 @@ pub(crate) fn push_statue_class_fx(
             let ang = fk * 2.39996 + time * if style.raging { 1.4 } else { 0.7 };
             let is_smoke = k % 2 == 0;
             let spawn_r = 0.30 + ((k * 3) % 5) as f32 * 0.12;
-            let sway = if style.raging {
-                (time * 7.0 + fk).sin() * 0.25 * phase
-            } else {
-                (time * 2.6 + fk).sin() * 0.15 * phase
-            };
+            let sway = if style.raging { (time * 7.0 + fk).sin() * 0.25 * phase } else { (time * 2.6 + fk).sin() * 0.15 * phase };
             let pos = ped
                 + vec3(
                     ang.cos() * (spawn_r + phase * 0.42) + sway,
@@ -1034,12 +1118,7 @@ pub(crate) fn push_statue_class_fx(
     }
 }
 
-pub(crate) fn draw_arena_banner(
-    ctx: &egui::Context,
-    focused_idx: Option<usize>,
-    selected_class: Option<PlayerClass>,
-    near_statue: bool,
-) {
+pub(crate) fn draw_arena_banner(ctx: &egui::Context, focused_idx: Option<usize>, selected_class: Option<PlayerClass>, near_statue: bool) {
     let class_to_show = focused_idx.map(|i| STATUE_RING[i].class).or(selected_class);
     let Some(cls) = class_to_show else { return };
     let Some(sheet) = hero::class_sheet(cls) else { return };
@@ -1052,41 +1131,38 @@ pub(crate) fn draw_arena_banner(
     let w = 520.0_f32.min(screen.width() - 32.0);
     let pos = egui::pos2((screen.width() - w) * 0.5, screen.bottom() - 154.0);
 
-    egui::Area::new(egui::Id::unique("void_arena_class_banner"))
-        .fixed_pos(pos)
-        .order(egui::Order::Foreground)
-        .show(ctx, |ui| {
-            let frame = egui::Frame::NONE
-                .fill(PANEL)
-                .stroke(egui::Stroke::new(1.5, if is_chosen { GOLD } else { EDGE }))
-                .corner_radius(6.0)
-                .inner_margin(egui::Margin::symmetric(16, 12));
-            frame.show(ui, |ui| {
-                ui.set_width(w - 32.0);
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(family_label.to_uppercase()).size(11.0).strong().color(accent));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let status = if is_chosen {
-                            "Voie choisie — Rejoignez la Brèche au nord (+Z)"
-                        } else if near_statue {
-                            "[E] ou Clic : Choisir cette voie"
-                        } else {
-                            "Approchez la statue pour la choisir"
-                        };
-                        ui.label(egui::RichText::new(status).size(11.5).strong().color(if is_chosen { GOLD_BRIGHT } else { INK_DIM }));
-                    });
-                });
-                ui.label(egui::RichText::new(sheet.name).size(20.0).strong().color(INK));
-                ui.label(egui::RichText::new(format!("« {} »", sheet.role)).size(12.5).italics().color(INK_SOFT));
-                ui.label(egui::RichText::new(sheet.armament).size(11.5).color(INK_DIM));
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    draw_stat_pill(ui, "Mêlée", sheet.melee, egui::Color32::from_rgb(224, 156, 79));
-                    draw_stat_pill(ui, "Distance", sheet.ranged, egui::Color32::from_rgb(93, 224, 216));
-                    draw_stat_pill(ui, "Magie", sheet.magic, egui::Color32::from_rgb(156, 124, 240));
+    egui::Area::new(egui::Id::unique("void_arena_class_banner")).fixed_pos(pos).order(egui::Order::Foreground).show(ctx, |ui| {
+        let frame = egui::Frame::NONE
+            .fill(PANEL)
+            .stroke(egui::Stroke::new(1.5, if is_chosen { GOLD } else { EDGE }))
+            .corner_radius(6.0)
+            .inner_margin(egui::Margin::symmetric(16, 12));
+        frame.show(ui, |ui| {
+            ui.set_width(w - 32.0);
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(family_label.to_uppercase()).size(11.0).strong().color(accent));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let status = if is_chosen {
+                        "Voie choisie — Rejoignez la Brèche au nord (+Z)"
+                    } else if near_statue {
+                        "[E] ou Clic : Choisir cette voie"
+                    } else {
+                        "Approchez la statue pour la choisir"
+                    };
+                    ui.label(egui::RichText::new(status).size(11.5).strong().color(if is_chosen { GOLD_BRIGHT } else { INK_DIM }));
                 });
             });
+            ui.label(egui::RichText::new(sheet.name).size(20.0).strong().color(INK));
+            ui.label(egui::RichText::new(format!("« {} »", sheet.role)).size(12.5).italics().color(INK_SOFT));
+            ui.label(egui::RichText::new(sheet.armament).size(11.5).color(INK_DIM));
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                draw_stat_pill(ui, "Mêlée", sheet.melee, egui::Color32::from_rgb(224, 156, 79));
+                draw_stat_pill(ui, "Distance", sheet.ranged, egui::Color32::from_rgb(93, 224, 216));
+                draw_stat_pill(ui, "Magie", sheet.magic, egui::Color32::from_rgb(156, 124, 240));
+            });
         });
+    });
 }
 
 fn draw_stat_pill(ui: &mut egui::Ui, label: &str, value: u32, color: egui::Color32) {

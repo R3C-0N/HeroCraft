@@ -705,7 +705,8 @@ impl PlanetLodManager {
                 sync_keys
                     .into_par_iter()
                     .map(|key| {
-                        let source = VoxelMeshBuilder::sample_column_source(&world_gen, key.face, key.x as i32, key.y as i32, base_radius, filter);
+                        let source =
+                            VoxelMeshBuilder::sample_column_source(&world_gen, key.face, key.x as i32, key.y as i32, base_radius, filter);
                         let column = VoxelMeshBuilder::build_column(&world_gen, &edits, Arc::new(source));
                         (key, column)
                     })
