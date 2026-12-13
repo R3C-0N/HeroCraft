@@ -54,6 +54,7 @@ mod saves;
 mod skill_bench;
 mod skill_models;
 mod skill_play;
+mod swings;
 mod ui;
 mod villagers;
 mod vision_assault;
@@ -806,6 +807,7 @@ fn hit_creature(
     }
     // Au rythme de l'arme tenue, de ses dégâts (le serveur en juge en ligne)
     let Ok(damage) = skill_play.strike() else { return false };
+    skill_play.swing_strike();
     // Invisible, son coup le dévoile et porte en critique
     let critical = stats.is_invisible();
     stats.invisible_time = 0.0;

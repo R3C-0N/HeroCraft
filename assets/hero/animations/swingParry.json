@@ -1,0 +1,85 @@
+{
+  "description": "Parade au bouclier (clic droit) : le bras ramène le bouclier devant la poitrine et l'y tient tant que le bouton est enfoncé.",
+  "duration": 0.5,
+  "legs": "free",
+  "relative": "held",
+  "loop": [
+    0.4,
+    0.6
+  ],
+  "keys": [
+    {
+      "t": 0.0
+    },
+    {
+      "t": 0.4,
+      "ease": "out",
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            30,
+            0,
+            -15
+          ]
+        },
+        "rightForearm": {
+          "rotation": [
+            25,
+            0,
+            0
+          ]
+        },
+        "rightHand": {
+          "rotation": [
+            0,
+            35,
+            0
+          ]
+        },
+        "torso": {
+          "rotation": [
+            6,
+            8,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "t": 0.6,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            30,
+            0,
+            -15
+          ]
+        },
+        "rightForearm": {
+          "rotation": [
+            25,
+            0,
+            0
+          ]
+        },
+        "rightHand": {
+          "rotation": [
+            0,
+            35,
+            0
+          ]
+        },
+        "torso": {
+          "rotation": [
+            6,
+            8,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "t": 1.0
+    }
+  ]
+}

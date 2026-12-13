@@ -53,6 +53,13 @@ struct KeyFile {
 struct GestureFile {
     duration: f32,
     legs: String,
+    #[serde(default)]
+    impact: Option<f32>,
+    #[serde(default, rename = "loop")]
+    looped: Option<[f32; 2]>,
+    /// `held` : les rotations s'ajoutent à la pose de tenue au lieu de partir du repos
+    #[serde(default)]
+    relative: Option<String>,
     keys: Vec<KeyFile>,
 }
 
@@ -70,6 +77,13 @@ pub(crate) struct Gesture {
     pub duration: f32,
     /// La marche s'arrête le temps du geste
     pub legs_locked: bool,
+    /// Instant (0 à 1) où le coup porte (pour caler un recul ou un son sur l'impact)
+    #[allow(dead_code)]
+    pub impact: f32,
+    /// Intervalle `[début, fin]` tenu tant que dure la garde
+    pub looped: Option<[f32; 2]>,
+    /// Les clés s'ajoutent à la pose courante (`"relative": "held"`) : un coup part de l'arme tenue
+    pub relative: bool,
     keys: Vec<Key>,
 }
 
@@ -92,23 +106,54 @@ impl Gesture {
             }
             keys.push(Key { t: key.t, ease: key.ease, bones });
         }
-        Ok(Self { duration: file.duration, legs_locked: file.legs == "locked", keys })
+        let relative = match file.relative.as_deref() {
+            None => false,
+            Some("held") => true,
+            Some(other) => anyhow::bail!("relative vaut held, pas {other}"),
+        };
+        Ok(Self {
+            duration: file.duration,
+            legs_locked: file.legs == "locked",
+            impact: file.impact.unwrap_or(0.5).clamp(0.0, 1.0),
+            looped: file.looped,
+            relative,
+            keys,
+        })
     }
 
     /// La pose à l'instant `u` du geste (0 à 1), écrite dans `pose` ; `units_per_block` convertit
     /// les déplacements en unités du patron (`Figure::units_per_block`)
     pub(crate) fn pose(&self, u: f32, units_per_block: f32, pose: &mut FigurePose) {
+        for bone in Bone::ALL {
+            let (rotation, translation) = self.sample(u, bone, units_per_block);
+            pose.bones[bone.index()] = BonePose { rotation, translation };
+        }
+    }
+
+    /// Comme `pose`, mais un geste relatif (`relative`) tourne chaque os depuis sa pose courante
+    /// (l'arme tenue) au lieu de la remplacer, de `amplitude` fois son ampleur (1 : telle quelle ;
+    /// moins à la première personne, où l'épaule est contre l'œil)
+    pub(crate) fn layer(&self, u: f32, units_per_block: f32, amplitude: f32, pose: &mut FigurePose) {
+        if !self.relative {
+            return self.pose(u, units_per_block, pose);
+        }
+        for bone in Bone::ALL {
+            let (rotation, translation) = self.sample(u, bone, units_per_block);
+            let b = &mut pose.bones[bone.index()];
+            b.rotation = Quat::IDENTITY.slerp(rotation, amplitude) * b.rotation;
+            b.translation += translation * amplitude;
+        }
+    }
+
+    /// Rotation et déplacement de l'os `bone` à l'instant `u`
+    fn sample(&self, u: f32, bone: Bone, units_per_block: f32) -> (Quat, Vec3) {
         let u = u.clamp(0.0, 1.0);
         let next = self.keys.iter().position(|k| k.t >= u).unwrap_or(self.keys.len() - 1).max(1);
         let (a, b) = (&self.keys[next - 1], &self.keys[next]);
         let span = (b.t - a.t).max(1e-6);
         let s = b.ease.apply((u - a.t) / span);
-        for bone in Bone::ALL {
-            let i = bone.index();
-            let rotation = a.bones[i].0.slerp(b.bones[i].0, s);
-            let translation = a.bones[i].1.lerp(b.bones[i].1, s) * units_per_block;
-            pose.bones[i] = BonePose { rotation, translation };
-        }
+        let i = bone.index();
+        (a.bones[i].0.slerp(b.bones[i].0, s), a.bones[i].1.lerp(b.bones[i].1, s) * units_per_block)
     }
 }
 
@@ -184,7 +229,7 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/hero/animations");
         let (library, errors) = GestureLibrary::load_dir(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(library.len(), 15);
+        assert_eq!(library.len(), 20);
         let slam = library.get("groundSlam").unwrap();
         assert!(slam.legs_locked);
         let mut pose = FigurePose::default();

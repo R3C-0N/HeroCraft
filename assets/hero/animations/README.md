@@ -38,6 +38,7 @@ Le client seul lit ces fichiers. Les os et leurs sens de rotation sont ceux de `
 | `impact` | Instant (de 0 à 1) où le coup porte, si la compétence n'en donne pas un autre. |
 | `feel` | Poids des coups du geste à l'écran, quand il frappe : `hitstop` (arrêt sur image en secondes, quand une cible est touchée), `shake` (secousse de la caméra, de 0 à 1 ; à moitié si rien n'est touché), `flash` (éclat de l'écran, de 0 à 1). Une compétence peut donner son propre `feel`, qui l'emporte champ par champ. |
 | `loop` | Intervalle `[début, fin]` (de 0 à 1) rejoué tant qu'une canalisation ou une garde dure ; le geste finit ensuite normalement. |
+| `relative` | `held` : les rotations s'ajoutent à la pose de tenue (bras levé, objet en avant) au lieu de partir du repos. Le même fichier se joue ainsi à la première personne (bras levé de 60°) et à la troisième (20°). Ce sont les gestes de l'objet tenu (`crates/client/src/swings.rs`). |
 | `keys` | Les poses clés, par `t` croissant, de 0 à 1. |
 
 Chaque clé :
@@ -93,3 +94,15 @@ Repères : un bras tendu à l'horizontale devant soi vaut `[90, 0, 0]`, levé au
 | `shout` | torse bombé, bras écartés | 0,9 s | 0,4 |
 | `summon` | bras levés au ciel, en boucle | 1,2 s | 0,6 |
 | `leap` | accroupi, détente, réception | 0,7 s | 0,2 |
+
+Gestes de l'objet tenu, hors compétences (`relative`, joués par `crates/client/src/swings.rs`) :
+
+| Geste | Quand | Durée | Impact |
+|---|---|---|---|
+| `swingSlash` | coup d'épée, de dague ou de bouclier : latéral, de droite à gauche | 0,45 s | 0,5 |
+| `swingChop` | coup de hache, masse, outil, bâton ; le minage (un geste par coup, tant que le clic est tenu) | 0,5 s | 0,55 |
+| `swingThrust` | estoc de la lance | 0,5 s | 0,5 |
+| `swingPunch` | mains nues, gantelet | 0,35 s | 0,45 |
+| `swingParry` | bouclier levé au clic droit, tenu en boucle | 0,5 s | — |
+
+Un coup sur une bête dure au plus l'intervalle de l'arme ; dans le vide, clic tenu, le coup de l'arme se répète.
