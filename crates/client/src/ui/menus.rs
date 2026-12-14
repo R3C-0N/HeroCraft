@@ -2,8 +2,9 @@ use super::*;
 use crate::ui_skin::{strong_font, title_font};
 use rpg_style::{
     AMETHYST_BORDER, AMETHYST_GLOW, BADGE_BLUE_BG, BADGE_BLUE_BORDER, BADGE_BLUE_TEXT, BRASS, BRASS_BRIGHT, BRASS_DIM, CodexAccent,
-    CodexFrame, OBSIDIAN_CARD, OBSIDIAN_DEEP, OBSIDIAN_ROW, OBSIDIAN_ROW_HOVER, RpgButtonStyle, RpgIcon, paint_diamond,
-    paint_filigree_divider, paint_rpg_icon, paint_world_medallion, rpg_badge, rpg_button, rpg_primary_card_button, rpg_text_input,
+    CodexFrame, OBSIDIAN_CARD, OBSIDIAN_DEEP, OBSIDIAN_ROW, OBSIDIAN_ROW_HOVER, RpgButtonStyle, RpgIcon, paint_arcane_filigree_divider,
+    paint_diamond, paint_filigree_divider, paint_rpg_icon, paint_world_medallion, rpg_badge, rpg_button, rpg_floating_menu_button,
+    rpg_floating_plaque_button, rpg_floating_primary_card, rpg_text_input,
 };
 
 fn options_tab_icon(tab: OptionsTab) -> RpgIcon {
@@ -71,134 +72,188 @@ impl UiState {
         }
     }
 
-    /// 01 · Menu principal : logo pixel art, panneau obsidienne-laiton à droite et accès rapide
+    /// 01 · Menu principal : logo pixel art, pile flottante translucide à droite, version en bas à
+    /// gauche et « Revoir la Genèse » en bas à droite
     fn draw_main_title_screen(&mut self, ctx: &egui::Context, action: &mut Option<UiAction>) {
         let screen = ctx.content_rect();
         let avail_w = (screen.width() - 2.0_f32 * SCREEN_MARGIN).max(240.0_f32);
         let avail_h = (screen.height() - 2.0_f32 * SCREEN_MARGIN).max(200.0_f32);
         let wide = avail_w >= 860.0_f32 && avail_h >= 480.0_f32;
+        let version = concat!("Alpha v", env!("CARGO_PKG_VERSION"));
 
-        egui::Area::new(egui::Id::unique(("pause_menu", MenuPage::Main)))
-            .order(egui::Order::Foreground)
-            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-            .show(ctx, |ui| {
-                if wide {
-                    let box_w = avail_w.min(1360.0_f32);
-                    let box_h = avail_h.min(820.0_f32);
-                    let codex_outer_w = 376.0_f32;
-                    let right_pad = (box_w * 0.04_f32).min(48.0_f32);
-                    let left_offset = (box_w - codex_outer_w - right_pad).max(0.0_f32);
+        let area = egui::Area::new(egui::Id::unique(("pause_menu", MenuPage::Main))).order(egui::Order::Foreground);
+        let area = if wide {
+            area.fixed_pos(egui::pos2(screen.left() + SCREEN_MARGIN, screen.top() + SCREEN_MARGIN))
+        } else {
+            area.anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+        };
+        area.show(ctx, |ui| {
+            if wide {
+                let box_w = avail_w;
+                let box_h = avail_h;
+                let stack_w = (box_w * 0.29_f32).clamp(320.0_f32, 384.0_f32).min(box_w);
+                let right_pad = (box_w * 0.065_f32).clamp(24.0_f32, 96.0_f32);
+                let left_offset = (box_w - stack_w - right_pad).max(0.0_f32);
+                let footer_h = 44.0_f32;
 
-                    ui.allocate_ui_with_layout(egui::vec2(box_w, box_h), egui::Layout::top_down(egui::Align::LEFT), |ui| {
+                ui.allocate_ui_with_layout(egui::vec2(box_w, box_h), egui::Layout::top_down(egui::Align::LEFT), |ui| {
+                    ui.set_min_size(egui::vec2(box_w, box_h));
+                    ui.set_max_size(egui::vec2(box_w, box_h));
+                    let origin = ui.cursor().min;
+
+                    ui.add_space((box_h * 0.08_f32).clamp(12.0_f32, 56.0_f32));
+                    ui.vertical_centered(|ui| {
                         ui.set_width(box_w);
-                        ui.set_max_width(box_w);
+                        draw_logo_banner(ui, box_w, (box_h * 0.21_f32).min(156.0_f32));
+                    });
+                    let logo_h = ui.cursor().top() - origin.y;
+                    let rem_h = (box_h - logo_h - footer_h).max(200.0_f32);
+                    ui.add_space((rem_h * 0.09_f32).clamp(8.0_f32, 38.0_f32));
 
-                        let top = ui.cursor().top();
-                        ui.vertical_centered(|ui| {
-                            ui.set_width(box_w);
-                            draw_logo_banner(ui, box_w, box_h * 0.22_f32);
-                        });
-                        let logo_h = ui.cursor().top() - top;
-                        let rem_h = (box_h - logo_h).max(220.0_f32);
-                        ui.add_space((rem_h * 0.06_f32).min(36.0_f32));
-
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 0.0_f32;
-                            ui.add_space(left_offset);
-                            ui.vertical(|ui| {
-                                ui.set_width(codex_outer_w);
-                                CodexFrame::new(CodexAccent::Brass, crate::ui_skin::Margin::symmetric(18.0_f32, 16.0_f32)).show(ui, |ui| {
-                                    let inner_w = 340.0_f32;
-                                    ui.set_width(inner_w);
-                                    ui.set_max_width(inner_w);
-                                    self.draw_main_codex_buttons(ui, inner_w, action);
-                                });
-
-                                ui.add_space((rem_h * 0.05_f32).clamp(10.0_f32, 28.0_f32));
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
-                                    if rpg_button(
-                                        ui,
-                                        egui::vec2(190.0_f32, 32.0_f32),
-                                        "Revoir la Genèse",
-                                        Some(RpgIcon::Scroll),
-                                        RpgButtonStyle::SecondaryBronze,
-                                    )
-                                    .on_hover_text("Relancer la cinématique d'ouverture")
-                                    .clicked()
-                                    {
-                                        *action = Some(UiAction::ReplayGenesis);
-                                    }
-                                });
-                            });
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 0.0_f32;
+                        ui.add_space(left_offset);
+                        ui.vertical(|ui| {
+                            ui.set_width(stack_w);
+                            ui.set_max_width(stack_w);
+                            self.draw_main_floating_buttons(ctx, ui, stack_w, false, action);
                         });
                     });
-                } else {
-                    let margin = crate::ui_skin::Margin::symmetric(12.0_f32, 10.0_f32);
-                    let panel_w = avail_w.min(360.0_f32);
-                    let inner_w = (panel_w - margin.left - margin.right).max(180.0_f32);
-                    let inner_max_h = (avail_h - margin.top - margin.bottom).max(120.0_f32);
-                    CodexFrame::new(CodexAccent::Brass, margin).show(ui, |ui| {
-                        ui.set_width(inner_w);
-                        ui.set_max_width(inner_w);
-                        ui.vertical_centered(|ui| {
-                            draw_logo_banner(ui, inner_w, (inner_max_h * 0.22_f32).max(34.0_f32));
-                        });
-                        let body_h = (inner_max_h - 68.0_f32).max(60.0_f32);
-                        egui::ScrollArea::vertical().id_salt("main_compact_scroll").max_height(body_h).auto_shrink([false, true]).show(
-                            ui,
-                            |ui| {
-                                self.draw_main_codex_buttons(ui, inner_w, action);
-                                ui.add_space(4.0_f32);
-                                if rpg_button(
-                                    ui,
-                                    egui::vec2(inner_w, 30.0_f32),
-                                    "Revoir la Genèse",
-                                    Some(RpgIcon::Scroll),
-                                    RpgButtonStyle::SecondaryBronze,
-                                )
-                                .clicked()
-                                {
-                                    *action = Some(UiAction::ReplayGenesis);
-                                }
-                            },
+
+                    let used_h = ui.cursor().top() - origin.y;
+                    ui.add_space((box_h - used_h - footer_h).max(6.0_f32));
+                    ui.allocate_ui_with_layout(egui::vec2(box_w, footer_h), egui::Layout::left_to_right(egui::Align::BOTTOM), |ui| {
+                        ui.set_min_size(egui::vec2(box_w, footer_h));
+                        ui.set_max_size(egui::vec2(box_w, footer_h));
+                        let footer_rect = ui.max_rect();
+                        let ver_pos = egui::pos2(footer_rect.left() + 8.0_f32, footer_rect.bottom() - 4.0_f32);
+                        let font = strong_font(12.5_f32);
+                        ui.painter().text(
+                            ver_pos + egui::vec2(1.0_f32, 1.5_f32),
+                            egui::Align2::LEFT_BOTTOM,
+                            version,
+                            font.clone(),
+                            egui::Color32::from_black_alpha(230),
                         );
+                        ui.painter().text(
+                            ver_pos,
+                            egui::Align2::LEFT_BOTTOM,
+                            version,
+                            font,
+                            egui::Color32::from_rgba_unmultiplied(224, 232, 242, 230),
+                        );
+
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::BOTTOM), |ui| {
+                            ui.add_space(6.0_f32);
+                            if rpg_floating_plaque_button(ui, egui::vec2(176.0_f32, 36.0_f32), "Revoir la Genèse", RpgIcon::Scroll)
+                                .on_hover_text("Relancer la cinématique d'ouverture")
+                                .clicked()
+                            {
+                                *action = Some(UiAction::ReplayGenesis);
+                            }
+                        });
                     });
-                }
-            });
+                });
+            } else {
+                let inner_w = avail_w.min(340.0_f32);
+                let footer_h = 34.0_f32;
+                ui.allocate_ui_with_layout(egui::vec2(inner_w, avail_h), egui::Layout::top_down(egui::Align::LEFT), |ui| {
+                    ui.set_width(inner_w);
+                    ui.set_max_width(inner_w);
+                    let top = ui.cursor().top();
+                    ui.vertical_centered(|ui| {
+                        draw_logo_banner(ui, inner_w, (avail_h * 0.20_f32).max(32.0_f32));
+                    });
+                    let logo_h = ui.cursor().top() - top;
+                    let body_h = (avail_h - logo_h - footer_h - 6.0_f32).max(60.0_f32);
+                    egui::ScrollArea::vertical().id_salt("main_compact_scroll").max_height(body_h).auto_shrink([false, true]).show(
+                        ui,
+                        |ui| {
+                            self.draw_main_floating_buttons(ctx, ui, inner_w, true, action);
+                        },
+                    );
+                    ui.add_space(4.0_f32);
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new(version).size(11.0_f32).color(egui::Color32::from_rgb(214, 224, 238)));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if rpg_floating_plaque_button(ui, egui::vec2(150.0_f32, 28.0_f32), "Revoir la Genèse", RpgIcon::Scroll)
+                                .clicked()
+                            {
+                                *action = Some(UiAction::ReplayGenesis);
+                            }
+                        });
+                    });
+                });
+            }
+        });
     }
 
-    fn draw_main_codex_buttons(&mut self, ui: &mut egui::Ui, inner_w: f32, action: &mut Option<UiAction>) {
-        ui.spacing_mut().item_spacing.y = 7.0_f32;
+    fn draw_main_floating_buttons(
+        &mut self,
+        ctx: &egui::Context,
+        ui: &mut egui::Ui,
+        stack_w: f32,
+        compact: bool,
+        action: &mut Option<UiAction>,
+    ) {
+        let primary_h = if compact { 58.0_f32 } else { 72.0_f32 };
+        let btn_h = if compact { 38.0_f32 } else { 46.0_f32 };
+        let quit_h = if compact { 34.0_f32 } else { 42.0_f32 };
+        ui.spacing_mut().item_spacing.y = if compact { 6.0_f32 } else { 8.0_f32 };
+
+        let other_hovered_id = egui::Id::unique("main_menu_other_hovered");
+        let prev_other_hovered = ctx.data(|d| d.get_temp::<bool>(other_hovered_id)).unwrap_or(false);
+        let mut any_other_hovered = false;
+
         if let Some(latest) = self.singleplayer.worlds.first().cloned() {
-            let lvl = latest.level.map_or_else(|| latest.rules.mode.label().to_string(), |l| format!("Niv. {l}"));
-            let sub = format!("{} · {}", latest.name, lvl);
-            if rpg_primary_card_button(ui, egui::vec2(inner_w, 60.0_f32), "Reprendre l'aventure", &sub, RpgIcon::Flame)
-                .on_hover_text("Reprendre votre dernière partie solo")
-                .clicked()
-            {
+            let prefix = match latest.hero_name.as_deref() {
+                Some(hero) if !hero.trim().is_empty() => format!("{} — {} —", latest.name, hero),
+                _ => format!("{} —", latest.name),
+            };
+            let level_label = latest.level.map_or_else(|| latest.rules.mode.label().to_string(), |l| format!("Niv. {l}"));
+            let primary =
+                rpg_floating_primary_card(ui, egui::vec2(stack_w, primary_h), "Reprendre l'aventure", &prefix, Some(&level_label));
+            any_other_hovered |= primary.hovered();
+            if primary.clicked() {
                 self.singleplayer.selected_seed = latest.seed;
                 self.singleplayer.selected_name = Some(latest.name);
                 self.singleplayer.selected_rules = None;
                 self.singleplayer.notice = None;
                 *action = Some(UiAction::PlaySoloWorld);
             }
-            ui.add_space(2.0_f32);
+            let (sep_rect, _) =
+                ui.allocate_exact_size(egui::vec2(stack_w, if compact { 12.0_f32 } else { 18.0_f32 }), egui::Sense::hover());
+            paint_arcane_filigree_divider(ui.painter(), sep_rect);
         }
 
-        if rpg_main_menu_row(ui, inner_w, "Solo", RpgIcon::Sword, "Choisir une partie existante ou éveiller un monde", false).clicked() {
+        if rpg_floating_menu_button(ui, egui::vec2(stack_w, btn_h), "Solo", RpgIcon::Sword, !prev_other_hovered, false).clicked() {
             self.singleplayer.refresh();
             self.menu_page = MenuPage::Singleplayer;
         }
-        if rpg_main_menu_row(ui, inner_w, "Multijoueur", RpgIcon::Campfire, "Rejoindre un feu ou héberger une partie", false).clicked() {
+
+        let mp_resp = rpg_floating_menu_button(ui, egui::vec2(stack_w, btn_h), "Multijoueur", RpgIcon::TwinHelms, false, false);
+        any_other_hovered |= mp_resp.hovered();
+        if mp_resp.clicked() {
             self.singleplayer.refresh();
             self.menu_page = MenuPage::Multiplayer;
         }
-        if rpg_main_menu_row(ui, inner_w, "Options", RpgIcon::Gear, "Affichage, éclairage, son et commandes", false).clicked() {
+
+        let opt_resp = rpg_floating_menu_button(ui, egui::vec2(stack_w, btn_h), "Options", RpgIcon::Gear, false, false);
+        any_other_hovered |= opt_resp.hovered();
+        if opt_resp.clicked() {
             self.menu_page = MenuPage::Options;
         }
-        draw_filigree_bar(ui, inner_w, CodexAccent::Brass);
-        if rpg_main_menu_row(ui, inner_w, "Quitter le jeu", RpgIcon::Door, "Fermer HeroCraft", true).clicked() {
+
+        ui.add_space(if compact { 4.0_f32 } else { 10.0_f32 });
+        let quit_resp = rpg_floating_menu_button(ui, egui::vec2(stack_w, quit_h), "Quitter le jeu", RpgIcon::Door, false, true);
+        any_other_hovered |= quit_resp.hovered();
+        if quit_resp.clicked() {
             *action = Some(UiAction::QuitGame);
+        }
+
+        ctx.data_mut(|d| d.insert_temp(other_hovered_id, any_other_hovered));
+        if any_other_hovered != prev_other_hovered {
+            ctx.request_repaint();
         }
     }
 

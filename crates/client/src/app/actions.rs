@@ -31,7 +31,10 @@ impl App {
                     vc.jump_to_phase(Some(&t.as_arg()));
                 }
                 self.camera.release_inputs();
+                self.camera.cinematic = None;
                 self.ui_state.in_main_menu = false;
+                self.state.set_menu_diorama_mode(false);
+                self.state.spell_lights = [[0.0; 4]; 8];
                 self.ui_state.set_inventory_open(false);
                 self.ui_state.set_skills_open(false);
                 self.ui_state.set_map_open(false);
@@ -66,6 +69,9 @@ impl App {
             UiAction::CreateServer => self.create_server(),
             UiAction::ReturnToMainMenu => self.return_to_main_menu(),
             UiAction::ReplayGenesis => {
+                self.camera.cinematic = None;
+                self.state.set_menu_diorama_mode(false);
+                self.state.spell_lights = [[0.0; 4]; 8];
                 self.cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::LAUNCH_EVENT));
             }
             UiAction::ToggleVsync => {
@@ -584,7 +590,10 @@ impl App {
         self.ui_state.set_settings_open(false);
         self.ui_state.multiplayer.status = NetStatus::Solo;
         self.ui_state.multiplayer.notice = None;
+        self.camera.cinematic = None;
         self.camera.auto_rotate = false;
+        self.state.set_menu_diorama_mode(false);
+        self.state.spell_lights = [[0.0; 4]; 8];
         self.window.set_title(WINDOW_TITLE);
     }
 
@@ -599,6 +608,7 @@ impl App {
             info!("Partie solo #{seed} supprimée.");
         }
         self.ui_state.singleplayer.refresh();
+        self.menu_scene.invalidate_hero_cache();
     }
 
     /// Crée et démarre un serveur depuis la page Multiplayer du menu principal, puis s'y connecte
@@ -681,10 +691,13 @@ impl App {
         self.ui_state.in_main_menu = true;
         self.ui_state.menu_page = MenuPage::Main;
         self.ui_state.singleplayer.refresh();
+        self.menu_scene.invalidate_hero_cache();
         self.ui_state.multiplayer.status = NetStatus::Solo;
         self.ui_state.multiplayer.notice = None;
+        self.camera.cinematic = None;
         self.camera.reset();
         self.camera.auto_rotate = true;
+        self.state.set_menu_diorama_mode(true);
         self.window.set_title(WINDOW_TITLE);
         info!("Retour au menu principal.");
     }

@@ -43,6 +43,58 @@ pub const BADGE_BLUE_BG: egui::Color32 = egui::Color32::from_rgb(28, 42, 66);
 pub const BADGE_BLUE_BORDER: egui::Color32 = egui::Color32::from_rgb(88, 128, 188);
 pub const BADGE_BLUE_TEXT: egui::Color32 = egui::Color32::from_rgb(184, 214, 255);
 
+// Palette flottante nocturne (écran 01 · Menu principal) — linéaires exacts via from_rgba_unmultiplied
+#[inline]
+pub fn slate_float_bg() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(18, 28, 42, 182)
+}
+#[inline]
+pub fn slate_float_quit_bg() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(18, 22, 32, 174)
+}
+#[inline]
+pub fn slate_float_border() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(162, 190, 218, 128)
+}
+#[inline]
+pub fn slate_float_inner() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(154, 184, 214, 46)
+}
+#[inline]
+pub fn slate_float_top_hl() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(220, 236, 255, 52)
+}
+#[inline]
+pub fn arcane_cyan_bg() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(24, 58, 86, 204)
+}
+#[inline]
+pub fn arcane_cyan_border() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(132, 236, 255, 240)
+}
+#[inline]
+pub fn arcane_cyan_glow() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(72, 210, 250, 62)
+}
+pub const ARCANE_CYAN_CORE: egui::Color32 = egui::Color32::from_rgb(206, 251, 255);
+#[inline]
+pub fn gold_card_bg() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(54, 38, 22, 206)
+}
+#[inline]
+pub fn gold_card_bg_hover() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(78, 54, 28, 226)
+}
+pub const GOLD_CARD_MEANDER: egui::Color32 = egui::Color32::from_rgb(255, 235, 168);
+#[inline]
+pub fn quit_hover_bg() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(50, 26, 26, 212)
+}
+#[inline]
+pub fn quit_hover_border() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(232, 142, 122, 210)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CodexAccent {
     Brass,
@@ -215,6 +267,7 @@ impl CodexFrame {
 pub enum RpgIcon {
     Flame,
     Sword,
+    TwinHelms,
     Campfire,
     Gear,
     Door,
@@ -271,6 +324,51 @@ pub fn paint_rpg_icon(painter: &egui::Painter, icon: RpgIcon, rect: egui::Rect, 
             );
             painter.line_segment([egui::pos2(c.x - r * 0.65, c.y + r * 0.05), egui::pos2(c.x - r * 0.05, c.y + r * 0.65)], stroke);
             painter.line_segment([egui::pos2(c.x - r * 0.45, c.y + r * 0.45), egui::pos2(c.x - r * 0.8, c.y + r * 0.8)], stroke);
+        }
+        RpgIcon::TwinHelms => {
+            // Heaume arrière en acier atténué + heaume avant net avec visière et cimier doré
+            let back_col = color.gamma_multiply(0.68);
+            let visor_col = OBSIDIAN_DEEP;
+            let back = vec![
+                egui::pos2(c.x + r * 0.05, c.y - r * 0.72),
+                egui::pos2(c.x + r * 0.45, c.y - r * 0.86),
+                egui::pos2(c.x + r * 0.85, c.y - r * 0.56),
+                egui::pos2(c.x + r * 0.85, c.y + r * 0.45),
+                egui::pos2(c.x + r * 0.45, c.y + r * 0.72),
+                egui::pos2(c.x + r * 0.05, c.y + r * 0.48),
+            ];
+            painter.add(egui::Shape::convex_polygon(back, back_col, egui::Stroke::new(1.0, visor_col)));
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.2, c.y - r * 0.14), egui::pos2(c.x + r * 0.72, c.y - r * 0.14)],
+                egui::Stroke::new(1.4, visor_col),
+            );
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.46, c.y - r * 0.34), egui::pos2(c.x + r * 0.46, c.y + r * 0.42)],
+                egui::Stroke::new(1.3, visor_col),
+            );
+
+            let front = vec![
+                egui::pos2(c.x - r * 0.88, c.y - r * 0.36),
+                egui::pos2(c.x - r * 0.38, c.y - r * 0.74),
+                egui::pos2(c.x + r * 0.12, c.y - r * 0.36),
+                egui::pos2(c.x + r * 0.12, c.y + r * 0.62),
+                egui::pos2(c.x - r * 0.38, c.y + r * 0.88),
+                egui::pos2(c.x - r * 0.88, c.y + r * 0.62),
+            ];
+            painter.add(egui::Shape::convex_polygon(front, color, egui::Stroke::new(1.0, visor_col)));
+            // Cimier doré + visière en T
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.38, c.y - r * 0.74), egui::pos2(c.x - r * 0.38, c.y - r * 0.42)],
+                egui::Stroke::new(2.0, GOLD_BRIGHT),
+            );
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.72, c.y - r * 0.04), egui::pos2(c.x - r * 0.04, c.y - r * 0.04)],
+                egui::Stroke::new(1.6, visor_col),
+            );
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.38, c.y - r * 0.26), egui::pos2(c.x - r * 0.38, c.y + r * 0.56)],
+                egui::Stroke::new(1.5, visor_col),
+            );
         }
         RpgIcon::Campfire => {
             let flame = vec![
@@ -592,6 +690,336 @@ pub fn rpg_primary_card_button(ui: &mut egui::Ui, size: egui::Vec2, title: &str,
         );
         painter.rect_filled(sub_rect, egui::CornerRadius::same(3), OBSIDIAN_DEEP);
         painter.galley(sub_rect.min + egui::vec2(6.0, 2.0), sub_galley, TEXT_SOFT);
+    }
+    response
+}
+
+/// Dessine une flamme multicouche sans socle pour la carte principale flottante
+fn paint_standalone_flame(painter: &egui::Painter, center: egui::Pos2, scale: f32) {
+    let glow = egui::Color32::from_rgba_unmultiplied(255, 152, 42, 46);
+    painter.circle_filled(egui::pos2(center.x, center.y + 2.0 * scale), 12.5 * scale, glow);
+    let outer = vec![
+        egui::pos2(center.x + 1.0 * scale, center.y - 14.0 * scale),
+        egui::pos2(center.x + 8.5 * scale, center.y - 1.0 * scale),
+        egui::pos2(center.x + 7.2 * scale, center.y + 9.0 * scale),
+        egui::pos2(center.x, center.y + 12.5 * scale),
+        egui::pos2(center.x - 7.5 * scale, center.y + 8.8 * scale),
+        egui::pos2(center.x - 8.2 * scale, center.y - 1.5 * scale),
+    ];
+    painter.add(egui::Shape::convex_polygon(outer, egui::Color32::from_rgb(245, 128, 34), egui::Stroke::new(1.0, OBSIDIAN_DEEP)));
+    let mid = vec![
+        egui::pos2(center.x, center.y - 6.5 * scale),
+        egui::pos2(center.x + 4.8 * scale, center.y + 2.8 * scale),
+        egui::pos2(center.x, center.y + 10.5 * scale),
+        egui::pos2(center.x - 4.8 * scale, center.y + 2.8 * scale),
+    ];
+    painter.add(egui::Shape::convex_polygon(mid, egui::Color32::from_rgb(255, 206, 74), egui::Stroke::NONE));
+    let core = vec![
+        egui::pos2(center.x, center.y + 0.5 * scale),
+        egui::pos2(center.x + 2.3 * scale, center.y + 5.8 * scale),
+        egui::pos2(center.x, center.y + 9.6 * scale),
+        egui::pos2(center.x - 2.3 * scale, center.y + 5.8 * scale),
+    ];
+    painter.add(egui::Shape::convex_polygon(core, egui::Color32::from_rgb(255, 248, 210), egui::Stroke::NONE));
+    painter.circle_filled(egui::pos2(center.x - 5.0 * scale, center.y - 9.0 * scale), 1.3 * scale, GOLD_CARD_MEANDER);
+    painter.circle_filled(egui::pos2(center.x + 6.5 * scale, center.y - 7.5 * scale), 1.0 * scale, egui::Color32::from_rgb(255, 196, 94));
+}
+
+/// Carte principale flottante dorée (« Reprendre l'aventure ») avec angles en méandres,
+/// flamme libre sans socle carré et étoile dorée dans le sous-titre
+pub fn rpg_floating_primary_card(
+    ui: &mut egui::Ui,
+    size: egui::Vec2,
+    title: &str,
+    subtitle_prefix: &str,
+    level_label: Option<&str>,
+) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, title));
+    if ui.is_rect_visible(rect) {
+        let hovered = response.hovered();
+        let down = response.is_pointer_button_down_on();
+        let painter = ui.painter();
+        let shift = if down { 1.0_f32 } else { 0.0_f32 };
+        let r = rect.translate(egui::vec2(0.0, shift));
+
+        painter.rect_filled(r.translate(egui::vec2(0.0, 4.0)), egui::CornerRadius::same(4), egui::Color32::from_black_alpha(135));
+        if hovered {
+            painter.rect_stroke(
+                r.expand(2.0),
+                egui::CornerRadius::same(4),
+                egui::Stroke::new(3.0, egui::Color32::from_rgba_unmultiplied(245, 197, 66, 52)),
+                egui::StrokeKind::Outside,
+            );
+        }
+        let fill = if hovered || down { gold_card_bg_hover() } else { gold_card_bg() };
+        let outer_border = if hovered || down { GOLD_BRIGHT } else { BRASS_BRIGHT };
+        painter.rect_filled(r, egui::CornerRadius::same(3), fill);
+        painter.rect_stroke(r, egui::CornerRadius::same(3), egui::Stroke::new(1.8_f32, outer_border), egui::StrokeKind::Inside);
+        painter.rect_stroke(
+            r.shrink(4.5_f32),
+            egui::CornerRadius::same(2),
+            egui::Stroke::new(1.0_f32, BRASS.gamma_multiply(0.58)),
+            egui::StrokeKind::Inside,
+        );
+
+        // Ornements d'angle en méandre / grecque
+        let corner_stroke = egui::Stroke::new(1.5_f32, GOLD_CARD_MEANDER);
+        for (corner, sx, sy) in [
+            (r.left_top() + egui::vec2(1.5, 1.5), 1.0_f32, 1.0_f32),
+            (r.right_top() + egui::vec2(-1.5, 1.5), -1.0_f32, 1.0_f32),
+            (r.left_bottom() + egui::vec2(1.5, -1.5), 1.0_f32, -1.0_f32),
+            (r.right_bottom() + egui::vec2(-1.5, -1.5), -1.0_f32, -1.0_f32),
+        ] {
+            let pts = vec![
+                egui::pos2(corner.x, corner.y + sy * 11.0),
+                egui::pos2(corner.x + sx * 9.5, corner.y + sy * 11.0),
+                egui::pos2(corner.x + sx * 9.5, corner.y),
+                egui::pos2(corner.x, corner.y),
+                egui::pos2(corner.x, corner.y + sy * 7.5),
+                egui::pos2(corner.x + sx * 5.0, corner.y + sy * 7.5),
+                egui::pos2(corner.x + sx * 5.0, corner.y + sy * 4.0),
+            ];
+            painter.add(egui::Shape::line(pts, corner_stroke));
+        }
+
+        let title_col = if hovered { egui::Color32::WHITE } else { egui::Color32::from_rgb(249, 220, 132) };
+        let sub_col = egui::Color32::from_rgb(228, 214, 181);
+        let title_galley = painter.layout_no_wrap(title.to_owned(), strong_font(20.5_f32), title_col);
+        let prefix_galley = painter.layout_no_wrap(subtitle_prefix.to_owned(), strong_font(12.5_f32), sub_col);
+        let level_galley = level_label.map(|l| painter.layout_no_wrap(l.to_owned(), strong_font(12.5_f32), sub_col));
+
+        let star_space = if level_galley.is_some() { 16.0_f32 } else { 0.0_f32 };
+        let sub_w = prefix_galley.size().x + star_space + level_galley.as_ref().map_or(0.0, |g| g.size().x);
+        let text_w = title_galley.size().x.max(sub_w);
+        let flame_w = 24.0_f32;
+        let gap = 14.0_f32;
+        let total_w = (flame_w + gap + text_w).min((r.width() - 28.0).max(40.0));
+        let start_x = r.center().x - total_w * 0.5_f32;
+
+        paint_standalone_flame(painter, egui::pos2(start_x + 11.0, r.center().y), 1.0);
+
+        let tx = start_x + flame_w + gap;
+        let text_h = title_galley.size().y + 3.0 + prefix_galley.size().y;
+        let top_y = r.center().y - text_h * 0.5_f32;
+        painter.galley_with_override_text_color(egui::pos2(tx + 1.0, top_y + 1.2), title_galley.clone(), OBSIDIAN_DEEP);
+        painter.galley(egui::pos2(tx, top_y), title_galley, title_col);
+
+        let sub_y = top_y + text_h - prefix_galley.size().y;
+        let prefix_w = prefix_galley.size().x;
+        painter.galley_with_override_text_color(egui::pos2(tx + 1.0, sub_y + 1.0), prefix_galley.clone(), OBSIDIAN_DEEP);
+        painter.galley(egui::pos2(tx, sub_y), prefix_galley, sub_col);
+
+        if let Some(lvl_galley) = level_galley {
+            let star_c = egui::pos2(tx + prefix_w + 8.0, sub_y + lvl_galley.size().y * 0.52);
+            let sr = 4.6_f32;
+            let si = 1.45_f32;
+            let star_col = egui::Color32::from_rgb(249, 220, 132);
+            painter.add(egui::Shape::convex_polygon(
+                vec![
+                    egui::pos2(star_c.x, star_c.y - sr),
+                    egui::pos2(star_c.x + si, star_c.y),
+                    egui::pos2(star_c.x, star_c.y + sr),
+                    egui::pos2(star_c.x - si, star_c.y),
+                ],
+                star_col,
+                egui::Stroke::NONE,
+            ));
+            painter.add(egui::Shape::convex_polygon(
+                vec![
+                    egui::pos2(star_c.x - sr, star_c.y),
+                    egui::pos2(star_c.x, star_c.y - si),
+                    egui::pos2(star_c.x + sr, star_c.y),
+                    egui::pos2(star_c.x, star_c.y + si),
+                ],
+                star_col,
+                egui::Stroke::NONE,
+            ));
+            let lx = tx + prefix_w + 16.0;
+            painter.galley_with_override_text_color(egui::pos2(lx + 1.0, sub_y + 1.0), lvl_galley.clone(), OBSIDIAN_DEEP);
+            painter.galley(egui::pos2(lx, sub_y), lvl_galley, sub_col);
+        }
+    }
+    response
+}
+
+/// Séparateur horizontal filigrane cyan arcanique avec gemme losange centrale
+pub fn paint_arcane_filigree_divider(painter: &egui::Painter, rect: egui::Rect) {
+    let c = rect.center();
+    let half_span = (rect.width() * 0.44_f32).min(155.0_f32);
+    let soft = egui::Color32::from_rgba_unmultiplied(104, 214, 245, 95);
+    let mid = egui::Color32::from_rgba_unmultiplied(125, 226, 252, 185);
+
+    // Lignes dégradées droite / gauche
+    for sign in [-1.0_f32, 1.0_f32] {
+        painter.line_segment(
+            [egui::pos2(c.x + sign * 20.0, c.y), egui::pos2(c.x + sign * (half_span * 0.55), c.y)],
+            egui::Stroke::new(1.2, mid),
+        );
+        painter.line_segment(
+            [egui::pos2(c.x + sign * (half_span * 0.55), c.y), egui::pos2(c.x + sign * half_span, c.y)],
+            egui::Stroke::new(1.0, soft),
+        );
+        // Petites volutes filigranes symétriques
+        let upper =
+            [egui::pos2(c.x + sign * 18.0, c.y), egui::pos2(c.x + sign * 27.0, c.y - 3.8), egui::pos2(c.x + sign * 38.0, c.y - 1.2)];
+        let lower =
+            [egui::pos2(c.x + sign * 18.0, c.y), egui::pos2(c.x + sign * 27.0, c.y + 3.8), egui::pos2(c.x + sign * 38.0, c.y + 1.2)];
+        painter.add(egui::Shape::line(upper.to_vec(), egui::Stroke::new(1.1, mid)));
+        painter.add(egui::Shape::line(lower.to_vec(), egui::Stroke::new(1.1, mid)));
+        paint_diamond(painter, egui::pos2(c.x + sign * 13.0, c.y), 2.3, arcane_cyan_border(), egui::Stroke::NONE);
+    }
+
+    // Losange arcanique central lumineux
+    paint_diamond(painter, c, 7.6, arcane_cyan_glow(), egui::Stroke::NONE);
+    paint_diamond(painter, c, 5.2, arcane_cyan_bg(), egui::Stroke::new(1.3, arcane_cyan_border()));
+    paint_diamond(painter, c, 2.4, ARCANE_CYAN_CORE, egui::Stroke::NONE);
+}
+
+/// Bouton flottant nocturne sans boîte englobante ni chevron (écran 01 · Menu principal)
+pub fn rpg_floating_menu_button(
+    ui: &mut egui::Ui,
+    size: egui::Vec2,
+    label: &str,
+    icon: RpgIcon,
+    focused: bool,
+    danger: bool,
+) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    if ui.is_rect_visible(rect) {
+        let hovered = response.hovered();
+        let down = response.is_pointer_button_down_on();
+        let active = !danger && (hovered || focused);
+        let painter = ui.painter();
+        let r = rect.translate(egui::vec2(0.0, if down { 1.0 } else { 0.0 }));
+        let round = egui::CornerRadius::same(3);
+
+        painter.rect_filled(r.translate(egui::vec2(0.0, 2.5)), round, egui::Color32::from_black_alpha(115));
+        if active {
+            painter.rect_stroke(r.expand(2.0), round, egui::Stroke::new(3.0, arcane_cyan_glow()), egui::StrokeKind::Outside);
+        } else if danger && hovered {
+            painter.rect_stroke(
+                r.expand(1.5),
+                round,
+                egui::Stroke::new(2.5, egui::Color32::from_rgba_unmultiplied(228, 124, 104, 62)),
+                egui::StrokeKind::Outside,
+            );
+        }
+
+        let fill = if danger && (hovered || down) {
+            quit_hover_bg()
+        } else if active {
+            arcane_cyan_bg()
+        } else if danger {
+            slate_float_quit_bg()
+        } else {
+            slate_float_bg()
+        };
+        let border = if danger && (hovered || down) {
+            quit_hover_border()
+        } else if active {
+            arcane_cyan_border()
+        } else if danger {
+            egui::Color32::from_rgba_unmultiplied(162, 178, 198, 108)
+        } else {
+            slate_float_border()
+        };
+        let inner_border = if danger && (hovered || down) {
+            egui::Color32::from_rgba_unmultiplied(232, 142, 122, 70)
+        } else if active {
+            egui::Color32::from_rgba_unmultiplied(140, 236, 255, 90)
+        } else {
+            slate_float_inner()
+        };
+        let text_col = if danger && (hovered || down) {
+            egui::Color32::from_rgb(255, 230, 224)
+        } else if active {
+            egui::Color32::from_rgb(248, 253, 255)
+        } else if danger {
+            egui::Color32::from_rgb(219, 227, 238)
+        } else {
+            egui::Color32::from_rgb(232, 238, 246)
+        };
+        let icon_col = if danger && (hovered || down) {
+            egui::Color32::from_rgb(242, 226, 212)
+        } else if active {
+            egui::Color32::from_rgb(236, 248, 255)
+        } else {
+            egui::Color32::from_rgb(212, 226, 240)
+        };
+
+        painter.rect_filled(r, round, fill);
+        // Liseré extérieur sombre + bordure métallique + liseré intérieur
+        painter.rect_stroke(
+            r,
+            round,
+            egui::Stroke::new(1.5_f32, egui::Color32::from_rgba_unmultiplied(5, 8, 14, 215)),
+            egui::StrokeKind::Outside,
+        );
+        painter.rect_stroke(r, round, egui::Stroke::new(1.2_f32, border), egui::StrokeKind::Inside);
+        painter.rect_stroke(
+            r.shrink(3.5_f32),
+            egui::CornerRadius::same(2),
+            egui::Stroke::new(0.9_f32, inner_border),
+            egui::StrokeKind::Inside,
+        );
+        painter.line_segment(
+            [egui::pos2(r.left() + 3.0, r.top() + 1.5), egui::pos2(r.right() - 3.0, r.top() + 1.5)],
+            egui::Stroke::new(1.0, if active { ARCANE_CYAN_CORE.gamma_multiply(0.35) } else { slate_float_top_hl() }),
+        );
+
+        let icon_rect = egui::Rect::from_center_size(egui::pos2(r.left() + 26.0, r.center().y), egui::vec2(19.0, 19.0));
+        paint_rpg_icon(painter, icon, icon_rect, icon_col);
+
+        let font = if danger { strong_font(16.0_f32) } else { strong_font(17.5_f32) };
+        let galley = painter.layout_no_wrap(label.to_owned(), font, text_col);
+        let text_pos = egui::pos2(r.left() + 48.0, r.center().y - galley.size().y * 0.5_f32);
+        painter.galley_with_override_text_color(text_pos + egui::vec2(1.0, 1.3), galley.clone(), egui::Color32::from_rgb(6, 10, 18));
+        painter.galley(text_pos, galley, text_col);
+    }
+    response
+}
+
+/// Plaque compacte nocturne assortie aux boutons flottants (ex. « Revoir la Genèse »)
+pub fn rpg_floating_plaque_button(ui: &mut egui::Ui, size: egui::Vec2, label: &str, icon: RpgIcon) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    if ui.is_rect_visible(rect) {
+        let hovered = response.hovered();
+        let down = response.is_pointer_button_down_on();
+        let painter = ui.painter();
+        let r = rect.translate(egui::vec2(0.0, if down { 1.0 } else { 0.0 }));
+        let round = egui::CornerRadius::same(3);
+
+        painter.rect_filled(r.translate(egui::vec2(0.0, 2.5)), round, egui::Color32::from_black_alpha(125));
+        if hovered {
+            painter.rect_stroke(r.expand(1.5), round, egui::Stroke::new(2.4, arcane_cyan_glow()), egui::StrokeKind::Outside);
+        }
+        let fill = if hovered || down { arcane_cyan_bg() } else { slate_float_bg() };
+        let border = if hovered || down { arcane_cyan_border() } else { slate_float_border() };
+        let inner = if hovered || down { egui::Color32::from_rgba_unmultiplied(140, 236, 255, 76) } else { slate_float_inner() };
+        let text_col = if hovered || down { egui::Color32::from_rgb(248, 253, 255) } else { egui::Color32::from_rgb(234, 241, 248) };
+
+        painter.rect_filled(r, round, fill);
+        painter.rect_stroke(
+            r,
+            round,
+            egui::Stroke::new(1.5_f32, egui::Color32::from_rgba_unmultiplied(5, 8, 14, 220)),
+            egui::StrokeKind::Outside,
+        );
+        painter.rect_stroke(r, round, egui::Stroke::new(1.1_f32, border), egui::StrokeKind::Inside);
+        painter.rect_stroke(r.shrink(3.0_f32), egui::CornerRadius::same(2), egui::Stroke::new(0.9_f32, inner), egui::StrokeKind::Inside);
+
+        let galley = painter.layout_no_wrap(label.to_owned(), strong_font(13.5_f32), text_col);
+        let icon_w = 14.0_f32;
+        let gap = 8.0_f32;
+        let start_x = r.center().x - (icon_w + gap + galley.size().x) * 0.5_f32;
+        let icon_rect = egui::Rect::from_center_size(egui::pos2(start_x + 7.0, r.center().y), egui::vec2(14.0, 14.0));
+        paint_rpg_icon(painter, icon, icon_rect, egui::Color32::from_rgb(240, 220, 174));
+        let text_pos = egui::pos2(start_x + icon_w + gap, r.center().y - galley.size().y * 0.5_f32);
+        painter.galley_with_override_text_color(text_pos + egui::vec2(1.0, 1.0), galley.clone(), egui::Color32::from_rgb(6, 10, 18));
+        painter.galley(text_pos, galley, text_col);
     }
     response
 }

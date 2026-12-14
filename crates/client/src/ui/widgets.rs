@@ -1,8 +1,8 @@
 use super::*;
-use crate::ui_skin::{strong_font, title_font};
+use crate::ui_skin::strong_font;
 use rpg_style::{
-    BRASS, BRASS_BRIGHT, BRASS_DIM, OBSIDIAN_DEEP, OBSIDIAN_ROW, OBSIDIAN_ROW_HOVER, RpgButtonStyle, RpgIcon, paint_diamond,
-    paint_rpg_icon, rpg_button, rpg_choice_row, rpg_keycap, rpg_slider, rpg_toggle,
+    BRASS, BRASS_BRIGHT, BRASS_DIM, OBSIDIAN_DEEP, OBSIDIAN_ROW, OBSIDIAN_ROW_HOVER, RpgButtonStyle, RpgIcon, paint_diamond, rpg_button,
+    rpg_choice_row, rpg_keycap, rpg_slider, rpg_toggle,
 };
 
 /// Fond sombre texturé commun aux panneaux du HUD
@@ -265,73 +265,6 @@ pub(in crate::ui) fn show_tooltip_at_pointer(ctx: &egui::Context, id: &str, add_
     let id = egui::Id::unique(id);
     egui::Tooltip::always_open(ctx.clone(), egui::LayerId::new(egui::Order::Tooltip, id), id, egui::PopupAnchor::Pointer)
         .show(add_contents);
-}
-
-/// Entrée du menu principal en obsidienne et laiton avec icône dédiée
-pub(in crate::ui) fn rpg_main_menu_row(
-    ui: &mut egui::Ui,
-    width: f32,
-    label: &str,
-    icon: RpgIcon,
-    hint: &str,
-    danger: bool,
-) -> egui::Response {
-    let height = 44.0_f32;
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    if ui.is_rect_visible(rect) {
-        let hovered = response.hovered();
-        let painter = ui.painter();
-        let fill = if danger {
-            if hovered { rpg_style::CRIMSON_BG_HOVER } else { rpg_style::CRIMSON_BG }
-        } else if hovered {
-            OBSIDIAN_ROW_HOVER
-        } else {
-            OBSIDIAN_ROW
-        };
-        let border = if danger {
-            if hovered { rpg_style::CRIMSON_TEXT } else { rpg_style::CRIMSON_BORDER }
-        } else if hovered {
-            BRASS_BRIGHT
-        } else {
-            BRASS_DIM
-        };
-        let text_col = if danger {
-            rpg_style::CRIMSON_TEXT
-        } else if hovered {
-            GOLD_BRIGHT
-        } else {
-            TEXT_SOFT
-        };
-        painter.rect_filled(rect, egui::CornerRadius::same(4), fill);
-        painter.rect_stroke(rect, egui::CornerRadius::same(4), egui::Stroke::new(1.2_f32, border), egui::StrokeKind::Inside);
-
-        let icon_box = egui::Rect::from_center_size(egui::pos2(rect.left() + 24.0_f32, rect.center().y), egui::vec2(24.0_f32, 24.0_f32));
-        painter.rect_filled(icon_box, egui::CornerRadius::same(3), OBSIDIAN_DEEP);
-        painter.rect_stroke(
-            icon_box,
-            egui::CornerRadius::same(3),
-            egui::Stroke::new(1.0_f32, border.gamma_multiply(0.75)),
-            egui::StrokeKind::Inside,
-        );
-        paint_rpg_icon(painter, icon, icon_box.shrink(5.0_f32), if danger { rpg_style::CRIMSON_TEXT } else { BRASS_BRIGHT });
-
-        let galley = painter.layout_no_wrap(label.to_owned(), title_font(16.5_f32), text_col);
-        let text_pos = egui::pos2(icon_box.right() + 12.0_f32, rect.center().y - galley.size().y * 0.5_f32);
-        painter.galley_with_override_text_color(text_pos + egui::vec2(1.0, 1.0), galley.clone(), OBSIDIAN_DEEP);
-        painter.galley(text_pos, galley, text_col);
-
-        if !danger {
-            painter.text(
-                egui::pos2(rect.right() - 14.0_f32, rect.center().y),
-                egui::Align2::RIGHT_CENTER,
-                "›",
-                strong_font(16.0_f32),
-                if hovered { GOLD_BRIGHT } else { TEXT_DIM },
-            );
-        }
-    }
-    response.on_hover_text(hint)
 }
 
 /// Choix du mode de jeu et des triches d'une nouvelle partie : changer de mode remet les triches
