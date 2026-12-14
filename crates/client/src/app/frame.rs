@@ -1272,6 +1272,64 @@ impl App {
                         block_interaction.invalidate();
                     }
                 }
+                crate::debug_run::DebugAction::ThreeFires => {
+                    // Cinq pas devant : sol à gauche, mur de deux blocs au milieu, plafond à droite
+                    let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                    let (_, forward, _, _) = camera.look_vectors();
+                    let ahead = camera.player_pos + forward * 5.0 * geometry.block_height as f32;
+                    if let Some(base) = geometry.block_at_point(ahead.as_dvec3()) {
+                        use herocraft_world::BlockPos;
+                        let c = geometry.corner(base.face, base.x as f64, base.y as f64, base.z as f64);
+                        let ex = (geometry.corner(base.face, base.x as f64 + 1.0, base.y as f64, base.z as f64) - c).normalize().as_vec3();
+                        let ez = (geometry.corner(base.face, base.x as f64, base.y as f64, base.z as f64 + 1.0) - c).normalize().as_vec3();
+                        // En travers du regard (`across`), et vers le joueur (`back`)
+                        let along_x = ex.dot(forward).abs() < 0.7;
+                        let (across, back) = if along_x {
+                            ((1, 0), (0, if ez.dot(forward) > 0.0 { -1 } else { 1 }))
+                        } else {
+                            ((0, 1), (if ex.dot(forward) > 0.0 { -1 } else { 1 }, 0))
+                        };
+                        let at = |i: i32, j: i32, k: i32| BlockPos {
+                            x: base.x + across.0 * i + back.0 * k,
+                            y: base.y + j,
+                            z: base.z + across.1 * i + back.1 * k,
+                            ..base
+                        };
+                        let stone = herocraft_common::blocks().find("stone").unwrap_or(herocraft_common::BlockId::AIR);
+                        let air = herocraft_common::BlockId::AIR;
+                        let mut blocks = Vec::new();
+                        // Un sol de pierre dégagé sous les trois feux
+                        for i in -6..=6 {
+                            for k in -2..=2 {
+                                blocks.push((at(i, -1, k), stone));
+                                for j in 0..=3 {
+                                    blocks.push((at(i, j, k), air));
+                                }
+                            }
+                        }
+                        for i in -1..=1 {
+                            blocks.push((at(i, 0, 0), stone));
+                            blocks.push((at(i, 1, 0), stone));
+                        }
+                        for i in 3..=5 {
+                            for k in -1..=1 {
+                                blocks.push((at(i, 2, k), stone));
+                            }
+                        }
+                        let _ = lod_manager.set_blocks_later(generator, blocks);
+                        let edits = lod_manager.terrain_edits();
+                        // Au briquet : le bloc visé et la case d'où on le vise
+                        for (target, before) in [
+                            (at(-4, -1, 0), at(-4, 0, 0)),
+                            (at(0, 0, 0), at(0, 0, 1)),
+                            (at(0, 1, 0), at(0, 1, 1)),
+                            (at(4, 2, 0), at(4, 1, 0)),
+                        ] {
+                            solo_fires.ignite(generator, edits, target, Some(before));
+                        }
+                        block_interaction.invalidate();
+                    }
+                }
             }
         }
         for reply in debug.take_replies() {
