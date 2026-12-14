@@ -252,7 +252,7 @@ impl App {
         self.state.update_atmosphere(&self.camera, &self.ui_state.atmosphere_settings, &lighting);
 
         self.state.begin_villagers();
-        let creature_frame = self.menu_scene.push_hero(&mut self.state, &mut self.hero_figure, &self.ui_state.singleplayer.worlds);
+        let creature_frame = self.menu_scene.push_models(&mut self.state);
         let creature_vertices = creature_frame.vertices.len() + creature_frame.skinned_vertices as usize;
         self.state.set_creature_frame(&creature_frame);
 

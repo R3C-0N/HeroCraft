@@ -2,20 +2,18 @@
 //! maillée une seule fois puis réutilisée sur chaque écran du menu avec les vrais shaders du jeu
 //! (`shader.wgsl`, ciel, nuages 3D, ombres, créatures, particules HDR et tonemapping).
 
-use glam::{Vec3, vec3};
-use herocraft_common::hero::{Appearance, Legend};
-use herocraft_common::{BlockId, PlayerClass, blocks, items, tangent_frame};
+use glam::{Quat, Vec3, vec3};
+use herocraft_common::{BlockId, blocks, tangent_frame};
 use herocraft_meshing::diorama_mesh::VoxelDiorama;
 use herocraft_world::BlockGeometry;
 
 use crate::camera::CinematicView;
+use crate::creature_render::SheetSource;
 use crate::creatures::CreatureFrame;
 use crate::effects::{EffectQuad, KIND_SPRITE};
-use crate::equipment_models::{Outfit, Shown, push_outfit};
-use crate::hero_model::{Bone, FigureCache, FigurePose, HERO_TEXTURE, push_figure_skinned, push_hero_posed, world_placement};
-use crate::menu_props::{self, Props};
+use crate::menu_models::{self, Model};
+use crate::planet_mesh::PlanetVertex;
 use crate::renderer::State;
-use crate::saves::SoloWorldInfo;
 use crate::ui::{MenuPage, OptionsTab};
 use crate::void_stones::{StoneSite, push_site_quads};
 
@@ -59,22 +57,27 @@ struct DioramaAnchors {
     void_stone: StoneSite,
 }
 
-#[derive(Clone)]
-struct CachedHero {
-    seed: Option<u64>,
-    appearance: Appearance,
+/// Les modèles de la scène placés dans le monde, une suite de triangles par matière
+struct ModelBatch {
+    groups: Vec<BatchGroup>,
+}
+
+struct BatchGroup {
+    texture: Option<&'static str>,
+    vertices: Vec<PlanetVertex>,
+    uvs: Vec<[f32; 2]>,
 }
 
 /// État de la scène préconstruite des menus, réutilisé entre `Accueil`, `Solo`, `Multijoueur` et `Options`
 pub(crate) struct MenuScene {
     clock: f32,
     anchors: Option<DioramaAnchors>,
-    cached_hero: Option<CachedHero>,
+    models: Option<ModelBatch>,
     smooth_eye: Option<Vec3>,
     smooth_target: Option<Vec3>,
     smooth_fov: Option<f32>,
     smooth_sky_time: f32,
-    /// Où le héros tient sa Pierre du Néant (monde), mis à jour à chaque image
+    /// Où le héros tient sa Pierre du Néant (monde)
     crystal: Option<Vec3>,
 }
 
@@ -83,7 +86,7 @@ impl Default for MenuScene {
         Self {
             clock: 0.0,
             anchors: None,
-            cached_hero: None,
+            models: None,
             smooth_eye: None,
             smooth_target: None,
             smooth_fov: None,
@@ -102,15 +105,13 @@ impl MenuScene {
         let (mesh, anchors) = build_diorama(base_radius);
         log::info!("Diorama des menus construit une fois : {} sommets, {} triangles.", mesh.vertices.len(), mesh.indices.len() / 3);
         state.set_menu_diorama(&mesh);
+        let (models, crystal) = place_models(&anchors);
+        self.models = Some(models);
+        self.crystal = crystal;
         self.anchors = Some(anchors);
         self.smooth_eye = None;
         self.smooth_target = None;
         self.smooth_fov = None;
-    }
-
-    /// Force le rechargement du héros assis lors du retour au menu ou d'une suppression de monde
-    pub(crate) fn invalidate_hero_cache(&mut self) {
-        self.cached_hero = None;
     }
 
     /// Met à jour l'horloge, la caméra lissée, les lumières dynamiques et l'heure du ciel
@@ -203,44 +204,23 @@ impl MenuScene {
         lights
     }
 
-    /// Dessine le héros de la dernière partie solo assis sur sa bûche devant le feu de camp
-    pub(crate) fn push_hero(&mut self, state: &mut State, hero_figure: &mut FigureCache, worlds: &[SoloWorldInfo]) -> CreatureFrame {
+    /// Dessine les modèles de la scène (héros, tente, feu de camp, matériel) avec les créatures
+    pub(crate) fn push_models(&self, state: &mut State) -> CreatureFrame {
         let mut frame = CreatureFrame::default();
-        let Some((hero_seat, hero_yaw, block)) = self.anchors.as_ref().map(|a| (a.hero_seat, a.hero_yaw, a.block)) else {
+        let Some(batch) = self.models.as_ref() else {
             return frame;
         };
-        let hero = self.hero_for_worlds(worlds).clone();
-        state.set_hero_sheet(&hero.appearance);
-
-        // Toujours en armure de plates (sans casque : on voit ses cheveux), la Pierre du Néant
-        // à la main
-        let outfit = Outfit::new(HERO_ARMOUR.into_iter().filter_map(|id| items().find(id)), None);
-        let cover = outfit.cover();
-        let figure = hero_figure.get_covered(&hero.appearance, cover);
-        let mut pose = seated_pose(figure, self.clock);
-        pose.glow = 0.0;
-
-        let key = cover.key(&hero.appearance);
-        if let Some(handle) = state.villager_gpu_mesh(&key, figure) {
-            push_figure_skinned(&mut frame, &hero.appearance, figure, &handle, hero_seat, hero_yaw, &pose, HERO_TEXTURE, block);
-        } else {
-            push_hero_posed(&mut frame, &hero.appearance, figure, hero_seat, hero_yaw, &pose, block);
+        for group in &batch.groups {
+            let texture =
+                group.texture.and_then(|file| menu_models::texture(file).map(|t| state.villager_texture(SheetSource::Fixed(file, t))));
+            let base = frame.vertices.len() as u32;
+            let start = frame.indices.len() as u32;
+            frame.vertices.extend_from_slice(&group.vertices);
+            frame.uvs.extend_from_slice(&group.uvs);
+            frame.indices.extend(base..base + group.vertices.len() as u32);
+            frame.draws.push((texture, start..frame.indices.len() as u32));
         }
-        let place = world_placement(&hero.appearance, figure, hero_seat, hero_yaw, &pose, block);
-        push_outfit(&mut frame, &hero.appearance, figure, &pose, &outfit, Shown::All, &place);
-
-        self.crystal = Some(push_hero_extras(&mut frame, figure, &pose, &place, hero_seat, hero_yaw, block));
         frame
-    }
-
-    fn hero_for_worlds(&mut self, worlds: &[SoloWorldInfo]) -> &CachedHero {
-        let seed = worlds.first().map(|w| w.seed);
-        let stale = self.cached_hero.as_ref().is_none_or(|c| c.seed != seed);
-        if stale {
-            let loaded = seed.map(load_hero_from_save).unwrap_or_else(|| CachedHero { seed: None, appearance: default_campfire_hero() });
-            self.cached_hero = Some(loaded);
-        }
-        self.cached_hero.as_ref().unwrap()
     }
 
     /// Ajoute les flammes HDR, braises, fumée, lucioles et la fenêtre du Néant de la scène
@@ -325,43 +305,6 @@ fn local_to_world(local: Vec3, base_radius: f32, block: f32) -> Vec3 {
     )
 }
 
-fn default_campfire_hero() -> Appearance {
-    let mut cfg = Appearance::default();
-    if cfg.nom.trim().is_empty() {
-        cfg.nom = "Aldric".into();
-    }
-    cfg
-}
-
-fn load_hero_from_save(seed: u64) -> CachedHero {
-    let legend = crate::load_legend(&crate::legend_file(seed, false))
-        .unwrap_or_else(|| Legend { appearance: default_campfire_hero(), class: PlayerClass::Adventurer });
-    CachedHero { seed: Some(seed), appearance: legend.appearance }
-}
-
-/// Posture assise naturelle sur la bûche : hanches abaissées au niveau du tronc, genoux pliés vers
-/// le feu et léger balancement de respiration
-fn seated_pose(figure: &crate::hero_model::Figure, time: f32) -> FigurePose {
-    let mut pose = FigurePose::default();
-    let hips = figure.pivot(Bone::RightLeg).y;
-    pose.bone_mut(Bone::Body).translation.y -= hips * 0.94;
-
-    let breathe = (time * 1.45).sin() * 1.4;
-    pose.bone_mut(Bone::Torso).rotation = Bone::Torso.rotation_from_degrees([8.0 + breathe, 0.0, 0.0]);
-    pose.bone_mut(Bone::Head).rotation = Bone::Head.rotation_from_degrees([4.5 - breathe * 0.4, (time * 0.42).sin() * 4.0, 0.0]);
-
-    for (leg, shin) in [(Bone::RightLeg, Bone::RightShin), (Bone::LeftLeg, Bone::LeftShin)] {
-        pose.bone_mut(leg).rotation = leg.rotation_from_degrees([82.0, 0.0, 3.0]);
-        pose.bone_mut(shin).rotation = shin.rotation_from_degrees([82.0, 0.0, 0.0]);
-    }
-    // Le bras droit écarté du corps, la Pierre du Néant levée dans la main
-    pose.bone_mut(Bone::RightArm).rotation = Bone::RightArm.rotation_from_degrees([10.0 + breathe * 0.5, 0.0, 46.0]);
-    pose.bone_mut(Bone::LeftArm).rotation = Bone::LeftArm.rotation_from_degrees([30.0 + breathe * 0.5, 0.0, 5.0]);
-    pose.bone_mut(Bone::RightForearm).rotation = Bone::RightForearm.rotation_from_degrees([18.0, 0.0, 0.0]);
-    pose.bone_mut(Bone::LeftForearm).rotation = Bone::LeftForearm.rotation_from_degrees([26.0, 0.0, 0.0]);
-    pose
-}
-
 #[derive(Clone, Copy)]
 struct MenuBlocks {
     pine_log: BlockId,
@@ -403,47 +346,69 @@ const FIRE_FOOT: Vec3 = vec3(20.0, GROUND_TOP, 23.0);
 const LANTERN_FOOT: Vec3 = vec3(17.2, GROUND_TOP, 19.3);
 const MUSHROOMS_FOOT: Vec3 = vec3(16.6, GROUND_TOP, 29.4);
 
-/// Un accessoire du campement : son nom, son pied dans le diorama et de quoi le construire
-pub(crate) struct CampProp {
-    #[cfg_attr(not(test), allow(dead_code))] // lu par l'export des modèles
-    pub name: &'static str,
-    pub foot: Vec3,
-    pub build: fn(&mut Props, Vec3),
+/// Feux de camp lointains dans les bois (visibles sur 03 · Multijoueur)
+const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROUND_TOP, 28.5)];
+
+/// Les accessoires du campement : modèle et pied dans le diorama
+const CAMP_PROPS: [(&str, Vec3); 12] = [
+    ("feu-de-camp", FIRE_FOOT),
+    ("buche", vec3(16.6, GROUND_TOP, 21.85)),
+    ("tente", vec3(18.4, GROUND_TOP, 17.6)),
+    ("lanterne", LANTERN_FOOT),
+    ("coffre", vec3(15.9, GROUND_TOP, 19.6)),
+    ("bouclier", vec3(15.25, GROUND_TOP, 20.1)),
+    ("couchage", vec3(14.45, GROUND_TOP, 20.1)),
+    ("sac", vec3(16.9, GROUND_TOP, 19.1)),
+    ("epee", vec3(15.8, GROUND_TOP, 20.35)),
+    ("marmite", vec3(20.3, GROUND_TOP, 24.35)),
+    ("reserve-de-bois", vec3(21.4, GROUND_TOP, 25.4)),
+    ("champignons-luisants", MUSHROOMS_FOOT),
+];
+
+/// Ajoute les triangles d'un modèle placé par `place`
+fn add_model(groups: &mut Vec<BatchGroup>, model: &Model, place: &dyn Fn(Vec3) -> Vec3) {
+    for g in &model.groups {
+        let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
+        for tri in &g.triangles {
+            let w = tri.map(|(p, _)| place(p));
+            let normal = (w[1] - w[0]).cross(w[2] - w[0]).normalize_or_zero().to_array();
+            for (k, (_, uv)) in tri.iter().enumerate() {
+                out.vertices.push(PlanetVertex {
+                    position: w[k].to_array(),
+                    normal,
+                    color: [g.color[0], g.color[1], g.color[2], 1.0],
+                    texture: PlanetVertex::UNTEXTURED,
+                    light: 0.0,
+                });
+                out.uvs.push(*uv);
+            }
+        }
+        groups.push(out);
+    }
 }
 
-/// Les accessoires du campement du menu principal, chacun posé à son pied
-pub(crate) fn camp_props() -> Vec<CampProp> {
-    let at = |x: f32, z: f32| vec3(x, GROUND_TOP, z);
-    vec![
-        CampProp { name: "feu-de-camp", foot: FIRE_FOOT, build: menu_props::campfire },
-        CampProp {
-            name: "buche",
-            foot: at(16.6, 21.85),
-            build: |p, f| menu_props::log(p, f + vec3(0.0, 0.3, -0.95), f + vec3(0.0, 0.3, 0.95), 0.3),
-        },
-        CampProp { name: "tente", foot: at(18.4, 17.6), build: |p, f| menu_props::tent(p, f, vec3(-0.35, 0.0, 1.0), 2.6, 1.25, 1.75) },
-        CampProp { name: "lanterne", foot: LANTERN_FOOT, build: menu_props::lantern },
-        CampProp { name: "coffre", foot: at(15.9, 19.6), build: |p, f| menu_props::chest(p, f, 0.25) },
-        CampProp {
-            name: "bouclier",
-            foot: at(15.25, 20.1),
-            build: |p, f| menu_props::shield(p, f + Vec3::Y * 0.4, vec3(-1.0, 0.25, 0.25), 0.4),
-        },
-        CampProp {
-            name: "couchage",
-            foot: at(14.45, 20.1),
-            build: |p, f| menu_props::bedroll(p, f + vec3(-0.05, 0.17, -0.6), f + vec3(0.05, 0.17, 0.6), 0.17),
-        },
-        CampProp { name: "sac", foot: at(16.9, 19.1), build: |p, f| menu_props::backpack(p, f, -0.4) },
-        CampProp {
-            name: "epee",
-            foot: at(15.8, 20.35),
-            build: |p, f| menu_props::sword(p, f, f + vec3(0.5, 0.95, 0.4), vec3(-1.0, 0.0, 0.3)),
-        },
-        CampProp { name: "marmite", foot: at(20.3, 24.35), build: menu_props::pot },
-        CampProp { name: "reserve-de-bois", foot: at(21.4, 25.4), build: |p, f| menu_props::woodpile(p, f, vec3(1.0, 0.0, 0.3)) },
-        CampProp { name: "champignons-luisants", foot: MUSHROOMS_FOOT, build: menu_props::glow_mushrooms },
-    ]
+/// Place les modèles de la scène dans le monde ; rend aussi où brille la Pierre du héros
+fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<Vec3>) {
+    let (r, b) = (anchors.base_radius, anchors.block);
+    let mut groups = Vec::new();
+    let feet = CAMP_PROPS.iter().copied().chain(COMPANION_FEET.iter().map(|&f| ("feu-de-camp", f)));
+    for (name, foot) in feet {
+        if let Some(model) = menu_models::model(name) {
+            add_model(&mut groups, model, &|p| local_to_world(foot + p, r, b));
+        }
+    }
+    // Le héros, modelé assis face au nord : tourné vers le feu
+    let mut crystal = None;
+    if let Some(hero) = menu_models::model("heros") {
+        let seat = anchors.hero_seat;
+        let (east, north) = tangent_frame(seat.normalize_or(Vec3::Y));
+        let forward = north * anchors.hero_yaw.cos() + east * anchors.hero_yaw.sin();
+        let turn = Quat::from_rotation_arc(north, forward);
+        let place = |p: Vec3| seat + turn * (p * b);
+        add_model(&mut groups, hero, &place);
+        crystal = hero.glow_center().map(place);
+    }
+    (ModelBatch { groups }, crystal)
 }
 
 fn hash2(x: i32, z: i32) -> u32 {
@@ -511,9 +476,8 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     };
 
     // 6. Feux de camp lointains dans les bois (visibles sur 03 · Multijoueur)
-    let companion_locals = [vec3(31.5, ground, 19.5), vec3(33.5, ground, 28.5)];
     let mut companion_fires = [Vec3::ZERO; 2];
-    for (idx, local) in companion_locals.into_iter().enumerate() {
+    for (idx, local) in COMPANION_FEET.into_iter().enumerate() {
         dio.add_light(local.x as i32, GROUND_Y + 1, local.z as i32, 13);
         companion_fires[idx] = dio.local_to_world(local + Vec3::Y * 0.1, base_radius, GROUND_Y, b);
     }
@@ -601,15 +565,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         }
     }
 
-    let mut mesh = dio.mesh_at_north_pole(base_radius, GROUND_Y, b);
-    let to_world = |p: Vec3| local_to_world(p, base_radius, b);
-    let mut props = Props::new(&mut mesh, &to_world);
-    for prop in camp_props() {
-        (prop.build)(&mut props, prop.foot);
-    }
-    for local in companion_locals {
-        menu_props::campfire(&mut props, local);
-    }
+    let mesh = dio.mesh_at_north_pole(base_radius, GROUND_Y, b);
     let anchors = DioramaAnchors {
         base_radius,
         block: b,
@@ -744,85 +700,12 @@ fn push_fireflies(campfire: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<Ef
     }
 }
 
-/// Armure du héros du menu (sans casque : on voit ses cheveux)
-const HERO_ARMOUR: [&str; 3] = ["steelPlateChestplate", "steelPlateLeggings", "steelPlateBoots"];
-
-/// Cape rouge et Pierre du Néant du héros assis ; rend le centre de la Pierre
-fn push_hero_extras(
-    frame: &mut CreatureFrame,
-    figure: &crate::hero_model::Figure,
-    pose: &FigurePose,
-    place: &dyn Fn(Vec3) -> Vec3,
-    hero_seat: Vec3,
-    hero_yaw: f32,
-    block: f32,
-) -> Vec3 {
-    let frames = figure.bone_frames(pose);
-    let at = |bone: Bone, offset: Vec3| place(frames[bone.index()].apply(figure.pivot(bone) + offset));
-    let start = frame.indices.len() as u32;
-    // Cape rouge tombant des épaules dans le dos, puis sur la bûche derrière le héros
-    let torso = frames[Bone::Torso.index()];
-    let cape = |x: f32, y: f32, z: f32| place(torso.apply(vec3(x, y, z)));
-    let (top_r, top_l) = (cape(-6.6, 24.2, -3.3), cape(6.6, 24.2, -3.3));
-    let (mid_r, mid_l) = (cape(-7.2, 13.6, -4.2), cape(7.2, 13.6, -4.2));
-    let up = hero_seat.normalize_or(Vec3::Y);
-    let (e, n) = tangent_frame(up);
-    let behind = -(n * hero_yaw.cos() + e * hero_yaw.sin());
-    let drape = |p: Vec3| p + behind * (0.3 * block) - up * (0.32 * block);
-    let (bot_r, bot_l) = (drape(mid_r), drape(mid_l));
-    push_color_quad(frame, [top_l, top_r, mid_r, mid_l], [0.36, 0.045, 0.045, 1.0], 0.0);
-    push_color_quad(frame, [mid_l, mid_r, bot_r, bot_l], [0.30, 0.035, 0.035, 1.0], 0.0);
-    // La Pierre du Néant dans la main droite
-    let hand = at(Bone::RightHand, vec3(-0.5, -2.6, 0.0));
-    // Dressée sur la paume
-    let s = 0.25 * block;
-    let axis = up;
-    push_crystal(frame, hand + axis * (s * 0.55), axis * s, s * 0.42, [0.62, 0.28, 1.0, 1.0]);
-    if frame.indices.len() as u32 > start {
-        frame.draws.push((None, start..frame.indices.len() as u32));
-    }
-    hand + axis * (s * 0.7)
-}
-
-/// Un quadrilatère d'une couleur sans texture dans le maillage des créatures
-fn push_color_quad(frame: &mut CreatureFrame, corners: [Vec3; 4], color: [f32; 4], light: f32) {
-    let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
-    let base = frame.vertices.len() as u32;
-    for c in corners {
-        frame.vertices.push(crate::planet_mesh::PlanetVertex {
-            position: c.to_array(),
-            normal: normal.to_array(),
-            color,
-            texture: crate::planet_mesh::PlanetVertex::UNTEXTURED,
-            light,
-        });
-        frame.uvs.push([0.5, 0.5]);
-    }
-    frame.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
-}
-
-/// Cristal taillé (bipyramide à six pans) de pointe `center + up`
-fn push_crystal(frame: &mut CreatureFrame, center: Vec3, up: Vec3, radius: f32, color: [f32; 4]) {
-    let axis = up.normalize_or(Vec3::Y);
-    let helper = if axis.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
-    let u = axis.cross(helper).normalize();
-    let v = axis.cross(u);
-    let ring = |i: usize| {
-        let t = i as f32 / 6.0 * std::f32::consts::TAU;
-        center + (u * t.cos() + v * t.sin()) * radius
-    };
-    for i in 0..6 {
-        let (p0, p1) = (ring(i), ring(i + 1));
-        let shade = 0.8 + 0.2 * (i % 2) as f32;
-        let c = [color[0] * shade, color[1] * shade, color[2] * shade, color[3]];
-        push_color_quad(frame, [center + up, p1, p0, p0], c, 0.0);
-        push_color_quad(frame, [center - up * 0.7, p0, p1, p1], c, 0.0);
-    }
-}
-
 /// Halos cyan au-dessus des champignons luisants
 fn push_mushroom_glow(at: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
-    for (i, (dx, dz, h)) in menu_props::GLOW_MUSHROOMS.iter().enumerate() {
+    // Chapeaux des champignons : décalage (x, z) et hauteur, en blocs
+    const CAPS: [(f32, f32, f32); 6] =
+        [(-0.01, -0.01, 0.33), (0.26, 0.21, 0.215), (-0.2, 0.3, 0.175), (0.39, -0.255, 0.25), (-0.34, -0.16, 0.135), (0.15, 0.56, 0.115)];
+    for (i, (dx, dz, h)) in CAPS.iter().enumerate() {
         let p = at + vec3(*dx, *h + 0.05, *dz) * b;
         let (u, v) = billboard_axes(p, eye, Vec3::Y);
         let r = (0.22 + 0.4 * h) * b * (0.9 + 0.1 * (time * 1.7 + i as f32).sin());
@@ -900,125 +783,5 @@ mod tests {
             assert!(!quads.is_empty());
             assert!(quads.len() <= MAX_QUADS);
         }
-    }
-}
-
-/// Export des modèles de la scène du menu, un fichier OBJ (et son MTL) par modèle :
-/// `HEROCRAFT_EXPORT=dossier cargo test -p herocraft_client export_menu_models -- --ignored`
-#[cfg(test)]
-mod export {
-    use std::collections::HashMap;
-    use std::fmt::Write as _;
-    use std::path::Path;
-
-    use super::*;
-    use crate::hero_model::figure_covered;
-    use crate::planet_mesh::PlanetMesh;
-
-    /// Écrit `nom.obj` et `nom.mtl` : positions en blocs, y vers le haut, une matière par
-    /// couleur ; `textured` donne, pour chaque sommet, ses coordonnées dans la planche du héros
-    fn write_obj(dir: &Path, name: &str, positions: &[Vec3], colors: &[[f32; 3]], uvs: Option<&[[f32; 2]]>, faces: &[([u32; 3], bool)]) {
-        let mut obj = format!("# HeroCraft, scène du menu principal : {name} (unités : blocs)\nmtllib {name}.mtl\n");
-        let mut mtl = String::new();
-        for p in positions {
-            let _ = writeln!(obj, "v {:.5} {:.5} {:.5}", p.x, p.y, p.z);
-        }
-        if let Some(uvs) = uvs {
-            for uv in uvs {
-                let _ = writeln!(obj, "vt {:.5} {:.5}", uv[0], 1.0 - uv[1]);
-            }
-        }
-        let mut materials: HashMap<String, Vec<[u32; 3]>> = HashMap::new();
-        let mut order = Vec::new();
-        for &(tri, textured) in faces {
-            let key = if textured {
-                "planche_heros".to_string()
-            } else {
-                let c = colors[tri[0] as usize].map(|v| v.clamp(0.0, 1.0));
-                format!("couleur_{:02x}{:02x}{:02x}", (c[0] * 255.0) as u8, (c[1] * 255.0) as u8, (c[2] * 255.0) as u8)
-            };
-            if !materials.contains_key(&key) {
-                order.push(key.clone());
-                if textured {
-                    let _ = writeln!(mtl, "newmtl {key}\nKd 1 1 1\nmap_Kd {name}.png\n");
-                } else {
-                    let c = colors[tri[0] as usize].map(|v| v.clamp(0.0, 1.0));
-                    let _ = writeln!(mtl, "newmtl {key}\nKd {:.4} {:.4} {:.4}\n", c[0], c[1], c[2]);
-                }
-            }
-            materials.entry(key).or_default().push(tri);
-        }
-        for key in order {
-            let _ = writeln!(obj, "usemtl {key}");
-            for t in &materials[&key] {
-                let [a, b, c] = t.map(|i| i + 1);
-                if uvs.is_some() {
-                    let _ = writeln!(obj, "f {a}/{a} {b}/{b} {c}/{c}");
-                } else {
-                    let _ = writeln!(obj, "f {a} {b} {c}");
-                }
-            }
-        }
-        std::fs::write(dir.join(format!("{name}.obj")), obj).unwrap();
-        std::fs::write(dir.join(format!("{name}.mtl")), mtl).unwrap();
-    }
-
-    fn mesh_faces(mesh: &PlanetMesh) -> Vec<([u32; 3], bool)> {
-        mesh.indices.chunks(3).filter(|t| t[0] != t[1] && t[1] != t[2] && t[0] != t[2]).map(|t| ([t[0], t[1], t[2]], false)).collect()
-    }
-
-    #[test]
-    #[ignore]
-    fn export_menu_models() {
-        let Ok(dir) = std::env::var("HEROCRAFT_EXPORT") else {
-            return;
-        };
-        let dir = Path::new(&dir);
-        std::fs::create_dir_all(dir).unwrap();
-
-        // Les accessoires, chacun centré sur son pied
-        for prop in camp_props() {
-            let mut mesh = PlanetMesh { vertices: Vec::new(), indices: Vec::new() };
-            let foot = prop.foot;
-            let to_local = move |p: Vec3| p - foot;
-            let mut props = Props::new(&mut mesh, &to_local);
-            (prop.build)(&mut props, foot);
-            let positions: Vec<Vec3> = mesh.vertices.iter().map(|v| Vec3::from(v.position)).collect();
-            let colors: Vec<[f32; 3]> = mesh.vertices.iter().map(|v| [v.color[0], v.color[1], v.color[2]]).collect();
-            write_obj(dir, prop.name, &positions, &colors, None, &mesh_faces(&mesh));
-        }
-
-        // Le héros assis, en armure, avec sa cape et la Pierre du Néant
-        let base_radius = 160.0_f32;
-        let block = BlockGeometry::new(base_radius as f64).block_height as f32;
-        let seat = Vec3::Y * (base_radius + 40.0 * block);
-        let cfg = default_campfire_hero();
-        let sheet = herocraft_common::hero::paint(&cfg);
-        let outfit = Outfit::new(HERO_ARMOUR.into_iter().filter_map(|id| items().find(id)), None);
-        let figure = figure_covered(&cfg, &sheet, outfit.cover());
-        let mut pose = seated_pose(&figure, 0.0);
-        pose.glow = 0.0;
-        let mut frame = CreatureFrame::default();
-        push_hero_posed(&mut frame, &cfg, &figure, seat, 0.0, &pose, block);
-        let textured_end = frame.indices.len();
-        let place = world_placement(&cfg, &figure, seat, 0.0, &pose, block);
-        push_outfit(&mut frame, &cfg, &figure, &pose, &outfit, Shown::All, &place);
-        push_hero_extras(&mut frame, &figure, &pose, &place, seat, 0.0, block);
-        let positions: Vec<Vec3> = frame.vertices.iter().map(|v| (Vec3::from(v.position) - seat) / block).collect();
-        let colors: Vec<[f32; 3]> = frame.vertices.iter().map(|v| [v.color[0], v.color[1], v.color[2]]).collect();
-        let faces: Vec<([u32; 3], bool)> = frame
-            .indices
-            .chunks(3)
-            .enumerate()
-            .filter(|(_, t)| t[0] != t[1] && t[1] != t[2] && t[0] != t[2])
-            .map(|(i, t)| ([t[0], t[1], t[2]], i * 3 < textured_end))
-            .collect();
-        write_obj(dir, "heros", &positions, &colors, Some(&frame.uvs), &faces);
-        let size = herocraft_common::hero::SHEET_SIZE as u32;
-        let file = std::fs::File::create(dir.join("heros.png")).unwrap();
-        let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), size, size);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_depth(png::BitDepth::Eight);
-        encoder.write_header().unwrap().write_image_data(&sheet.rgba).unwrap();
     }
 }

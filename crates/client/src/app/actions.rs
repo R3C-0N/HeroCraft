@@ -608,7 +608,6 @@ impl App {
             info!("Partie solo #{seed} supprimée.");
         }
         self.ui_state.singleplayer.refresh();
-        self.menu_scene.invalidate_hero_cache();
     }
 
     /// Crée et démarre un serveur depuis la page Multiplayer du menu principal, puis s'y connecte
@@ -691,7 +690,6 @@ impl App {
         self.ui_state.in_main_menu = true;
         self.ui_state.menu_page = MenuPage::Main;
         self.ui_state.singleplayer.refresh();
-        self.menu_scene.invalidate_hero_cache();
         self.ui_state.multiplayer.status = NetStatus::Solo;
         self.ui_state.multiplayer.notice = None;
         self.camera.cinematic = None;

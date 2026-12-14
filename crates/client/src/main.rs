@@ -45,7 +45,7 @@ mod input;
 mod inventory;
 mod keyboard_hook;
 mod lod;
-mod menu_props;
+mod menu_models;
 mod menu_scene;
 mod monitor;
 mod morph_shape;

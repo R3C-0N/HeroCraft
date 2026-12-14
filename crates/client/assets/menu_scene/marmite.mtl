@@ -1,0 +1,4 @@
+# HeroCraft : marmite
+newmtl marmite
+Kd 1 1 1
+map_Kd marmite.png
