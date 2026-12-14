@@ -1557,13 +1557,14 @@ impl App {
     /// Tessellation egui, puis rendu WGPU (3D + egui pass)
     fn render(&mut self, mut full_output: egui::FullOutput, ui_section: Instant) {
         let Self { ui_state, state, probe, .. } = self;
+        let full_output_ppp = full_output.pixels_per_point;
         let paint_jobs = {
             herocraft_common::prof_scope!("frame::egui_tessellate");
-            ui_state.ctx.tessellate(full_output.shapes, ui_state.scale_factor)
+            ui_state.ctx.tessellate(full_output.shapes, full_output_ppp)
         };
         probe.section("interface", ui_section);
         let screen_descriptor =
-            egui_wgpu::ScreenDescriptor { size_in_pixels: [state.size.width, state.size.height], pixels_per_point: ui_state.scale_factor };
+            egui_wgpu::ScreenDescriptor { size_in_pixels: [state.size.width, state.size.height], pixels_per_point: full_output_ppp };
 
         match state.render(&paint_jobs, &screen_descriptor, &full_output.textures_delta) {
             Ok(_) => {}

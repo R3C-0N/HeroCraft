@@ -629,6 +629,17 @@ impl UiState {
         self.scale_factor = factor.max(0.1_f32);
     }
 
+    /// Points egui par pixel : l'échelle de l'OS, agrandie sur les menus pour qu'ils
+    /// gardent leurs proportions de 1280×720 quand la fenêtre grandit (plein écran).
+    pub(crate) fn ui_ppp(&self) -> f32 {
+        let sf = self.scale_factor.max(0.1_f32);
+        if !(self.in_main_menu || self.is_settings_open) {
+            return sf;
+        }
+        let zoom = (self.screen_width / (1280.0_f32 * sf)).min(self.screen_height / (720.0_f32 * sf));
+        sf * zoom.clamp(1.0_f32, 4.0_f32)
+    }
+
     pub(crate) fn set_screen_size(&mut self, width: f32, height: f32) {
         self.screen_width = width;
         self.screen_height = height;
@@ -868,7 +879,7 @@ impl UiState {
     /// Transmet les événements de fenêtre Winit à egui
     pub(crate) fn handle_event(&mut self, event: &WindowEvent) {
         herocraft_common::prof_scope!("ui::handle_event");
-        let ppp = self.scale_factor.max(0.1_f32);
+        let ppp = self.ui_ppp();
 
         // Souris capturée par le jeu : le curseur est caché et ne doit rien survoler ni cliquer
         if self.pointer_captured {
@@ -950,7 +961,7 @@ impl UiState {
     pub(crate) fn update_void_ui(&mut self, mut draw_overlay: impl FnMut(&egui::Context)) -> (egui::FullOutput, Option<UiAction>) {
         herocraft_common::prof_scope!("ui::update_void_ui");
         let mut raw_input = std::mem::take(&mut self.raw_input);
-        let ppp = self.scale_factor.max(0.1_f32);
+        let ppp = self.ui_ppp();
         raw_input.screen_rect =
             Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.screen_width / ppp, self.screen_height / ppp)));
         self.ctx.set_pixels_per_point(ppp);
@@ -982,7 +993,7 @@ impl UiState {
     pub(crate) fn update_ui(&mut self, is_ground: bool) -> (egui::FullOutput, Option<UiAction>) {
         herocraft_common::prof_scope!("ui::update_ui");
         let mut raw_input = std::mem::take(&mut self.raw_input);
-        let ppp = self.scale_factor.max(0.1_f32);
+        let ppp = self.ui_ppp();
         let logical_width = self.screen_width / ppp;
         let logical_height = self.screen_height / ppp;
 
