@@ -12,5 +12,6 @@
   "loot": [
     {"item": "ble", "count": [1, 3]},
     {"item": "grainesBle", "count": [1, 2]}
-  ]
+  ],
+  "burn": {"seconds": 2.5, "becomes": null}
 }

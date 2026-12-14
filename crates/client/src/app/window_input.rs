@@ -106,6 +106,7 @@ impl App {
             stone_events,
             dropped_items,
             solo_fields,
+            solo_fires,
             state,
             ..
         } = self;
@@ -164,7 +165,23 @@ impl App {
             // Sinon, un aliment en main : le joueur le mange
             let food =
                 ui_state.inventory.selected_food().filter(|_| action == block_interaction::BlockAction::Place && station.is_none() && !fed);
-            if let Some(item) = stone {
+            // Un briquet en main : chaque coup a sa chance d'allumer le bloc visé
+            let lighter = ui_state.inventory.selected_item().and_then(|i| i.ignition_chance()).filter(|_| {
+                action == block_interaction::BlockAction::Place && station.is_none() && !fed && corpse.is_none() && stone.is_none()
+            });
+            if let Some(chance) = lighter {
+                audio.block_hit(audio::synth::Material::Stone, &ui_state.audio_settings);
+                if let Some((target, before)) = block_interaction.target().map(|hit| (hit.block, hit.before))
+                    && strike_succeeds(chance)
+                {
+                    match net.as_mut() {
+                        Some(client) => client.send_ignite(target, before),
+                        None => {
+                            solo_fires.ignite(generator, lod_manager.terrain_edits(), target, before);
+                        }
+                    }
+                }
+            } else if let Some(item) = stone {
                 void_stones::touch(item, stone_events);
             } else if let Some(id) = corpse {
                 skin_creature(id, net.as_mut(), solo_creatures, dropped_items, camera);
@@ -414,3 +431,14 @@ fn show_error_box(title: &str, text: &str) {
 
 #[cfg(not(windows))]
 fn show_error_box(_title: &str, _text: &str) {}
+
+/// Un coup de briquet allume-t-il ? Tirage sur l'horloge : pas besoin d'un vrai générateur pour
+/// une étincelle
+fn strike_succeeds(chance: f32) -> bool {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
+    let mut h = nanos.wrapping_mul(0x9e37_79b9);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x85eb_ca6b);
+    h ^= h >> 13;
+    (h as f32 / u32::MAX as f32) < chance
+}

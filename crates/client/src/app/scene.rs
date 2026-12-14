@@ -57,10 +57,29 @@ impl App {
         self.update_skill_effects(anim_dt, block, hero_anchors);
         self.update_void_sites_and_tutorial(anim_dt, block);
         self.state.update_effects(&self.effect_quads);
+        self.update_fires(dt);
         self.state.set_creature_frame(&frame);
         let creature_vertices = frame.vertices.len() + frame.skinned_vertices as usize;
         self.probe.section("créatures : animation et maillage", section);
         (terrain_edited, creature_vertices)
+    }
+
+    /// Les flammes des feux proches : ceux de la partie solo, ou ceux que montre le serveur
+    fn update_fires(&mut self, dt: f32) {
+        let fires = match self.net.as_ref() {
+            Some(client) => client.fires().to_vec(),
+            None => self.solo_fires.states(),
+        };
+        let geometry = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64);
+        // Champ de vision pour ne pas envoyer les feux hors de l'écran (pas en vue satellite, où
+        // la planète est aplatie par le shader)
+        let view_proj =
+            (self.camera.view_mode() != crate::camera::CameraViewMode::SatelliteOrbit).then(|| self.camera.build_view_projection_matrix());
+        let start = Instant::now();
+        self.fire_visual.update(dt, &fires, &geometry, self.camera.eye_position(), view_proj);
+        self.debug.fire_visual += start.elapsed();
+        self.fire_visual.add_lights(&mut self.state.spell_lights);
+        self.state.update_fires(&mut self.fire_visual);
     }
 
     /// Les créatures de l'image : reçues du serveur en ligne ; en solo, simulées ici (plantes
@@ -75,6 +94,8 @@ impl App {
             current_seed,
             solo_creatures,
             solo_fields,
+            solo_fires,
+            debug,
             camera,
             ui_state,
             state,
@@ -95,6 +116,7 @@ impl App {
                 if *creatures_seed != *current_seed {
                     *solo_creatures = solo_creature_world(camera.base_radius as f64, *current_seed, creature_registry);
                     *solo_fields = solo_fields_of(*current_seed);
+                    *solo_fires = solo_fires_of(*current_seed);
                     *creatures_seed = *current_seed;
                 }
                 if !ui_state.is_settings_open && creature_mode != benchmark::CreatureMode::Off {
@@ -117,6 +139,24 @@ impl App {
                         state.simulated_time as f64,
                     ) {
                         terrain_edited |= lod_manager.set_block(generator, pos, block);
+                        block_interaction.invalidate();
+                    }
+                    // Les feux brûlent et gagnent leurs voisins ; les blocs consumés changent
+                    let start = Instant::now();
+                    let burnt = solo_fires.tick(
+                        dt,
+                        generator,
+                        lod_manager.terrain_edits(),
+                        Some((&client_weather.model, state.simulated_time as f64)),
+                    );
+                    debug.fire_sim += start.elapsed();
+                    // Remaillés en tâche de fond, une fois par colonne : un grand feu en consume
+                    // des dizaines par image
+                    if !burnt.is_empty() {
+                        for (pos, block) in lod_manager.set_blocks_later(generator, burnt) {
+                            terrain_edited = true;
+                            solo_fields.observe(pos, block);
+                        }
                         block_interaction.invalidate();
                     }
                     // Morsures et charges des bêtes agressives
@@ -434,16 +474,16 @@ impl App {
         if camera.view_mode() != camera::CameraViewMode::ThirdPerson {
             *head_turn = hero_model::HeadTurn::default();
         }
-        if let Some(legend) = ui_state
-            .legend
-            .as_ref()
-            .filter(|_| camera.view_mode() == camera::CameraViewMode::ThirdPerson && (local_morph.hero || local_morph.shape.is_some()))
-        {
+        let fp_human =
+            camera.view_mode() == camera::CameraViewMode::FirstPerson && !camera.is_dead && local_morph.hero && local_morph.shape.is_none();
+        let third_person = camera.view_mode() == camera::CameraViewMode::ThirdPerson && (local_morph.hero || local_morph.shape.is_some());
+        let local_held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
+        let local_outfit = (third_person || fp_human).then(|| crate::equipment_models::Outfit::new(ui_state.inventory.worn(), local_held));
+
+        if let (Some(legend), Some(outfit)) = (ui_state.legend.as_ref().filter(|_| third_person), local_outfit.as_ref()) {
             state.set_hero_sheet(&legend.appearance);
             // L'armure portée et l'objet tenu, le bras qui le tient levé vers l'avant ; le corps
             // plaque sous l'armure ses cheveux et sa barbe
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
             let cover = outfit.cover();
             let figure = hero_figure.get_covered(&legend.appearance, cover);
             let mut pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
@@ -479,9 +519,9 @@ impl App {
                     &legend.appearance,
                     figure,
                     &pose,
-                    &outfit,
+                    outfit,
                     crate::equipment_models::Shown::All,
-                    &place,
+                    place,
                 );
                 // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
                 for graft in skill_play.hero_grafts().into_iter().filter_map(|g| skill_models::graft(&g)) {
@@ -504,19 +544,17 @@ impl App {
         // À la première personne : le corps sans la tête, avec son armure, en retrait de l'œil,
         // penché quand on s'accroupit ; ses bras se cachent quand ceux du geste ou de l'objet tenu
         // sont devant l'œil
-        if let Some(legend) = ui_state.legend.as_ref().filter(|_| {
-            camera.view_mode() == camera::CameraViewMode::FirstPerson && !camera.is_dead && local_morph.hero && local_morph.shape.is_none()
-        }) {
+        let fp_info = if fp_human
+            && let Some(legend) = ui_state.legend.as_ref()
+            && let Some(outfit) = local_outfit.as_ref()
+        {
             state.set_hero_sheet(&legend.appearance);
-            // L'armure portée ; l'objet tenu et les bras levés passent par les bras devant l'œil
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
             let cover = outfit.cover();
             let figure = hero_figure.get_covered(&legend.appearance, cover);
             let mut pose = hero_model::FigurePose { swing: hero_gait.swing(), ..hero_model::FigurePose::default() };
             first_person_body::crouch(figure, &mut pose, camera.crouch_blend());
             let handle = state.villager_gpu_mesh(&cover.key(&legend.appearance), figure);
-            let arms = skill_play.local_play().is_none() && outfit.held.is_none();
+            let arms = skill_play.local_play().is_none() && !outfit.holds_in_hand() && !skill_play.is_swinging();
             first_person_body::push_body(
                 frame,
                 &legend.appearance,
@@ -525,11 +563,14 @@ impl App {
                 camera.player_pos,
                 camera.player_yaw,
                 &pose,
-                &outfit,
+                outfit,
                 arms,
                 block,
             );
-        }
+            Some((legend, outfit, figure))
+        } else {
+            None
+        };
         // Les héros des autres joueurs, avec le geste de leur compétence et leurs greffes
         if let Some(client) = net.as_ref() {
             let heroes = client.remote_heroes();
@@ -561,64 +602,53 @@ impl App {
                 }
             }
         }
-        // À la première personne, le temps d'un geste : les bras et l'arme devant l'œil
-        if let Some(legend) = ui_state
-            .legend
-            .as_ref()
-            .filter(|_| camera.view_mode() == camera::CameraViewMode::FirstPerson && skill_play.local_play().is_some())
-        {
-            state.set_hero_sheet(&legend.appearance);
-            let figure =
-                hero_figure.get_covered(&legend.appearance, crate::equipment_models::Outfit::new(ui_state.inventory.worn(), None).cover());
-            let pose = skill_play.hero_pose(0.0, figure.units_per_block(&legend.appearance));
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
-            // L'objet tenu montre son modèle ; un objet qui n'en a pas (pas un bloc) fait une arme
-            // simple couleur d'acier
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
-            let weapon = held.filter(|item| item.block().is_none() && outfit.held.is_none()).map(|_| [0.72, 0.74, 0.78, 1.0]);
-            let (_, _, _, look) = camera.look_vectors();
-            let (right, left) = hero_model::push_first_person_arms(
-                frame,
-                &legend.appearance,
-                figure,
-                sway.shift_eye(camera.eye_position(), look),
-                look,
-                &pose,
-                weapon,
-                Some(&outfit),
-                block,
-            );
-            hero_anchors.right_hand = right;
-            hero_anchors.left_hand = left;
-        } else if let Some(legend) = ui_state.legend.as_ref().filter(|_| camera.view_mode() == camera::CameraViewMode::FirstPerson) {
-            // À la première personne, hors des gestes de compétence : l'objet tenu, bras levé, en bas
-            // à droite, et son geste (coup, minage, parade) ; à mains nues, le bras ne paraît que le
-            // temps d'un coup
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
-            let figure =
-                hero_figure.get_covered(&legend.appearance, crate::equipment_models::Outfit::new(ui_state.inventory.worn(), None).cover());
-            // Le balancement des pas et le recul du dernier coup
-            let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
-            let mut pose = hero_model::FigurePose::default();
-            pose.raise_right_arm(crate::equipment_models::FIRST_PERSON_RAISE + sway.tilt);
-            let swinging =
-                skill_play.layer_swing(&mut pose, crate::equipment_models::FIRST_PERSON_RAISE, figure.units_per_block(&legend.appearance));
-            if outfit.held.is_some() || swinging {
-                state.set_hero_sheet(&legend.appearance);
+        // À la première personne, devant l'œil : pendant le geste d'une compétence, ou objet tenu / coup
+        if let Some((legend, outfit, figure)) = fp_info {
+            if skill_play.local_play().is_some() {
+                let pose = skill_play.hero_pose(0.0, figure.units_per_block(&legend.appearance));
+                let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
+                // L'objet tenu montre son modèle ; un objet qui n'en a pas (pas un bloc) fait une arme
+                // simple couleur d'acier
+                let weapon = local_held.filter(|item| item.block().is_none() && outfit.held.is_none()).map(|_| [0.72, 0.74, 0.78, 1.0]);
                 let (_, _, _, look) = camera.look_vectors();
-                hero_model::push_first_person_arms(
+                let (right, left) = hero_model::push_first_person_arms(
                     frame,
                     &legend.appearance,
                     figure,
                     sway.shift_eye(camera.eye_position(), look),
                     look,
                     &pose,
-                    None,
-                    Some(&outfit),
+                    weapon,
+                    Some(outfit),
                     block,
                 );
+                hero_anchors.right_hand = right;
+                hero_anchors.left_hand = left;
+            } else {
+                // Hors des gestes de compétence : l'objet tenu en main, bras levé, en bas à droite, et son
+                // geste (coup, minage, parade) ; à mains nues, le bras ne paraît que le temps d'un coup
+                let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
+                let mut pose = hero_model::FigurePose::default();
+                pose.raise_right_arm(outfit.first_person_raise() + sway.tilt);
+                let swinging = skill_play.layer_swing(
+                    &mut pose,
+                    crate::equipment_models::FIRST_PERSON_RAISE,
+                    figure.units_per_block(&legend.appearance),
+                );
+                if outfit.holds_in_hand() || swinging {
+                    let (_, _, _, look) = camera.look_vectors();
+                    hero_model::push_first_person_arms(
+                        frame,
+                        &legend.appearance,
+                        figure,
+                        sway.shift_eye(camera.eye_position(), look),
+                        look,
+                        &pose,
+                        None,
+                        Some(outfit),
+                        block,
+                    );
+                }
             }
         }
         hero_anchors

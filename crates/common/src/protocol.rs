@@ -19,9 +19,39 @@ pub struct BlockAddress {
     pub z: i32,
 }
 
+/// Directions des faces d'un bloc, dans l'ordre des bits de `FireState::faces` : +x, -x, +y
+/// (le dessus), -y, +z, -z
+pub const FIRE_FACE_DIRS: [(i32, i32, i32); 6] = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
+/// Bit de `FireState::faces` : les flammes sortent du bloc lui-même, depuis son pied (plante,
+/// feuillage)
+pub const FIRE_INSIDE: u8 = 1 << 6;
+
+/// Un feu tel que le client le dessine
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct FireState {
+    /// Le bloc d'où sortent les flammes
+    pub block: BlockAddress,
+    /// Taille des flammes, de 0 (éteint) à 255 : elles grandissent quand le feu prend, et
+    /// baissent quand il s'éteint
+    pub level: u8,
+    /// Faces du bloc qui portent des flammes (bit `k` : direction `FIRE_FACE_DIRS[k]`), ou
+    /// `FIRE_INSIDE`. Sur le dessus, les flammes montent du sol ; sur un côté, elles partent de
+    /// toute la paroi et la lèchent en montant.
+    pub faces: u8,
+    /// Hauteur des flammes selon le combustible, en seizièmes de la plus haute (16 : bois,
+    /// feuillage ; l'herbe brûle bas)
+    pub size: u8,
+}
+
 /// Messages envoyés du Client vers le Serveur
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ClientPacket {
+    /// Met le feu au bloc visé (briquet : le tirage de chance est déjà fait)
+    Ignite {
+        block: BlockAddress,
+        /// La case d'air contre la face visée : un feu au sol s'y pose, collé à cette face
+        before: Option<BlockAddress>,
+    },
     /// Demande de connexion initiale avec nom du joueur et version
     Connect {
         player_name: String,
@@ -136,16 +166,32 @@ pub enum ServerPacket {
         rules: crate::GameRules,
     },
     /// Chunk modifié par les joueurs, compressé en RLE (`ChunkData::compress_rle`)
-    ChunkData { coord: PlanetChunkCoord, compressed_voxels: Vec<u8> },
+    /// Les feux en cours (tous : le client dessine ceux qui sont près de lui)
+    Fires(Vec<FireState>),
+    ChunkData {
+        coord: PlanetChunkCoord,
+        compressed_voxels: Vec<u8>,
+    },
     /// Mise à jour d'un voxel individuel
-    VoxelUpdate { block: BlockAddress, block_id: u16 },
+    VoxelUpdate {
+        block: BlockAddress,
+        block_id: u16,
+    },
     /// Un joueur est en ligne (à la connexion : un message par joueur déjà présent)
-    PlayerJoined { player_id: crate::PlayerId, name: String },
+    PlayerJoined {
+        player_id: crate::PlayerId,
+        name: String,
+    },
     /// Allure d'un joueur (sa légende vérifiée), pour dessiner son héros : à chaque baptême, et à
     /// la connexion pour les joueurs déjà présents
-    PlayerAppearance { player_id: crate::PlayerId, appearance: Box<crate::hero::Appearance> },
+    PlayerAppearance {
+        player_id: crate::PlayerId,
+        appearance: Box<crate::hero::Appearance>,
+    },
     /// Un joueur a quitté la partie
-    PlayerLeft { player_id: crate::PlayerId },
+    PlayerLeft {
+        player_id: crate::PlayerId,
+    },
     /// Positions des autres joueurs, envoyées à intervalle régulier
     PlayerStates(Vec<PlayerState>),
     /// Une créature entre dans le voisinage du joueur (elle vient d'apparaître, ou il s'en approche)
@@ -156,7 +202,10 @@ pub enum ServerPacket {
     },
     /// Fiche de l'habitant ou du voyageur qu'incarne une créature humanoïde, envoyée juste avant
     /// son `CreatureSpawned`
-    VillagerCard { creature_id: crate::CreatureId, card: Box<crate::villager::VillagerCard> },
+    VillagerCard {
+        creature_id: crate::CreatureId,
+        card: Box<crate::villager::VillagerCard>,
+    },
     /// Créatures sorties du voisinage du joueur, ou disparues
     CreaturesDespawned(Vec<crate::CreatureId>),
     /// Positions des créatures du voisinage, envoyées à intervalle régulier
@@ -175,15 +224,27 @@ pub enum ServerPacket {
     },
     /// Le joueur vient de dépecer une bête morte : son butin tombe au sol à côté d'elle (`position`),
     /// objets et nombres (`ItemId`), tirés par le serveur
-    CreatureLoot { position: Vec3, items: Vec<(u16, u16)> },
+    CreatureLoot {
+        position: Vec3,
+        items: Vec<(u16, u16)>,
+    },
     /// Une bête apprivoisée vient de pondre `item` (`ItemId`) à ses pieds (`position`) : il reste
     /// au sol jusqu'à ce qu'on marche dessus
-    Laid { position: Vec3, item: u16 },
+    Laid {
+        position: Vec3,
+        item: u16,
+    },
     /// Un habitant parle (on vient de lui adresser la parole) : seuls les joueurs proches de lui le
     /// reçoivent, et le lisent dans le chat
-    VillagerSays { speaker: String, line: String },
+    VillagerSays {
+        speaker: String,
+        line: String,
+    },
     /// Message de chat ou notification système
-    ChatMessage { sender: String, message: String },
+    ChatMessage {
+        sender: String,
+        message: String,
+    },
     /// Horloge du ciel du serveur (heure, saison, météo), à la connexion puis à intervalle régulier
     Clock {
         time: f64,
@@ -205,9 +266,18 @@ pub enum ServerPacket {
     },
     /// Un joueur a tiré à l'arc ou à l'arbalète (envoyé à tous, tireur compris) : d'où, jusqu'où,
     /// la bête touchée, la munition spéciale qu'il portait (compétence qui l'a chargée)
-    PlayerShot { player_id: crate::PlayerId, from: Vec3, to: Vec3, target: Option<crate::CreatureId>, special: Option<String> },
+    PlayerShot {
+        player_id: crate::PlayerId,
+        from: Vec3,
+        to: Vec3,
+        target: Option<crate::CreatureId>,
+        special: Option<String>,
+    },
     /// Le lancement de `skill` est refusé (`reason` : pourquoi, en clair) ; le client arrête le geste
-    SkillRefused { skill: String, reason: String },
+    SkillRefused {
+        skill: String,
+        reason: String,
+    },
     /// Une compétence déplace son lanceur (téléportation près de sa cible, traction vers elle) :
     /// envoyé à lui seul, qui décide de sa position
     SkillMove(crate::skills::SkillMove),
@@ -225,14 +295,23 @@ pub enum ServerPacket {
         parried: bool,
     },
     /// La garde de `skill` s'est fermée sans rien parer : sa recharge dure `seconds` de plus
-    SkillCooldown { skill: String, seconds: f32 },
+    SkillCooldown {
+        skill: String,
+        seconds: f32,
+    },
     /// Le coup d'une bête repousse le joueur : direction le long du sol et vitesse, en blocs par
     /// seconde
-    PlayerPushed { direction: Vec3, speed: f32 },
+    PlayerPushed {
+        direction: Vec3,
+        speed: f32,
+    },
     /// Le joueur entre dans la vision d'un temple, seul dans le passé de la ville tenue par le
     /// peuple `holder` (rang dans `Culture::ALL`), ou en revient (`None`) : le client change
     /// d'époque, oublie les blocs modifiés de l'autre monde et pose le joueur en `feet`
-    Vision { holder: Option<u8>, feet: Vec3 },
+    Vision {
+        holder: Option<u8>,
+        feet: Vec3,
+    },
     /// Erreur ou déconnexion
     Disconnect(String),
 }

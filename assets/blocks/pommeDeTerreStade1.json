@@ -11,5 +11,6 @@
   "drop": null,
   "loot": [
     {"item": "grainesPommeDeTerre"}
-  ]
+  ],
+  "burn": {"seconds": 2.5, "becomes": null}
 }

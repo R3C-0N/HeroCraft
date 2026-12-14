@@ -8,5 +8,6 @@
   "shape": "plant",
   "solid": false,
   "light": 6,
-  "sound": "grass"
+  "sound": "grass",
+  "burn": {"seconds": 2.5, "becomes": null}
 }

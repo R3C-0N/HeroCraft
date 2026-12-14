@@ -98,6 +98,21 @@ pub struct BlockSheet {
     /// Recettes qui le fabriquent (voir `crafting`)
     #[serde(default)]
     pub recipes: Vec<crate::crafting::RecipeSheet>,
+    /// Combustible : le bloc prend feu (briquet, flammes voisines), brûle tant de secondes, puis
+    /// laisse la place à ce qu'il devient
+    #[serde(default)]
+    pub burn: Option<BurnSheet>,
+}
+
+/// Comment un bloc brûle
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BurnSheet {
+    /// Secondes de flammes avant que le bloc soit consumé
+    pub seconds: f32,
+    /// Ce qu'il devient une fois consumé : l'identifiant d'un bloc (`ash`), ou rien (`null`, de l'air)
+    #[serde(default)]
+    pub becomes: Option<String>,
 }
 
 /// Couleur `#rrggbb` ou `#rrggbbaa`, en composantes de 0 à 1
@@ -356,6 +371,8 @@ pub enum BlockSheetError {
     Shape(#[from] ShapeError),
     #[error(transparent)]
     Loot(#[from] crate::loot::LootError),
+    #[error("durée de combustion invalide (`burn.seconds` doit être positive)")]
+    Burn,
 }
 
 impl BlockShape {
@@ -553,6 +570,9 @@ impl BlockSheet {
             BlockShape::new(boxes, *texture)?;
         }
         crate::loot::check_entries(&sheet.loot)?;
+        if sheet.burn.as_ref().is_some_and(|b| !(b.seconds.is_finite() && b.seconds > 0.0)) {
+            return Err(BlockSheetError::Burn);
+        }
         Ok(sheet)
     }
 
@@ -938,6 +958,17 @@ impl BlockId {
     #[inline(always)]
     pub fn shape_variant(&self) -> usize {
         self.rotation_mode().variant(self.rotation())
+    }
+
+    /// Combustible : comment il brûle, `None` s'il ne brûle pas
+    pub fn burn(self) -> Option<&'static BurnSheet> {
+        blocks().get(self.kind())?.burn.as_ref()
+    }
+
+    /// Ce que devient le combustible une fois consumé (de l'air si sa fiche ne dit rien, ou un
+    /// bloc inconnu)
+    pub fn burnt(self) -> BlockId {
+        self.burn().and_then(|b| b.becomes.as_deref()).and_then(|id| blocks().find(id)).unwrap_or(BlockId::AIR)
     }
 
     /// Forme du bloc s'il est fait de pavés (dalle, escalier…)

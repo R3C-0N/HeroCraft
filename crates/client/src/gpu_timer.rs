@@ -46,7 +46,7 @@ pub(crate) struct GpuTimer {
 impl GpuTimer {
     /// Fonctionnalités à demander au device (vide sans la feature `profiling`)
     pub(crate) fn wanted_features(adapter_features: wgpu::Features) -> wgpu::Features {
-        if !herocraft_common::profiler::is_enabled() && !crate::benchmark::requested() {
+        if !herocraft_common::profiler::is_enabled() && !crate::benchmark::gpu_timing_requested() {
             return wgpu::Features::empty();
         }
         adapter_features & (wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_PASSES)
@@ -54,7 +54,7 @@ impl GpuTimer {
 
     pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Option<Self> {
         let features = device.features();
-        let wanted = herocraft_common::profiler::is_enabled() || crate::benchmark::requested();
+        let wanted = herocraft_common::profiler::is_enabled() || crate::benchmark::gpu_timing_requested();
         if !wanted || !features.contains(wgpu::Features::TIMESTAMP_QUERY) {
             if herocraft_common::profiler::is_enabled() {
                 herocraft_common::profiler::set_meta("gpu_timestamps", "non supportés par l'adaptateur".into());

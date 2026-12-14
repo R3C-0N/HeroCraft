@@ -38,6 +38,17 @@ pub(crate) fn requested() -> bool {
     *REQUESTED.get_or_init(|| std::env::args().any(|a| a == "--benchmark"))
 }
 
+/// Temps GPU par passe voulus : banc d'essai, ou `--mesures-gpu` pour `/debug`
+pub(crate) fn gpu_timing_requested() -> bool {
+    static REQUESTED: OnceLock<bool> = OnceLock::new();
+    *REQUESTED.get_or_init(|| requested() || std::env::args().any(|a| a == "--mesures-gpu"))
+}
+
+/// Temps GPU relus depuis le dernier appel
+pub(crate) fn take_gpu_samples() -> Vec<(&'static str, u64)> {
+    GPU_SAMPLES.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default()
+}
+
 /// Ce qu'on fait des créatures pendant une phase
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CreatureMode {
@@ -231,7 +242,7 @@ static META: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 
 /// Enregistre le temps GPU d'une passe (appelé par `gpu_timer` quand une image est relue)
 pub(crate) fn record_gpu(name: &'static str, ns: u64) {
-    if requested()
+    if gpu_timing_requested()
         && let Ok(mut samples) = GPU_SAMPLES.lock()
     {
         samples.push((name, ns));
