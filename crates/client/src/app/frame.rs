@@ -1245,6 +1245,33 @@ impl App {
                     }
                 }
                 crate::debug_run::DebugAction::Extinguish => solo_fires.clear(),
+                crate::debug_run::DebugAction::BurningWall => {
+                    // Quatre pas devant, face au joueur : 5 blocs de large, 4 de haut
+                    let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                    let (_, forward, _, _) = camera.look_vectors();
+                    let ahead = camera.player_pos + forward * 4.0 * geometry.block_height as f32;
+                    if let Some(base) = geometry.block_at_point(ahead.as_dvec3()) {
+                        let c = geometry.corner(base.face, base.x as f64, base.y as f64, base.z as f64);
+                        let ex = (geometry.corner(base.face, base.x as f64 + 1.0, base.y as f64, base.z as f64) - c).normalize().as_vec3();
+                        // Le mur court le long de l'axe du bloc le plus en travers du regard
+                        let along_x = ex.dot(forward).abs() < 0.7;
+                        let plank = herocraft_common::blocks().find("plank").unwrap_or(herocraft_common::BlockId::AIR);
+                        let mut wall = Vec::new();
+                        for j in 0..4 {
+                            for i in -2..=2 {
+                                let (dx, dz) = if along_x { (i, 0) } else { (0, i) };
+                                wall.push(herocraft_world::BlockPos { x: base.x + dx, y: base.y + j, z: base.z + dz, ..base });
+                            }
+                        }
+                        for &pos in &wall {
+                            lod_manager.set_block(generator, pos, plank);
+                        }
+                        for pos in wall {
+                            solo_fires.ignite(generator, lod_manager.terrain_edits(), pos, None);
+                        }
+                        block_interaction.invalidate();
+                    }
+                }
             }
         }
         for reply in debug.take_replies() {

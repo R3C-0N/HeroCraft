@@ -3,6 +3,7 @@
 //! `/debug feu [rayon]` mesure l'image quelques secondes sans feu, met le feu à toutes les
 //! surfaces à moins de `rayon` blocs du joueur (60 par défaut), laisse les flammes grandir, puis
 //! mesure de nouveau. `/debug mesure [secondes]` mesure seulement. `/debug feu off` éteint tout.
+//! `/debug mur` dresse un mur de planches à quelques pas devant le joueur et y met le feu.
 //! Chaque mesure donne, dans le chat et dans la console : images par seconde, durée moyenne et
 //! 95e centile d'une image, temps CPU des feux (simulation et préparation des flammes), étapes
 //! de l'image les plus longues, ce que le GPU reçoit des flammes, et le temps GPU par passe si le
@@ -34,6 +35,8 @@ pub(crate) enum DebugAction {
     Ignite { radius: i32 },
     /// Éteindre tous les feux
     Extinguish,
+    /// Dresser un mur de planches devant le joueur et y mettre le feu
+    BurningWall,
 }
 
 /// Ce que montre une image aux yeux de l'essai
@@ -99,13 +102,21 @@ impl DebugRun {
                     "Debug : mesure {BEFORE_SECS:.0} s sans feu, puis feu sur {radius} blocs, puis {AFTER_SECS:.0} s de mesure. Ne bouge pas."
                 ));
             }
+            ["mur" | "wall"] => {
+                if !solo {
+                    self.replies.push("Debug : /debug mur ne marche qu'en solo pour l'instant.".into());
+                    return true;
+                }
+                self.actions.push(DebugAction::BurningWall);
+                self.replies.push("Debug : mur de planches en feu devant toi.".into());
+            }
             ["mesure" | "measure", rest @ ..] => {
                 let secs = rest.first().and_then(|r| r.parse().ok()).unwrap_or(AFTER_SECS).clamp(1.0, 120.0);
                 self.start(vec![Step::Measure { label: "mesure".into(), secs }]);
                 self.replies.push(format!("Debug : mesure pendant {secs:.0} s."));
             }
             _ => {
-                self.replies.push("Debug : /debug feu [rayon] · /debug feu off · /debug mesure [secondes]".into());
+                self.replies.push("Debug : /debug feu [rayon] · /debug feu off · /debug mur · /debug mesure [secondes]".into());
             }
         }
         true
