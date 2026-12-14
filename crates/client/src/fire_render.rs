@@ -630,7 +630,9 @@ impl FireVisual {
                     }
                 };
                 let (variant, back) = if wall {
-                    (FLOOR_VARIANTS + h as usize % WALL_VARIANTS, WALL_X as f32)
+                    // La source (la couche la plus chaude, presque blanche) reste dans la matière du
+                    // bloc : seules les flammes qui en sortent se voient
+                    (FLOOR_VARIANTS + h as usize % WALL_VARIANTS, (WALL_X + WALL_SOURCE) as f32)
                 } else {
                     (h as usize % FLOOR_VARIANTS, W as f32 / 2.0)
                 };
