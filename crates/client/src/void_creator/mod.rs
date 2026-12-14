@@ -555,11 +555,9 @@ impl VoidCreator {
                 Action::MoveLeft => self.move_state.left = pressed,
                 Action::MoveRight => self.move_state.right = pressed,
                 Action::Sprint => self.move_state.sprint = pressed,
-                Action::Jump => {
-                    if pressed && !repeat && self.on_ground && self.wants_cursor_capture() {
-                        self.player_vy = JUMP_SPEED;
-                        self.on_ground = false;
-                    }
+                Action::Jump if pressed && !repeat && self.on_ground && self.wants_cursor_capture() => {
+                    self.player_vy = JUMP_SPEED;
+                    self.on_ground = false;
                 }
                 _ => {}
             }
