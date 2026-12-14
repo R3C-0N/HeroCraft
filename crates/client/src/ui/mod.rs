@@ -351,6 +351,10 @@ pub(crate) struct UiState {
     pub is_settings_open: bool,
     /// Vrai tant que le joueur est sur l'écran titre / menu principal (avant d'entrer dans une partie)
     pub in_main_menu: bool,
+    /// Le bouton « Solo » de l'accueil est survolé (la scène y répond)
+    pub menu_solo_hovered: bool,
+    /// Heure egui où le titre de l'accueil a commencé à s'allumer
+    pub(crate) title_lit_at: Option<f64>,
     pub menu_page: MenuPage,
     pub options_tab: OptionsTab,
     pub video_settings: VideoSettings,
@@ -469,6 +473,8 @@ impl UiState {
             hitch: None,
             is_settings_open: false,
             in_main_menu: false,
+            menu_solo_hovered: false,
+            title_lit_at: None,
             menu_page: MenuPage::Main,
             options_tab: OptionsTab::Display,
             video_settings: VideoSettings::default(),
@@ -1012,6 +1018,12 @@ impl UiState {
             }
             // Menu principal : léger dégradé à droite derrière les boutons flottants sur l'accueil,
             // ou voile doux derrière les codex des sous-pages
+            if !self.in_main_menu {
+                self.title_lit_at = None;
+            }
+            if !self.in_main_menu || self.menu_page != MenuPage::Main {
+                self.menu_solo_hovered = false;
+            }
             if self.in_main_menu {
                 let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("main_menu_backdrop")));
                 let rect = ctx.content_rect();

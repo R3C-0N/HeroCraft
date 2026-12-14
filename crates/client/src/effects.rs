@@ -76,9 +76,9 @@ const DEFAULT_LAYER_SECONDS: f32 = 0.5;
 /// Secondes de trajet dont un sillage se souvient au plus
 const TRAIL_MEMORY: f32 = 0.6;
 pub(crate) const KIND_SPRITE: u32 = 0;
-const KIND_RING: u32 = 1;
+pub(crate) const KIND_RING: u32 = 1;
 const KIND_ARC: u32 = 2;
-const KIND_BEAM: u32 = 4;
+pub(crate) const KIND_BEAM: u32 = 4;
 const KIND_DISC: u32 = 5;
 /// Fenêtre sur le néant (le cœur d'une Pierre du Néant posée) : un losange qui montre un ciel
 /// noir étoilé, fixe dans le monde (`void_stones`)

@@ -10,7 +10,7 @@ use herocraft_world::BlockGeometry;
 use crate::camera::CinematicView;
 use crate::creature_render::SheetSource;
 use crate::creatures::CreatureFrame;
-use crate::effects::{EffectQuad, KIND_SPRITE};
+use crate::effects::{EffectQuad, KIND_BEAM, KIND_RING, KIND_SPRITE};
 use crate::fire_render::PlacedFire;
 use crate::menu_models::{self, Model};
 use crate::planet_mesh::PlanetVertex;
@@ -34,6 +34,92 @@ const TEX_SOFT: f32 = 0.0;
 const TEX_SPARK: f32 = 1.0;
 const TEX_SMOKE: f32 = 3.0;
 const TEX_WISP: f32 = 16.0;
+const TEX_STAR: f32 = 5.0;
+
+/// Onde violette de la Pierre du héros : toutes les `WAVE_PERIOD` secondes (la première à
+/// `WAVE_FIRST`), elle court au sol pendant `WAVE_SECONDS` jusqu'à `WAVE_REACH` blocs
+const WAVE_PERIOD: f32 = 12.0;
+const WAVE_FIRST: f32 = 4.0;
+const WAVE_SECONDS: f32 = 3.0;
+const WAVE_REACH: f32 = 14.0;
+/// Bras du héros qui tient la Pierre (repère du modèle, en blocs) : épaule, main, Pierre, et
+/// l'angle dont il se lève quand on survole « Solo »
+const ARM_PIVOT: Vec3 = vec3(0.29, 0.586, -0.088);
+const ARM_HAND: Vec3 = vec3(0.370, 0.464, -0.618);
+const ARM_RAISE: f32 = 0.95;
+/// Lucioles : autant que d'étoiles de la constellation de l'épée
+const FIREFLIES: usize = 12;
+/// La constellation de l'épée (droite, haut), en blocs, et les traits qui la relient
+const CONSTELLATION: [(f32, f32); FIREFLIES] = [
+    (0.0, 2.6),
+    (0.0, 1.9),
+    (0.0, 1.2),
+    (0.0, 0.5),
+    (0.0, -0.3),
+    (-0.5, -0.3),
+    (-1.0, -0.45),
+    (0.5, -0.3),
+    (1.0, -0.45),
+    (0.0, -0.9),
+    (0.0, -1.45),
+    (1.7, 1.6),
+];
+const CONSTELLATION_LINES: [(usize, usize); 10] = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (4, 7), (7, 8), (4, 9), (9, 10)];
+/// La silhouette encapuchonnée : passe toutes les `HOODED_PERIOD` secondes, le long de x
+const HOODED_PERIOD: f32 = 46.0;
+const HOODED_FIRST: f32 = 9.0;
+const HOODED_X: f32 = 34.2;
+
+/// Sons de la scène, joués par l'appli
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MenuSound {
+    Owl,
+    Crickets,
+    Rumble,
+}
+
+/// Le bras du héros qui tient la Pierre, dessiné à chaque image (il se lève)
+struct HeroArm {
+    groups: Vec<BatchGroupSource>,
+    seat: Vec3,
+    turn: Quat,
+    block: f32,
+    /// Centre de la Pierre, dans le repère du modèle
+    crystal: Option<Vec3>,
+}
+
+struct BatchGroupSource {
+    /// La Pierre reste droite quand le bras se lève : elle suit la main sans tourner
+    upright: bool,
+    texture: Option<&'static str>,
+    color: [f32; 3],
+    triangles: Vec<[(Vec3, [f32; 2]); 3]>,
+}
+
+impl HeroArm {
+    /// Point du bras (repère du modèle) dans le monde, bras levé de `raise` (0 à 1)
+    fn place(&self, p: Vec3, raise: f32) -> Vec3 {
+        let lift = Quat::from_rotation_x(raise * ARM_RAISE);
+        self.seat + self.turn * ((ARM_PIVOT + lift * (p - ARM_PIVOT)) * self.block)
+    }
+
+    /// Point de la Pierre : elle suit la main sans tourner
+    fn place_upright(&self, p: Vec3, raise: f32) -> Vec3 {
+        let Some(c) = self.crystal else { return self.place(p, raise) };
+        let lift = Quat::from_rotation_x(raise * ARM_RAISE);
+        let moved = ARM_PIVOT + lift * (c - ARM_PIVOT);
+        self.seat + self.turn * ((p - c + moved) * self.block)
+    }
+}
+
+/// Valeur pseudo-aléatoire dans [0, 1] tirée d'un entier
+fn rand01(seed: u32) -> f32 {
+    let mut h = seed.wrapping_mul(0x9E37_79B9) ^ 0x85EB_CA6B;
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    (h & 0xFFFF) as f32 / 65535.0
+}
 
 #[derive(Clone, Copy)]
 struct CameraPreset {
@@ -77,8 +163,21 @@ pub(crate) struct MenuScene {
     smooth_target: Option<Vec3>,
     smooth_fov: Option<f32>,
     smooth_sky_time: f32,
-    /// Où le héros tient sa Pierre du Néant (monde)
-    crystal: Option<Vec3>,
+    /// Le bras qui tient la Pierre du Néant
+    arm: Option<HeroArm>,
+    /// Bras levé (0 à 1), et éclat de la Pierre au clic sur « Solo » (1 puis s'éteint)
+    raise: f32,
+    flash: f32,
+    last_page: MenuPage,
+    /// Survol de « Solo » lissé : les lucioles dessinent la constellation de l'épée
+    constellation: f32,
+    fireflies: Vec<Vec3>,
+    /// Œil, avant, droite, haut, tan(fov / 2) et rapport largeur / hauteur de la caméra
+    camera: Option<(Vec3, Vec3, Vec3, Vec3, f32, f32)>,
+    cursor: [f32; 2],
+    sounds: Vec<MenuSound>,
+    owl_in: f32,
+    crickets_in: f32,
 }
 
 impl Default for MenuScene {
@@ -91,7 +190,17 @@ impl Default for MenuScene {
             smooth_target: None,
             smooth_fov: None,
             smooth_sky_time: NIGHT_FULL_MOON_TIME,
-            crystal: None,
+            arm: None,
+            raise: 0.0,
+            flash: 0.0,
+            last_page: MenuPage::Main,
+            constellation: 0.0,
+            fireflies: Vec::new(),
+            camera: None,
+            cursor: [0.0; 2],
+            sounds: Vec::new(),
+            owl_in: 7.0,
+            crickets_in: 2.0,
         }
     }
 }
@@ -105,9 +214,10 @@ impl MenuScene {
         let (mesh, anchors) = build_diorama(base_radius);
         log::info!("Diorama des menus construit une fois : {} sommets, {} triangles.", mesh.vertices.len(), mesh.indices.len() / 3);
         state.set_menu_diorama(&mesh);
-        let (models, crystal) = place_models(&anchors);
+        let (models, arm) = place_models(&anchors);
         self.models = Some(models);
-        self.crystal = crystal;
+        self.arm = arm;
+        self.fireflies.clear();
         self.anchors = Some(anchors);
         self.smooth_eye = None;
         self.smooth_target = None;
@@ -121,9 +231,41 @@ impl MenuScene {
         page: MenuPage,
         tab: OptionsTab,
         cursor_norm: [f32; 2],
+        aspect: f32,
+        solo_hovered: bool,
     ) -> Option<(CinematicView, Vec3, f32, [[f32; 4]; 8])> {
         let anchors = self.anchors.as_ref()?;
-        self.clock += dt.clamp(0.0, 0.1);
+        let step = dt.clamp(0.0, 0.1);
+        let before = self.clock;
+        self.clock += step;
+        self.cursor = cursor_norm;
+
+        // La Pierre se lève au survol de « Solo », et éclate au clic
+        if page == MenuPage::Singleplayer && self.last_page == MenuPage::Main {
+            self.flash = 1.0;
+        }
+        self.last_page = page;
+        self.flash = (self.flash - step * 0.8).max(0.0);
+        let raise_goal = if solo_hovered || page == MenuPage::Singleplayer { 1.0 } else { 0.0 };
+        self.raise += (raise_goal - self.raise) * (1.0 - (-step * 4.0).exp());
+        let star_goal = if solo_hovered { 1.0 } else { 0.0 };
+        self.constellation += (star_goal - self.constellation) * (1.0 - (-step * 2.5).exp());
+
+        // Sons : grondement à chaque onde, hulotte et grillons de temps en temps
+        let wave_index = |t: f32| ((t - WAVE_FIRST) / WAVE_PERIOD).floor();
+        if wave_index(self.clock) > wave_index(before) {
+            self.sounds.push(MenuSound::Rumble);
+        }
+        self.owl_in -= step;
+        if self.owl_in <= 0.0 {
+            self.sounds.push(MenuSound::Owl);
+            self.owl_in = 16.0 + 18.0 * rand01(self.clock.to_bits());
+        }
+        self.crickets_in -= step;
+        if self.crickets_in <= 0.0 {
+            self.sounds.push(MenuSound::Crickets);
+            self.crickets_in = 2.5 + 4.5 * rand01(self.clock.to_bits() ^ 0x55);
+        }
 
         let preset = preset_for(page, tab);
         let desired_eye_base = local_to_world(preset.eye_local, anchors.base_radius, anchors.block);
@@ -164,8 +306,87 @@ impl MenuScene {
         self.smooth_fov = Some(fov_deg);
 
         let view = CinematicView { eye, target, up: Vec3::Y, fov: fov_deg.to_radians() };
+        let fwd = (target - eye).normalize_or(Vec3::X);
+        let cam_right = fwd.cross(Vec3::Y).normalize_or(Vec3::Z);
+        let cam_up = cam_right.cross(fwd);
+        self.camera = Some((eye, fwd, cam_right, cam_up, (fov_deg.to_radians() * 0.5).tan(), aspect.max(0.1)));
+        self.update_fireflies(step);
+        let anchors = self.anchors.as_ref()?;
         let lights = self.dynamic_lights(anchors);
         Some((view, anchors.hero_seat, self.smooth_sky_time, lights))
+    }
+
+    /// Sons à jouer depuis l'image précédente
+    pub(crate) fn take_sounds(&mut self) -> Vec<MenuSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    /// Temps écoulé dans l'onde violette en cours (`None` entre deux ondes)
+    fn wave(&self) -> Option<f32> {
+        let t = self.clock - WAVE_FIRST;
+        (t >= 0.0).then(|| t.rem_euclid(WAVE_PERIOD)).filter(|t| *t < WAVE_SECONDS)
+    }
+
+    /// Respiration de la Pierre, de 0 à 1
+    fn breath(&self) -> f32 {
+        0.5 + 0.5 * (self.clock * std::f32::consts::TAU / 3.6).sin()
+    }
+
+    /// Où brille la Pierre du héros, bras levé ou non
+    fn crystal(&self) -> Option<Vec3> {
+        let arm = self.arm.as_ref()?;
+        arm.crystal.map(|c| arm.place_upright(c, self.raise))
+    }
+
+    /// Point de la scène sous la souris, à `distance` blocs de l'œil
+    fn cursor_point(&self, distance: f32) -> Option<Vec3> {
+        let (eye, fwd, right, up, t, aspect) = self.camera?;
+        let b = self.anchors.as_ref()?.block;
+        let dir = (fwd + right * (self.cursor[0] * t * aspect) - up * (self.cursor[1] * t)).normalize_or(fwd);
+        Some(eye + dir * distance * b)
+    }
+
+    /// Étoile `i` de la constellation de l'épée, dans le ciel au-dessus du feu
+    fn constellation_point(&self, i: usize) -> Option<Vec3> {
+        let (eye, fwd, right, up, _, _) = self.camera?;
+        let b = self.anchors.as_ref()?.block;
+        let centre = eye + (fwd + up * 0.12 - right * 0.38).normalize_or(fwd) * 12.0 * b;
+        // Inclinée, pour qu'on lise une épée et pas une croix
+        let (x, y) = CONSTELLATION[i];
+        let (sin, cos) = (-0.6_f32).sin_cos();
+        let (x, y) = (x * cos - y * sin, x * sin + y * cos);
+        Some(centre + (right * x + up * y) * 0.95 * b)
+    }
+
+    /// Les lucioles suivent la souris ; au survol de « Solo », elles dessinent l'épée
+    fn update_fireflies(&mut self, dt: f32) {
+        let Some(anchors) = self.anchors.as_ref() else { return };
+        let (fire, b) = (anchors.campfire, anchors.block);
+        let homes: Vec<Vec3> = (0..FIREFLIES)
+            .map(|i| {
+                let a = i as f32 * 2.399 + 0.4;
+                let r = 2.5 + 4.5 * rand01(i as u32 * 7 + 1);
+                fire + vec3(a.cos() * r + 2.0, 1.4 + 2.2 * rand01(i as u32 * 13 + 5), a.sin() * r) * b
+            })
+            .collect();
+        if self.fireflies.len() != FIREFLIES {
+            self.fireflies = homes.clone();
+        }
+        let mouse = self.cursor_point(9.0);
+        for (i, &home) in homes.iter().enumerate() {
+            let mut goal = home;
+            if let Some(m) = mouse {
+                let a = i as f32 * 2.399 + self.clock * (0.3 + 0.05 * i as f32);
+                let ring = vec3(a.cos(), (a * 1.3).sin() * 0.6, a.sin()) * (1.2 + 0.8 * rand01(i as u32 * 31)) * b;
+                goal = goal.lerp(m + ring, 0.55);
+            }
+            if let Some(star) = self.constellation_point(i) {
+                goal = goal.lerp(star, self.constellation);
+            }
+            let speed = 1.2 + 0.8 * rand01(i as u32 * 3 + 2) + 2.0 * self.constellation;
+            let p = &mut self.fireflies[i];
+            *p += (goal - *p) * (1.0 - (-dt * speed).exp());
+        }
     }
 
     /// 1 en pleine nuit, 0 à l'heure dorée des onglets graphiques
@@ -173,6 +394,14 @@ impl MenuScene {
         let span = (GOLDEN_HOUR_TIME - NIGHT_FULL_MOON_TIME).abs();
         let from_night = ((self.smooth_sky_time - NIGHT_FULL_MOON_TIME + 600.0).rem_euclid(1200.0) - 600.0).abs();
         (1.0 - from_night / span).clamp(0.0, 1.0)
+    }
+
+    /// Où en est l'onde violette au point `at` : 1 quand elle y passe, 0 loin d'elle
+    fn wave_touch(&self, at: Vec3) -> f32 {
+        let (Some(w), Some(anchors)) = (self.wave(), self.anchors.as_ref()) else { return 0.0 };
+        let reach = w / WAVE_SECONDS * WAVE_REACH;
+        let d = (at - anchors.hero_seat).with_y(0.0).length() / anchors.block;
+        (1.0 - (d - reach).abs() / 1.8).clamp(0.0, 1.0)
     }
 
     fn dynamic_lights(&self, anchors: &DioramaAnchors) -> [[f32; 4]; 8] {
@@ -195,13 +424,21 @@ impl MenuScene {
         // 2 : Lueur cyan des clochettes lumineuses en bas à droite
         let glow = anchors.glowbells + Vec3::Y * (0.5 * b);
         let glow_pulse = 0.85 + 0.15 * (t * 2.1).sin();
+        // L'onde de la Pierre les teinte de violet en passant
+        let touch = self.wave_touch(anchors.glowbells);
+        let cyan = Vec3::new(0.16, 0.62, 0.85);
+        let violet = Vec3::new(0.62, 0.22, 1.1);
+        let c = cyan.lerp(violet, touch) * glow_pulse * (1.0 + 0.6 * touch);
         lights[4] = [glow.x, glow.y, glow.z, 5.2 * b];
-        lights[5] = [0.16 * glow_pulse, 0.62 * glow_pulse, 0.85 * glow_pulse, 0.0];
+        lights[5] = [c.x, c.y, c.z, 0.0];
 
         // 3 : Lueur violette de la Pierre du Néant que tient le héros
-        let void_pos = self.crystal.unwrap_or(anchors.void_stone.center + Vec3::Y * (0.4 * b));
-        let void_pulse = 0.88 + 0.12 * (t * 2.7).cos();
-        lights[6] = [void_pos.x, void_pos.y, void_pos.z, 2.2 * b];
+        let void_pos = self.crystal().unwrap_or(anchors.void_stone.center + Vec3::Y * (0.4 * b));
+        // La Pierre respire ; l'onde, le bras levé et le clic la font briller plus fort
+        let surge = self.wave().map_or(0.0, |w| (1.0 - w / WAVE_SECONDS).powi(2));
+        let void_pulse = 0.75 + 0.35 * self.breath() + 1.2 * surge + 0.15 * self.raise + 2.0 * self.flash;
+        lights[6] =
+            [void_pos.x, void_pos.y, void_pos.z, (2.2 + 1.2 * self.breath() + 3.0 * surge + 0.8 * self.raise + 4.0 * self.flash) * b];
         lights[7] = [0.42 * void_pulse, 0.18 * void_pulse, 0.85 * void_pulse, 0.0];
         lights
     }
@@ -222,7 +459,69 @@ impl MenuScene {
             frame.indices.extend(base..base + group.vertices.len() as u32);
             frame.draws.push((texture, start..frame.indices.len() as u32));
         }
+        // Le bras qui tient la Pierre, levé ou non
+        if let Some(arm) = self.arm.as_ref() {
+            for g in &arm.groups {
+                let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
+                if g.upright {
+                    add_triangles(&mut out, g.color, &g.triangles, &|p| arm.place_upright(p, self.raise));
+                } else {
+                    add_triangles(&mut out, g.color, &g.triangles, &|p| arm.place(p, self.raise));
+                }
+                let texture =
+                    g.texture.and_then(|file| menu_models::texture(file).map(|t| state.villager_texture(SheetSource::Fixed(file, t))));
+                let base = frame.vertices.len() as u32;
+                let start = frame.indices.len() as u32;
+                frame.indices.extend(base..base + out.vertices.len() as u32);
+                frame.vertices.extend(out.vertices);
+                frame.uvs.extend(out.uvs);
+                frame.draws.push((texture, start..frame.indices.len() as u32));
+            }
+        }
+        // La silhouette encapuchonnée qui traverse le fond des bois
+        if let Some((pose, _)) = self.hooded() {
+            let base = frame.vertices.len() as u32;
+            let start = frame.indices.len() as u32;
+            push_hooded(&pose, &mut frame.vertices);
+            let n = frame.vertices.len() as u32 - base;
+            frame.uvs.extend(std::iter::repeat_n([0.0, 0.0], n as usize));
+            frame.indices.extend(base..base + n);
+            frame.draws.push((None, start..frame.indices.len() as u32));
+        }
         frame
+    }
+
+    /// Pose de la silhouette encapuchonnée (pied, avant, droite, côté d'un bloc), et force de
+    /// ses yeux quand elle regarde la caméra ; `None` quand elle n'est pas là
+    fn hooded(&self) -> Option<(HoodedPose, f32)> {
+        let anchors = self.anchors.as_ref()?;
+        let t = self.clock - HOODED_FIRST;
+        if t < 0.0 {
+            return None;
+        }
+        let t = t.rem_euclid(HOODED_PERIOD);
+        let (z0, z_stop, z1) = (12.0, 22.5, 35.0);
+        // Marche, s'arrête, se tourne vers la caméra, la fixe, se détourne, repart
+        let (z, look) = match t {
+            t if t < 7.0 => (z0 + (z_stop - z0) * t / 7.0, 0.0),
+            t if t < 11.5 => {
+                let k = (t - 7.0) / 4.5;
+                (z_stop, (k * std::f32::consts::PI).sin().powf(0.4))
+            }
+            t if t < 22.0 => (z_stop + (z1 - z_stop) * (t - 11.5) / 10.5, 0.0),
+            _ => return None,
+        };
+        let b = anchors.block;
+        let walking = look == 0.0;
+        let bob = if walking { (t * 6.0).sin().abs() * 0.05 } else { 0.0 };
+        let foot = local_to_world(vec3(HOODED_X, GROUND_TOP + bob, z), anchors.base_radius, b);
+        // De profil en marchant (vers +z), face à la caméra (-x) quand elle s'arrête
+        let walk_dir = Vec3::Z;
+        let face_dir = -Vec3::X;
+        let forward = walk_dir.lerp(face_dir, look.min(1.0)).normalize_or(walk_dir);
+        let right = forward.cross(Vec3::Y).normalize_or(Vec3::X);
+        let sway = if walking { (t * 3.0).sin() * 0.04 } else { 0.0 };
+        Some((HoodedPose { foot, forward, right, block: b, sway }, look))
     }
 
     /// Les feux de camp, dessinés avec les flammes des feux du jeu
@@ -256,12 +555,164 @@ impl MenuScene {
         for (idx, &pos) in anchors.companion_fires.iter().enumerate() {
             push_campfire_fx(pos, b, t + idx as f32 * 1.9, eye, 0.72, out);
         }
-        push_fireflies(anchors.campfire, b, t, eye, out);
+        self.push_fireflies(eye, out);
         push_site_quads(&anchors.void_stone, 1, t, eye, b, out);
-        push_mushroom_glow(anchors.glowbells, b, t, eye, out);
-        if let Some(c) = self.crystal {
+        let touches: Vec<f32> =
+            MUSHROOM_CAPS.iter().map(|(dx, dz, _)| self.wave_touch(anchors.glowbells + vec3(*dx, 0.0, *dz) * b)).collect();
+        push_mushroom_glow(anchors.glowbells, b, t, eye, &touches, out);
+        if let Some(c) = self.crystal() {
             push_crystal_glow(c, b, t, eye, out);
+            let swell = 0.6 + 0.5 * self.breath() + 0.8 * self.raise + 2.5 * self.flash;
+            let (u, v) = billboard_axes(c, eye, Vec3::Y);
+            let r = 0.55 * b * swell;
+            out.push(EffectQuad {
+                center: [c.x, c.y, c.z, KIND_SPRITE as f32],
+                axis_u: (u * r).extend(0.0).to_array(),
+                axis_v: (v * r).extend(0.0).to_array(),
+                color: [0.55, 0.2, 1.3, 0.22 + 0.25 * self.flash],
+                extra: [TEX_SOFT, 1.0, 0.0, 0.0],
+            });
         }
+        self.push_wave(out);
+        push_runes(anchors.campfire, b, t, eye, out);
+        push_mist(anchors, t, eye, out);
+        push_forest_eyes(anchors, t, eye, out);
+        if let Some((pose, look)) = self.hooded().filter(|(_, look)| *look > 0.05) {
+            push_hooded_eyes(&pose, look, eye, out);
+        }
+        push_ruin_glow(anchors, t, eye, out);
+        if self.night_weight() > 0.3 {
+            self.push_moon_veil(out);
+            self.push_falling_star(out);
+        }
+    }
+}
+
+impl MenuScene {
+    /// Lucioles : libres, elles clignotent ; en constellation, elles brillent comme des étoiles
+    /// reliées par des traits pâles
+    fn push_fireflies(&self, eye: Vec3, out: &mut Vec<EffectQuad>) {
+        let Some(anchors) = self.anchors.as_ref() else { return };
+        let (b, t, k) = (anchors.block, self.clock, self.constellation);
+        for (i, &base) in self.fireflies.iter().enumerate() {
+            let phase = t * 0.75 + i as f32 * 1.7;
+            let wobble = vec3((phase * 0.9).sin() * 0.3, (phase * 1.2).cos() * 0.2, (phase * 0.7 + 1.0).sin() * 0.3) * b * (1.0 - k);
+            let p = base + wobble;
+            let (u, v) = billboard_axes(p, eye, Vec3::Y);
+            let blink = 0.35 + 0.65 * (0.5 + 0.5 * (phase * 1.9).sin());
+            let twinkle = 0.8 + 0.2 * (t * 5.0 + i as f32).sin();
+            let alpha = blink + (twinkle - blink) * k;
+            let size = (0.13 + 0.04 * (phase * 1.3).cos()) * b * (1.0 + 0.25 * k);
+            let warm = i % 3 != 2;
+            let free = if warm { Vec3::new(1.45, 1.65, 0.65) } else { Vec3::new(0.55, 1.35, 1.85) };
+            let rgb = free.lerp(Vec3::new(1.6, 1.55, 1.9), k);
+            out.push(EffectQuad {
+                center: [p.x, p.y, p.z, KIND_SPRITE as f32],
+                axis_u: (u * size).extend(0.0).to_array(),
+                axis_v: (v * size).extend(0.0).to_array(),
+                color: [rgb.x, rgb.y, rgb.z, alpha * 0.9],
+                extra: [if k > 0.5 { TEX_STAR } else { TEX_WISP }, 1.0, t * 0.3, 0.0],
+            });
+        }
+        if k < 0.2 {
+            return;
+        }
+        let Some((eye_pos, ..)) = self.camera else { return };
+        for (a, c) in CONSTELLATION_LINES {
+            let (pa, pc) = (self.fireflies[a], self.fireflies[c]);
+            let mid = (pa + pc) * 0.5;
+            let along = (pc - pa) * 0.5;
+            let across = along.cross(mid - eye_pos).normalize_or_zero() * 0.035 * b;
+            out.push(EffectQuad {
+                center: [mid.x, mid.y, mid.z, KIND_BEAM as f32],
+                axis_u: across.extend(0.0).to_array(),
+                axis_v: along.extend(0.0).to_array(),
+                color: [0.8, 0.9, 1.6, (k - 0.2) * 0.8],
+                extra: [255.0, 1.0, 0.0, 0.0],
+            });
+        }
+    }
+
+    /// L'onde violette qui part de la Pierre et court au sol
+    fn push_wave(&self, out: &mut Vec<EffectQuad>) {
+        let (Some(w), Some(anchors)) = (self.wave(), self.anchors.as_ref()) else { return };
+        let b = anchors.block;
+        let x = w / WAVE_SECONDS;
+        let r = (0.5 + x * WAVE_REACH) * b;
+        let c = anchors.hero_seat.with_y(local_to_world(vec3(0.0, GROUND_TOP + 0.06, 0.0), anchors.base_radius, b).y);
+        out.push(EffectQuad {
+            center: [c.x, c.y, c.z, KIND_RING as f32],
+            axis_u: (Vec3::X * r).extend(0.9 - 0.08 * (1.0 - x)).to_array(),
+            axis_v: (Vec3::Z * r).extend(0.0).to_array(),
+            color: [0.75, 0.3, 1.6, (1.0 - x).powf(1.3) * 0.55],
+            extra: [255.0, 1.0, 0.0, 0.0],
+        });
+    }
+
+    /// Un voile de nuage fin qui passe lentement devant la Lune
+    fn push_moon_veil(&self, out: &mut Vec<EffectQuad>) {
+        let (Some((eye, ..)), Some(anchors)) = (self.camera, self.anchors.as_ref()) else { return };
+        let b = anchors.block;
+        let sun = crate::renderer::compute_sun_dir(self.smooth_sky_time);
+        let (moon, _) = crate::renderer::compute_moon_data(self.smooth_sky_time, sun);
+        let distance = 150.0 * b;
+        let centre = eye + moon * distance;
+        let side = moon.cross(Vec3::Y).normalize_or(Vec3::X);
+        let up = side.cross(moon).normalize_or(Vec3::Y);
+        for i in 0..4 {
+            let s = ((self.clock * 0.006 + i as f32 * 0.27).fract() - 0.5) * 2.0;
+            let p = centre + side * (s * 26.0 * b) + up * ((i as f32 - 1.5) * 1.6 * b);
+            let size = (8.0 + 2.5 * i as f32) * b;
+            let alpha = (1.0 - s.abs()).powf(0.7) * 0.42;
+            out.push(EffectQuad {
+                center: [p.x, p.y, p.z, KIND_SPRITE as f32],
+                axis_u: (side * size * 1.6).extend(0.0).to_array(),
+                axis_v: (up * size * 0.45).extend(0.0).to_array(),
+                color: [0.3, 0.32, 0.4, alpha],
+                extra: [TEX_SMOKE, 0.15, i as f32 * 1.3, 0.0],
+            });
+        }
+    }
+
+    /// Un éclat du Néant qui file dans le ciel, toutes les dix secondes environ
+    fn push_falling_star(&self, out: &mut Vec<EffectQuad>) {
+        let (Some((eye, fwd, right, up, ..)), Some(anchors)) = (self.camera, self.anchors.as_ref()) else { return };
+        let b = anchors.block;
+        let period = 10.0;
+        let n = (self.clock / period).floor();
+        let t = self.clock - n * period;
+        let life = 1.3;
+        if t > life {
+            return;
+        }
+        let seed = n as u32;
+        let start_dir = (fwd + up * (0.32 + 0.22 * rand01(seed)) + right * (-0.75 + 0.7 * rand01(seed ^ 9))).normalize_or(fwd);
+        let distance = 140.0 * b;
+        let motion = (right * 0.85 - up * (0.3 + 0.2 * rand01(seed ^ 5))).normalize_or(right);
+        let x = t / life;
+        let head = eye + start_dir * distance + motion * (x * 55.0 * b);
+        let length = 12.0 * b * (x * 4.0).min(1.0);
+        let fade = (1.0 - x).powf(0.6) * (x * 10.0).min(1.0);
+        let violet = n as i64 % 2 == 0;
+        let rgb = if violet { [1.7, 0.9, 3.0] } else { [2.4, 2.2, 2.6] };
+        let mid = head - motion * (length * 0.5);
+        let across = motion.cross(mid - eye).normalize_or_zero() * 0.22 * b;
+        out.push(EffectQuad {
+            center: [mid.x, mid.y, mid.z, KIND_BEAM as f32],
+            axis_u: across.extend(0.0).to_array(),
+            axis_v: (motion * length * 0.5).extend(0.0).to_array(),
+            color: [rgb[0], rgb[1], rgb[2], fade * 0.8],
+            extra: [255.0, 1.0, 0.0, 0.0],
+        });
+        let (u, v) = billboard_axes(head, eye, Vec3::Y);
+        let r = 1.1 * b;
+        out.push(EffectQuad {
+            center: [head.x, head.y, head.z, KIND_SPRITE as f32],
+            axis_u: (u * r).extend(0.0).to_array(),
+            axis_v: (v * r).extend(0.0).to_array(),
+            color: [rgb[0], rgb[1], rgb[2], fade],
+            extra: [TEX_STAR, 1.0, t * 3.0, 0.0],
+        });
     }
 }
 
@@ -366,6 +817,9 @@ const FIRE_FOOT: Vec3 = vec3(20.0, GROUND_TOP, 23.0);
 const LANTERN_FOOT: Vec3 = vec3(17.2, GROUND_TOP, 19.3);
 const MUSHROOMS_FOOT: Vec3 = vec3(16.6, GROUND_TOP, 29.4);
 
+/// Cœur de la lueur du Néant entre les piliers de la ruine
+const RUIN_GLOW: Vec3 = vec3(44.5, GROUND_TOP + 2.5, 21.5);
+
 /// Feux de camp lointains dans les bois (visibles sur 03 · Multijoueur)
 const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROUND_TOP, 28.5)];
 
@@ -385,30 +839,52 @@ const CAMP_PROPS: [(&str, Vec3); 12] = [
     ("champignons-luisants", MUSHROOMS_FOOT),
 ];
 
+/// Ajoute des triangles placés par `place` à un lot
+fn add_triangles(out: &mut BatchGroup, color: [f32; 3], triangles: &[[(Vec3, [f32; 2]); 3]], place: &dyn Fn(Vec3) -> Vec3) {
+    for tri in triangles {
+        let w = tri.map(|(p, _)| place(p));
+        let normal = (w[1] - w[0]).cross(w[2] - w[0]).normalize_or_zero().to_array();
+        for (k, (_, uv)) in tri.iter().enumerate() {
+            out.vertices.push(PlanetVertex {
+                position: w[k].to_array(),
+                normal,
+                color: [color[0], color[1], color[2], 1.0],
+                texture: PlanetVertex::UNTEXTURED,
+                light: 0.0,
+            });
+            out.uvs.push(*uv);
+        }
+    }
+}
+
 /// Ajoute les triangles d'un modèle placé par `place`
 fn add_model(groups: &mut Vec<BatchGroup>, model: &Model, place: &dyn Fn(Vec3) -> Vec3) {
     for g in &model.groups {
         let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
-        for tri in &g.triangles {
-            let w = tri.map(|(p, _)| place(p));
-            let normal = (w[1] - w[0]).cross(w[2] - w[0]).normalize_or_zero().to_array();
-            for (k, (_, uv)) in tri.iter().enumerate() {
-                out.vertices.push(PlanetVertex {
-                    position: w[k].to_array(),
-                    normal,
-                    color: [g.color[0], g.color[1], g.color[2], 1.0],
-                    texture: PlanetVertex::UNTEXTURED,
-                    light: 0.0,
-                });
-                out.uvs.push(*uv);
-            }
-        }
+        add_triangles(&mut out, g.color, &g.triangles, place);
         groups.push(out);
     }
 }
 
-/// Place les modèles de la scène dans le monde ; rend aussi où brille la Pierre du héros
-fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<Vec3>) {
+/// Un triangle du héros appartient-il au bras qui tient la Pierre (ou à la Pierre) ?
+fn in_arm(tri: &[(Vec3, [f32; 2]); 3], crystal: Option<Vec3>) -> bool {
+    let c = (tri[0].0 + tri[1].0 + tri[2].0) / 3.0;
+    let axis = ARM_HAND - ARM_PIVOT;
+    let length = axis.length();
+    let along = (c - ARM_PIVOT).dot(axis / length).clamp(0.1, length + 0.1);
+    let near_arm = (c - (ARM_PIVOT + axis / length * along)).length() < 0.13 && (c - ARM_PIVOT).dot(axis) > 0.06 * length;
+    near_arm || in_crystal(tri, crystal)
+}
+
+/// Un triangle du héros appartient-il à la Pierre ?
+fn in_crystal(tri: &[(Vec3, [f32; 2]); 3], crystal: Option<Vec3>) -> bool {
+    let c = (tri[0].0 + tri[1].0 + tri[2].0) / 3.0;
+    crystal.is_some_and(|k| (c - k).length() < 0.26)
+}
+
+/// Place les modèles de la scène dans le monde ; le bras du héros qui tient la Pierre est mis à
+/// part, pour qu'il puisse se lever
+fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<HeroArm>) {
     let (r, b) = (anchors.base_radius, anchors.block);
     let mut groups = Vec::new();
     let feet = CAMP_PROPS.iter().copied().chain(COMPANION_FEET.iter().map(|&f| ("feu-de-camp", f)));
@@ -418,17 +894,30 @@ fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<Vec3>) {
         }
     }
     // Le héros, modelé assis face au nord : tourné vers le feu
-    let mut crystal = None;
+    let mut arm = None;
     if let Some(hero) = menu_models::model("heros") {
         let seat = anchors.hero_seat;
         let (east, north) = tangent_frame(seat.normalize_or(Vec3::Y));
         let forward = north * anchors.hero_yaw.cos() + east * anchors.hero_yaw.sin();
         let turn = Quat::from_rotation_arc(north, forward);
         let place = |p: Vec3| seat + turn * (p * b);
-        add_model(&mut groups, hero, &place);
-        crystal = hero.glow_center().map(place);
+        let crystal = hero.glow_center();
+        let mut moving = Vec::new();
+        for g in &hero.groups {
+            let (arm_tris, body): (Vec<_>, Vec<_>) = g.triangles.iter().partition(|t| in_arm(t, crystal));
+            let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
+            add_triangles(&mut out, g.color, &body, &place);
+            groups.push(out);
+            let (stone, limb): (Vec<_>, Vec<_>) = arm_tris.into_iter().partition(|t| in_crystal(t, crystal));
+            for (upright, triangles) in [(false, limb), (true, stone)] {
+                if !triangles.is_empty() {
+                    moving.push(BatchGroupSource { upright, texture: g.texture, color: g.color, triangles });
+                }
+            }
+        }
+        arm = Some(HeroArm { groups: moving, seat, turn, block: b, crystal });
     }
-    (ModelBatch { groups }, crystal)
+    (ModelBatch { groups }, arm)
 }
 
 fn hash2(x: i32, z: i32) -> u32 {
@@ -501,6 +990,18 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         dio.add_light(local.x as i32, GROUND_Y + 1, local.z as i32, 13);
         companion_fires[idx] = dio.local_to_world(local + Vec3::Y * 0.1, base_radius, GROUND_Y, b);
     }
+
+    // 6 bis. Ruine d'un temple au fond des bois : deux piliers brisés, un linteau tombé, et la
+    // lueur du Néant entre eux
+    let (rx, rz) = (RUIN_GLOW.x as i32, RUIN_GLOW.z as i32);
+    dio.fill_box(rx - 1, GROUND_Y + 1, rz - 3, rx + 1, GROUND_Y + 1, rz + 3, blk.basalt);
+    for (dz, height) in [(-2, 8), (2, 6)] {
+        dio.fill_box(rx, GROUND_Y + 2, rz + dz, rx, GROUND_Y + 1 + height, rz + dz, blk.hard_stone_cut);
+    }
+    dio.fill_box(rx, GROUND_Y + 9, rz - 3, rx, GROUND_Y + 9, rz - 1, blk.hard_stone_cut);
+    dio.set(rx + 1, GROUND_Y + 2, rz + 3, blk.hard_stone_cut);
+    dio.set(rx - 1, GROUND_Y + 2, rz + 1, blk.void_rock);
+    dio.set(rx, GROUND_Y + 2, rz, blk.void_rock);
 
     // 7. Forêt de sapins encadrant le fond et le côté droit (en laissant une trouée centrale pour la Lune)
     let pines: &[(i32, i32, i32)] = &[
@@ -656,55 +1157,23 @@ fn push_campfire_fx(center: Vec3, b: f32, time: f32, eye: Vec3, scale: f32, out:
     }
 }
 
-fn push_fireflies(campfire: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
-    let offsets: &[(f32, f32, f32, bool)] = &[
-        (3.5, 1.8, 3.8, true),
-        (5.0, 2.4, 5.2, true),
-        (2.0, 3.1, 6.2, false),
-        (-2.5, 2.0, 5.6, true),
-        (4.5, 1.4, -1.5, false),
-        (6.8, 2.8, 2.2, true),
-        (1.0, 2.5, 7.6, false),
-        (5.5, 3.6, 4.4, true),
-        (-1.2, 1.6, 8.8, true),
-        (7.2, 1.7, 6.5, false),
-    ];
-    for (idx, &(ox, oy, oz, warm)) in offsets.iter().enumerate() {
-        let phase = time * 0.75 + idx as f32 * 1.7;
-        let p = campfire
-            + Vec3::new(
-                (ox + (phase * 0.9).sin() * 0.85) * b,
-                (oy + (phase * 1.2).cos() * 0.45) * b,
-                (oz + (phase * 0.7 + 1.0).sin() * 0.85) * b,
-            );
-        let (u, v) = billboard_axes(p, eye, Vec3::Y);
-        let blink = (0.35 + 0.65 * (0.5 + 0.5 * (phase * 1.9).sin())).clamp(0.0, 1.0);
-        let size = (0.13 + 0.04 * (phase * 1.3).cos()) * b;
-        let rgb = if warm { [1.45, 1.65, 0.65] } else { [0.55, 1.35, 1.85] };
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * size).extend(0.0).to_array(),
-            axis_v: (v * size).extend(0.0).to_array(),
-            color: [rgb[0], rgb[1], rgb[2], blink * 0.9],
-            extra: [TEX_WISP, 1.0, 0.0, 0.0],
-        });
-    }
-}
+/// Chapeaux des champignons luisants : décalage (x, z) et hauteur, en blocs
+const MUSHROOM_CAPS: [(f32, f32, f32); 6] =
+    [(-0.01, -0.01, 0.33), (0.26, 0.21, 0.215), (-0.2, 0.3, 0.175), (0.39, -0.255, 0.25), (-0.34, -0.16, 0.135), (0.15, 0.56, 0.115)];
 
-/// Halos cyan au-dessus des champignons luisants
-fn push_mushroom_glow(at: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
-    // Chapeaux des champignons : décalage (x, z) et hauteur, en blocs
-    const CAPS: [(f32, f32, f32); 6] =
-        [(-0.01, -0.01, 0.33), (0.26, 0.21, 0.215), (-0.2, 0.3, 0.175), (0.39, -0.255, 0.25), (-0.34, -0.16, 0.135), (0.15, 0.56, 0.115)];
-    for (i, (dx, dz, h)) in CAPS.iter().enumerate() {
+/// Halos cyan au-dessus des champignons luisants, violets quand l'onde de la Pierre passe
+fn push_mushroom_glow(at: Vec3, b: f32, time: f32, eye: Vec3, touches: &[f32], out: &mut Vec<EffectQuad>) {
+    for (i, (dx, dz, h)) in MUSHROOM_CAPS.iter().enumerate() {
+        let touch = touches.get(i).copied().unwrap_or(0.0);
         let p = at + vec3(*dx, *h + 0.05, *dz) * b;
         let (u, v) = billboard_axes(p, eye, Vec3::Y);
-        let r = (0.22 + 0.4 * h) * b * (0.9 + 0.1 * (time * 1.7 + i as f32).sin());
+        let r = (0.22 + 0.4 * h) * b * (0.9 + 0.1 * (time * 1.7 + i as f32).sin()) * (1.0 + 0.5 * touch);
+        let c = Vec3::new(0.25, 0.85, 1.4).lerp(Vec3::new(1.0, 0.35, 1.8), touch);
         out.push(EffectQuad {
             center: [p.x, p.y, p.z, KIND_SPRITE as f32],
             axis_u: (u * r).extend(0.0).to_array(),
             axis_v: (v * r).extend(0.0).to_array(),
-            color: [0.25, 0.85, 1.4, 0.45],
+            color: [c.x, c.y, c.z, 0.45 + 0.3 * touch],
             extra: [TEX_SOFT, 1.0, 0.0, 0.0],
         });
     }
@@ -737,6 +1206,211 @@ fn push_crystal_glow(c: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<Effect
     }
 }
 
+/// Runes tracées en traits de lumière (x, y dans [-1, 1])
+type Stroke = ((f32, f32), (f32, f32));
+const RUNE_GLYPHS: [&[Stroke]; 4] = [
+    &[((-0.3, -1.0), (-0.3, 1.0)), ((-0.3, 0.25), (0.5, 0.75)), ((-0.3, -0.3), (0.5, 0.2))],
+    &[((0.0, -1.0), (0.0, 1.0)), ((0.0, 0.2), (-0.6, 0.9)), ((0.0, 0.2), (0.6, 0.9))],
+    &[((-0.4, -1.0), (-0.4, 1.0)), ((-0.4, 1.0), (0.4, 0.5)), ((0.4, 0.5), (-0.4, 0.0)), ((-0.4, 0.0), (0.4, -1.0))],
+    &[
+        ((0.0, 1.0), (0.55, 0.35)),
+        ((0.55, 0.35), (0.0, -0.3)),
+        ((0.0, -0.3), (-0.55, 0.35)),
+        ((-0.55, 0.35), (0.0, 1.0)),
+        ((0.0, -0.3), (-0.5, -1.0)),
+        ((0.0, -0.3), (0.5, -1.0)),
+    ],
+];
+
+/// Runes qui montent dans la fumée du feu, s'allument puis s'effacent
+fn push_runes(fire: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+    let period = 7.0;
+    for i in 0..3 {
+        let cycle = (time + i as f32 * period / 3.0) / period;
+        let x = cycle.fract();
+        let glyph = RUNE_GLYPHS[(cycle.floor() as i64 * 3 + i as i64).rem_euclid(RUNE_GLYPHS.len() as i64) as usize];
+        let drift = (time * 0.5 + i as f32 * 2.0).sin() * 0.6 * x * b;
+        let (u0, _) = billboard_axes(fire, eye, Vec3::Y);
+        let p = fire + Vec3::Y * ((1.9 + x * 3.2) * b) + u0 * drift;
+        let (u, v) = billboard_axes(p, eye, Vec3::Y);
+        let alpha = (x * std::f32::consts::PI).sin().powf(1.5) * 0.85;
+        let size = 0.16 * b;
+        let tilt = (time * 0.4 + i as f32).sin() * 0.25;
+        let (ru, rv) = (u * tilt.cos() + v * tilt.sin(), v * tilt.cos() - u * tilt.sin());
+        let rgb = if i % 2 == 0 { [2.2, 1.3, 0.5] } else { [1.4, 0.6, 2.6] };
+        for &((x0, y0), (x1, y1)) in glyph {
+            let a = p + (ru * x0 + rv * y0) * size;
+            let c = p + (ru * x1 + rv * y1) * size;
+            let mid = (a + c) * 0.5;
+            let along = (c - a) * 0.5;
+            let across = along.cross(mid - eye).normalize_or_zero() * 0.022 * b;
+            out.push(EffectQuad {
+                center: [mid.x, mid.y, mid.z, KIND_BEAM as f32],
+                axis_u: across.extend(0.0).to_array(),
+                axis_v: (along * 1.15).extend(0.0).to_array(),
+                color: [rgb[0], rgb[1], rgb[2], alpha],
+                extra: [255.0, 1.0, 0.0, 0.0],
+            });
+        }
+    }
+}
+
+/// Brume violette au ras du sol, qui dérive lentement entre les arbres
+fn push_mist(anchors: &DioramaAnchors, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+    let b = anchors.block;
+    for i in 0..16 {
+        let k = i as u32;
+        let x = 19.0 + 21.0 * rand01(k * 17 + 3);
+        let z = 10.0 + ((rand01(k * 29 + 7) * 28.0 + time * (0.12 + 0.1 * rand01(k))) % 28.0);
+        let p = local_to_world(vec3(x, GROUND_TOP + 0.35 + 0.3 * rand01(k * 5), z), anchors.base_radius, b);
+        let (u, v) = billboard_axes(p, eye, Vec3::Y);
+        let size = (2.2 + 1.8 * rand01(k * 11)) * b;
+        // Plus dense au milieu de sa course, pour qu'elle naisse et s'efface sans saut
+        let edge = ((z - 10.0) / 28.0 * std::f32::consts::PI).sin();
+        out.push(EffectQuad {
+            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
+            axis_u: (u * size * 1.4).extend(0.0).to_array(),
+            axis_v: (v * size * 0.5).extend(0.0).to_array(),
+            color: [0.42, 0.22, 0.75, 0.14 * edge],
+            extra: [TEX_SMOKE, 0.4, time * 0.03 + i as f32, 0.0],
+        });
+    }
+}
+
+/// Des yeux qui s'allument dans les bois, clignent, puis disparaissent
+fn push_forest_eyes(anchors: &DioramaAnchors, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+    const EYES: [(f32, f32, f32, f32, bool); 4] =
+        [(36.6, 6.2, 31.8, 17.0, false), (37.8, 6.6, 17.2, 13.0, true), (40.5, 5.8, 23.0, 19.0, false), (33.8, 5.6, 33.4, 23.0, false)];
+    let b = anchors.block;
+    for (i, (x, y, z, period, violet)) in EYES.into_iter().enumerate() {
+        let t = (time + i as f32 * 5.3) % period;
+        let shown = 4.5;
+        if t > shown {
+            continue;
+        }
+        let fade = (t / 0.6).min(1.0) * ((shown - t) / 0.6).min(1.0);
+        // Un clignement au milieu
+        let blink = if (t - 2.2).abs() < 0.09 { 0.1 } else { 1.0 };
+        let p = local_to_world(vec3(x, y, z), anchors.base_radius, b);
+        let (u, v) = billboard_axes(p, eye, Vec3::Y);
+        let rgb = if violet { [1.6, 0.5, 2.6] } else { [2.4, 1.6, 0.3] };
+        for side in [-1.0, 1.0] {
+            let q = p + u * (side * 0.11 * b);
+            out.push(EffectQuad {
+                center: [q.x, q.y, q.z, KIND_SPRITE as f32],
+                axis_u: (u * 0.055 * b).extend(0.0).to_array(),
+                axis_v: (v * 0.04 * b * blink).extend(0.0).to_array(),
+                color: [rgb[0], rgb[1], rgb[2], fade],
+                extra: [255.0, 1.0, 0.0, 0.0],
+            });
+        }
+    }
+}
+
+/// Pose de la silhouette encapuchonnée
+struct HoodedPose {
+    foot: Vec3,
+    forward: Vec3,
+    right: Vec3,
+    block: f32,
+    sway: f32,
+}
+
+/// La silhouette : une grande cape qui s'évase vers le bas et un capuchon pointu, presque noirs
+fn push_hooded(pose: &HoodedPose, out: &mut Vec<PlanetVertex>) {
+    let (f, r, b) = (pose.forward, pose.right, pose.block);
+    let up = Vec3::Y;
+    let color = [0.05, 0.04, 0.065, 1.0];
+    // (largeur, profondeur, bas, haut, avancée), en blocs
+    let boxes: [(f32, f32, f32, f32, f32); 6] = [
+        (0.66, 0.52, 0.0, 0.45, 0.0),
+        (0.58, 0.46, 0.45, 0.95, 0.0),
+        (0.54, 0.42, 0.95, 1.42, 0.02),
+        (0.42, 0.44, 1.42, 1.82, 0.05),
+        (0.3, 0.3, 1.82, 1.96, -0.04),
+        (0.16, 0.16, 1.96, 2.04, -0.09),
+    ];
+    for (k, (w, d, y0, y1, ahead)) in boxes.into_iter().enumerate() {
+        let lean = pose.sway * (y0 + y1) * 0.5;
+        let centre = pose.foot + (up * ((y0 + y1) * 0.5) + f * ahead + r * lean) * b;
+        let half = [r * (w * 0.5 * b), up * ((y1 - y0) * 0.5 * b), f * (d * 0.5 * b)];
+        let shade = if k == 3 { 0.6 } else { 1.0 };
+        push_box(out, centre, half, [color[0] * shade, color[1] * shade, color[2] * shade, 1.0]);
+    }
+}
+
+/// Un pavé : centre et ses trois demi-côtés
+fn push_box(out: &mut Vec<PlanetVertex>, c: Vec3, half: [Vec3; 3], color: [f32; 4]) {
+    for axis in 0..3 {
+        for sign in [-1.0_f32, 1.0] {
+            let n = half[axis] * sign;
+            let (a, bb) = (half[(axis + 1) % 3], half[(axis + 2) % 3]);
+            let o = c + n;
+            let corners = [o - a - bb, o + a - bb, o + a + bb, o - a + bb];
+            let normal = n.normalize_or_zero();
+            // Faces tournées vers l'extérieur
+            let flip = (a.cross(bb)).dot(n) < 0.0;
+            let order: [usize; 6] = if flip { [0, 2, 1, 0, 3, 2] } else { [0, 1, 2, 0, 2, 3] };
+            for i in order {
+                out.push(PlanetVertex {
+                    position: corners[i].to_array(),
+                    normal: normal.to_array(),
+                    color,
+                    texture: PlanetVertex::UNTEXTURED,
+                    light: 0.0,
+                });
+            }
+        }
+    }
+}
+
+/// Les yeux violets de la silhouette, quand elle regarde la caméra
+fn push_hooded_eyes(pose: &HoodedPose, look: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+    let b = pose.block;
+    let head = pose.foot + (Vec3::Y * 1.64 + pose.forward * 0.3) * b;
+    let (u, v) = billboard_axes(head, eye, Vec3::Y);
+    for side in [-1.0, 1.0] {
+        let q = head + pose.right * (side * 0.08 * b);
+        out.push(EffectQuad {
+            center: [q.x, q.y, q.z, KIND_SPRITE as f32],
+            axis_u: (u * 0.05 * b).extend(0.0).to_array(),
+            axis_v: (v * 0.035 * b).extend(0.0).to_array(),
+            color: [1.8, 0.5, 3.0, look],
+            extra: [255.0, 1.0, 0.0, 0.0],
+        });
+    }
+}
+
+/// Lueur du Néant entre les piliers de la ruine, au fond des bois, et poussières qui en montent
+fn push_ruin_glow(anchors: &DioramaAnchors, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+    let b = anchors.block;
+    let c = local_to_world(RUIN_GLOW, anchors.base_radius, b);
+    let (u, v) = billboard_axes(c, eye, Vec3::Y);
+    let pulse = 0.8 + 0.2 * (time * 1.3).sin();
+    for (r, a) in [(3.2, 0.25), (1.5, 0.5)] {
+        out.push(EffectQuad {
+            center: [c.x, c.y, c.z, KIND_SPRITE as f32],
+            axis_u: (u * r * b * pulse).extend(0.0).to_array(),
+            axis_v: (v * r * 1.3 * b * pulse).extend(0.0).to_array(),
+            color: [0.7, 0.22, 1.5, a],
+            extra: [TEX_SOFT, 1.0, 0.0, 0.0],
+        });
+    }
+    for i in 0..8 {
+        let x = (time * 0.18 + i as f32 / 8.0).fract();
+        let a = i as f32 * 2.4;
+        let p = c + vec3(a.cos() * 0.9, -1.2 + x * 5.0, a.sin() * 0.9) * b;
+        let size = 0.09 * b;
+        out.push(EffectQuad {
+            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
+            axis_u: (u * size).extend(0.0).to_array(),
+            axis_v: (v * size).extend(0.0).to_array(),
+            color: [1.3, 0.5, 2.4, (x * std::f32::consts::PI).sin()],
+            extra: [TEX_SPARK, 1.0, 0.0, 0.0],
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -761,7 +1435,8 @@ mod tests {
             (MenuPage::Options, OptionsTab::Audio),
             (MenuPage::Controls, OptionsTab::Display),
         ] {
-            let (view, hero_seat, sky_time, lights) = scene.update(0.016, page, tab, [0.25, -0.15]).unwrap();
+            let (view, hero_seat, sky_time, lights) =
+                scene.update(0.016, page, tab, [0.25, -0.15], 16.0 / 9.0, page == MenuPage::Main).unwrap();
             assert!(view.eye.is_finite());
             assert!(view.target.is_finite());
             assert!(view.fov > 0.2 && view.fov < 2.0);

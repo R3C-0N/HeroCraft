@@ -46,6 +46,8 @@ impl App {
         self.replay_hooked_keys();
         self.update_screens_and_cursor();
         self.update_cinematics(dt);
+        // Le feu de camp ne s'entend qu'au menu (qui le rallume à chaque image)
+        self.audio.set_campfire(0.0, &self.ui_state.audio_settings);
         if self.frame_void_creator(now, dt, event_loop) {
             return;
         }
@@ -222,9 +224,14 @@ impl App {
             [(self.ui_state.pointer_pos.x / w) * 2.0 - 1.0, (self.ui_state.pointer_pos.y / h) * 2.0 - 1.0]
         };
 
-        if let Some((view, hero_seat, sky_time, lights)) =
-            self.menu_scene.update(dt, self.ui_state.menu_page, self.ui_state.options_tab, cursor_norm)
-        {
+        if let Some((view, hero_seat, sky_time, lights)) = self.menu_scene.update(
+            dt,
+            self.ui_state.menu_page,
+            self.ui_state.options_tab,
+            cursor_norm,
+            w / h,
+            self.ui_state.menu_solo_hovered,
+        ) {
             self.camera.cinematic = Some(view);
             self.camera.player_pos = hero_seat;
             self.camera.effective_distance = 0.0;
@@ -260,6 +267,17 @@ impl App {
 
         self.menu_scene.push_effects(self.camera.eye_position(), &mut self.effect_quads);
         self.state.update_effects(&self.effect_quads);
+        // Sons de la scène : feu de camp, hulotte, grillons, grondement de la Pierre
+        self.audio.set_campfire(1.0, &self.ui_state.audio_settings);
+        for sound in self.menu_scene.take_sounds() {
+            let settings = &self.ui_state.audio_settings;
+            match sound {
+                crate::menu_scene::MenuSound::Owl => self.audio.owl(settings),
+                crate::menu_scene::MenuSound::Crickets => self.audio.crickets(settings),
+                crate::menu_scene::MenuSound::Rumble => self.audio.void_rumble(settings),
+            }
+        }
+
         // Feux de camp : les flammes des feux du jeu
         let fires = self.menu_scene.placed_fires();
         self.fire_visual.update_placed(dt, &fires, self.camera.eye_position());
