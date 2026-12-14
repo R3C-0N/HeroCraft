@@ -107,9 +107,12 @@ fn render_starfield(ray_dir: vec3<f32>, time: f32) -> vec3<f32> {
 @fragment
 fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     // Calcul de la direction du rayon dans le repère monde depuis la matrice inverse
+    // Du plan proche au plan lointain du même pixel : la direction ne dépend pas de la position de
+    // l'œil, dont les petits déplacements (caméra du menu qui respire) faisaient sautiller la Lune
+    // par manque de précision
     let world_far_h = camera.inv_view_proj * vec4<f32>(in.ndc.x, in.ndc.y, 1.0, 1.0);
-    let world_far = world_far_h.xyz / world_far_h.w;
-    let ray_dir = normalize(world_far - camera.camera_pos);
+    let world_near_h = camera.inv_view_proj * vec4<f32>(in.ndc.x, in.ndc.y, 0.0, 1.0);
+    let ray_dir = normalize(world_far_h.xyz / world_far_h.w - world_near_h.xyz / world_near_h.w);
 
     let l = normalize(camera.light_dir);
     let cos_sun = dot(ray_dir, l);

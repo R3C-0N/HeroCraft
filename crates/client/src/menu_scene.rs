@@ -135,9 +135,11 @@ impl MenuScene {
         let up = desired_eye_base.normalize_or(Vec3::Y);
         let right = forward.cross(up).normalize_or(Vec3::Z);
         let breath = (self.clock * 0.65).sin() * 0.04 + (self.clock * 1.1).cos() * 0.025;
-        let desired_eye = desired_eye_base
-            + right * (px * preset.parallax * anchors.block)
-            + up * ((-py * 0.55 * preset.parallax + breath) * anchors.block);
+        // L'œil et la visée bougent ensemble : la caméra glisse sans tourner, sinon le ciel (Lune
+        // comprise) sautille au rythme de la respiration par rapport au décor
+        let sway = right * (px * preset.parallax * anchors.block) + up * ((-py * 0.55 * preset.parallax + breath) * anchors.block);
+        let desired_eye = desired_eye_base + sway;
+        let desired_target = desired_target + sway;
 
         let alpha = 1.0 - (-dt.clamp(0.0, 0.25) * 5.5).exp();
         let eye = match self.smooth_eye {

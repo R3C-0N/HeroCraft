@@ -243,6 +243,8 @@ impl App {
         let mut lighting = self.ui_state.lighting_settings;
         lighting.night_ambient *= 1.0 - night * 0.93;
         lighting.moon_intensity *= 1.0 + night * 0.4;
+        // L'heure du ciel est fixée par la scène : la Lune ne doit pas avancer entre deux images
+        lighting.moon_speed = 0.0;
         let mut clouds = self.ui_state.cloud_settings;
         clouds.density *= 1.0 - night;
         self.state.update_camera(&self.camera, &lighting, &clouds, 0.0, &clear_visual);
