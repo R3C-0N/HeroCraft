@@ -15,7 +15,7 @@ use crate::planet_mesh::{PlanetMesh, PlanetVertex};
 /// voisins de côté et son voisin de coin
 pub(crate) struct CubeFace {
     pub corners: [(u8, u8, u8); 4],
-    ao: [[(i32, i32, i32); 3]; 4],
+    pub ao: [[(i32, i32, i32); 3]; 4],
 }
 
 /// Les six faces, dans l'ordre de `FACE_DIRS` (+X, -X, +Y, -Y, +Z, -Z)
@@ -809,7 +809,7 @@ impl VoxelMeshBuilder {
 
     /// Bords de la face `dir` (dans le repère de sa texture, `face_uv`) qui touchent un bloc du même
     /// genre : `same(décalage)` dit si le voisin à ce décalage en est un
-    fn connected_mask(dir: usize, same: impl Fn((i32, i32, i32)) -> bool) -> u8 {
+    pub(crate) fn connected_mask(dir: usize, same: impl Fn((i32, i32, i32)) -> bool) -> u8 {
         use crate::block_textures::{CONNECTED_BOTTOM, CONNECTED_LEFT, CONNECTED_RIGHT, CONNECTED_TOP};
         // Voisins à gauche (u = 0), à droite, en haut (v = 0) et en bas de la texture
         let [left, right, top, bottom] = match dir {
@@ -827,7 +827,7 @@ impl VoxelMeshBuilder {
 
     /// Matière du relief naturel, que le dessus du terrain colore selon le biome
     #[inline(always)]
-    fn is_ground(block: BlockId) -> bool {
+    pub(crate) fn is_ground(block: BlockId) -> bool {
         matches!(block, BlockId::GRASS | BlockId::DIRT | BlockId::SAND | BlockId::SNOW | BlockId::STONE | BlockId::WATER)
     }
 
@@ -837,7 +837,7 @@ impl VoxelMeshBuilder {
     }
 
     /// La face `dir` du pavé `i` est collée à un autre pavé de la même forme qui la couvre
-    fn box_face_covered(boxes: &[ShapeBox], i: usize, dir: usize) -> bool {
+    pub(crate) fn box_face_covered(boxes: &[ShapeBox], i: usize, dir: usize) -> bool {
         let b = boxes[i];
         let axis = dir / 2;
         let plane = if dir.is_multiple_of(2) { b[axis + 3] } else { b[axis] };
@@ -852,11 +852,11 @@ impl VoxelMeshBuilder {
     /// (air, eau, verre, feuillage, plante, forme qui ne couvre pas cette face) et n'est pas de la
     /// même matière (l'eau contre l'eau, le verre contre le verre ne montrent pas de paroi)
     #[inline(always)]
-    fn shows_face(block: BlockId, neighbor: BlockId, dir: usize) -> bool {
+    pub(crate) fn shows_face(block: BlockId, neighbor: BlockId, dir: usize) -> bool {
         !neighbor.hides_face(opposite_face(dir)) && neighbor != block
     }
 
-    fn calc_corner_ao<F>(get_voxel: &F, s1: (i32, i32, i32), s2: (i32, i32, i32), c: (i32, i32, i32)) -> f32
+    pub(crate) fn calc_corner_ao<F>(get_voxel: &F, s1: (i32, i32, i32), s2: (i32, i32, i32), c: (i32, i32, i32)) -> f32
     where
         F: Fn(i32, i32, i32) -> BlockId,
     {

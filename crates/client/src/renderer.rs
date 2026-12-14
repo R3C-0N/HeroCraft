@@ -216,6 +216,11 @@ pub(crate) struct State {
     creatures: CreatureRenderer,
     /// Blocs tombés au sol : petits cubes dessinés avec le relief, refaits à chaque frame
     dropped_items: GrowableMesh,
+    /// Diorama 3D préconstruit des menus (pôle Nord, maillé une fois et réutilisé)
+    menu_diorama: GrowableMesh,
+    menu_diorama_bounds: Option<(glam::Vec3, f32)>,
+    menu_diorama_mode: bool,
+    menu_diorama_uploaded: bool,
     /// Textures des blocs, lues par le shader du terrain (groupe 2)
     block_textures: BlockTextureBinding,
 
@@ -692,6 +697,7 @@ impl State {
         let block_outline = BlockOutline::new(&device, &render_pipeline_layout, scene_target);
         let block_cracks = BlockCracks::new(&device, &render_pipeline_layout, scene_target);
         let dropped_items = GrowableMesh::new(&device, "Dropped Items");
+        let menu_diorama = GrowableMesh::new(&device, "Menu Diorama");
         let player_outlines = BlockOutline::players(&device, &render_pipeline_layout, scene_target, crate::network::MAX_REMOTE_PLAYERS);
 
         let egui_renderer = egui_wgpu::Renderer::new(&device, config.format, egui_wgpu::RendererOptions::default());
@@ -755,6 +761,10 @@ impl State {
             player_outlines,
             creatures,
             dropped_items,
+            menu_diorama,
+            menu_diorama_bounds: None,
+            menu_diorama_mode: false,
+            menu_diorama_uploaded: false,
             block_textures,
             egui_renderer,
             vsync_mode,
@@ -951,7 +961,9 @@ impl State {
         };
 
         // En vue satellite (ou lors de la transition sol -> satellite), les nuages disparaissent totalement
-        let cloud_vis = if camera.view_mode() == crate::camera::CameraViewMode::SatelliteOrbit {
+        let cloud_vis = if self.menu_diorama_mode {
+            1.0_f32
+        } else if camera.view_mode() == crate::camera::CameraViewMode::SatelliteOrbit {
             0.0_f32
         } else {
             let fade_dist = (camera.base_radius * 0.2).max(1.0);
@@ -962,13 +974,19 @@ impl State {
         self.ground_factor = ground_factor;
         self.clouds_visible = effective_cloud_density > 0.01;
 
-        let k = planet_flattening(eye.length(), camera.base_radius, flatten_strength);
         let block = camera.base_radius * std::f32::consts::FRAC_PI_4 * (2.0 / herocraft_world::FACE_BLOCKS as f32);
         let sea_radius = camera.base_radius + herocraft_world::SEA_LEVEL_BLOCKS as f32 * block;
-        // Rien n'est déplacé à portée de visée, comptée depuis la tête du joueur (la caméra est
-        // derrière elle en troisième personne)
-        let flatten_start =
-            (crate::block_interaction::REACH_BLOCKS as f32 + 2.0) * block + camera.effective_distance.min(FLATTEN_ARM_BLOCKS * block);
+        // Sur le diorama plat du pôle Nord (menu principal), aucun aplatissement de courbure
+        let flatten = if self.menu_diorama_mode {
+            [0.0_f32; 4]
+        } else {
+            let k = planet_flattening(eye.length(), camera.base_radius, flatten_strength);
+            // Rien n'est déplacé à portée de visée, comptée depuis la tête du joueur (la caméra est
+            // derrière elle en troisième personne)
+            let flatten_start =
+                (crate::block_interaction::REACH_BLOCKS as f32 + 2.0) * block + camera.effective_distance.min(FLATTEN_ARM_BLOCKS * block);
+            [(k - 1.0) * sea_radius, k, flatten_start, flatten_start + FLATTEN_BLEND_BLOCKS * block]
+        };
 
         let uniform = CameraUniform {
             view_proj: view_proj.to_cols_array_2d(),
@@ -980,7 +998,7 @@ impl State {
             lighting_params: [lighting.moon_intensity, lighting.sun_intensity, lighting.night_ambient, lighting.day_ambient],
             lighting_params2: [lighting.moon_speed, lighting.fog_intensity, effective_cloud_density, ground_factor],
             cloud_params: [clouds.roundness, clouds.shadow_intensity, clouds.sunset_glow, clouds.micro_noise],
-            flatten: [(k - 1.0) * sea_radius, k, flatten_start, flatten_start + FLATTEN_BLEND_BLOCKS * block],
+            flatten,
             moon: [moon_dir.x, moon_dir.y, moon_dir.z, moon_phase],
             screen: [
                 1.0 / self.config.width as f32,
@@ -1002,6 +1020,8 @@ impl State {
     /// Cascades centrées sur le joueur, à appeler après `update_camera`
     pub(crate) fn update_shadows(&mut self, camera: &OrbitCamera, settings: &ShadowSettings) {
         let (_, _, _, forward) = camera.look_vectors();
+        let fingerprint =
+            if self.menu_diorama_mode { 0xD10A_A010_u64 ^ self.menu_diorama.num_indices as u64 } else { self.terrain_fingerprint };
         self.shadows.update(
             &self.device,
             &self.queue,
@@ -1012,7 +1032,7 @@ impl State {
             camera.base_radius,
             self.ground_factor,
             self.clouds_visible,
-            self.terrain_fingerprint,
+            fingerprint,
         );
     }
 
@@ -1185,6 +1205,38 @@ impl State {
         self.dropped_items.upload(&self.device, &self.queue, mesh);
     }
 
+    /// Diorama 3D préconstruit des menus : téléversé une fois sur le GPU puis réutilisé
+    pub(crate) fn set_menu_diorama(&mut self, mesh: &crate::planet_mesh::PlanetMesh) {
+        self.menu_diorama.upload(&self.device, &self.queue, mesh);
+        if mesh.vertices.is_empty() {
+            self.menu_diorama_bounds = None;
+        } else {
+            let (center, radius, _) = mesh_bounds(&mesh.vertices);
+            self.menu_diorama_bounds = Some((center, radius));
+        }
+        self.menu_diorama_uploaded = true;
+    }
+
+    pub(crate) fn has_menu_diorama(&self) -> bool {
+        self.menu_diorama_uploaded
+    }
+
+    pub(crate) fn set_menu_diorama_mode(&mut self, active: bool) {
+        self.menu_diorama_mode = active;
+    }
+
+    fn menu_diorama_caster(&self) -> Option<crate::shadow::Caster<'_>> {
+        let (center, radius) = self.menu_diorama_bounds?;
+        (self.menu_diorama.num_indices > 0).then_some(crate::shadow::Caster {
+            center,
+            radius,
+            positions: &self.menu_diorama.positions,
+            indices: &self.menu_diorama.index_buffer,
+            index_format: wgpu::IndexFormat::Uint32,
+            num_indices: self.menu_diorama.num_indices,
+        })
+    }
+
     /// Des maillages LOD restent à envoyer : appeler `sync_lod_meshes` à la prochaine frame
     pub(crate) fn has_pending_lod_uploads(&self) -> bool {
         self.lod_uploads_pending
@@ -1340,25 +1392,27 @@ impl State {
                 herocraft_common::prof_scope!("render::encode_shadows");
                 let mut terrain: Vec<Option<crate::terrain_pool::PreparedDraws>> =
                     (0..self.shadows.cascade_count()).map(|_| None).collect();
-                if self.terrain_pool.gpu_culling() {
-                    herocraft_common::prof_scope!("render::terrain_gpu_cull");
-                    let cascades = self.shadows.cascades_to_draw();
-                    let mut passes: Vec<_> = cascades.iter().filter_map(|&i| self.shadows.cull_pass(i)).collect();
-                    passes.push(self.terrain_cull.map_or_else(crate::terrain_pool::CullPass::everything, |c| c.gpu_pass()));
-                    let mut draws = self.terrain_pool.cull(&self.device, &self.queue, &mut encoder, &mut passes);
-                    main_terrain = draws.pop();
-                    for (i, d) in cascades.into_iter().zip(draws) {
-                        terrain[i] = Some(d);
-                    }
-                } else {
-                    self.terrain_pool.begin_frame(&self.device, self.lod_draw_list.len() * (self.shadows.cascade_count() + 1));
-                    for i in self.shadows.cascades_to_draw() {
-                        let meshes = self
-                            .lod_draw_list
-                            .iter()
-                            .filter_map(|id| self.lod_gpu_meshes.get(id))
-                            .filter(|m| self.shadows.touches(i, m.center, m.radius));
-                        terrain[i] = Some(self.terrain_pool.prepare_draws(&self.queue, meshes.map(|m| &m.slot)));
+                if !self.menu_diorama_mode {
+                    if self.terrain_pool.gpu_culling() {
+                        herocraft_common::prof_scope!("render::terrain_gpu_cull");
+                        let cascades = self.shadows.cascades_to_draw();
+                        let mut passes: Vec<_> = cascades.iter().filter_map(|&i| self.shadows.cull_pass(i)).collect();
+                        passes.push(self.terrain_cull.map_or_else(crate::terrain_pool::CullPass::everything, |c| c.gpu_pass()));
+                        let mut draws = self.terrain_pool.cull(&self.device, &self.queue, &mut encoder, &mut passes);
+                        main_terrain = draws.pop();
+                        for (i, d) in cascades.into_iter().zip(draws) {
+                            terrain[i] = Some(d);
+                        }
+                    } else {
+                        self.terrain_pool.begin_frame(&self.device, self.lod_draw_list.len() * (self.shadows.cascade_count() + 1));
+                        for i in self.shadows.cascades_to_draw() {
+                            let meshes = self
+                                .lod_draw_list
+                                .iter()
+                                .filter_map(|id| self.lod_gpu_meshes.get(id))
+                                .filter(|m| self.shadows.touches(i, m.center, m.radius));
+                            terrain[i] = Some(self.terrain_pool.prepare_draws(&self.queue, meshes.map(|m| &m.slot)));
+                        }
                     }
                 }
                 let clouds = (self.num_cloud_indices > 0).then_some((
@@ -1368,11 +1422,13 @@ impl State {
                     self.num_cloud_indices,
                 ));
                 let timestamps = timer_queries.map(|q| (q, gpu_timer::TS_SHADOW_BEGIN, gpu_timer::TS_SHADOW_END));
+                let diorama_caster = if self.menu_diorama_mode { self.menu_diorama_caster() } else { None };
                 self.shadows.encode(
                     &mut encoder,
                     &self.camera_bind_group,
                     &self.terrain_pool,
                     &terrain,
+                    diorama_caster,
                     if self.void_mode { None } else { self.creatures.shadow_caster() },
                     clouds,
                     timestamps,
@@ -1481,6 +1537,42 @@ impl State {
             // profondeur précoce élimine les fragments cachés avant d'exécuter le shader
             if self.void_mode {
                 self.void_creator.draw(&mut render_pass);
+            } else if self.menu_diorama_mode {
+                if self.menu_diorama.num_indices > 0 {
+                    render_pass.set_pipeline(&self.render_pipeline);
+                    render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                    render_pass.set_bind_group(1, &self.shadows.receiver_bind_group, &[]);
+                    render_pass.set_bind_group(2, &self.block_textures.bind_group, &[]);
+                    render_pass.set_vertex_buffer(0, self.menu_diorama.positions.slice(..));
+                    render_pass.set_vertex_buffer(1, self.menu_diorama.attributes.slice(..));
+                    render_pass.set_index_buffer(self.menu_diorama.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+                    render_pass.draw_indexed(0..self.menu_diorama.num_indices, 0, 0..1);
+                }
+                self.creatures.draw(&mut render_pass, &self.atmosphere.scene_bind_group, &self.shadows.receiver_bind_group);
+                if let Some(query_set) = timer_queries.filter(|_| timer_inside_passes) {
+                    render_pass.write_timestamp(query_set, gpu_timer::TS_AFTER_TERRAIN);
+                }
+
+                // 1.b. Ciel : atmosphère, Soleil, Lune et étoiles sur les pixels non couverts
+                render_pass.set_pipeline(&self.sky_pipeline);
+                render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                render_pass.draw(0..3, 0..1);
+                if let Some(query_set) = timer_queries.filter(|_| timer_inside_passes) {
+                    render_pass.write_timestamp(query_set, gpu_timer::TS_AFTER_SKY);
+                }
+
+                // 1.c. Nuages 3D physiques réels (visibles dès le menu, notamment dans Options > Nuages)
+                if self.num_cloud_indices > 0 {
+                    render_pass.set_pipeline(&self.cloud_pipeline);
+                    render_pass.set_bind_group(0, &self.atmosphere.scene_bind_group, &[]);
+                    render_pass.set_vertex_buffer(0, self.cloud_vertex_buffer.slice(..));
+                    render_pass.set_vertex_buffer(1, self.cloud_weather_buffer.slice(..));
+                    render_pass.set_index_buffer(self.cloud_index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+                    render_pass.draw_indexed(0..self.num_cloud_indices, 0, 0..1);
+                }
+
+                // 1.d bis. Flammes, braises, fumée, lucioles et Pierre du Néant avant le bloom
+                self.effects.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
             } else {
                 // Les morceaux hors du champ de vision ou sous l'horizon ne sont pas dessinés
                 if let Some(draws) = main_terrain.take() {

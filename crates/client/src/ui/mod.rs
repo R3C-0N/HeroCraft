@@ -14,6 +14,7 @@ use crate::ui_skin::{ButtonKind, SkinButton};
 use herocraft_common::SkillWheel;
 use herocraft_common::hero::Legend;
 use herocraft_common::{Hunger, ItemId, Recipe, StationAt, blocks, crafting, items};
+use herocraft_ui::rpg_style;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum VoidPhaseTarget {
@@ -166,6 +167,10 @@ pub(crate) struct SingleplayerUi {
     pub confirm_delete: Option<u64>,
     pub delete_seed: Option<u64>,
     pub notice: Option<String>,
+    /// Vrai quand le panneau de détail affiche « Éveiller un monde » (création)
+    pub creating_new: bool,
+    /// Graine sélectionnée dans l'inspecteur de droite (`None` -> première partie)
+    pub focused_seed: Option<u64>,
 }
 
 impl SingleplayerUi {
@@ -266,6 +271,7 @@ impl OptionsTab {
         OptionsTab::Audio,
     ];
 
+    #[cfg(test)]
     pub(crate) fn icon(self) -> &'static str {
         match self {
             OptionsTab::Display => "🖥",
@@ -317,9 +323,6 @@ const HURT_FLASH_SECS: f32 = 0.9;
 const LOW_HP_FRACTION: f32 = 0.3;
 /// Jauge de satiété d'un ventre rassasié, couleur de croûte de pain
 const SATIETY_COLOR: egui::Color32 = egui::Color32::from_rgb(200, 135, 50);
-/// En dessous de cette largeur, les onglets des options passent au-dessus du contenu
-const OPTIONS_SIDEBAR_MIN_WIDTH: f32 = 560.0;
-const OPTIONS_SIDEBAR_WIDTH: f32 = 150.0;
 
 /// Échanges ouverts avec un habitant ou un voyageur
 pub(crate) struct TradeScreen {
@@ -996,13 +999,38 @@ impl UiState {
                 crate::cinematic::draw(ctx, overlay);
                 return;
             }
-            // Menu principal : voile léger devant la planète qui tourne, puis panneau centré
+            // Menu principal : léger dégradé à droite derrière les boutons flottants sur l'accueil,
+            // ou voile doux derrière les codex des sous-pages
             if self.in_main_menu {
-                ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("main_menu_backdrop"))).rect_filled(
-                    ctx.content_rect(),
-                    0.0_f32,
-                    egui::Color32::from_black_alpha(115),
-                );
+                let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("main_menu_backdrop")));
+                let rect = ctx.content_rect();
+                if self.menu_page == MenuPage::Main {
+                    let mut mesh = egui::Mesh::default();
+                    let fade_start = rect.left() + rect.width() * 0.42;
+                    let right_shade = egui::Color32::from_rgba_unmultiplied(5, 8, 15, 76);
+                    let transparent = egui::Color32::TRANSPARENT;
+                    let base = mesh.vertices.len() as u32;
+                    mesh.colored_vertex(egui::pos2(fade_start, rect.top()), transparent);
+                    mesh.colored_vertex(egui::pos2(rect.right(), rect.top()), right_shade);
+                    mesh.colored_vertex(egui::pos2(rect.right(), rect.bottom()), right_shade);
+                    mesh.colored_vertex(egui::pos2(fade_start, rect.bottom()), transparent);
+                    mesh.add_triangle(base, base + 1, base + 2);
+                    mesh.add_triangle(base, base + 2, base + 3);
+
+                    // Léger dégradé doux en coin bas-gauche pour la lisibilité du numéro de version
+                    let v_top = (rect.bottom() - 78.0_f32).max(rect.top());
+                    let v_right = (rect.left() + 280.0_f32).min(rect.right());
+                    let v_shade = egui::Color32::from_rgba_unmultiplied(4, 6, 12, 92);
+                    let base2 = mesh.vertices.len() as u32;
+                    mesh.colored_vertex(egui::pos2(rect.left(), rect.bottom()), v_shade);
+                    mesh.colored_vertex(egui::pos2(rect.left(), v_top), transparent);
+                    mesh.colored_vertex(egui::pos2(v_right, rect.bottom()), transparent);
+                    mesh.add_triangle(base2, base2 + 1, base2 + 2);
+
+                    painter.add(egui::Shape::mesh(mesh));
+                } else {
+                    painter.rect_filled(rect, 0.0_f32, egui::Color32::from_black_alpha(92));
+                }
                 self.draw_pause_menu(ctx, &mut action);
                 return;
             }

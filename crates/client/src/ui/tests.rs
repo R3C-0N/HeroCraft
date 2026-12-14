@@ -253,6 +253,64 @@ fn test_main_menu_pages_render_and_fit() {
     }
 }
 
+#[test]
+fn test_singleplayer_codex_create_and_focus_states() {
+    for (w, h) in [(1280.0_f32, 720.0_f32), (640.0_f32, 360.0_f32)] {
+        for creating_new in [false, true] {
+            let mut ui = UiState::new(2026);
+            ui.in_main_menu = true;
+            ui.menu_page = MenuPage::Singleplayer;
+            ui.set_screen_size(w, h);
+            ui.singleplayer.creating_new = creating_new;
+            ui.singleplayer.focused_seed = Some(99);
+            ui.singleplayer.worlds = vec![
+                crate::saves::SoloWorldInfo {
+                    name: "Terre d'Aube".into(),
+                    seed: 42,
+                    hero_name: Some("Ael".into()),
+                    hero_summary: Some("Humain · Guerrier".into()),
+                    level: Some(3),
+                    last_played: 200,
+                    rules: herocraft_common::GameRules::default(),
+                    dir: std::path::PathBuf::from("saves/monde_42"),
+                },
+                crate::saves::SoloWorldInfo {
+                    name: "Val d'Écume".into(),
+                    seed: 99,
+                    hero_name: Some("Lyra".into()),
+                    hero_summary: Some("Elfe · Rôdeuse".into()),
+                    level: Some(7),
+                    last_played: 100,
+                    rules: herocraft_common::GameRules::new(herocraft_common::GameMode::Creative),
+                    dir: std::path::PathBuf::from("saves/monde_99"),
+                },
+            ];
+            for _ in 0..4 {
+                let (output, action) = ui.test_frame(false);
+                assert!(action.is_none());
+                assert!(!output.shapes.is_empty());
+            }
+            let rect = ui.ctx.memory(|m| m.area_rect(egui::Id::unique(("pause_menu", MenuPage::Singleplayer)))).expect("menu solo dessiné");
+            let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w, h));
+            assert!(screen.expand(0.5).contains_rect(rect), "Solo ({creating_new}) dépasse {w}x{h} : {:?}", rect);
+        }
+    }
+}
+
+#[test]
+fn test_creative_inventory_fits_screen() {
+    let mut ui = UiState::new(1);
+    ui.set_screen_size(1280.0, 720.0);
+    ui.rules = herocraft_common::GameRules::new(herocraft_common::GameMode::Creative);
+    ui.inventory.add(herocraft_common::BlockId::STONE);
+    ui.set_inventory_open(true);
+    for _ in 0..4 {
+        ui.test_frame(true);
+    }
+    let screen = ui.ctx.memory(|m| m.area_rect(egui::Id::unique("inventory_screen"))).expect("inventaire créatif dessiné");
+    assert!(screen.top() >= 0.0 && screen.bottom() <= 720.0 && screen.left() >= 0.0 && screen.right() <= 1280.0, "{:?}", screen);
+}
+
 /// Échap referme d'abord l'inventaire, sans ouvrir le menu ; ouvrir le menu referme l'inventaire
 #[test]
 fn test_crafting_panel_lists_what_can_be_made_here() {
@@ -622,6 +680,7 @@ fn snapshot_menus() {
                     ui.inventory.add(items().find(id).unwrap());
                 }
                 ui.inventory.add_many(herocraft_common::BlockId::STONE, 40);
+                ui.inventory.add_many(herocraft_common::BlockId::WOOD, 4);
                 ui.set_inventory_open(true);
                 for i in 0..4 {
                     ui.inventory.quick_move(i);
@@ -630,7 +689,7 @@ fn snapshot_menus() {
                 ui.inventory.click(5);
             },
             true,
-            Some(egui::pos2(900.0, 600.0)),
+            None,
         ),
     ];
     let mut all: Vec<Scene> = scenes.to_vec();
@@ -678,6 +737,124 @@ fn snapshot_menus() {
             let count = ui.skill_wheel.branches.len();
             ui.skill_screen.focus_on(focus, count);
             ui.set_skills_open(true);
+        },
+        true,
+        None,
+    ));
+
+    all.push((
+        "main_menu",
+        |ui| {
+            ui.in_main_menu = true;
+            ui.menu_page = MenuPage::Main;
+            ui.singleplayer.worlds.push(crate::saves::SoloWorldInfo {
+                name: "Val d'Obsidienne".into(),
+                seed: 4242,
+                hero_name: Some("Aldric".into()),
+                hero_summary: Some("Humain · Templier".into()),
+                level: Some(12),
+                last_played: 1_700_000_200,
+                rules: herocraft_common::GameRules::default(),
+                dir: std::path::PathBuf::from("saves/monde_4242"),
+            });
+        },
+        false,
+        None,
+    ));
+    all.push((
+        "main_menu_solo",
+        |ui| {
+            ui.in_main_menu = true;
+            ui.menu_page = MenuPage::Singleplayer;
+            ui.singleplayer.creating_new = false;
+            ui.singleplayer.worlds = vec![
+                crate::saves::SoloWorldInfo {
+                    name: "Val d'Obsidienne".into(),
+                    seed: 4242,
+                    hero_name: Some("Aldric".into()),
+                    hero_summary: Some("Humain · Templier".into()),
+                    level: Some(12),
+                    last_played: 1_700_000_200,
+                    rules: herocraft_common::GameRules::default(),
+                    dir: std::path::PathBuf::from("saves/monde_4242"),
+                },
+                crate::saves::SoloWorldInfo {
+                    name: "Cimes d'Écume".into(),
+                    seed: 777,
+                    hero_name: Some("Lyra".into()),
+                    hero_summary: Some("Elfe · Rôdeuse".into()),
+                    level: Some(5),
+                    last_played: 1_700_000_100,
+                    rules: herocraft_common::GameRules::new(herocraft_common::GameMode::Creative),
+                    dir: std::path::PathBuf::from("saves/monde_777"),
+                },
+            ];
+        },
+        false,
+        None,
+    ));
+    all.push((
+        "main_menu_solo_nouveau",
+        |ui| {
+            ui.in_main_menu = true;
+            ui.menu_page = MenuPage::Singleplayer;
+            ui.singleplayer.creating_new = true;
+            ui.singleplayer.new_name = "Terres Brisées".into();
+            ui.singleplayer.new_seed = "90125".into();
+            ui.singleplayer.worlds.push(crate::saves::SoloWorldInfo {
+                name: "Val d'Obsidienne".into(),
+                seed: 4242,
+                hero_name: Some("Aldric".into()),
+                hero_summary: Some("Humain · Templier".into()),
+                level: Some(12),
+                last_played: 1_700_000_200,
+                rules: herocraft_common::GameRules::default(),
+                dir: std::path::PathBuf::from("saves/monde_4242"),
+            });
+        },
+        false,
+        None,
+    ));
+    all.push((
+        "main_menu_multi",
+        |ui| {
+            ui.in_main_menu = true;
+            ui.menu_page = MenuPage::Multiplayer;
+            ui.multiplayer.lan_servers.push(LanEntry { name: "Citadelle d'Elara".into(), addr: "192.168.1.42:7777".into(), players: 3 });
+            ui.multiplayer
+                .saved_servers
+                .push(crate::saves::SavedServer { name: "Bastion des Cendres".into(), addr: "play.herocraft.example:7777".into() });
+            ui.multiplayer.saved_servers.push(crate::saves::SavedServer { name: "Forge Locale".into(), addr: "127.0.0.1:7777".into() });
+        },
+        false,
+        None,
+    ));
+    all.push((
+        "options_hdr",
+        |ui| {
+            ui.open_menu_at(MenuPage::Options);
+            ui.options_tab = OptionsTab::Hdr;
+        },
+        true,
+        None,
+    ));
+    all.push((
+        "options_son",
+        |ui| {
+            ui.open_menu_at(MenuPage::Options);
+            ui.options_tab = OptionsTab::Audio;
+        },
+        true,
+        None,
+    ));
+    all.push((
+        "inventaire_creatif",
+        |ui| {
+            let appearance = herocraft_common::hero::Appearance { nom: "Aldric".to_string(), ..Default::default() };
+            ui.legend = Some(Legend { appearance, class: herocraft_common::PlayerClass::Adventurer });
+            ui.rules = herocraft_common::GameRules::new(herocraft_common::GameMode::Creative);
+            ui.inventory.add_many(herocraft_common::BlockId::STONE, 64);
+            ui.set_inventory_open(true);
         },
         true,
         None,
