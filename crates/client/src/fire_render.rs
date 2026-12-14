@@ -9,8 +9,8 @@
 //! hauteur : le pied reste en place, les pointes vacillent. La valeur affichée est une moyenne
 //! glissante de la valeur simulée.
 //!
-//! Contre une paroi, les blocs en feu empilés font une seule flamme, qui part du plus bas et grandit
-//! avec chaque bloc au-dessus. Sous un plafond, le feu de Doom tourne à plat : une nappe fine qui
+//! Contre une paroi, c'est une flamme de sol aplatie contre la face ; les blocs en feu empilés font
+//! une seule flamme, qui part du plus bas et grandit avec chaque bloc au-dessus. Sous un plafond, le feu de Doom tourne à plat : une nappe fine qui
 //! s'étale du milieu vers les bords, plus épaisse là où elle est plus chaude.
 //!
 //! Pour rester léger : la simulation ne parcourt, couche par couche, que la boîte qui entoure la
@@ -37,11 +37,10 @@ use herocraft_world::{BlockGeometry, BlockPos};
 
 use crate::post;
 
-/// Variantes simulées : au sol (les flammes montent d'un carré), puis contre une paroi (elles
-/// partent de toute sa hauteur et la lèchent en montant), puis sous un plafond (une nappe)
+/// Variantes simulées : au sol (les flammes montent d'un carré ; contre une paroi, la même
+/// flamme aplatie contre la face), puis sous un plafond (une nappe)
 const FLOOR_VARIANTS: usize = 4;
-const WALL_VARIANTS: usize = 2;
-const CEILING_VARIANT: usize = FLOOR_VARIANTS + WALL_VARIANTS;
+const CEILING_VARIANT: usize = FLOOR_VARIANTS;
 const VARIANTS: usize = CEILING_VARIANT + 1;
 /// Épaisseur la plus forte d'une nappe de plafond, en cellules
 const CEILING_THICKNESS: usize = 4;
@@ -51,13 +50,11 @@ const CEILING_SOURCE: f32 = 5.0;
 const CEILING_COOLING: f32 = 3.6;
 /// Hauteur gagnée par une flamme de paroi pour chaque bloc en feu au-dessus du premier
 const WALL_STACK_GROWTH: f32 = 0.5;
-/// Paroi d'une variante murale : le plan x = `WALL_X` (côté x < `WALL_X` : la matière du bloc)
-const WALL_X: usize = 8;
-/// Épaisseur de la source contre la paroi, en cellules, et sa hauteur (le bloc)
-const WALL_SOURCE: usize = 2;
-const WALL_HEIGHT: usize = 16;
-/// Force de la source d'une paroi, par rapport à la chaleur la plus forte
-const WALL_HEAT: f32 = 0.9;
+/// Contre une paroi : épaisseur de la flamme aplatie (par rapport à une flamme au sol), écart de
+/// son milieu à la face (en blocs, la flamme mord un peu dans la matière), et sa hauteur
+const WALL_DEPTH: f32 = 0.35;
+const WALL_OUT: f64 = 0.1;
+const WALL_HEIGHT_SCALE: f32 = 1.2;
 /// Côtés de la grille, en cellules (x, z) et hauteur
 const W: usize = 32;
 const D: usize = 32;
@@ -148,7 +145,6 @@ pub(crate) struct FireInstance {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Kind {
     Floor,
-    Wall,
     Ceiling,
 }
 
@@ -170,13 +166,7 @@ struct Variant {
 
 impl Variant {
     fn new(k: usize) -> Self {
-        let kind = if k >= CEILING_VARIANT {
-            Kind::Ceiling
-        } else if k >= FLOOR_VARIANTS {
-            Kind::Wall
-        } else {
-            Kind::Floor
-        };
+        let kind = if k >= CEILING_VARIANT { Kind::Ceiling } else { Kind::Floor };
         let mut v = Self {
             heat: vec![0.0; CELLS],
             shown: vec![0.0; CELLS],
@@ -195,26 +185,14 @@ impl Variant {
         v
     }
 
-    fn wall(&self) -> bool {
-        self.kind == Kind::Wall
-    }
-
-    /// Chaleur de la source dans la cellule (0 hors d'elle) : au sol, le carré du milieu ; au mur,
-    /// une fine couche contre la paroi, sur toute la hauteur du bloc. Sa forme ne change pas, seule
-    /// sa chaleur varie sur place.
+    /// Chaleur de la source dans la cellule (0 hors d'elle) : le carré du milieu, au pied. Sa
+    /// forme ne change pas, seule sa chaleur varie sur place.
     fn source_heat(&self, x: usize, y: usize, z: usize) -> f32 {
-        let inside = if self.wall() {
-            (WALL_X..WALL_X + WALL_SOURCE).contains(&x) && y < WALL_HEIGHT && SOURCE.contains(&z)
-        } else {
-            y == 0 && SOURCE.contains(&x) && SOURCE.contains(&z)
-        };
-        if !inside {
+        if y != 0 || !SOURCE.contains(&x) || !SOURCE.contains(&z) {
             return 0.0;
         }
-        let (u, v) = if self.wall() { (y as f32, z as f32) } else { (x as f32, z as f32) };
-        let n = noise(u * SOURCE_NOISE + self.offset, self.step as f32 * SOURCE_NOISE_SPEED, v * SOURCE_NOISE);
-        let full = if self.wall() { MAX_HEAT * WALL_HEAT } else { MAX_HEAT };
-        full * (SOURCE_LOW + (1.0 - SOURCE_LOW) * n)
+        let n = noise(x as f32 * SOURCE_NOISE + self.offset, self.step as f32 * SOURCE_NOISE_SPEED, z as f32 * SOURCE_NOISE);
+        MAX_HEAT * (SOURCE_LOW + (1.0 - SOURCE_LOW) * n)
     }
 
     fn random(&mut self) -> f32 {
@@ -228,19 +206,17 @@ impl Variant {
         }
         self.step += 1;
         let cut = THRESHOLD * 0.75;
-        let wall = self.wall();
-        // L'axe vers lequel l'air ramène les flammes : le milieu, ou contre la paroi
-        let cx = if wall { (WALL_X + WALL_SOURCE) as f32 } else { (W as f32 - 1.0) / 2.0 };
+        // L'axe vers lequel l'air ramène les flammes : le milieu
+        let cx = (W as f32 - 1.0) / 2.0;
         let cz = (D as f32 - 1.0) / 2.0;
         let radius = W as f32 * 0.25;
-        let first_x = if wall { WALL_X } else { 0 };
         for z in 0..D {
             for x in 0..W {
                 self.heat[z * W + x] = self.source_heat(x, 0, z);
             }
         }
         // Seules les couches jusqu'au sommet précédent, plus une, peuvent être chaudes
-        let y1 = (self.top + 1).max(if wall { WALL_HEIGHT + 1 } else { 0 }).min(H - 1);
+        let y1 = (self.top + 1).min(H - 1);
         // Le décalage de chaque point de la grille lâche : bruit lisse qui monte, et aspiration
         let rise = self.step as f32 * 0.35;
         for gy in 0..=(y1 / NOISE_STEP + 1).min(NH - 1) {
@@ -266,15 +242,15 @@ impl Variant {
             self.heat[here..here + W * D].fill(0.0);
             let [bx0, bx1, bz0, bz1] = self.boxes[y - 1];
             let fresh = y == 1;
-            if !fresh && bx1 < bx0 && !(wall && y < WALL_HEIGHT) {
+            if !fresh && bx1 < bx0 {
                 self.boxes[y] = [W, 0, D, 0];
                 continue;
             }
             // Seules les colonnes près de la chaleur du dessous peuvent en recevoir
             let (xa, xb, za, zb) = if fresh {
-                (first_x, W - 1, 0, D - 1)
+                (0, W - 1, 0, D - 1)
             } else {
-                (bx0.saturating_sub(3).max(first_x), (bx1 + 3).min(W - 1), bz0.saturating_sub(3), (bz1 + 3).min(D - 1))
+                (bx0.saturating_sub(3), (bx1 + 3).min(W - 1), bz0.saturating_sub(3), (bz1 + 3).min(D - 1))
             };
             let mut b = [W, 0, D, 0];
             let gy = y / NOISE_STEP;
@@ -315,22 +291,9 @@ impl Variant {
                         continue;
                     }
                     let (px, pz) = ((x as f32 - cx) / radius, (z as f32 - cz) / radius);
-                    // Contre la paroi, la flamme ne s'en éloigne guère
-                    let px = if wall { px * 1.6 } else { px };
                     let v = p - COOLING * (0.4 + 1.2 * self.random()) - (px * px + pz * pz) * EDGE_COOLING * 0.6;
                     if v >= cut {
                         self.heat[here + z * W + x] = v;
-                        b = [b[0].min(x), b[1].max(x), b[2].min(z), b[3].max(z)];
-                    }
-                }
-            }
-            // Contre une paroi, la source chauffe toute la hauteur du bloc
-            if wall && y < WALL_HEIGHT {
-                for z in SOURCE {
-                    for x in WALL_X..WALL_X + WALL_SOURCE {
-                        let source = self.source_heat(x, y, z);
-                        let cell = &mut self.heat[here + z * W + x];
-                        *cell = cell.max(source);
                         b = [b[0].min(x), b[1].max(x), b[2].min(z), b[3].max(z)];
                     }
                 }
@@ -766,16 +729,17 @@ impl FireVisual {
                         continue;
                     }
                     let stack = (1..).take_while(|&n| walls.contains(&wall_key(pos, pos.y + n, face))).count();
-                    size *= 1.0 + WALL_STACK_GROWTH * stack as f32;
+                    size *= WALL_HEIGHT_SCALE * (1.0 + WALL_STACK_GROWTH * stack as f32);
                 }
                 let h = h.wrapping_add(face as u32 * 0x9e37);
-                // Pied de la grille dans le bloc, axe qui sort de la paroi (x de la grille) et axe
-                // le long d'elle (z)
-                let (foot, ax, az, wall) = match face {
-                    0 => (at(1.0, 0.0, 0.5), cx, cz, true),
-                    1 => (at(0.0, 0.0, 0.5), -cx, cz, true),
-                    4 => (at(0.5, 0.0, 1.0), cz, cx, true),
-                    5 => (at(0.5, 0.0, 0.0), -cz, cx, true),
+                // Pied de la grille dans le bloc, et ses axes x et z. Contre une paroi : une flamme
+                // de sol aplatie contre la face (x : l'axe qui sort de la paroi, raccourci)
+                let out = 1.0 + WALL_OUT;
+                let (foot, ax, az) = match face {
+                    0 => (at(out, 0.0, 0.5), cx * WALL_DEPTH, cz),
+                    1 => (at(-WALL_OUT, 0.0, 0.5), -cx * WALL_DEPTH, cz),
+                    4 => (at(0.5, 0.0, out), cz * WALL_DEPTH, cx),
+                    5 => (at(0.5, 0.0, -WALL_OUT), -cz * WALL_DEPTH, cx),
                     // Sous le plafond : la nappe pend sous la face du dessous, tournée au hasard
                     3 => {
                         let (ax, az) = match (h >> 8) % 4 {
@@ -785,7 +749,7 @@ impl FireVisual {
                             _ => (-cz, cx),
                         };
                         let height = (0.25 + 0.75 * level) * size;
-                        (at(0.5, 0.0, 0.5) - (cy * CEILING_THICKNESS as f32 * height).as_dvec3(), ax, az, false)
+                        (at(0.5, 0.0, 0.5) - (cy * CEILING_THICKNESS as f32 * height).as_dvec3(), ax, az)
                     }
                     // Au sol : dessus du bloc, ou son pied pour ce qui brûle de l'intérieur
                     _ => {
@@ -795,25 +759,17 @@ impl FireVisual {
                             2 => (-cx, -cz),
                             _ => (-cz, cx),
                         };
-                        (at(0.5, if face == 2 { 1.0 } else { 0.0 }, 0.5), ax, az, false)
+                        (at(0.5, if face == 2 { 1.0 } else { 0.0 }, 0.5), ax, az)
                     }
                 };
-                let (variant, back) = if wall {
-                    // La source (la couche la plus chaude, presque blanche) reste dans la matière du
-                    // bloc : seules les flammes qui en sortent se voient
-                    (FLOOR_VARIANTS + h as usize % WALL_VARIANTS, (WALL_X + WALL_SOURCE) as f32)
-                } else if face == 3 {
-                    (CEILING_VARIANT, W as f32 / 2.0)
-                } else {
-                    (h as usize % FLOOR_VARIANTS, W as f32 / 2.0)
-                };
+                let variant = if face == 3 { CEILING_VARIANT } else { h as usize % FLOOR_VARIANTS };
                 // Le maillage part du coin de la grille : on recule jusqu'à lui
-                let o = foot.as_vec3() - ax * back - az * (D as f32 / 2.0);
+                let o = foot.as_vec3() - ax * (W as f32 / 2.0) - az * (D as f32 / 2.0);
                 grouped[lod * VARIANTS + variant].push(FireInstance {
                     origin: [o.x, o.y, o.z, level],
                     axis_x: ax.extend(size).to_array(),
                     axis_y: cy.extend(0.0).to_array(),
-                    axis_z: az.extend(if wall { 1.0 } else { 0.0 }).to_array(),
+                    axis_z: az.extend(0.0).to_array(),
                 });
                 count += 1;
             }
@@ -1091,27 +1047,6 @@ mod tests {
             );
         }
         assert!(visual.drawn().iter().sum::<usize>() < fires.len() / 2);
-    }
-
-    /// Contre une paroi : rien dans la matière du bloc, des flammes sur toute sa hauteur, et qui
-    /// montent au-dessus
-    #[test]
-    fn wall_flames_lick_the_wall() {
-        for k in FLOOR_VARIANTS..CEILING_VARIANT {
-            let mut v = Variant::new(k);
-            let mut tops = Vec::new();
-            for _ in 0..60 {
-                v.simulate();
-                let lit =
-                    |y: usize, x: std::ops::Range<usize>| x.into_iter().any(|x| (0..D).any(|z| v.shown[(y * D + z) * W + x] >= THRESHOLD));
-                assert!((1..H).all(|y| !lit(y, 0..WALL_X)), "flammes dans le mur");
-                assert!(lit(8, WALL_X..WALL_X + 4), "pas de flamme au milieu de la paroi");
-                tops.push((1..H).rev().find(|&y| lit(y, WALL_X..W)).unwrap_or(0));
-            }
-            let mean = tops.iter().sum::<usize>() as f32 / tops.len() as f32;
-            println!("variante murale {k} : sommet moyen {mean:.1} cellules");
-            assert!(mean > WALL_HEIGHT as f32 + 4.0, "{mean}");
-        }
     }
 
     /// Sous un plafond : une nappe qui s'étale autour du milieu sans atteindre le bord de la
