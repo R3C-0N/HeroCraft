@@ -1580,6 +1580,9 @@ impl State {
                     render_pass.draw_indexed(0..self.num_cloud_indices, 0, 0..1);
                 }
 
+                // 1.c ter. Flammes des feux de camp, opaques (les mêmes que les feux du jeu)
+                self.fires.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
+
                 // 1.d bis. Flammes, braises, fumée, lucioles et Pierre du Néant avant le bloom
                 self.effects.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
             } else {

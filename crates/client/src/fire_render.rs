@@ -588,6 +588,17 @@ fn noise(x: f32, y: f32, z: f32) -> f32 {
 /// Case de regroupement des lumières : face du cube et coordonnées de la case
 type LightCell = (u8, i64, i64, i64);
 
+/// Un feu posé hors du terrain : pied (monde), côté d'un bloc, force (0 à 1), hauteur des
+/// flammes (1 : la plus haute), largeur (1 : un bloc) et variante
+pub(crate) struct PlacedFire {
+    pub(crate) foot: Vec3,
+    pub(crate) block: f32,
+    pub(crate) level: f32,
+    pub(crate) size: f32,
+    pub(crate) width: f32,
+    pub(crate) variant: usize,
+}
+
 /// Ce que le CPU prépare pour dessiner les feux : les maillages des variantes, les copies et les
 /// lumières
 pub(crate) struct FireVisual {
@@ -605,6 +616,8 @@ pub(crate) struct FireVisual {
     lights: Vec<[[f32; 4]; 2]>,
     clock: f32,
     time: f32,
+    /// Les variantes ont déjà tourné assez pour que les flammes soient hautes
+    warmed: bool,
 }
 
 impl FireVisual {
@@ -620,6 +633,7 @@ impl FireVisual {
             lights: Vec::new(),
             clock: 0.0,
             time: 0.0,
+            warmed: false,
         };
         for (k, v) in variants.iter().enumerate() {
             mesh_variant(&mut visual.meshes, &mut visual.dirty, v, k);
@@ -638,6 +652,60 @@ impl FireVisual {
         self.ranges.iter().zip(&self.meshes).map(|(r, m)| r.len() * m.len() / 2).sum()
     }
 
+    /// Avance les variantes : chacune à SIM_HZ, mais une seule par pas, pour que le coût d'une
+    /// image reste celui d'une variante
+    fn advance(&mut self, dt: f32) {
+        self.time += dt;
+        self.clock += dt;
+        let step = 1.0 / (SIM_HZ * VARIANTS as f32);
+        if self.clock >= step {
+            self.clock = (self.clock - step).min(step);
+            let k = self.next;
+            self.next = (k + 1) % VARIANTS;
+            self.variants[k].simulate();
+            mesh_variant(&mut self.meshes, &mut self.dirty, &self.variants[k], k);
+        }
+    }
+
+    /// Feux posés hors du terrain (la scène du menu) : mêmes flammes que ceux du monde, posées
+    /// au sol dans les axes du monde. Ils n'ajoutent pas de lumière (la scène a les siennes).
+    pub(crate) fn update_placed(&mut self, dt: f32, fires: &[PlacedFire], eye: Vec3) {
+        self.instances.clear();
+        self.lights.clear();
+        self.ranges.iter_mut().for_each(|r| *r = 0..0);
+        if fires.is_empty() {
+            return;
+        }
+        // Une scène qui s'ouvre montre des feux déjà pris
+        if !self.warmed {
+            self.warmed = true;
+            for (k, v) in self.variants.iter_mut().enumerate().take(FLOOR_VARIANTS) {
+                (0..60).for_each(|_| v.simulate());
+                mesh_variant(&mut self.meshes, &mut self.dirty, v, k);
+            }
+        }
+        self.advance(dt);
+        let mut grouped: Vec<Vec<FireInstance>> = vec![Vec::new(); MESHES];
+        for fire in fires {
+            let cell = fire.block / CELLS_PER_BLOCK as f32;
+            let distance = (fire.foot.distance(eye) / fire.block) as f64;
+            let lod = LODS.iter().position(|l| distance <= l.2).unwrap_or(LOD_COUNT - 1);
+            let (ax, cy, az) = (Vec3::X * cell * fire.width, Vec3::Y * cell, Vec3::Z * cell * fire.width);
+            let o = fire.foot - ax * (W as f32 / 2.0) - az * (D as f32 / 2.0);
+            grouped[lod * VARIANTS + fire.variant % FLOOR_VARIANTS].push(FireInstance {
+                origin: [o.x, o.y, o.z, fire.level],
+                axis_x: ax.extend(fire.size).to_array(),
+                axis_y: cy.extend(0.0).to_array(),
+                axis_z: az.extend(0.0).to_array(),
+            });
+        }
+        for (k, group) in grouped.into_iter().enumerate() {
+            let start = self.instances.len() as u32;
+            self.instances.extend(group);
+            self.ranges[k] = start..self.instances.len() as u32;
+        }
+    }
+
     /// Avance les flammes, place une copie par feu proche de l'œil et dans le champ de
     /// `view_proj` (s'il est donné), et en tire les lumières. Sans feu, rien ne tourne.
     pub(crate) fn update(&mut self, dt: f32, fires: &[FireState], geometry: &BlockGeometry, eye: Vec3, view_proj: Option<Mat4>) {
@@ -648,18 +716,7 @@ impl FireVisual {
         if fires.is_empty() {
             return;
         }
-        self.time += dt;
-        self.clock += dt;
-        // Chaque variante avance à SIM_HZ, mais une seule par pas : le coût d'une image reste
-        // celui d'une variante
-        let step = 1.0 / (SIM_HZ * VARIANTS as f32);
-        if self.clock >= step {
-            self.clock = (self.clock - step).min(step);
-            let k = self.next;
-            self.next = (k + 1) % VARIANTS;
-            self.variants[k].simulate();
-            mesh_variant(&mut self.meshes, &mut self.dirty, &self.variants[k], k);
-        }
+        self.advance(dt);
         let planes = view_proj.map(frustum_planes);
         let eye = eye.as_dvec3();
         let block = geometry.block_height;

@@ -260,6 +260,10 @@ impl App {
 
         self.menu_scene.push_effects(self.camera.eye_position(), &mut self.effect_quads);
         self.state.update_effects(&self.effect_quads);
+        // Feux de camp : les flammes des feux du jeu
+        let fires = self.menu_scene.placed_fires();
+        self.fire_visual.update_placed(dt, &fires, self.camera.eye_position());
+        self.state.update_fires(&mut self.fire_visual);
 
         let ui_section = Instant::now();
         let (full_output, maybe_action) = self.update_ui();

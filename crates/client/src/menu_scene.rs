@@ -11,6 +11,7 @@ use crate::camera::CinematicView;
 use crate::creature_render::SheetSource;
 use crate::creatures::CreatureFrame;
 use crate::effects::{EffectQuad, KIND_SPRITE};
+use crate::fire_render::PlacedFire;
 use crate::menu_models::{self, Model};
 use crate::planet_mesh::PlanetVertex;
 use crate::renderer::State;
@@ -31,7 +32,6 @@ const GOLDEN_HOUR_TIME: f32 = 915.0;
 /// Indices des textures de particules dans `crate::effects::TEXTURES`
 const TEX_SOFT: f32 = 0.0;
 const TEX_SPARK: f32 = 1.0;
-const TEX_FLAME: f32 = 2.0;
 const TEX_SMOKE: f32 = 3.0;
 const TEX_WISP: f32 = 16.0;
 
@@ -223,6 +223,24 @@ impl MenuScene {
             frame.draws.push((texture, start..frame.indices.len() as u32));
         }
         frame
+    }
+
+    /// Les feux de camp, dessinés avec les flammes des feux du jeu
+    pub(crate) fn placed_fires(&self) -> Vec<PlacedFire> {
+        let Some(anchors) = self.anchors.as_ref() else {
+            return Vec::new();
+        };
+        let b = anchors.block;
+        let main = PlacedFire { foot: anchors.campfire, block: b, level: 1.0, size: 0.72, width: 0.85, variant: 0 };
+        let companions = anchors.companion_fires.iter().enumerate().map(|(i, &foot)| PlacedFire {
+            foot,
+            block: b,
+            level: 0.9,
+            size: 0.55,
+            width: 0.65,
+            variant: i + 1,
+        });
+        std::iter::once(main).chain(companions).collect()
     }
 
     /// Ajoute les flammes HDR, braises, fumée, lucioles et la fenêtre du Néant de la scène
@@ -604,35 +622,6 @@ fn push_campfire_fx(center: Vec3, b: f32, time: f32, eye: Vec3, scale: f32, out:
         color: [1.35, 0.56, 0.14, 0.55],
         extra: [TEX_SOFT, 1.0, 0.0, 0.0],
     });
-
-    // Flammes animées : un cœur clair et des langues tout autour qui dansent
-    for i in 0..7 {
-        let fi = i as f32;
-        let phase = time * (4.6 + fi * 0.55) + fi * 2.1;
-        let ring = if i == 0 { 0.0 } else { 0.2 };
-        let angle = fi * 0.9;
-        let sway = phase.sin() * 0.1 * b * scale;
-        let lift = (phase.cos() * 0.07 + 0.5 + if i == 0 { 0.12 } else { 0.0 }) * b * scale;
-        let p = center
-            + u * ((angle.cos() * ring) * b * scale + sway)
-            + Vec3::Y * lift
-            + (eye - center).normalize_or_zero() * (angle.sin() * ring * b * scale);
-        let size = (if i == 0 { 0.8 } else { 0.55 - (i % 3) as f32 * 0.07 }) * b * scale * (0.9 + 0.12 * (phase * 1.4).sin());
-        let (r, g, bl) = if i == 0 {
-            (2.6, 1.7, 0.6)
-        } else if i % 2 == 0 {
-            (2.1, 1.0, 0.28)
-        } else {
-            (1.8, 0.7, 0.16)
-        };
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * size * 0.9).extend(0.0).to_array(),
-            axis_v: (v * size).extend(0.0).to_array(),
-            color: [r, g, bl, 0.92],
-            extra: [TEX_FLAME, 1.0, sway * 0.3, 0.0],
-        });
-    }
 
     // Braises montantes + fumée légère
     for i in 0..10 {
