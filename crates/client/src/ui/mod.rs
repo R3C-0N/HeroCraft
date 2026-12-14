@@ -14,6 +14,7 @@ use crate::ui_skin::{ButtonKind, SkinButton};
 use herocraft_common::SkillWheel;
 use herocraft_common::hero::Legend;
 use herocraft_common::{Hunger, ItemId, Recipe, StationAt, blocks, crafting, items};
+use herocraft_ui::rpg_style;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum VoidPhaseTarget {
@@ -166,6 +167,10 @@ pub(crate) struct SingleplayerUi {
     pub confirm_delete: Option<u64>,
     pub delete_seed: Option<u64>,
     pub notice: Option<String>,
+    /// Vrai quand le panneau de détail affiche « Éveiller un monde » (création)
+    pub creating_new: bool,
+    /// Graine sélectionnée dans l'inspecteur de droite (`None` -> première partie)
+    pub focused_seed: Option<u64>,
 }
 
 impl SingleplayerUi {
@@ -266,6 +271,7 @@ impl OptionsTab {
         OptionsTab::Audio,
     ];
 
+    #[cfg(test)]
     pub(crate) fn icon(self) -> &'static str {
         match self {
             OptionsTab::Display => "🖥",
@@ -317,9 +323,6 @@ const HURT_FLASH_SECS: f32 = 0.9;
 const LOW_HP_FRACTION: f32 = 0.3;
 /// Jauge de satiété d'un ventre rassasié, couleur de croûte de pain
 const SATIETY_COLOR: egui::Color32 = egui::Color32::from_rgb(200, 135, 50);
-/// En dessous de cette largeur, les onglets des options passent au-dessus du contenu
-const OPTIONS_SIDEBAR_MIN_WIDTH: f32 = 560.0;
-const OPTIONS_SIDEBAR_WIDTH: f32 = 150.0;
 
 /// Échanges ouverts avec un habitant ou un voyageur
 pub(crate) struct TradeScreen {

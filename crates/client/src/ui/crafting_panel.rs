@@ -221,6 +221,10 @@ impl CraftingPanel {
         crafted: &mut Option<(usize, bool)>,
         hovered: &mut Option<(ItemId, Option<u16>)>,
     ) {
+        use rpg_style::{
+            BRASS, BRASS_DIM, OBSIDIAN_DEEP, PARCHMENT_BORDER, PARCHMENT_CARD, PARCHMENT_INK, PARCHMENT_INK_DIM, RpgIcon, paint_rpg_icon,
+        };
+
         // Onglets : ceux qui ont des recettes ici, avec le nombre de faisables
         let tabs = self.tabs_here(inventory, at);
         if !tabs.iter().any(|&(t, _)| t == self.tab(at)) {
@@ -228,40 +232,133 @@ impl CraftingPanel {
         }
         let current = self.tab(at);
         ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = egui::vec2(4.0_f32, 4.0_f32);
+            ui.spacing_mut().item_spacing = egui::vec2(5.0_f32, 4.0_f32);
             for &(tab, craftable) in &tabs {
+                let selected = tab == current;
                 let text = if craftable > 0 { format!("{} · {craftable}", tab.label()) } else { tab.label().to_string() };
-                let color = if tab == current {
-                    GOLD_BRIGHT
-                } else if craftable > 0 {
-                    TEXT_SOFT
-                } else {
-                    TEXT_DIM
-                };
-                if ui.selectable_label(tab == current, egui::RichText::new(text).size(12.0_f32).color(color)).clicked() {
+                let font = crate::ui_skin::strong_font(12.0_f32);
+                let galley = ui.painter().layout_no_wrap(text, font, PARCHMENT_INK);
+                let size = egui::vec2(galley.size().x + 14.0_f32, 22.0_f32);
+                let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+                if ui.is_rect_visible(rect) {
+                    let hovered_tab = resp.hovered();
+                    let fill = if selected {
+                        PARCHMENT_INK
+                    } else if hovered_tab {
+                        egui::Color32::from_rgb(245, 232, 198)
+                    } else {
+                        PARCHMENT_CARD
+                    };
+                    let stroke = if selected {
+                        BRASS
+                    } else if hovered_tab {
+                        PARCHMENT_INK
+                    } else {
+                        PARCHMENT_BORDER
+                    };
+                    let text_col = if selected {
+                        GOLD_BRIGHT
+                    } else if craftable > 0 {
+                        PARCHMENT_INK
+                    } else {
+                        PARCHMENT_INK_DIM
+                    };
+                    ui.painter().rect_filled(rect, egui::CornerRadius::same(11), fill);
+                    ui.painter().rect_stroke(
+                        rect,
+                        egui::CornerRadius::same(11),
+                        egui::Stroke::new(1.0_f32, stroke),
+                        egui::StrokeKind::Inside,
+                    );
+                    ui.painter().galley_with_override_text_color(rect.center() - galley.size() * 0.5_f32, galley, text_col);
+                }
+                if resp.clicked() {
                     self.set_tab(at, tab);
                 }
             }
         });
-        ui.horizontal(|ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut self.search)
-                    .hint_text("Rechercher…")
-                    .margin(egui::Margin::symmetric(4, 2))
-                    .desired_width(CRAFTING_WIDTH - 110.0_f32),
-            );
-            ui.checkbox(&mut self.only_craftable, "Faisables");
-        });
         ui.add_space(2.0_f32);
+        ui.horizontal(|ui| {
+            let search_w = (CRAFTING_WIDTH - 104.0_f32).max(140.0_f32);
+            let search_frame = egui::Frame::new()
+                .fill(egui::Color32::from_rgb(246, 237, 214))
+                .stroke(egui::Stroke::new(1.0_f32, PARCHMENT_BORDER))
+                .corner_radius(egui::CornerRadius::same(4))
+                .inner_margin(egui::Margin::symmetric(6, 4))
+                .show(ui, |ui| {
+                    ui.visuals_mut().override_text_color = Some(PARCHMENT_INK);
+                    ui.visuals_mut().widgets.inactive.fg_stroke.color = PARCHMENT_INK_DIM;
+                    ui.visuals_mut().text_cursor.stroke.color = PARCHMENT_INK;
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 5.0_f32;
+                        let (ic_r, _) = ui.allocate_exact_size(egui::vec2(12.0_f32, 12.0_f32), egui::Sense::hover());
+                        paint_rpg_icon(ui.painter(), RpgIcon::Search, ic_r, PARCHMENT_INK_DIM);
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.search)
+                                .frame(egui::Frame::NONE)
+                                .text_color(PARCHMENT_INK)
+                                .hint_text(egui::RichText::new("Rechercher…").color(PARCHMENT_INK_DIM))
+                                .desired_width((search_w - 30.0_f32).max(80.0_f32)),
+                        )
+                    })
+                    .inner
+                });
+            if search_frame.inner.has_focus() {
+                ui.painter().rect_stroke(
+                    search_frame.response.rect,
+                    egui::CornerRadius::same(4),
+                    egui::Stroke::new(1.4_f32, BRASS),
+                    egui::StrokeKind::Inside,
+                );
+            }
+
+            // Case « Faisables » en cuir sombre et coche dorée
+            let (chk_rect, chk_resp) = ui.allocate_exact_size(egui::vec2(88.0_f32, 24.0_f32), egui::Sense::click());
+            if chk_resp.clicked() {
+                self.only_craftable = !self.only_craftable;
+            }
+            if ui.is_rect_visible(chk_rect) {
+                let box_r = egui::Rect::from_min_size(
+                    egui::pos2(chk_rect.left() + 2.0_f32, chk_rect.center().y - 9.0_f32),
+                    egui::vec2(18.0_f32, 18.0_f32),
+                );
+                ui.painter().rect_filled(
+                    box_r,
+                    egui::CornerRadius::same(3),
+                    if self.only_craftable { PARCHMENT_INK } else { OBSIDIAN_DEEP },
+                );
+                ui.painter().rect_stroke(
+                    box_r,
+                    egui::CornerRadius::same(3),
+                    egui::Stroke::new(1.2_f32, if chk_resp.hovered() || self.only_craftable { BRASS } else { PARCHMENT_BORDER }),
+                    egui::StrokeKind::Inside,
+                );
+                if self.only_craftable {
+                    let c = box_r.center();
+                    ui.painter().add(egui::Shape::line(
+                        vec![egui::pos2(c.x - 4.5, c.y + 0.5), egui::pos2(c.x - 1.0, c.y + 3.5), egui::pos2(c.x + 5.0, c.y - 3.5)],
+                        egui::Stroke::new(2.0_f32, GOLD_BRIGHT),
+                    ));
+                }
+                ui.painter().text(
+                    egui::pos2(box_r.right() + 6.0_f32, chk_rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    "Faisables",
+                    crate::ui_skin::strong_font(12.5_f32),
+                    PARCHMENT_INK,
+                );
+            }
+        });
+        ui.add_space(4.0_f32);
         let tab = self.tab(at);
         let sections = self.sections(inventory, at);
         let recipes = &crafting().recipes;
         let mut toggled: Option<(String, bool)> = None;
         // Hauteur fixe : l'écran ne change pas de taille au fil de la recherche
-        let height = 4.0_f32 * (INVENTORY_SLOT_SIZE + 4.0_f32) + 6.0_f32;
+        let height = 4.0_f32 * (INVENTORY_SLOT_SIZE + 6.0_f32) + 8.0_f32;
         egui::ScrollArea::vertical().id_salt(("crafting", tab)).max_height(height).auto_shrink([false, false]).show(ui, |ui| {
             ui.set_width(CRAFTING_WIDTH);
-            ui.spacing_mut().item_spacing = egui::vec2(4.0_f32, 4.0_f32);
+            ui.spacing_mut().item_spacing = egui::vec2(4.0_f32, 5.0_f32);
             for section in &sections {
                 let open = self.is_open(tab, section);
                 if !section.title.is_empty() {
@@ -272,11 +369,10 @@ impl CraftingPanel {
                     }
                     let (rect, header) = ui.allocate_exact_size(egui::vec2(CRAFTING_WIDTH, 20.0_f32), egui::Sense::click());
                     let color = match (header.hovered(), craftable > 0) {
-                        (true, _) => GOLD_BRIGHT,
-                        (false, true) => GOLD,
-                        (false, false) => TEXT_DIM,
+                        (true, _) => PARCHMENT_INK,
+                        (false, true) => egui::Color32::from_rgb(122, 68, 12),
+                        (false, false) => PARCHMENT_INK_DIM,
                     };
-                    // Triangle : pointe en bas ouverte, à droite refermée
                     let c = egui::pos2(rect.left() + 7.0_f32, rect.center().y);
                     let points = if open {
                         vec![c + egui::vec2(-4.0_f32, -2.5_f32), c + egui::vec2(4.0_f32, -2.5_f32), c + egui::vec2(0.0_f32, 3.0_f32)]
@@ -288,8 +384,12 @@ impl CraftingPanel {
                         egui::pos2(rect.left() + 18.0_f32, rect.center().y),
                         egui::Align2::LEFT_CENTER,
                         text,
-                        egui::FontId::proportional(12.5_f32),
+                        crate::ui_skin::strong_font(12.5_f32),
                         color,
+                    );
+                    ui.painter().line_segment(
+                        [egui::pos2(rect.left(), rect.bottom() - 1.0_f32), egui::pos2(rect.right(), rect.bottom() - 1.0_f32)],
+                        egui::Stroke::new(0.8_f32, BRASS_DIM.gamma_multiply(0.35_f32)),
                     );
                     if header.clicked() {
                         toggled = Some((section.title.clone(), !open));
@@ -301,7 +401,7 @@ impl CraftingPanel {
                 for &(index, times) in &section.recipes {
                     let recipe = &recipes[index];
                     let (rect, response) =
-                        ui.allocate_exact_size(egui::vec2(CRAFTING_WIDTH, RECIPE_ROW_HEIGHT - 4.0_f32), egui::Sense::click());
+                        ui.allocate_exact_size(egui::vec2(CRAFTING_WIDTH, RECIPE_ROW_HEIGHT - 2.0_f32), egui::Sense::click());
                     if ui.is_rect_visible(rect) {
                         paint_recipe(ui, icons, inventory, rect, recipe, times, response.hovered(), hovered);
                     }
@@ -315,7 +415,7 @@ impl CraftingPanel {
             if sections.is_empty() {
                 let text =
                     if self.search.trim().is_empty() && !self.only_craftable { "Aucune recette ici." } else { "Rien ne correspond." };
-                ui.label(egui::RichText::new(text).color(TEXT_DIM));
+                ui.label(egui::RichText::new(text).color(PARCHMENT_INK_DIM));
             }
         });
         if let Some((title, open)) = toggled {
@@ -349,12 +449,14 @@ impl SortedByCraftable for Vec<(usize, u32)> {
 /// Largeur du panneau de fabrication
 pub(in crate::ui) const CRAFTING_WIDTH: f32 = 380.0;
 /// Hauteur d'une recette dans la liste
-pub(in crate::ui) const RECIPE_ROW_HEIGHT: f32 = 50.0;
+pub(in crate::ui) const RECIPE_ROW_HEIGHT: f32 = 52.0;
 pub(in crate::ui) const RECIPE_ICON_SIZE: f32 = 40.0;
 pub(in crate::ui) const INGREDIENT_ICON_SIZE: f32 = 18.0;
-pub(in crate::ui) const CRAFTABLE: egui::Color32 = egui::Color32::from_rgb(120, 210, 120);
+pub(in crate::ui) const CRAFTABLE_INK: egui::Color32 = egui::Color32::from_rgb(26, 112, 42);
+pub(in crate::ui) const MISSING_INK: egui::Color32 = egui::Color32::from_rgb(156, 36, 28);
+
 pub(in crate::ui) fn paint_recipe(
-    ui: &egui::Ui,
+    ui: &mut egui::Ui,
     icons: &ItemIcons,
     inventory: &Inventory,
     rect: egui::Rect,
@@ -363,44 +465,71 @@ pub(in crate::ui) fn paint_recipe(
     row_hovered: bool,
     hovered: &mut Option<(ItemId, Option<u16>)>,
 ) {
-    let painter = ui.painter();
-    let fill = match (row_hovered, times > 0) {
-        (true, true) => egui::Color32::from_rgb(42, 54, 78),
-        (true, false) => egui::Color32::from_rgb(32, 38, 52),
-        _ => egui::Color32::from_rgba_premultiplied(22, 28, 40, 230),
-    };
-    painter.rect_filled(rect, 4.0_f32, fill);
-    let border = if times > 0 { egui::Stroke::new(1.0_f32, GOLD) } else { egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(55, 70, 95)) };
-    painter.rect_stroke(rect, 4.0_f32, border, egui::StrokeKind::Middle);
+    use rpg_style::{BRASS, LEATHER_POCKET, PARCHMENT_BORDER, PARCHMENT_CARD, PARCHMENT_INK, PARCHMENT_INK_DIM, PARCHMENT_SELECTED};
 
-    let icon = egui::Rect::from_min_size(rect.min + egui::vec2(3.0_f32, 3.0_f32), egui::vec2(RECIPE_ICON_SIZE, RECIPE_ICON_SIZE));
+    let painter = ui.painter();
+    let craftable = times > 0;
+    let fill = match (row_hovered, craftable) {
+        (true, true) => egui::Color32::from_rgb(250, 234, 184),
+        (false, true) => PARCHMENT_SELECTED,
+        (true, false) => egui::Color32::from_rgb(238, 224, 192),
+        (false, false) => PARCHMENT_CARD,
+    };
+    let round = egui::CornerRadius::same(5);
+    painter.rect_filled(rect, round, fill);
+
+    // Ruban marque-page doré sur les recettes faisables
+    if craftable {
+        let ribbon = egui::Rect::from_min_size(rect.min + egui::vec2(1.0, 4.0), egui::vec2(3.5_f32, (rect.height() - 8.0).max(0.0)));
+        painter.rect_filled(ribbon, egui::CornerRadius::same(1), BRASS);
+    }
+
+    let border = if craftable { egui::Stroke::new(1.3_f32, BRASS) } else { egui::Stroke::new(1.0_f32, PARCHMENT_BORDER) };
+    painter.rect_stroke(rect, round, border, egui::StrokeKind::Inside);
+
+    // Médaillon sombre derrière l'icône résultat pour préserver le contraste sur parchemin clair
+    let icon = egui::Rect::from_min_size(
+        rect.min + egui::vec2(7.0_f32, (rect.height() - RECIPE_ICON_SIZE) * 0.5_f32),
+        egui::vec2(RECIPE_ICON_SIZE, RECIPE_ICON_SIZE),
+    );
+    painter.rect_filled(icon, egui::CornerRadius::same(5), LEATHER_POCKET);
+    painter.rect_stroke(icon, egui::CornerRadius::same(5), egui::Stroke::new(1.0_f32, PARCHMENT_BORDER), egui::StrokeKind::Inside);
     paint_stack(painter, icons, icon, ItemStack { item: recipe.result, count: recipe.count });
     let pointer = ui.ctx().pointer_hover_pos();
     if pointer.is_some_and(|p| icon.contains(p)) {
         *hovered = Some((recipe.result, None));
     }
 
-    let left = icon.right() + 8.0_f32;
-    let name_color = if times > 0 { GOLD_BRIGHT } else { TEXT_SOFT };
+    let left = icon.right() + 9.0_f32;
+    let name_color = if craftable { PARCHMENT_INK } else { PARCHMENT_INK_DIM };
     painter.text(
-        egui::pos2(left, rect.top() + 4.0_f32),
+        egui::pos2(left, rect.top() + 5.0_f32),
         egui::Align2::LEFT_TOP,
         recipe.result.name(),
-        egui::FontId::proportional(13.0_f32),
+        crate::ui_skin::strong_font(13.5_f32),
         name_color,
     );
-    if recipe.station.is_some() {
+    if craftable {
+        let badge_txt = format!("×{times}");
+        let galley = painter.layout_no_wrap(badge_txt, crate::ui_skin::strong_font(11.0_f32), GOLD_BRIGHT);
+        let badge_r = egui::Rect::from_min_size(
+            egui::pos2(rect.right() - galley.size().x - 18.0_f32, rect.top() + 5.0_f32),
+            egui::vec2(galley.size().x + 10.0_f32, 16.0_f32),
+        );
+        painter.rect_filled(badge_r, egui::CornerRadius::same(8), PARCHMENT_INK);
+        painter.galley_with_override_text_color(badge_r.center() - galley.size() * 0.5_f32, galley, GOLD_BRIGHT);
+    } else if recipe.station.is_some() {
         painter.text(
-            egui::pos2(rect.right() - 6.0_f32, rect.top() + 5.0_f32),
+            egui::pos2(rect.right() - 8.0_f32, rect.top() + 6.0_f32),
             egui::Align2::RIGHT_TOP,
             crafting().place_name(recipe.station),
             egui::FontId::proportional(10.5_f32),
-            TEXT_DIM,
+            PARCHMENT_INK_DIM,
         );
     }
 
     let mut x = left;
-    let y = rect.bottom() - INGREDIENT_ICON_SIZE - 4.0_f32;
+    let y = rect.bottom() - INGREDIENT_ICON_SIZE - 5.0_f32;
     for ingredient in &recipe.ingredients {
         let have = inventory.count_ingredient(ingredient);
         // La variante que l'inventaire a le plus, sinon la première
@@ -413,13 +542,13 @@ pub(in crate::ui) fn paint_recipe(
         let small = egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(INGREDIENT_ICON_SIZE, INGREDIENT_ICON_SIZE));
         icons.paint(painter, small, shown);
         let text = format!("{}/{}", have.min(999), ingredient.count);
-        let color = if have >= ingredient.count as u32 { CRAFTABLE } else { DANGER };
-        let galley = painter.layout_no_wrap(text, egui::FontId::proportional(11.0_f32), color);
+        let color = if have >= ingredient.count as u32 { CRAFTABLE_INK } else { MISSING_INK };
+        let galley = painter.layout_no_wrap(text, crate::ui_skin::strong_font(11.0_f32), color);
         let width = INGREDIENT_ICON_SIZE + 2.0_f32 + galley.size().x;
-        painter.galley(egui::pos2(small.right() + 2.0_f32, small.center().y - galley.size().y / 2.0_f32), galley, color);
+        painter.galley(egui::pos2(small.right() + 3.0_f32, small.center().y - galley.size().y / 2.0_f32), galley, color);
         if pointer.is_some_and(|p| egui::Rect::from_min_size(small.min, egui::vec2(width, INGREDIENT_ICON_SIZE)).contains(p)) {
             *hovered = Some((shown, None));
         }
-        x += width + 8.0_f32;
+        x += width + 9.0_f32;
     }
 }

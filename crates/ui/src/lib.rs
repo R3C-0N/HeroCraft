@@ -6,6 +6,7 @@
 pub mod chat;
 pub mod commands;
 pub mod item_icons;
+pub mod rpg_style;
 pub mod skill_bar;
 pub mod skills_screen;
 pub mod theme;

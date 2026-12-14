@@ -79,11 +79,15 @@ skin_textures! {
     OrnBar => "ornBar",
     OrnGem => "ornGem",
     OrnRight => "ornRight",
+    Logo => "logo",
 }
 
-/// Textures chargées dans egui
+/// Textures chargées dans egui (pixel art et matières procédurales)
 pub struct Skin {
     textures: Vec<egui::TextureHandle>,
+    obsidian_grain: egui::TextureHandle,
+    leather_grain: egui::TextureHandle,
+    parchment_weave: egui::TextureHandle,
 }
 
 impl Skin {
@@ -95,12 +99,154 @@ impl Skin {
                 ctx.load_texture(format!("skin:{name}"), image, egui::TextureOptions::NEAREST)
             })
             .collect();
-        Self { textures }
+        let obsidian_grain = ctx.load_texture("skin:proc_obsidian", build_obsidian_grain(), egui::TextureOptions::LINEAR);
+        let leather_grain = ctx.load_texture("skin:proc_leather", build_leather_grain(), egui::TextureOptions::LINEAR);
+        let parchment_weave = ctx.load_texture("skin:proc_parchment", build_parchment_weave(), egui::TextureOptions::LINEAR);
+        Self { textures, obsidian_grain, leather_grain, parchment_weave }
     }
 
     pub fn texture(&self, tex: Tex) -> &egui::TextureHandle {
         &self.textures[tex as usize]
     }
+
+    pub fn obsidian_grain(&self) -> &egui::TextureHandle {
+        &self.obsidian_grain
+    }
+
+    pub fn leather_grain(&self) -> &egui::TextureHandle {
+        &self.leather_grain
+    }
+
+    pub fn parchment_weave(&self) -> &egui::TextureHandle {
+        &self.parchment_weave
+    }
+}
+
+/// Hachage déterministe périodique sur une grille de période `period` (puissance de 2)
+fn periodic_hash(ix: i32, iy: i32, period: i32, seed: u32) -> f32 {
+    let mask = period - 1;
+    let x = (ix & mask) as u32;
+    let y = (iy & mask) as u32;
+    let mut h = x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77) ^ seed.wrapping_mul(0xC2B2_AE3D);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    (h & 0xFFFF) as f32 / 65535.0
+}
+
+fn periodic_value_noise(x: f32, y: f32, cells: i32, seed: u32) -> f32 {
+    let gx = x * cells as f32;
+    let gy = y * cells as f32;
+    let x0 = gx.floor() as i32;
+    let y0 = gy.floor() as i32;
+    let fx = gx - x0 as f32;
+    let fy = gy - y0 as f32;
+    let ux = fx * fx * (3.0 - 2.0 * fx);
+    let uy = fy * fy * (3.0 - 2.0 * fy);
+    let a = periodic_hash(x0, y0, cells, seed);
+    let b = periodic_hash(x0 + 1, y0, cells, seed);
+    let c = periodic_hash(x0, y0 + 1, cells, seed);
+    let d = periodic_hash(x0 + 1, y0 + 1, cells, seed);
+    let top = a + (b - a) * ux;
+    let bot = c + (d - c) * ux;
+    top + (bot - top) * uy
+}
+
+/// Grain sombre de bois noirci / obsidienne brossée (tuilable 128×128)
+fn build_obsidian_grain() -> egui::ColorImage {
+    const N: usize = 128;
+    let mut pixels = Vec::with_capacity(N * N);
+    for py in 0..N {
+        let v = py as f32 / N as f32;
+        let plank_seam = if py.is_multiple_of(32) {
+            -3.5_f32
+        } else if (py % 32) == 1 {
+            2.0_f32
+        } else {
+            0.0_f32
+        };
+        for px in 0..N {
+            let u = px as f32 / N as f32;
+            let streak = periodic_value_noise(u * 0.25, v * 2.0, 16, 11) * 0.65 + periodic_value_noise(u, v * 4.0, 32, 23) * 0.35;
+            let grain = (periodic_hash(px as i32, py as i32, N as i32, 37) - 0.5) * 3.2;
+            let wave = ((v * std::f32::consts::TAU * 4.0) + streak * 3.2).sin() * 2.2;
+            let delta = (streak - 0.5) * 9.0 + wave + grain + plank_seam;
+            let r = (22.0 + delta * 1.15).clamp(11.0, 38.0) as u8;
+            let g = (17.0 + delta * 0.90).clamp(9.0, 31.0) as u8;
+            let b = (14.0 + delta * 0.72).clamp(7.0, 26.0) as u8;
+            pixels.push(egui::Color32::from_rgb(r, g, b));
+        }
+    }
+    egui::ColorImage { size: [N, N], source_size: egui::Vec2::splat(N as f32), pixels }
+}
+
+/// Cuir de selle huilé et grainé (cellules de galet + patine, tuilable 128×128)
+fn build_leather_grain() -> egui::ColorImage {
+    const N: usize = 128;
+    const CELLS: i32 = 16;
+    let mut pixels = Vec::with_capacity(N * N);
+    for py in 0..N {
+        let v = py as f32 / N as f32;
+        for px in 0..N {
+            let u = px as f32 / N as f32;
+            let gx = u * CELLS as f32;
+            let gy = v * CELLS as f32;
+            let cx = gx.floor() as i32;
+            let cy = gy.floor() as i32;
+            let mut min_d2 = 9.0_f32;
+            let mut sec_d2 = 9.0_f32;
+            for oy in -1..=1 {
+                for ox in -1..=1 {
+                    let nx = cx + ox;
+                    let ny = cy + oy;
+                    let jx = 0.2 + 0.6 * periodic_hash(nx, ny, CELLS, 101);
+                    let jy = 0.2 + 0.6 * periodic_hash(nx, ny, CELLS, 211);
+                    let dx = (nx as f32 + jx) - gx;
+                    let dy = (ny as f32 + jy) - gy;
+                    let d2 = dx * dx + dy * dy;
+                    if d2 < min_d2 {
+                        sec_d2 = min_d2;
+                        min_d2 = d2;
+                    } else if d2 < sec_d2 {
+                        sec_d2 = d2;
+                    }
+                }
+            }
+            let edge = (sec_d2.sqrt() - min_d2.sqrt()).clamp(0.0, 0.75);
+            let dome = (1.0 - min_d2.sqrt().min(1.0)).powf(0.85);
+            let patina = periodic_value_noise(u, v, 8, 307) * 0.7 + periodic_value_noise(u, v, 16, 401) * 0.3;
+            let pore = (periodic_hash(px as i32, py as i32, N as i32, 509) - 0.5) * 4.5;
+            let shade = (dome * 15.0 + edge * 11.0 - 11.0) + (patina - 0.5) * 16.0 + pore;
+            let r = (108.0 + shade * 1.15).clamp(62.0, 142.0) as u8;
+            let g = (66.0 + shade * 0.78).clamp(36.0, 94.0) as u8;
+            let b = (36.0 + shade * 0.48).clamp(18.0, 56.0) as u8;
+            pixels.push(egui::Color32::from_rgb(r, g, b));
+        }
+    }
+    egui::ColorImage { size: [N, N], source_size: egui::Vec2::splat(N as f32), pixels }
+}
+
+/// Parchemin et lin tissé vieilli (trame croisée + fibres végétales, tuilable 128×128)
+fn build_parchment_weave() -> egui::ColorImage {
+    const N: usize = 128;
+    let mut pixels = Vec::with_capacity(N * N);
+    for py in 0..N {
+        let v = py as f32 / N as f32;
+        for px in 0..N {
+            let u = px as f32 / N as f32;
+            let warp = ((px % 4) as f32 - 1.5).abs() / 1.5;
+            let weft = ((py % 4) as f32 - 1.5).abs() / 1.5;
+            let cross = if ((px / 4 + py / 4) & 1) == 0 { warp - weft } else { weft - warp };
+            let mottle = periodic_value_noise(u, v, 8, 601) * 0.65 + periodic_value_noise(u, v, 16, 709) * 0.35;
+            let fiber = (periodic_hash(px as i32, py as i32, N as i32, 809) - 0.5) * 5.0;
+            let delta = cross * 4.5 + (mottle - 0.5) * 18.0 + fiber;
+            let r = (221.0 + delta * 0.95).clamp(188.0, 240.0) as u8;
+            let g = (205.0 + delta * 0.92).clamp(170.0, 228.0) as u8;
+            let b = (171.0 + delta * 0.85).clamp(134.0, 198.0) as u8;
+            pixels.push(egui::Color32::from_rgb(r, g, b));
+        }
+    }
+    egui::ColorImage { size: [N, N], source_size: egui::Vec2::splat(N as f32), pixels }
 }
 
 fn decode_png(bytes: &[u8]) -> Result<egui::ColorImage, png::DecodingError> {
@@ -296,6 +442,25 @@ fn tile(mesh: &mut egui::Mesh, dst: egui::Rect, src: egui::Rect, tile_w: f32, ti
         }
         y += h;
     }
+}
+
+/// Répète `texture` en tuiles sur `rect` (UV dans `[0, 1]`, compatible CPU snapshot et GPU)
+pub fn tiled_shape(texture: &egui::TextureHandle, rect: egui::Rect, tile_scale: f32, tint: egui::Color32) -> egui::Shape {
+    if !rect.is_positive() {
+        return egui::Shape::Noop;
+    }
+    let [tw, th] = texture.size().map(|v| v as f32);
+    let mut mesh = egui::Mesh::with_texture(texture.id());
+    let src = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(tw, th));
+    tile(&mut mesh, rect, src, tw * tile_scale, th * tile_scale, [tw, th], tint);
+    egui::Shape::mesh(mesh)
+}
+
+pub fn paint_tiled(painter: &egui::Painter, texture: &egui::TextureHandle, rect: egui::Rect, tile_scale: f32, tint: egui::Color32) {
+    if !rect.is_positive() {
+        return;
+    }
+    painter.add(tiled_shape(texture, rect, tile_scale, tint));
 }
 
 /// Cadre texturé autour d'un contenu, à la manière d'`egui::Frame`
