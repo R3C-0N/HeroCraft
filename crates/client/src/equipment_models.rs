@@ -5,8 +5,9 @@
 //! Le pantin des modèles a les proportions d'un humain (32 texels de haut) et sa main droite côté
 //! +x ; la figure du héros a sa droite côté −x et ses proportions d'espèce. Chaque point passe
 //! donc en miroir, puis suit la tête, le torse, le bras ou la jambe qui le porte à l'échelle de
-//! l'espèce, et se courbe avec le membre à ses articulations. Les texels voisins de même couleur
-//! d'un même rang ne font qu'un quadrilatère.
+//! l'espèce, et se courbe avec le membre à ses articulations. L'objet tenu dans le poing garde
+//! ses proportions rigides pour ne pas s'aplatir selon la carrure. Les rectangles voisins de même
+//! couleur sur une face sont fusionnés en 2D.
 //!
 //! Le modèle d'un objet porte le nom de sa fiche avec une majuscule (`steelSword` →
 //! `SteelSword`) ; les arcs et arbalètes de la fiche (`steelBow`, `steelCrossbow`) prennent
@@ -16,7 +17,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use glam::{Quat, Vec3, vec3};
+use glam::{Mat3, Quat, Vec3, vec3};
 use herocraft_common::hero::Appearance;
 use herocraft_common::items::{ItemId, items};
 use serde::Deserialize;
@@ -35,6 +36,8 @@ pub(crate) const HOLD_RAISE: f32 = 20.0 * std::f32::consts::PI / 180.0;
 /// De combien le bras droit se lève à la première personne, hors des gestes, pour montrer l'objet
 /// tenu en bas à droite de la vue
 pub(crate) const FIRST_PERSON_RAISE: f32 = 60.0 * std::f32::consts::PI / 180.0;
+/// De combien le bras droit se lève à la première personne avec un bouclier, pour ne pas boucher la vue
+pub(crate) const FIRST_PERSON_SHIELD_RAISE: f32 = 35.0 * std::f32::consts::PI / 180.0;
 /// Le poing du pantin (où passe la poignée), dans son repère
 const FIST: Vec3 = vec3(14.0, 13.0, 2.6);
 /// Hauteur du pantin au-dessus de laquelle une pièce du torse couvre la poitrine (un plastron, le
@@ -68,7 +71,7 @@ enum Mount {
     ArmL,
     LegR,
     LegL,
-    /// L'objet tenu, dans le poing droit
+    /// L'objet tenu, dans le poing (ou au bout du bras gauche pour l'arc et le bouclier)
     Hand,
 }
 
@@ -116,6 +119,22 @@ struct Part {
     quads: Vec<ColorQuad>,
 }
 
+/// Un quadrilatère prêt pour le rendu au sol, normalisé autour de l'origine dans `[-0.5, 0.5]^3`
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DropQuad {
+    pub corners: [Vec3; 4],
+    pub normal: Vec3,
+    pub color: [f32; 3],
+}
+
+/// Maillage d'un modèle 3D normalisé pour tourner au sol
+#[derive(Debug)]
+pub(crate) struct DropModel {
+    pub quads: Vec<DropQuad>,
+    /// Échelle relative à `ITEM_SIZE` selon l'élancement du modèle
+    pub scale: f32,
+}
+
 /// Le modèle 3D d'un objet
 #[derive(Debug)]
 pub(crate) struct ItemModel {
@@ -124,8 +143,74 @@ pub(crate) struct ItemModel {
     upright: bool,
     /// Gantelet : masque les poignets de l'armure de torse
     gauntlet: bool,
+    /// Arc : passe en main gauche quand le geste bande la corde (main gauche + avant-bras droit)
+    bow: bool,
+    /// Au moins une pièce portée sur la main ou le bras droit (faux pour les carquois en `body`)
+    in_hand: bool,
+    /// Abscisse centrale en `hand` (repère miroir), pour recentrer un bouclier passé à gauche
+    shield_center_x: f32,
     /// Ce que la pièce recouvre du corps
     cover: Cover,
+    /// Version normalisée au sol, calculée au premier besoin
+    drop: OnceLock<DropModel>,
+}
+
+impl ItemModel {
+    /// Vrai si l'objet se porte réellement dans la main ou sur l'avant-bras droit (un carquois
+    /// porté sur le torse n'a rien en main)
+    pub(crate) fn in_hand(&self) -> bool {
+        self.in_hand
+    }
+
+    /// Vrai pour un bouclier
+    pub(crate) fn is_upright(&self) -> bool {
+        self.upright
+    }
+
+    /// Maillage centré et normalisé de ce modèle pour l'objet tombé au sol
+    pub(crate) fn drop_model(&self) -> &DropModel {
+        self.drop.get_or_init(|| {
+            // Les armes/outils pointant vers +Z se dressent de 35° pour bien montrer leur silhouette
+            let tilt = if self.parts.iter().any(|p| p.mount == Mount::Hand) && !self.upright {
+                Quat::from_rotation_x(-35_f32.to_radians())
+            } else {
+                Quat::IDENTITY
+            };
+            let total: usize = self.parts.iter().map(|p| p.quads.len()).sum();
+            let mut rotated = Vec::with_capacity(total);
+            let mut lo = Vec3::splat(f32::INFINITY);
+            let mut hi = Vec3::splat(f32::NEG_INFINITY);
+            for part in &self.parts {
+                for q in &part.quads {
+                    let c = q.corners.map(|p| tilt * p);
+                    for p in c {
+                        lo = lo.min(p);
+                        hi = hi.max(p);
+                    }
+                    rotated.push((c, q.color));
+                }
+            }
+            if rotated.is_empty() {
+                return DropModel { quads: Vec::new(), scale: 1.0 };
+            }
+            let center = (lo + hi) * 0.5;
+            let ext = hi - lo;
+            let span = ext.max_element().max(1e-4);
+            let inv = 1.0 / span;
+            let min_other = ext.min_element().max(span * 0.12);
+            let aspect = (span / min_other).clamp(1.0, 4.0);
+            let scale = 1.45 + (aspect - 1.0) * (0.5 / 3.0);
+            let quads = rotated
+                .into_iter()
+                .map(|(c, color)| {
+                    let corners = c.map(|p| (p - center) * inv);
+                    let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
+                    DropQuad { corners, normal, color }
+                })
+                .collect();
+            DropModel { quads, scale }
+        })
+    }
 }
 
 /// Couleur `#rrggbb` en composantes de 0 à 1
@@ -147,8 +232,14 @@ type Painted = Vec<(Vec3, [f32; 3])>;
 
 /// Les six faces d'un pavé
 const FACES: [&str; 6] = ["up", "down", "south", "north", "east", "west"];
+
+fn face_index(face: &str) -> Option<usize> {
+    FACES.iter().position(|&f| f == face)
+}
 /// Décalage hors de la face pour savoir si un pavé voisin la couvre
 const OUTSIDE: f32 = 0.01;
+/// Tolérance de chevauchement entre bords sur une face
+const EPS: f32 = 1e-4;
 
 /// Une face d'un pavé : coin d'origine, axes des colonnes et des rangs, leurs longueurs, normale
 /// (repère du pantin, avant le miroir)
@@ -193,7 +284,7 @@ impl FaceFrame {
     }
 }
 
-/// La grille de texels d'une face : sa lettre à la position `a`, `b` de la face (`None` pour `.`)
+/// Dimensions d'une grille de texels peinte sur une face
 struct Texels<'a> {
     rows: &'a [String],
     w: usize,
@@ -207,16 +298,9 @@ impl<'a> Texels<'a> {
         Some(Self { rows, w, cu: frame.lu / w as f32, cv: frame.lv / rows.len() as f32 })
     }
 
-    fn at(&self, a: f32, b: f32) -> Option<char> {
-        let c = ((a / self.cu) as usize).min(self.w - 1);
-        let r = ((b / self.cv) as usize).min(self.rows.len() - 1);
-        self.rows[r].chars().nth(c).filter(|&ch| ch != '.')
+    fn has_transparent(&self) -> bool {
+        self.rows.iter().any(|r| r.chars().take(self.w).any(|ch| ch == '.'))
     }
-}
-
-/// Le pavé `(from, to)` contient-il strictement `p` ?
-fn inside((f, t): (Vec3, Vec3), p: Vec3) -> bool {
-    p.cmpgt(f).all() && p.cmplt(t).all()
 }
 
 /// Bords triés et sans doublon d'un segment `0..len`
@@ -225,77 +309,198 @@ fn cuts(len: f32, mut edges: Vec<f32>) -> Vec<f32> {
     edges.push(len);
     edges.retain(|e| (0.0..=len).contains(e));
     edges.sort_by(f32::total_cmp);
-    edges.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
+    edges.dedup_by(|a, b| (*a - *b).abs() < EPS);
     edges
 }
 
-/// Les morceaux d'une face qui ne sont ni peints ni collés à un pavé voisin du même os : ils
-/// laisseraient voir à travers le modèle (le voisin est plus étroit que la partie laissée vide).
-/// Chacun prend la couleur du texel peint le plus proche ; ils sont rendus par rangs, les morceaux
-/// voisins d'une même couleur fusionnés.
+/// Fusion gloutonne 2D des rectangles contigus de même couleur dans une grille `nb × na`
+fn greedy_merge_2d(na: usize, nb: usize, grid: &[Option<[f32; 3]>], ea: &[f32], eb: &[f32]) -> Vec<(Rect, [f32; 3])> {
+    let mut out = Vec::new();
+    let mut visited = vec![false; na * nb];
+    for r in 0..nb {
+        for c in 0..na {
+            let idx = r * na + c;
+            if visited[idx] {
+                continue;
+            }
+            let Some(rgb) = grid[idx] else { continue };
+            let mut c2 = c + 1;
+            while c2 < na && !visited[r * na + c2] && grid[r * na + c2] == Some(rgb) {
+                c2 += 1;
+            }
+            let mut r2 = r + 1;
+            while r2 < nb && (c..c2).all(|cc| !visited[r2 * na + cc] && grid[r2 * na + cc] == Some(rgb)) {
+                r2 += 1;
+            }
+            for rr in r..r2 {
+                visited[rr * na + c..rr * na + c2].fill(true);
+            }
+            out.push(((ea[c], ea[c2], eb[r], eb[r2]), rgb));
+        }
+    }
+    out
+}
+
+/// Collecte les centres et couleurs des texels peints d'un pavé (calcul paresseux en cas de trou)
+fn collect_cube_painted(cube: &CubeFile, palette: &HashMap<char, [f32; 3]>) -> Painted {
+    let (f, t) = (Vec3::from(cube.from), Vec3::from(cube.to));
+    let mut painted = Vec::new();
+    for face in FACES {
+        let Some(rows) = cube.faces.get(face) else { continue };
+        let Some(frame) = FaceFrame::new(face, f, t) else { continue };
+        let Some(grid) = Texels::new(rows, &frame) else { continue };
+        for (r, row) in rows.iter().enumerate() {
+            let bm = (r as f32 + 0.5) * grid.cv;
+            for (c, ch) in row.chars().take(grid.w).enumerate() {
+                if ch != '.'
+                    && let Some(&rgb) = palette.get(&ch)
+                {
+                    painted.push((frame.at((c as f32 + 0.5) * grid.cu, bm), rgb));
+                }
+            }
+        }
+    }
+    painted
+}
+
+/// Projette sur `frame` les pavés `bounds` qui coupent son plan extérieur (`o + n * OUTSIDE`)
+fn project_touching(frame: &FaceFrame, bounds: impl Iterator<Item = (Vec3, Vec3)>) -> Vec<Rect> {
+    let axis = frame.n.abs();
+    let d_plane = (frame.o + frame.n * OUTSIDE).dot(axis);
+    let mut out = Vec::new();
+    for (of, ot) in bounds {
+        let lo = of.dot(axis);
+        let hi = ot.dot(axis);
+        if !(lo < d_plane && d_plane < hi) {
+            continue;
+        }
+        let (ua, ub) = ((of - frame.o).dot(frame.u), (ot - frame.o).dot(frame.u));
+        let (a0, a1) = if ua <= ub { (ua, ub) } else { (ub, ua) };
+        let (va, vb) = ((of - frame.o).dot(frame.v), (ot - frame.o).dot(frame.v));
+        let (b0, b1) = if va <= vb { (va, vb) } else { (vb, va) };
+        if a1 > EPS && a0 < frame.lu - EPS && b1 > EPS && b0 < frame.lv - EPS {
+            out.push((a0, a1, b0, b1));
+        }
+    }
+    out
+}
+
+/// Les morceaux d'une face qui laissent voir à travers le modèle le long d'une jonction :
+/// - si la face est absente, tout morceau qui n'est pas sous un pavé voisin du même os ;
+/// - si la face est définie, uniquement les texels `.` chevauchés à l'extérieur par un autre pavé
+///   du modèle (voisin plus étroit ou membre mobile voisin comme le bras contre le torse). Les
+///   ouvertures voulues (fenêtres de visage des casques, découpes, gemmes encastrées à fleur)
+///   restent transparentes.
 fn uncovered(
     frame: &FaceFrame,
     texels: Option<&Texels>,
-    others: &[(Vec3, Vec3)],
-    nearest: impl Fn(Vec3) -> Option<[f32; 3]>,
+    same_part: &[(Vec3, Vec3)],
+    all_others: &[(Vec3, Vec3)],
+    drawn_on_face: &[(f32, Rect)],
+    nearest: &mut dyn FnMut(Vec3) -> Option<[f32; 3]>,
 ) -> Vec<(Rect, [f32; 3])> {
-    // Les voisins collés à la face (ou qui la traversent), seuls à pouvoir la couvrir
-    let plane = frame.o + frame.n * OUTSIDE;
-    let axis = frame.n.abs();
-    let touching: Vec<(Vec3, Vec3)> = others
-        .iter()
-        .copied()
-        .filter(|&(f, t)| {
-            let (lo, hi) = (f.dot(axis), t.dot(axis));
-            let d = plane.dot(axis);
-            lo < d && d < hi
-        })
-        .collect();
-    let project = |p: Vec3, dir: Vec3| (p - frame.o).dot(dir);
+    const COVER_TOL: f32 = EPS * 0.25;
+    let plane_d = frame.o.dot(frame.n);
+    let ou = frame.o.dot(frame.u);
+    let ov = frame.o.dot(frame.v);
+    let mut covered = project_touching(frame, same_part.iter().copied());
+    for &(d, (gu0, gu1, gv0, gv1)) in drawn_on_face {
+        if (d - plane_d).abs() < EPS {
+            let (a0, a1, b0, b1) = (gu0 - ou, gu1 - ou, gv0 - ov, gv1 - ov);
+            if a1 > EPS && a0 < frame.lu - EPS && b1 > EPS && b0 < frame.lv - EPS {
+                covered.push((a0, a1, b0, b1));
+            }
+        }
+    }
+
+    // Sur une face définie, seuls les `.` qui touchent un autre pavé (même os ou membre mobile
+    // voisin) révèlent une fente quand ce voisin bouge ou est plus étroit
+    let eligible: Option<Vec<bool>> = if let Some(t) = texels {
+        let touching_all = project_touching(frame, all_others.iter().copied());
+        if touching_all.is_empty() {
+            return Vec::new();
+        }
+        let h = t.rows.len();
+        let mut mask = vec![false; t.w * h];
+        let mut any_eligible = false;
+        for (r, row) in t.rows.iter().enumerate() {
+            let tb0 = r as f32 * t.cv;
+            let tb1 = (r + 1) as f32 * t.cv;
+            for (c, ch) in row.chars().take(t.w).enumerate() {
+                if ch != '.' {
+                    continue;
+                }
+                let ta0 = c as f32 * t.cu;
+                let ta1 = (c + 1) as f32 * t.cu;
+                if touching_all.iter().any(|&(a0, a1, b0, b1)| a1 > ta0 + EPS && a0 < ta1 - EPS && b1 > tb0 + EPS && b0 < tb1 - EPS) {
+                    mask[r * t.w + c] = true;
+                    any_eligible = true;
+                }
+            }
+        }
+        if !any_eligible {
+            return Vec::new();
+        }
+        Some(mask)
+    } else {
+        None
+    };
+
     let mut ea = Vec::new();
     let mut eb = Vec::new();
     if let Some(t) = texels {
         ea.extend((1..t.w).map(|i| i as f32 * t.cu));
         eb.extend((1..t.rows.len()).map(|i| i as f32 * t.cv));
     }
-    for &(f, t) in &touching {
-        ea.extend([project(f, frame.u), project(t, frame.u)]);
-        eb.extend([project(f, frame.v), project(t, frame.v)]);
+    for &(a0, a1, b0, b1) in &covered {
+        ea.extend([a0, a1]);
+        eb.extend([b0, b1]);
     }
     let (ea, eb) = (cuts(frame.lu, ea), cuts(frame.lv, eb));
-    let mut out = Vec::new();
-    for b in eb.windows(2) {
-        let bm = (b[0] + b[1]) / 2.0;
-        let mut run: Option<(f32, f32, [f32; 3])> = None;
-        for a in ea.windows(2) {
-            let am = (a[0] + a[1]) / 2.0;
-            let hole =
-                texels.and_then(|t| t.at(am, bm)).is_none() && !touching.iter().any(|&c| inside(c, frame.at(am, bm) + frame.n * OUTSIDE));
-            let color = if hole { nearest(frame.at(am, bm)) } else { None };
-            match (&mut run, color) {
-                (Some((_, end, c)), Some(color)) if *c == color && (*end - a[0]).abs() < 1e-4 => *end = a[1],
-                _ => {
-                    if let Some((s, e, c)) = run.take() {
-                        out.push(((s, e, b[0], b[1]), c));
-                    }
-                    run = color.map(|c| (a[0], a[1], c));
+    let na = ea.len().saturating_sub(1);
+    let nb = eb.len().saturating_sub(1);
+    if na == 0 || nb == 0 {
+        return Vec::new();
+    }
+    let mut grid = vec![None; na * nb];
+    let mut any_hole = false;
+    for r in 0..nb {
+        let bm = (eb[r] + eb[r + 1]) * 0.5;
+        for c in 0..na {
+            let am = (ea[c] + ea[c + 1]) * 0.5;
+            if covered
+                .iter()
+                .any(|&(a0, a1, b0, b1)| a0 - COVER_TOL < am && am < a1 + COVER_TOL && b0 - COVER_TOL < bm && bm < b1 + COVER_TOL)
+            {
+                continue;
+            }
+            if let (Some(t), Some(mask)) = (texels, eligible.as_ref()) {
+                let col = ((am / t.cu) as usize).min(t.w - 1);
+                let row = ((bm / t.cv) as usize).min(t.rows.len() - 1);
+                if !mask[row * t.w + col] {
+                    continue;
                 }
             }
-        }
-        if let Some((s, e, c)) = run {
-            out.push(((s, e, b[0], b[1]), c));
+            if let Some(rgb) = nearest(frame.at(am, bm)) {
+                grid[r * na + c] = Some(rgb);
+                any_hole = true;
+            }
         }
     }
-    out
+    if !any_hole {
+        return Vec::new();
+    }
+    greedy_merge_2d(na, nb, &grid, &ea, &eb)
 }
 
 impl ItemModel {
-    fn parse(text: &str, gauntlet: bool) -> anyhow::Result<Self> {
+    fn parse(text: &str, gauntlet: bool, bow: bool) -> anyhow::Result<Self> {
         let file: ModelFile = serde_json::from_str(text)?;
         let palette: HashMap<char, [f32; 3]> = file.palette.iter().filter_map(|(k, v)| Some((*k, color(v)?))).collect();
         let mut parts: Vec<Part> = Vec::new();
-        // Pour chaque pavé : sa partie, ses coins, les centres et couleurs de ses texels peints
-        let mut cubes: Vec<(usize, (Vec3, Vec3), Painted)> = Vec::new();
+        let mut drawn_faces: Vec<[Vec<(f32, Rect)>; 6]> = Vec::new();
+        let mut cube_parts = Vec::with_capacity(file.cubes.len());
+        let mut cube_bounds = Vec::with_capacity(file.cubes.len());
         for cube in &file.cubes {
             let mount = Mount::parse(&cube.bone).ok_or_else(|| anyhow::anyhow!("os inconnu : {}", cube.bone))?;
             let wrist = mount == Mount::ArmR && WRIST.iter().any(|w| cube.name.starts_with(w));
@@ -303,67 +508,142 @@ impl ItemModel {
                 Some(index) => index,
                 None => {
                     parts.push(Part { mount, wrist, quads: Vec::new() });
+                    drawn_faces.push(std::array::from_fn(|_| Vec::new()));
                     parts.len() - 1
                 }
             };
             let part = &mut parts[index];
             let (f, t) = (Vec3::from(cube.from), Vec3::from(cube.to));
-            let mut painted = Vec::new();
             for (face, rows) in &cube.faces {
+                let face_idx = face_index(face).ok_or_else(|| anyhow::anyhow!("face inconnue : {face}"))?;
                 let frame = FaceFrame::new(face, f, t).ok_or_else(|| anyhow::anyhow!("face inconnue : {face}"))?;
                 let Some(grid) = Texels::new(rows, &frame) else { continue };
-                for (r, row) in rows.iter().enumerate() {
-                    let cells: Vec<char> = row.chars().collect();
-                    let mut c = 0;
-                    while c < cells.len() {
-                        let ch = cells[c];
-                        let mut end = c + 1;
-                        while end < cells.len() && cells[end] == ch {
-                            end += 1;
+                let (plane_d, ou, ov) = (frame.o.dot(frame.n), frame.o.dot(frame.u), frame.o.dot(frame.v));
+                let h = rows.len();
+                let w = grid.w;
+                let mut cells = Vec::with_capacity(w * h);
+                for row in rows {
+                    let mut filled = 0;
+                    for ch in row.chars().take(w) {
+                        let rgb = if ch == '.' {
+                            None
+                        } else {
+                            Some(*palette.get(&ch).ok_or_else(|| anyhow::anyhow!("couleur « {ch} » absente de la palette"))?)
+                        };
+                        cells.push(rgb);
+                        filled += 1;
+                    }
+                    cells.resize(cells.len() + (w - filled), None);
+                }
+                let mut visited = vec![false; w * h];
+                for r in 0..h {
+                    for c in 0..w {
+                        let idx = r * w + c;
+                        if visited[idx] {
+                            continue;
                         }
-                        if ch != '.' {
-                            let rgb = *palette.get(&ch).ok_or_else(|| anyhow::anyhow!("couleur « {ch} » absente de la palette"))?;
-                            let (b0, b1) = (r as f32 * grid.cv, (r + 1) as f32 * grid.cv);
-                            part.quads.push(frame.quad((c as f32 * grid.cu, end as f32 * grid.cu, b0, b1), rgb));
-                            for k in c..end {
-                                painted.push((frame.at((k as f32 + 0.5) * grid.cu, (b0 + b1) / 2.0), rgb));
-                            }
+                        let Some(rgb) = cells[idx] else { continue };
+                        let mut c2 = c + 1;
+                        while c2 < w && !visited[r * w + c2] && cells[r * w + c2] == Some(rgb) {
+                            c2 += 1;
                         }
-                        c = end;
+                        let mut r2 = r + 1;
+                        while r2 < h && (c..c2).all(|cc| !visited[r2 * w + cc] && cells[r2 * w + cc] == Some(rgb)) {
+                            r2 += 1;
+                        }
+                        for rr in r..r2 {
+                            visited[rr * w + c..rr * w + c2].fill(true);
+                        }
+                        let rect = (c as f32 * grid.cu, c2 as f32 * grid.cu, r as f32 * grid.cv, r2 as f32 * grid.cv);
+                        part.quads.push(frame.quad(rect, rgb));
+                        drawn_faces[index][face_idx].push((plane_d, (ou + rect.0, ou + rect.1, ov + rect.2, ov + rect.3)));
                     }
                 }
             }
-            cubes.push((index, (f, t), painted));
+            cube_parts.push(index);
+            cube_bounds.push((f, t));
         }
-        // Les trous : ce que les faces laissent à découvert
+
+        // Les fentes aux jonctions : d'abord les faces absentes, puis les `.` chevauchés par un voisin
         let closest = |painted: &[(Vec3, [f32; 3])], p: Vec3| {
             painted.iter().min_by(|a, b| a.0.distance_squared(p).total_cmp(&b.0.distance_squared(p))).map(|t| t.1)
         };
-        for (i, (index, bounds, painted)) in cubes.iter().enumerate() {
-            let others: Vec<(Vec3, Vec3)> = cubes.iter().enumerate().filter(|(j, c)| *j != i && c.0 == *index).map(|(_, c)| c.1).collect();
-            let cube = &file.cubes[i];
-            for face in FACES {
-                let frame = FaceFrame::new(face, bounds.0, bounds.1).expect("une des six faces");
-                if frame.lu <= 0.0 || frame.lv <= 0.0 {
-                    continue;
-                }
-                let texels = cube.faces.get(face).and_then(|rows| Texels::new(rows, &frame));
-                let nearest = |p: Vec3| {
-                    closest(painted, p).or_else(|| {
-                        let all: Vec<(Vec3, [f32; 3])> = cubes.iter().filter(|c| c.0 == *index).flat_map(|c| c.2.iter().copied()).collect();
-                        closest(&all, p)
-                    })
-                };
-                for (rect, rgb) in uncovered(&frame, texels.as_ref(), &others, nearest) {
-                    parts[*index].quads.push(frame.quad(rect, rgb));
+        let mut cube_painted_caches: Vec<Option<Painted>> = vec![None; file.cubes.len()];
+        let mut part_painted_cache: Vec<Option<Painted>> = vec![None; parts.len()];
+        for fill_missing in [true, false] {
+            for (i, (&index, &bounds)) in cube_parts.iter().zip(&cube_bounds).enumerate() {
+                let cube = &file.cubes[i];
+                let mut same_part: Option<Vec<(Vec3, Vec3)>> = None;
+                let mut all_others: Option<Vec<(Vec3, Vec3)>> = None;
+                for (face_idx, &face) in FACES.iter().enumerate() {
+                    let frame = FaceFrame::new(face, bounds.0, bounds.1).expect("une des six faces");
+                    if frame.lu <= 0.0 || frame.lv <= 0.0 {
+                        continue;
+                    }
+                    let texels = cube.faces.get(face).and_then(|rows| Texels::new(rows, &frame));
+                    if texels.is_none() != fill_missing {
+                        continue;
+                    }
+                    if let Some(ref t) = texels
+                        && !t.has_transparent()
+                    {
+                        continue;
+                    }
+                    let same_part = same_part.get_or_insert_with(|| {
+                        cube_parts
+                            .iter()
+                            .zip(&cube_bounds)
+                            .enumerate()
+                            .filter(|&(j, (&p, _))| j != i && p == index)
+                            .map(|(_, (_, &b))| b)
+                            .collect()
+                    });
+                    let others: &[(Vec3, Vec3)] = if fill_missing {
+                        &[]
+                    } else {
+                        all_others.get_or_insert_with(|| cube_bounds.iter().enumerate().filter(|&(j, _)| j != i).map(|(_, &b)| b).collect())
+                    };
+                    let mut nearest = |p: Vec3| {
+                        let cube_painted = cube_painted_caches[i].get_or_insert_with(|| collect_cube_painted(cube, &palette));
+                        if !cube_painted.is_empty() {
+                            closest(cube_painted, p)
+                        } else {
+                            let part_painted = part_painted_cache[index].get_or_insert_with(|| {
+                                file.cubes
+                                    .iter()
+                                    .enumerate()
+                                    .filter(|&(j, _)| cube_parts[j] == index)
+                                    .flat_map(|(_, c)| collect_cube_painted(c, &palette))
+                                    .collect()
+                            });
+                            closest(part_painted, p)
+                        }
+                    };
+                    let (plane_d, ou, ov) = (frame.o.dot(frame.n), frame.o.dot(frame.u), frame.o.dot(frame.v));
+                    for (rect, rgb) in uncovered(&frame, texels.as_ref(), same_part, others, &drawn_faces[index][face_idx], &mut nearest) {
+                        parts[index].quads.push(frame.quad(rect, rgb));
+                        drawn_faces[index][face_idx].push((plane_d, (ou + rect.0, ou + rect.1, ov + rect.2, ov + rect.3)));
+                    }
                 }
             }
         }
+
+        let in_hand = parts.iter().any(|p| matches!(p.mount, Mount::Hand | Mount::ArmR));
+        let (mut hand_lo, mut hand_hi) = (f32::INFINITY, f32::NEG_INFINITY);
+        for part in parts.iter().filter(|p| p.mount == Mount::Hand) {
+            for q in &part.quads {
+                for c in q.corners {
+                    hand_lo = hand_lo.min(c.x);
+                    hand_hi = hand_hi.max(c.x);
+                }
+            }
+        }
+        let shield_center_x = if hand_lo <= hand_hi { (hand_lo + hand_hi) * 0.5 } else { mirror(FIST).x };
         let cover = Cover {
             head: parts.iter().any(|p| p.mount == Mount::Head),
             chest: parts.iter().filter(|p| p.mount == Mount::Body).flat_map(|p| &p.quads).flat_map(|q| q.corners).any(|c| c.y > CHEST),
         };
-        Ok(Self { parts, upright: file.upright != 0, gauntlet, cover })
+        Ok(Self { parts, upright: file.upright != 0, gauntlet, bow, in_hand, shield_center_x, cover, drop: OnceLock::new() })
     }
 
     #[cfg(test)]
@@ -396,7 +676,7 @@ fn load(id: &str) -> Option<ItemModel> {
         for category in CATEGORIES {
             let path = dir.join(category).join(format!("{name}.json"));
             let Ok(text) = std::fs::read_to_string(&path) else { continue };
-            return match ItemModel::parse(&text, name.ends_with("Gauntlet")) {
+            return match ItemModel::parse(&text, name.ends_with("Gauntlet"), name.ends_with("Bow")) {
                 Ok(model) => Some(model),
                 Err(e) => {
                     log::warn!("Modèle {} ignoré : {e}", path.display());
@@ -447,9 +727,19 @@ impl Outfit {
         self.worn.is_empty() && self.held.is_none()
     }
 
-    /// Lève le bras droit qui tient un objet, si le geste du moment ne le pose pas déjà
+    /// Vrai si l'objet tenu se porte réellement dans la main ou le bras droit (faux pour un carquois)
+    pub(crate) fn holds_in_hand(&self) -> bool {
+        self.held.as_ref().is_some_and(|m| m.in_hand())
+    }
+
+    /// Angle de tenue du bras droit à la première personne (plus bas pour un bouclier)
+    pub(crate) fn first_person_raise(&self) -> f32 {
+        if self.held.as_ref().is_some_and(|m| m.is_upright()) { FIRST_PERSON_SHIELD_RAISE } else { FIRST_PERSON_RAISE }
+    }
+
+    /// Lève le bras droit qui tient un objet en main, si le geste du moment ne le pose pas déjà
     pub(crate) fn raise_holding_arm(&self, pose: &mut FigurePose) {
-        if self.held.is_some() && pose.bone(Bone::RightArm).rotation == Quat::IDENTITY {
+        if self.holds_in_hand() && pose.bone(Bone::RightArm).rotation == Quat::IDENTITY {
             pose.raise_right_arm(HOLD_RAISE);
         }
     }
@@ -478,15 +768,27 @@ impl Fit {
         Self { head, torso, arms, legs, arm_x: 4.0 * torso + 2.0 * arms, hips, shoulders: hips + 12.0 }
     }
 
-    /// Un point `p` du miroir du pantin, porté par `mount`, sur la figure au repos
-    fn place(&self, mount: Mount, p: Vec3) -> Vec3 {
+    /// Échelle et décalage linéaires de `mount` sur la figure au repos (`fit_scale * p + fit_offset`)
+    fn mount_transform(&self, mount: Mount) -> (Vec3, Vec3) {
         match mount {
-            Mount::Head => vec3(p.x * self.head, self.shoulders + (p.y - 24.0) * self.head, p.z * self.head),
-            Mount::Body => vec3(p.x * self.torso, self.hips + p.y - 12.0, p.z * self.torso),
-            Mount::ArmR | Mount::Hand => vec3(-self.arm_x + (p.x + 6.0) * self.arms, self.hips + p.y - 12.0, p.z * self.arms),
-            Mount::ArmL => vec3(self.arm_x + (p.x - 6.0) * self.arms, self.hips + p.y - 12.0, p.z * self.arms),
-            Mount::LegR | Mount::LegL => vec3(p.x, p.y * self.legs, p.z),
+            Mount::Head => (Vec3::splat(self.head), vec3(0.0, self.shoulders - 24.0 * self.head, 0.0)),
+            Mount::Body => (vec3(self.torso, 1.0, self.torso), vec3(0.0, self.hips - 12.0, 0.0)),
+            Mount::ArmR | Mount::Hand => (vec3(self.arms, 1.0, self.arms), vec3(-self.arm_x + 6.0 * self.arms, self.hips - 12.0, 0.0)),
+            Mount::ArmL => (vec3(self.arms, 1.0, self.arms), vec3(self.arm_x - 6.0 * self.arms, self.hips - 12.0, 0.0)),
+            Mount::LegR | Mount::LegL => (vec3(1.0, self.legs, 1.0), Vec3::ZERO),
         }
+    }
+
+    /// Centre du poing droit sur la figure au repos
+    fn right_fist(&self) -> Vec3 {
+        let (s, o) = self.mount_transform(Mount::ArmR);
+        s * mirror(FIST) + o
+    }
+
+    /// Centre du poing gauche sur la figure au repos (symétrique du droit)
+    fn left_fist(&self) -> Vec3 {
+        let m = mirror(FIST);
+        vec3(self.arm_x, self.hips + m.y - 12.0, m.z * self.arms)
     }
 }
 
@@ -522,7 +824,7 @@ pub(crate) fn outfit_quads(
     pose: &FigurePose,
     outfit: &Outfit,
     shown: Shown,
-    quad: &mut dyn FnMut([Vec3; 4], [f32; 3]),
+    mut quad: impl FnMut([Vec3; 4], [f32; 3]),
 ) {
     let fit = Fit::new(cfg);
     let width = cfg.width_scale();
@@ -530,28 +832,56 @@ pub(crate) fn outfit_quads(
     let lift = vec3(0.0, figure.hover, 0.0);
     let (frames, locals) = figure.bone_frames_and_locals(pose);
     let hide_wrist = outfit.held.as_ref().is_some_and(|m| m.gauntlet);
-    // Déplacement du poing, que suit seul un bouclier
-    let fist = fit.place(Mount::Hand, mirror(FIST));
-    let fist_shift = frames[Bone::RightHand.index()].apply(fist) - fist;
+    let mirror_fist = mirror(FIST);
+    let right_arm_raised = pose.arm_raise(Bone::RightArm);
+    let left_arm_raised = pose.arm_raise(Bone::LeftArm);
+    let bow_shot = pose.bone(Bone::LeftArm).rotation != Quat::IDENTITY && pose.bone(Bone::RightForearm).rotation != Quat::IDENTITY;
+
     for model in outfit.worn.iter().chain(&outfit.held) {
         for part in &model.parts {
             if part.wrist && hide_wrist {
                 continue;
             }
-            let bone = part.mount.bone();
             if !shown.keeps(part.mount) {
                 continue;
             }
+            if part.mount == Mount::Hand {
+                let upright = model.upright;
+                // L'arc va en main gauche pendant `bowShot`, le bouclier quand `guard` lève le bras gauche
+                let left_hand = (model.bow && bow_shot) || (upright && left_arm_raised > right_arm_raised + 0.35);
+                let hand_bone = if left_hand { Bone::LeftHand } else { Bone::RightHand };
+                let fist_rest = if left_hand { fit.left_fist() } else { fit.right_fist() };
+                let fist_final = frames[hand_bone.index()].apply(fist_rest) * scale + lift;
+                let mirror_shift =
+                    if left_hand && upright { vec3(2.0 * (mirror_fist.x - model.shield_center_x), 0.0, 0.0) } else { Vec3::ZERO };
+                let anchor = mirror_fist - mirror_shift;
+                let rot = if upright { Mat3::IDENTITY } else { Mat3::from_quat(frames[hand_bone.index()].rotation) };
+                let offset = fist_final - rot * anchor;
+                for q in &part.quads {
+                    quad(q.corners.map(|p| rot * p + offset), q.color);
+                }
+                continue;
+            }
+
+            let bone = part.mount.bone();
             let joints = figure.joints_of(bone);
             let bone_frame = frames[bone.index()];
-            let upright = model.upright && part.mount == Mount::Hand;
-            for q in &part.quads {
-                let corners = q.corners.map(|p| {
-                    let rest = fit.place(part.mount, p);
-                    let posed = if upright { rest + fist_shift } else { figure.bent(bone_frame, &locals, joints, rest) };
-                    posed * scale + lift
-                });
-                quad(corners, q.color);
+            let (fit_scale, fit_offset) = fit.mount_transform(part.mount);
+            let rigid = joints.iter().all(|j| locals[j.bone.index()] == (Quat::IDENTITY, Vec3::ZERO));
+            if rigid {
+                let part_mat = Mat3::from_diagonal(scale) * Mat3::from_quat(bone_frame.rotation) * Mat3::from_diagonal(fit_scale);
+                let part_offset = (bone_frame.rotation * fit_offset + bone_frame.translation) * scale + lift;
+                for q in &part.quads {
+                    quad(q.corners.map(|p| part_mat * p + part_offset), q.color);
+                }
+            } else {
+                for q in &part.quads {
+                    let corners = q.corners.map(|p| {
+                        let rest = fit_scale * p + fit_offset;
+                        figure.bent(bone_frame, &locals, joints, rest) * scale + lift
+                    });
+                    quad(corners, q.color);
+                }
             }
         }
     }
@@ -568,15 +898,31 @@ pub(crate) fn push_outfit(
     pose: &FigurePose,
     outfit: &Outfit,
     shown: Shown,
-    place: &dyn Fn(Vec3) -> Vec3,
+    place: impl Fn(Vec3) -> Vec3,
 ) {
     if outfit.is_empty() {
         return;
     }
+    let hide_wrist = outfit.held.as_ref().is_some_and(|m| m.gauntlet);
+    let kept_quads: usize = outfit
+        .worn
+        .iter()
+        .chain(&outfit.held)
+        .flat_map(|m| &m.parts)
+        .filter(|p| !(p.wrist && hide_wrist) && shown.keeps(p.mount))
+        .map(|p| p.quads.len())
+        .sum();
+    if kept_quads == 0 {
+        return;
+    }
+    frame.vertices.reserve(kept_quads * 4);
+    frame.uvs.reserve(kept_quads * 4);
+    frame.indices.reserve(kept_quads * 6);
+
     let tint = pose.tint;
     let start = frame.indices.len() as u32;
-    outfit_quads(cfg, figure, pose, outfit, shown, &mut |corners, color| {
-        let corners = corners.map(place);
+    outfit_quads(cfg, figure, pose, outfit, shown, |corners, color| {
+        let corners = corners.map(&place);
         let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
         let color = [color[0] * tint[0], color[1] * tint[1], color[2] * tint[2], 1.0];
         let base = frame.vertices.len() as u32;
@@ -652,20 +998,29 @@ mod tests {
     fn every_model_file_parses() {
         let dir = models_dir();
         let mut count = 0;
+        let mut total_quads = 0;
         for category in CATEGORIES {
             for entry in std::fs::read_dir(dir.join(category)).unwrap() {
                 let path = entry.unwrap().path();
+                let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
                 let text = std::fs::read_to_string(&path).unwrap();
-                let model = ItemModel::parse(&text, false).unwrap_or_else(|e| panic!("{} : {e}", path.display()));
+                let model = ItemModel::parse(&text, name.ends_with("Gauntlet"), name.ends_with("Bow"))
+                    .unwrap_or_else(|e| panic!("{} : {e}", path.display()));
                 assert!(model.quad_count() > 0, "{} est vide", path.display());
+                total_quads += model.quad_count();
                 count += 1;
             }
         }
         assert!(count >= 394, "{count} modèles");
+        assert!(total_quads > 50_000, "{total_quads} quadrilatères au total");
     }
 
-    /// Aucune face de pavé ne laisse voir à travers un modèle : chaque point d'une face est soit
-    /// sous un pavé voisin du même os, soit sur un quadrilatère dessiné
+    fn inside((f, t): (Vec3, Vec3), p: Vec3) -> bool {
+        p.cmpgt(f).all() && p.cmplt(t).all()
+    }
+
+    /// Aucune face absente et aucun texel `.` collé à un voisin ne laisse voir à travers un modèle ;
+    /// les ouvertures intentionnelles (non recouvertes par un voisin) restent libres.
     #[test]
     fn no_model_has_holes() {
         let dir = models_dir();
@@ -673,8 +1028,9 @@ mod tests {
         for category in CATEGORIES {
             for entry in std::fs::read_dir(dir.join(category)).unwrap() {
                 let path = entry.unwrap().path();
+                let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
                 let text = std::fs::read_to_string(&path).unwrap();
-                let model = ItemModel::parse(&text, false).unwrap();
+                let model = ItemModel::parse(&text, name.ends_with("Gauntlet"), name.ends_with("Bow")).unwrap();
                 let file: ModelFile = serde_json::from_str(&text).unwrap();
                 let part_of = |c: &CubeFile| {
                     let mount = Mount::parse(&c.bone).unwrap();
@@ -682,7 +1038,6 @@ mod tests {
                     model.parts.iter().position(|p| p.mount == mount && p.wrist == wrist).unwrap()
                 };
                 let bounds = |c: &CubeFile| (Vec3::from(c.from), Vec3::from(c.to));
-                // Les quadrilatères dessinés, rangés par partie, normale et plan
                 let key = |n: Vec3, p: Vec3| (n.round().as_ivec3().to_array(), (p.dot(n) * 1000.0).round() as i64);
                 let mut planes: HashMap<_, Vec<(Vec3, Vec3)>> = HashMap::new();
                 let mut missing = 0;
@@ -694,18 +1049,25 @@ mod tests {
                         let (lo, hi) = q.corners.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), c| (lo.min(*c), hi.max(*c)));
                         planes.entry(key(n, q.corners[0])).or_default().push((lo, hi));
                     }
-                    let others: Vec<(Vec3, Vec3)> =
+                    let same_part: Vec<(Vec3, Vec3)> =
                         file.cubes.iter().enumerate().filter(|&(j, c)| j != i && part_of(c) == part).map(|(_, c)| bounds(c)).collect();
+                    let all_others: Vec<(Vec3, Vec3)> =
+                        file.cubes.iter().enumerate().filter(|&(j, _)| j != i).map(|(_, c)| bounds(c)).collect();
                     let (f, t) = bounds(cube);
                     for face in FACES {
                         let frame = FaceFrame::new(face, f, t).unwrap();
                         if frame.lu <= 0.0 || frame.lv <= 0.0 {
                             continue;
                         }
-                        // Échantillons : une grille fine, plus les bords des voisins
+                        let texels = cube.faces.get(face).and_then(|rows| Texels::new(rows, &frame));
+                        let touching_all_2d = project_touching(&frame, all_others.iter().copied());
                         let mut ea: Vec<f32> = (1..4).map(|k| k as f32 * frame.lu / 4.0).collect();
                         let mut eb: Vec<f32> = (1..4).map(|k| k as f32 * frame.lv / 4.0).collect();
-                        for &(of, ot) in &others {
+                        if let Some(ref t_grid) = texels {
+                            ea.extend((1..t_grid.w).map(|k| k as f32 * t_grid.cu));
+                            eb.extend((1..t_grid.rows.len()).map(|k| k as f32 * t_grid.cv));
+                        }
+                        for &(of, ot) in &same_part {
                             ea.extend([(of - frame.o).dot(frame.u), (ot - frame.o).dot(frame.u)]);
                             eb.extend([(of - frame.o).dot(frame.v), (ot - frame.o).dot(frame.v)]);
                         }
@@ -713,9 +1075,25 @@ mod tests {
                         let normal = frame.n * vec3(-1.0, 1.0, 1.0);
                         for a in ea.windows(2) {
                             for b in eb.windows(2) {
-                                let p = frame.at((a[0] + a[1]) / 2.0, (b[0] + b[1]) / 2.0);
-                                if others.iter().any(|&c| inside(c, p + frame.n * OUTSIDE)) {
+                                let (am, bm) = ((a[0] + a[1]) * 0.5, (b[0] + b[1]) * 0.5);
+                                let p = frame.at(am, bm);
+                                if same_part.iter().any(|&c| inside(c, p + frame.n * OUTSIDE)) {
                                     continue;
+                                }
+                                if let Some(ref t_grid) = texels {
+                                    let col = ((am / t_grid.cu) as usize).min(t_grid.w - 1);
+                                    let row = ((bm / t_grid.cv) as usize).min(t_grid.rows.len() - 1);
+                                    let ch = t_grid.rows[row].chars().nth(col).unwrap_or('.');
+                                    if ch == '.' {
+                                        let (ta0, ta1) = (col as f32 * t_grid.cu, (col + 1) as f32 * t_grid.cu);
+                                        let (tb0, tb1) = (row as f32 * t_grid.cv, (row + 1) as f32 * t_grid.cv);
+                                        let overlaps_neighbor = touching_all_2d
+                                            .iter()
+                                            .any(|&(a0, a1, b0, b1)| a1 > ta0 + EPS && a0 < ta1 - EPS && b1 > tb0 + EPS && b0 < tb1 - EPS);
+                                        if !overlaps_neighbor {
+                                            continue;
+                                        }
+                                    }
                                 }
                                 let m = mirror(p);
                                 let drawn = planes.get(&key(normal, m)).is_some_and(|rects| {
@@ -737,6 +1115,125 @@ mod tests {
     }
 
     #[test]
+    fn mobile_joint_seams_under_arms_are_sealed() {
+        let chest = model(item("ironPlateChestplate")).unwrap();
+        let body = chest.parts.iter().find(|p| p.mount == Mount::Body).unwrap();
+        // `plastron::east` (x=12.7 -> mirror.x=-4.7) a des `.` sous le bras `armR` (`gantelet_d`,
+        // y=11.6..18.8, z=-0.6..4.6 -> mirror.z=-2.6..2.6) : rebouchés pour quand le bras se lève
+        let sample = mirror(vec3(12.7, 15.0, 2.0));
+        let sealed = body.quads.iter().any(|q| {
+            let n = (q.corners[1] - q.corners[0]).cross(q.corners[3] - q.corners[0]).normalize_or_zero();
+            let (lo, hi) = q.corners.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), c| (lo.min(*c), hi.max(*c)));
+            (n.x - -1.0).abs() < 0.01 && (sample.x - lo.x).abs() < 1e-3 && sample.cmpge(lo - 1e-3).all() && sample.cmple(hi + 1e-3).all()
+        });
+        assert!(sealed, "le flanc du plastron sous le bras doit être fermé en {sample}");
+    }
+
+    #[test]
+    fn open_helmets_keep_their_face_window() {
+        let dir = models_dir().join("armor");
+        let cases = [
+            ("IronMailHelmet", "capuche"),
+            ("BronzeMailHelmet", "capuche"),
+            ("AdamantineMailHelmet", "capuche"),
+            ("CopperScaleHelmet", "aventail"),
+            ("BoneHelmet", "crane"),
+            ("AdamantinePlateHelmet", "heaume"),
+        ];
+        for (model_id, cube_name) in cases {
+            let text = std::fs::read_to_string(dir.join(format!("{model_id}.json"))).unwrap();
+            let model = ItemModel::parse(&text, false, false).unwrap();
+            let file: ModelFile = serde_json::from_str(&text).unwrap();
+            let head_part = model.parts.iter().find(|p| p.mount == Mount::Head).unwrap();
+            let cube = file.cubes.iter().find(|c| c.name == cube_name).unwrap();
+            let (f, t) = (Vec3::from(cube.from), Vec3::from(cube.to));
+            let frame = FaceFrame::new("south", f, t).unwrap();
+            let rows = cube.faces.get("south").unwrap();
+            let grid = Texels::new(rows, &frame).unwrap();
+            let others: Vec<(Vec3, Vec3)> = file
+                .cubes
+                .iter()
+                .filter(|c| c.bone == "head" && c.name != cube_name)
+                .map(|c| (Vec3::from(c.from), Vec3::from(c.to)))
+                .collect();
+            let mut open_points = Vec::new();
+            for (r, row) in rows.iter().enumerate() {
+                for (c, ch) in row.chars().take(grid.w).enumerate() {
+                    if ch != '.' {
+                        continue;
+                    }
+                    let (ta0, ta1) = (c as f32 * grid.cu, (c + 1) as f32 * grid.cu);
+                    let (tb0, tb1) = (r as f32 * grid.cv, (r + 1) as f32 * grid.cv);
+                    let overlaps = others.iter().any(|&(of, ot)| {
+                        let d_plane = frame.o.z + OUTSIDE;
+                        if !(of.z < d_plane && d_plane < ot.z) {
+                            return false;
+                        }
+                        let (a0, a1) = (of.x - frame.o.x, ot.x - frame.o.x);
+                        let (b0, b1) = (frame.o.y - ot.y, frame.o.y - of.y);
+                        a1 > ta0 + EPS && a0 < ta1 - EPS && b1 > tb0 + EPS && b0 < tb1 - EPS
+                    });
+                    if !overlaps {
+                        open_points.push(mirror(frame.at((ta0 + ta1) * 0.5, (tb0 + tb1) * 0.5)));
+                    }
+                }
+            }
+            assert!(!open_points.is_empty(), "{model_id} doit avoir des texels ouverts");
+            for pt in open_points {
+                let blocked = head_part.quads.iter().any(|q| {
+                    let n = (q.corners[1] - q.corners[0]).cross(q.corners[3] - q.corners[0]).normalize_or_zero();
+                    let (lo, hi) = q.corners.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), c| (lo.min(*c), hi.max(*c)));
+                    (n.z - 1.0).abs() < 0.01 && (pt.z - lo.z).abs() < 1e-3 && pt.cmpge(lo - 1e-3).all() && pt.cmple(hi + 1e-3).all()
+                });
+                assert!(!blocked, "{model_id}::{cube_name} a rebouché l'ouverture du visage en {pt}");
+            }
+        }
+    }
+
+    #[test]
+    fn flush_embedded_gems_are_not_overfilled() {
+        let dir = models_dir().join("weapons");
+        for model_id in ["AdamantineGauntlet", "EtheriumMithrilGauntlet", "EtheriumOrichalcumGauntlet", "EtheriumAdamantineGauntlet"] {
+            let text = std::fs::read_to_string(dir.join(format!("{model_id}.json"))).unwrap();
+            let model = ItemModel::parse(&text, true, false).unwrap();
+            let file: ModelFile = serde_json::from_str(&text).unwrap();
+            let dos = file.cubes.iter().find(|c| c.name == "dos").unwrap();
+            let frame = FaceFrame::new("east", Vec3::from(dos.from), Vec3::from(dos.to)).unwrap();
+            let rows = dos.faces.get("east").unwrap();
+            let grid = Texels::new(rows, &frame).unwrap();
+            let dot_pts: Vec<Vec3> = (0..rows.len())
+                .flat_map(|r| {
+                    rows[r]
+                        .chars()
+                        .enumerate()
+                        .filter(|&(_, ch)| ch == '.')
+                        .map(move |(c, _)| mirror(frame.at((c as f32 + 0.5) * grid.cu, (r as f32 + 0.5) * grid.cv)))
+                })
+                .collect();
+            assert!(!dot_pts.is_empty(), "{model_id} sans texel transparent sur dos");
+            let arm_part = model.parts.iter().find(|p| p.mount == Mount::ArmR).unwrap();
+            // Le cube `gemme` s'arrête à x = 17.0 (mirror.x = -9.0) ; `dos` ne doit émettre aucun quad dessus
+            let dos_mirror_x = mirror(Vec3::from(dos.to)).x;
+            for dot_pt in dot_pts {
+                let count_on_dot = arm_part
+                    .quads
+                    .iter()
+                    .filter(|q| {
+                        let (lo, hi) = q.corners.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), c| (lo.min(*c), hi.max(*c)));
+                        (lo.x - dos_mirror_x).abs() < 1e-3
+                            && (hi.x - dos_mirror_x).abs() < 1e-3
+                            && dot_pt.y >= lo.y - 1e-3
+                            && dot_pt.y <= hi.y + 1e-3
+                            && dot_pt.z >= lo.z - 1e-3
+                            && dot_pt.z <= hi.z + 1e-3
+                    })
+                    .count();
+                assert!(count_on_dot <= 1, "{model_id} ne doit jamais superposer un quad de `dos` sur `{dot_pt}` ({count_on_dot})");
+            }
+        }
+    }
+
+    #[test]
     fn weapons_tools_and_armor_items_have_models() {
         let ids = ["steelSword", "ironPickaxe", "steelBow", "ironCrossbow", "boneHelmet", "copperPlateChestplate", "bronzeShield"];
         for id in ids {
@@ -744,7 +1241,9 @@ mod tests {
         }
         let missing: Vec<&str> = items()
             .iter()
-            .filter(|s| matches!(s.category.as_str(), "Armes" | "Armures"))
+            .filter(|s| {
+                matches!(s.category.as_str(), "Armes" | "Armures") || (s.category == "Outils" && s.item().ignition_chance().is_none())
+            })
             .filter(|s| model(s.item()).is_none())
             .map(|s| s.id.as_str())
             .collect();
@@ -757,15 +1256,113 @@ mod tests {
         cfg.retouch(true);
         let f = figure(&cfg, &paint(&cfg));
         let outfit = Outfit::new([], Some(item("steelSword")));
+        assert!(outfit.holds_in_hand());
         let mut pose = FigurePose::default();
         outfit.raise_holding_arm(&mut pose);
         let mut frame = CreatureFrame::default();
-        push_outfit(&mut frame, &cfg, &f, &pose, &outfit, Shown::All, &|p| p);
+        push_outfit(&mut frame, &cfg, &f, &pose, &outfit, Shown::All, |p| p);
         assert_eq!(frame.vertices.len(), outfit.quad_count() * 4);
         let points: Vec<Vec3> = frame.vertices.iter().map(|v| Vec3::from(v.position)).collect();
         let tip = points.iter().copied().fold(Vec3::splat(f32::MIN), |a, p| if p.z > a.z { p } else { a });
         assert!(tip.z > 10.0, "la lame part devant : {tip}");
         assert!(points.iter().all(|p| p.x < 0.0), "dans la main droite (côté −x)");
+    }
+
+    #[test]
+    fn quiver_does_not_raise_right_arm_and_stays_in_body_part() {
+        for arrow_id in ["ironArrow", "ironBolt"] {
+            let outfit = Outfit::new([], Some(item(arrow_id)));
+            assert!(outfit.held.is_some());
+            assert!(!outfit.holds_in_hand(), "{arrow_id} est un carquois en `body`, pas dans la main");
+            let mut pose = FigurePose::default();
+            outfit.raise_holding_arm(&mut pose);
+            assert_eq!(pose.bone(Bone::RightArm).rotation, Quat::IDENTITY);
+        }
+    }
+
+    #[test]
+    fn held_weapon_and_shield_keep_rigid_proportions_on_all_species() {
+        let extent = |species: &str, corpulence: f64, item_id: &str| {
+            let mut cfg = atlas().defaut(species);
+            cfg.corpulence = corpulence;
+            let f = figure(&cfg, &paint(&cfg));
+            let m = model(item(item_id)).unwrap();
+            let outfit = Outfit::new([], Some(item(item_id)));
+            let pose = FigurePose::default();
+            let inv_rot = if m.is_upright() { Quat::IDENTITY } else { f.bone_frames(&pose)[Bone::RightHand.index()].rotation.inverse() };
+            let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
+            outfit_quads(&cfg, &f, &pose, &outfit, Shown::All, |corners, _| {
+                for c in corners {
+                    let p = inv_rot * c;
+                    lo = lo.min(p);
+                    hi = hi.max(p);
+                }
+            });
+            hi - lo
+        };
+        for item_id in ["steelSword", "ironShield"] {
+            let base = extent("humain", 0.5, item_id);
+            for (species, corp) in [("sylphe", 0.0), ("nain", 1.0), ("demiOrque", 1.0), ("gnome", 0.2)] {
+                let ext = extent(species, corp, item_id);
+                assert!((ext - base).abs().max_element() < 1e-3, "{item_id} déformé sur {species} : {ext} vs {base}");
+            }
+        }
+    }
+
+    #[test]
+    fn bow_moves_to_left_hand_during_bow_shot_and_shield_during_guard() {
+        let cfg = atlas().defaut("humain");
+        let f = figure(&cfg, &paint(&cfg));
+
+        let bow = Outfit::new([], Some(item("steelBow")));
+        let mut rest_pts = Vec::new();
+        outfit_quads(&cfg, &f, &FigurePose::default(), &bow, Shown::All, |c, _| rest_pts.extend(c));
+        assert!(rest_pts.iter().all(|p| p.x < 0.0), "arc au repos en main droite");
+
+        let mut shot_pose = FigurePose::default();
+        shot_pose.bone_mut(Bone::LeftArm).rotation = Bone::LeftArm.rotation_from_degrees([90.0, 0.0, 0.0]);
+        shot_pose.bone_mut(Bone::RightArm).rotation = Bone::RightArm.rotation_from_degrees([80.0, 0.0, -10.0]);
+        shot_pose.bone_mut(Bone::RightForearm).rotation = Bone::RightForearm.rotation_from_degrees([40.0, 0.0, 0.0]);
+        let mut shot_pts = Vec::new();
+        outfit_quads(&cfg, &f, &shot_pose, &bow, Shown::All, |c, _| shot_pts.extend(c));
+        assert!(shot_pts.iter().all(|p| p.x > 0.0), "arc en main gauche pendant bowShot");
+        let (lo, hi) = shot_pts.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+        assert!(hi.y - lo.y > 16.0, "arc dressé verticalement pendant bowShot : {}", hi.y - lo.y);
+
+        let shield = Outfit::new([], Some(item("bronzeShield")));
+        assert!((shield.first_person_raise() - FIRST_PERSON_SHIELD_RAISE).abs() < 1e-5);
+        let mut parry_pose = FigurePose::default();
+        parry_pose.raise_right_arm(FIRST_PERSON_SHIELD_RAISE);
+        let mut parry_pts = Vec::new();
+        outfit_quads(&cfg, &f, &parry_pose, &shield, Shown::All, |c, _| parry_pts.extend(c));
+        assert!(parry_pts.iter().all(|p| p.x < 4.0), "parade droite reste côté droit");
+
+        let mut guard_pose = FigurePose::default();
+        guard_pose.bone_mut(Bone::LeftArm).rotation = Bone::LeftArm.rotation_from_degrees([80.0, 0.0, -10.0]);
+        guard_pose.bone_mut(Bone::LeftForearm).rotation = Bone::LeftForearm.rotation_from_degrees([70.0, 0.0, 0.0]);
+        guard_pose.bone_mut(Bone::RightArm).rotation = Bone::RightArm.rotation_from_degrees([30.0, 0.0, 0.0]);
+        let mut guard_pts = Vec::new();
+        outfit_quads(&cfg, &f, &guard_pose, &shield, Shown::All, |c, _| guard_pts.extend(c));
+        let avg_x = guard_pts.iter().map(|p| p.x).sum::<f32>() / guard_pts.len() as f32;
+        assert!(avg_x > 2.5, "bouclier levé devant le bras gauche pendant guard : avg_x={avg_x}");
+    }
+
+    #[test]
+    fn drop_models_exist_and_have_valid_unit_bounds() {
+        for id in ["steelSword", "ironPlateHelmet", "ironShield", "ironArrow", "ironPickaxe"] {
+            let m = model(item(id)).unwrap();
+            let drop = m.drop_model();
+            assert!(!drop.quads.is_empty(), "{id} drop vide");
+            assert!(drop.scale >= 1.4 && drop.scale <= 2.0);
+            for q in &drop.quads {
+                assert!((q.normal.length() - 1.0).abs() < 1e-4);
+                let cross = (q.corners[1] - q.corners[0]).cross(q.corners[3] - q.corners[0]);
+                assert!(cross.normalize_or_zero().dot(q.normal) > 0.99);
+                for c in q.corners {
+                    assert!(c.abs().max_element() <= 0.501, "{id} hors [-0.5, 0.5] : {c}");
+                }
+            }
+        }
     }
 
     #[test]
@@ -777,7 +1374,7 @@ mod tests {
         let outfit = Outfit::new(worn, None);
         assert_eq!(outfit.worn.len(), 4);
         let mut frame = CreatureFrame::default();
-        push_outfit(&mut frame, &cfg, &f, &FigurePose::default(), &outfit, Shown::All, &|p| p);
+        push_outfit(&mut frame, &cfg, &f, &FigurePose::default(), &outfit, Shown::All, |p| p);
         let (lo, hi) =
             frame.vertices.iter().map(|v| Vec3::from(v.position)).fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
         assert!(lo.y > -1.0 && hi.y < f.top + 3.0, "de la tête aux pieds : {lo} → {hi}");
@@ -788,8 +1385,8 @@ mod tests {
             let with = Outfit { worn: vec![chest.clone()], held: None };
             let gauntlet = Outfit { worn: vec![chest], held: model(item("flintGauntlet")) };
             let (mut a, mut b) = (CreatureFrame::default(), CreatureFrame::default());
-            push_outfit(&mut a, &cfg, &f, &FigurePose::default(), &with, Shown::All, &|p| p);
-            push_outfit(&mut b, &cfg, &f, &FigurePose::default(), &gauntlet, Shown::All, &|p| p);
+            push_outfit(&mut a, &cfg, &f, &FigurePose::default(), &with, Shown::All, |p| p);
+            push_outfit(&mut b, &cfg, &f, &FigurePose::default(), &gauntlet, Shown::All, |p| p);
             let gauntlet_quads = gauntlet.held.as_ref().unwrap().quad_count();
             assert!(b.vertices.len() < a.vertices.len() + gauntlet_quads * 4, "les poignets s'effacent sous le gantelet");
         }

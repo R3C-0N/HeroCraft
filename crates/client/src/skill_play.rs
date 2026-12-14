@@ -605,6 +605,11 @@ impl SkillPlay {
         self.local_play().is_none() && self.swings.layer(&self.gestures, hold, units_per_block, pose, Instant::now())
     }
 
+    /// Vrai si un geste de frappe, de minage ou de parade (hors compétence) est en cours
+    pub(crate) fn is_swinging(&self) -> bool {
+        self.local_play().is_none() && self.swings.is_playing(Instant::now())
+    }
+
     /// Le joueur local commence à bander son arc (`None`) ou à charger une compétence
     pub(crate) fn begin_charge(&mut self, skill: Option<&str>) {
         self.runner.arsenal_mut().begin_charge(SOLO_PLAYER, skill);

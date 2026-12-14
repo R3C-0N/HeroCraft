@@ -474,16 +474,16 @@ impl App {
         if camera.view_mode() != camera::CameraViewMode::ThirdPerson {
             *head_turn = hero_model::HeadTurn::default();
         }
-        if let Some(legend) = ui_state
-            .legend
-            .as_ref()
-            .filter(|_| camera.view_mode() == camera::CameraViewMode::ThirdPerson && (local_morph.hero || local_morph.shape.is_some()))
-        {
+        let fp_human =
+            camera.view_mode() == camera::CameraViewMode::FirstPerson && !camera.is_dead && local_morph.hero && local_morph.shape.is_none();
+        let third_person = camera.view_mode() == camera::CameraViewMode::ThirdPerson && (local_morph.hero || local_morph.shape.is_some());
+        let local_held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
+        let local_outfit = (third_person || fp_human).then(|| crate::equipment_models::Outfit::new(ui_state.inventory.worn(), local_held));
+
+        if let (Some(legend), Some(outfit)) = (ui_state.legend.as_ref().filter(|_| third_person), local_outfit.as_ref()) {
             state.set_hero_sheet(&legend.appearance);
             // L'armure portée et l'objet tenu, le bras qui le tient levé vers l'avant ; le corps
             // plaque sous l'armure ses cheveux et sa barbe
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
             let cover = outfit.cover();
             let figure = hero_figure.get_covered(&legend.appearance, cover);
             let mut pose = skill_play.hero_pose(hero_gait.swing(), figure.units_per_block(&legend.appearance));
@@ -519,9 +519,9 @@ impl App {
                     &legend.appearance,
                     figure,
                     &pose,
-                    &outfit,
+                    outfit,
                     crate::equipment_models::Shown::All,
-                    &place,
+                    place,
                 );
                 // Transformations partielles du Druide : patte, fourrure, pattes de cerf, plumes
                 for graft in skill_play.hero_grafts().into_iter().filter_map(|g| skill_models::graft(&g)) {
@@ -544,19 +544,17 @@ impl App {
         // À la première personne : le corps sans la tête, avec son armure, en retrait de l'œil,
         // penché quand on s'accroupit ; ses bras se cachent quand ceux du geste ou de l'objet tenu
         // sont devant l'œil
-        if let Some(legend) = ui_state.legend.as_ref().filter(|_| {
-            camera.view_mode() == camera::CameraViewMode::FirstPerson && !camera.is_dead && local_morph.hero && local_morph.shape.is_none()
-        }) {
+        let fp_info = if fp_human
+            && let Some(legend) = ui_state.legend.as_ref()
+            && let Some(outfit) = local_outfit.as_ref()
+        {
             state.set_hero_sheet(&legend.appearance);
-            // L'armure portée ; l'objet tenu et les bras levés passent par les bras devant l'œil
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
             let cover = outfit.cover();
             let figure = hero_figure.get_covered(&legend.appearance, cover);
             let mut pose = hero_model::FigurePose { swing: hero_gait.swing(), ..hero_model::FigurePose::default() };
             first_person_body::crouch(figure, &mut pose, camera.crouch_blend());
             let handle = state.villager_gpu_mesh(&cover.key(&legend.appearance), figure);
-            let arms = skill_play.local_play().is_none() && outfit.held.is_none();
+            let arms = skill_play.local_play().is_none() && !outfit.holds_in_hand() && !skill_play.is_swinging();
             first_person_body::push_body(
                 frame,
                 &legend.appearance,
@@ -565,11 +563,14 @@ impl App {
                 camera.player_pos,
                 camera.player_yaw,
                 &pose,
-                &outfit,
+                outfit,
                 arms,
                 block,
             );
-        }
+            Some((legend, outfit, figure))
+        } else {
+            None
+        };
         // Les héros des autres joueurs, avec le geste de leur compétence et leurs greffes
         if let Some(client) = net.as_ref() {
             let heroes = client.remote_heroes();
@@ -601,64 +602,53 @@ impl App {
                 }
             }
         }
-        // À la première personne, le temps d'un geste : les bras et l'arme devant l'œil
-        if let Some(legend) = ui_state
-            .legend
-            .as_ref()
-            .filter(|_| camera.view_mode() == camera::CameraViewMode::FirstPerson && skill_play.local_play().is_some())
-        {
-            state.set_hero_sheet(&legend.appearance);
-            let figure =
-                hero_figure.get_covered(&legend.appearance, crate::equipment_models::Outfit::new(ui_state.inventory.worn(), None).cover());
-            let pose = skill_play.hero_pose(0.0, figure.units_per_block(&legend.appearance));
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
-            // L'objet tenu montre son modèle ; un objet qui n'en a pas (pas un bloc) fait une arme
-            // simple couleur d'acier
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
-            let weapon = held.filter(|item| item.block().is_none() && outfit.held.is_none()).map(|_| [0.72, 0.74, 0.78, 1.0]);
-            let (_, _, _, look) = camera.look_vectors();
-            let (right, left) = hero_model::push_first_person_arms(
-                frame,
-                &legend.appearance,
-                figure,
-                sway.shift_eye(camera.eye_position(), look),
-                look,
-                &pose,
-                weapon,
-                Some(&outfit),
-                block,
-            );
-            hero_anchors.right_hand = right;
-            hero_anchors.left_hand = left;
-        } else if let Some(legend) = ui_state.legend.as_ref().filter(|_| camera.view_mode() == camera::CameraViewMode::FirstPerson) {
-            // À la première personne, hors des gestes de compétence : l'objet tenu, bras levé, en bas
-            // à droite, et son geste (coup, minage, parade) ; à mains nues, le bras ne paraît que le
-            // temps d'un coup
-            let held = ui_state.inventory.slot(ui_state.inventory.selected()).map(|s| s.item);
-            let outfit = crate::equipment_models::Outfit::new(ui_state.inventory.worn(), held);
-            let figure =
-                hero_figure.get_covered(&legend.appearance, crate::equipment_models::Outfit::new(ui_state.inventory.worn(), None).cover());
-            // Le balancement des pas et le recul du dernier coup
-            let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
-            let mut pose = hero_model::FigurePose::default();
-            pose.raise_right_arm(crate::equipment_models::FIRST_PERSON_RAISE + sway.tilt);
-            let swinging =
-                skill_play.layer_swing(&mut pose, crate::equipment_models::FIRST_PERSON_RAISE, figure.units_per_block(&legend.appearance));
-            if outfit.held.is_some() || swinging {
-                state.set_hero_sheet(&legend.appearance);
+        // À la première personne, devant l'œil : pendant le geste d'une compétence, ou objet tenu / coup
+        if let Some((legend, outfit, figure)) = fp_info {
+            if skill_play.local_play().is_some() {
+                let pose = skill_play.hero_pose(0.0, figure.units_per_block(&legend.appearance));
+                let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
+                // L'objet tenu montre son modèle ; un objet qui n'en a pas (pas un bloc) fait une arme
+                // simple couleur d'acier
+                let weapon = local_held.filter(|item| item.block().is_none() && outfit.held.is_none()).map(|_| [0.72, 0.74, 0.78, 1.0]);
                 let (_, _, _, look) = camera.look_vectors();
-                hero_model::push_first_person_arms(
+                let (right, left) = hero_model::push_first_person_arms(
                     frame,
                     &legend.appearance,
                     figure,
                     sway.shift_eye(camera.eye_position(), look),
                     look,
                     &pose,
-                    None,
-                    Some(&outfit),
+                    weapon,
+                    Some(outfit),
                     block,
                 );
+                hero_anchors.right_hand = right;
+                hero_anchors.left_hand = left;
+            } else {
+                // Hors des gestes de compétence : l'objet tenu en main, bras levé, en bas à droite, et son
+                // geste (coup, minage, parade) ; à mains nues, le bras ne paraît que le temps d'un coup
+                let sway = first_person_sway.sway(hero_gait.phase(), hero_gait.walk(), block);
+                let mut pose = hero_model::FigurePose::default();
+                pose.raise_right_arm(outfit.first_person_raise() + sway.tilt);
+                let swinging = skill_play.layer_swing(
+                    &mut pose,
+                    crate::equipment_models::FIRST_PERSON_RAISE,
+                    figure.units_per_block(&legend.appearance),
+                );
+                if outfit.holds_in_hand() || swinging {
+                    let (_, _, _, look) = camera.look_vectors();
+                    hero_model::push_first_person_arms(
+                        frame,
+                        &legend.appearance,
+                        figure,
+                        sway.shift_eye(camera.eye_position(), look),
+                        look,
+                        &pose,
+                        None,
+                        Some(outfit),
+                        block,
+                    );
+                }
             }
         }
         hero_anchors

@@ -969,7 +969,7 @@ pub(crate) fn push_first_person_arms(
     frame.draws.push((Some(HERO_TEXTURE), start..frame.indices.len() as u32));
     // Les manches de l'armure et l'objet tenu
     if let Some(outfit) = outfit {
-        crate::equipment_models::push_outfit(frame, cfg, figure, pose, outfit, crate::equipment_models::Shown::Arms, &to_world);
+        crate::equipment_models::push_outfit(frame, cfg, figure, pose, outfit, crate::equipment_models::Shown::Arms, to_world);
     }
 
     let frames = figure.bone_frames(pose);
