@@ -4,6 +4,7 @@
 
 pub mod block_light;
 pub mod block_textures;
+pub mod item_mesh;
 pub mod planet_mesh;
 pub mod texture;
 pub mod voxel_mesh;

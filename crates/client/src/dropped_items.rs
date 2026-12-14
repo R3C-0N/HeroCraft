@@ -9,7 +9,7 @@ use glam::{Quat, Vec3};
 use herocraft_common::{BlockId, ItemId, StoneEvent, StoneKind, blocks};
 use herocraft_world::PlanetWorldGenerator;
 
-use crate::block_textures::{TEXTURE_SIZE as ICON_TEXELS, block_textures, face_uv};
+use crate::block_textures::{block_textures, face_uv};
 use crate::collision::VoxelCollider;
 use crate::inventory::{Inventory, item_colors};
 use crate::planet_mesh::{PlanetMesh, PlanetVertex};
@@ -255,81 +255,62 @@ impl DroppedItems {
             let center = item.position + up * bob;
             match item.item.block() {
                 Some(block) => push_cube(&mut mesh, center, [ax * half, up * half, az * half], block, 0.0),
-                None => push_icon(&mut mesh, center, ax * half * ICON_SCALE, up * half * ICON_SCALE, item.item),
+                None => push_icon(&mut mesh, center, ax, up, block_height, item.item),
             }
         }
         Some(mesh)
     }
 }
 
-/// Icône de l'objet `item` en relief, d'un texel d'épaisseur, centrée en `center`, de demi-largeur
-/// `right` et de demi-hauteur `up` : ses deux faces, puis le chant de chaque texel visible qui
-/// borde le vide. Un objet sans icône chargée reste un cube gris.
-fn push_icon(mesh: &mut PlanetMesh, center: Vec3, right: Vec3, up: Vec3, item: ItemId) {
+/// Objet non-bloc au sol centré en `center` : modèle 3D dédié pour les armes, armures, outils et
+/// munitions ; sinon icône 3D extrudée rendue via `flat_layer()`. Un objet sans ni modèle ni icône
+/// reste un cube gris en dernier recours.
+fn push_icon(mesh: &mut PlanetMesh, center: Vec3, ax: Vec3, up: Vec3, block_height: f32, item: ItemId) {
     // Une Pierre du Néant luit de sa propre lumière, même dans la nuit d'une crypte
     let light = if item.is_void_stone() { 1.0 } else { 0.0 };
-    let (Some(layer), Some(mask)) = (block_textures().icon_layer(item), block_textures().icon_mask(item)) else {
-        push_cube(
-            mesh,
-            center,
-            [right / ICON_SCALE, up / ICON_SCALE, right.cross(up).normalize_or_zero() * right.length() / ICON_SCALE],
-            BlockId::AIR,
-            light,
-        );
+    let right_dir = ax.normalize_or_zero();
+    let up_dir = up.normalize_or_zero();
+    let depth_dir = right_dir.cross(up_dir).normalize_or_zero();
+    let texture = PlanetVertex::pack_texture(block_textures().flat_layer(), 8, 8);
+
+    if let Some(model) = crate::equipment_models::model(item) {
+        let drop = model.drop_model();
+        if !drop.quads.is_empty() {
+            let full = ITEM_SIZE * drop.scale * block_height;
+            mesh.vertices.reserve(drop.quads.len() * 4);
+            mesh.indices.reserve(drop.quads.len() * 6);
+            for quad in &drop.quads {
+                let base = mesh.vertices.len() as u32;
+                let normal =
+                    (right_dir * quad.normal.x + up_dir * quad.normal.y + depth_dir * quad.normal.z).normalize_or_zero().to_array();
+                let color = [quad.color[0], quad.color[1], quad.color[2], 1.0];
+                for c in quad.corners {
+                    let position = center + right_dir * (c.x * full) + up_dir * (c.y * full) + depth_dir * (c.z * full);
+                    mesh.vertices.push(PlanetVertex { position: position.to_array(), normal, color, texture, light });
+                }
+                mesh.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+            }
+            return;
+        }
+    }
+
+    let Some(icon) = herocraft_meshing::item_mesh::extruded_icon(item) else {
+        let half = ITEM_SIZE * 0.5 * block_height;
+        push_cube(mesh, center, [right_dir * half, up_dir * half, depth_dir * half], BlockId::AIR, light);
         return;
     };
-    let mean = block_textures().mean(layer).unwrap_or([1.0; 3]);
-    let n = ICON_TEXELS as i32;
-    // Un texel : vers la droite, vers le bas, et l'épaisseur
-    let du = right * (2.0 / ICON_TEXELS as f32);
-    let dv = -up * (2.0 / ICON_TEXELS as f32);
-    let depth = right.cross(up).normalize_or_zero() * du.length();
-    // Coin haut gauche de la face avant
-    let origin = center - right + up + depth * 0.5;
-    let at = |x: f32, y: f32, z: f32| origin + du * x + dv * y - depth * z;
-    let visible = |x: i32, y: i32| (0..n).contains(&x) && (0..n).contains(&y) && mask[y as usize] >> x & 1 == 1;
-    let color = [mean[0], mean[1], mean[2], 1.0];
-    // Quadrilatère `corners` (vus de dehors, sens trigonométrique), coordonnées de texture `uv`
-    let mut quad = |corners: [Vec3; 4], uv: [(u8, u8); 4]| {
-        let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
+    let full = ITEM_SIZE * ICON_SCALE * block_height;
+    mesh.vertices.reserve(icon.quads.len() * 4);
+    mesh.indices.reserve(icon.quads.len() * 6);
+    for quad in &icon.quads {
         let base = mesh.vertices.len() as u32;
-        for (corner, (tu, tv)) in corners.into_iter().zip(uv) {
-            mesh.vertices.push(PlanetVertex {
-                position: corner.to_array(),
-                normal: normal.to_array(),
-                color,
-                texture: PlanetVertex::pack_texture(layer, tu, tv),
-                light,
-            });
+        let normal = (right_dir * quad.normal[0] + up_dir * quad.normal[1] + depth_dir * quad.normal[2]).normalize_or_zero().to_array();
+        let color = [quad.color[0], quad.color[1], quad.color[2], 1.0];
+        for c in quad.corners {
+            let position = center + right_dir * (c[0] * full) + up_dir * (c[1] * full) + depth_dir * (c[2] * full);
+            mesh.vertices.push(PlanetVertex { position: position.to_array(), normal, color, texture, light });
         }
         mesh.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
-    };
-    let m = n as u8;
-    let f = n as f32;
-    // Faces avant et arrière
-    quad([at(0.0, f, 0.0), at(f, f, 0.0), at(f, 0.0, 0.0), at(0.0, 0.0, 0.0)], [(0, m), (m, m), (m, 0), (0, 0)]);
-    quad([at(f, f, 1.0), at(0.0, f, 1.0), at(0.0, 0.0, 1.0), at(f, 0.0, 1.0)], [(m, m), (0, m), (0, 0), (m, 0)]);
-    // Chants : chacun montre son texel, étiré sur l'épaisseur
-    for y in 0..n {
-        for x in 0..n {
-            if !visible(x, y) {
-                continue;
-            }
-            let (xf, yf, xu, yu) = (x as f32, y as f32, x as u8, y as u8);
-            let uv = [(xu, yu), (xu + 1, yu), (xu + 1, yu + 1), (xu, yu + 1)];
-            if !visible(x - 1, y) {
-                quad([at(xf, yf + 1.0, 1.0), at(xf, yf + 1.0, 0.0), at(xf, yf, 0.0), at(xf, yf, 1.0)], uv);
-            }
-            if !visible(x + 1, y) {
-                quad([at(xf + 1.0, yf + 1.0, 0.0), at(xf + 1.0, yf + 1.0, 1.0), at(xf + 1.0, yf, 1.0), at(xf + 1.0, yf, 0.0)], uv);
-            }
-            if !visible(x, y - 1) {
-                quad([at(xf, yf, 0.0), at(xf + 1.0, yf, 0.0), at(xf + 1.0, yf, 1.0), at(xf, yf, 1.0)], uv);
-            }
-            if !visible(x, y + 1) {
-                quad([at(xf, yf + 1.0, 1.0), at(xf + 1.0, yf + 1.0, 1.0), at(xf + 1.0, yf + 1.0, 0.0), at(xf, yf + 1.0, 0.0)], uv);
-            }
-        }
     }
 }
 
@@ -480,5 +461,57 @@ mod tests {
         }
         assert_eq!(drops.items().len(), MAX_ITEMS);
         assert_eq!(drops.items()[0].item, stone);
+    }
+
+    #[test]
+    fn test_all_items_have_3d_dropped_meshes_without_gray_cube_fallback() {
+        let registry = herocraft_common::items::items();
+        let flat = PlanetVertex::pack_texture(block_textures().flat_layer(), 8, 8);
+        let center = Vec3::new(0.0, 1000.0, 0.0);
+        let (ax, up) = crate::camera::tangent_frame(center.normalize());
+        let mut equipment_count = 0usize;
+        let mut icon_count = 0usize;
+        for sheet in registry.iter() {
+            let item = sheet.item();
+            let mut mesh = PlanetMesh::default();
+            push_icon(&mut mesh, center, ax, up, 1.0, item);
+            assert!(!mesh.vertices.is_empty(), "{} : maillage vide", sheet.id);
+            assert!(mesh.vertices.iter().all(|v| v.texture == flat), "{} : n'utilise pas flat_layer()", sheet.id);
+            if crate::equipment_models::model(item).is_some() {
+                equipment_count += 1;
+            } else {
+                icon_count += 1;
+            }
+        }
+        assert_eq!(equipment_count, 391, "tous les équipements ont leur modèle 3D au sol");
+        assert_eq!(icon_count, registry.len() - equipment_count);
+    }
+
+    #[test]
+    fn test_equipment_and_icon_drops_have_valid_geometry_and_lighting() {
+        let registry = herocraft_common::items::items();
+        let flat = PlanetVertex::pack_texture(block_textures().flat_layer(), 8, 8);
+        let center = Vec3::new(0.0, 1000.0, 0.0);
+        let (ax, up) = crate::camera::tangent_frame(center.normalize());
+        for (id, expected_light) in [
+            ("steelSword", 0.0),
+            ("ironPlateHelmet", 0.0),
+            ("ironPickaxe", 0.0),
+            ("ironShield", 0.0),
+            ("fibre", 0.0),
+            ("oursTotem", 0.0),
+            ("voidStone", 1.0),
+        ] {
+            let item = registry.find(id).unwrap_or_else(|| panic!("{id} introuvable"));
+            let mut mesh = PlanetMesh::default();
+            push_icon(&mut mesh, center, ax, up, 1.0, item);
+            assert!(mesh.vertices.len() > 24, "{id} doit être plus riche qu'un simple cube ({})", mesh.vertices.len());
+            assert_eq!(mesh.indices.len() % 3, 0);
+            for v in &mesh.vertices {
+                assert_eq!(v.texture, flat);
+                assert_eq!(v.light, expected_light);
+                assert!((Vec3::from_array(v.normal).length() - 1.0).abs() < 1e-4);
+            }
+        }
     }
 }

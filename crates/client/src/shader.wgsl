@@ -182,8 +182,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     // 2. Détection des types de matériaux selon la couleur du bloc/terrain
-    // Eau : bathymétrie complète (lagons azur, bleu océan moyen et fosses abyssales sombres)
-    let is_water = in.color.b > in.color.r * 1.5 && in.color.r < 0.25;
+    // Eau : bathymétrie complète (lagons azur, bleu océan moyen et fosses abyssales sombres),
+    // uniquement sur les surfaces sans texture (eau du terrain et relief océanique lointain)
+    let is_water = !textured && in.color.b > in.color.r * 1.5 && in.color.r < 0.25;
     // Neige / Glace : haute luminance et équilibre des canaux
     let is_snow = in.color.r > 0.82 && in.color.g > 0.84 && in.color.b > 0.88;
 
