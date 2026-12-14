@@ -1,12 +1,12 @@
 name: Rust
 
-# La CI vérifie le formatage, Clippy (Linux + Windows) et les tests sur `rust`,
-# sur chaque PR ciblant `rust` et à la demande depuis l'onglet Actions (« Run workflow »).
+# La CI vérifie le formatage, Clippy (Linux + Windows) et les tests sur `develop`,
+# sur chaque PR ciblant `develop` et à la demande depuis l'onglet Actions (« Run workflow »).
 on:
   push:
-    branches: [rust]
+    branches: [develop, main]
   pull_request:
-    branches: [rust]
+    branches: [develop, main]
   workflow_dispatch:
 
 concurrency:
