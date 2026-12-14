@@ -219,6 +219,10 @@ impl Server {
             Some(dir) => Fields::with_save_dir(dir),
             None => Fields::new(),
         };
+        let fires = match &config.save_dir {
+            Some(dir) => herocraft_world::Fires::with_save_dir(dir),
+            None => herocraft_world::Fires::new(),
+        };
         let clock = config.save_dir.as_ref().map(herocraft_world::SkyClock::load).unwrap_or_default();
         let mut weather = herocraft_world::WeatherModel::new(config.seed);
         weather.forced = clock.forced;
@@ -234,7 +238,7 @@ impl Server {
             edits,
             creatures,
             fields,
-            fires: herocraft_world::Fires::new(),
+            fires,
             fires_shown: false,
             pending: Vec::new(),
             players: HashMap::new(),
@@ -470,7 +474,7 @@ impl Server {
 
         // Les feux brûlent : chaque bloc consumé est un bloc changé, diffusé à tous ; les flammes
         // elles-mêmes sont envoyées quatre fois par seconde
-        for (pos, block) in self.fires.tick(dt, &self.generator, &self.edits) {
+        for (pos, block) in self.fires.tick(dt, &self.generator, &self.edits, Some((&self.weather, self.clock.time))) {
             if self.edits.set_block(&self.generator, pos, block) {
                 self.fields.observe(pos, block);
                 self.broadcast(&ServerPacket::VoxelUpdate { block: pos.into(), block_id: block.0 });
@@ -531,6 +535,9 @@ impl Server {
         }
         if let Err(e) = self.fields.save() {
             warn!("Échec de l'enregistrement des cultures : {e}");
+        }
+        if let Err(e) = self.fires.save() {
+            warn!("Échec de l'enregistrement des feux : {e}");
         }
         if let Some(dir) = &self.save_dir
             && let Err(e) = self.clock.save(dir)
@@ -726,7 +733,7 @@ impl Server {
             }
             ClientPacket::Fall { blocks } => self.fall(id, blocks),
             ClientPacket::InteractBlock { block, action } => self.interact_block(id, block.into(), action),
-            ClientPacket::Ignite { block } => self.ignite(id, block.into()),
+            ClientPacket::Ignite { block, before } => self.ignite(id, block.into(), before.map(BlockPos::from)),
             ClientPacket::HitCreature { creature_id } => self.hit_creature(id, creature_id),
             ClientPacket::TalkToVillager { creature_id } => self.talk_to_villager(id, creature_id),
             ClientPacket::FeedCreature { creature_id, item } => self.feed_creature(id, creature_id, ItemId(item)),
@@ -956,7 +963,7 @@ impl Server {
 
     /// Un joueur met le feu au bloc visé, s'il est à sa portée (hors d'une vision : ses blocs ne
     /// changent que pour lui)
-    fn ignite(&mut self, id: PlayerId, pos: BlockPos) {
+    fn ignite(&mut self, id: PlayerId, pos: BlockPos, before: Option<BlockPos>) {
         let Some(player) = self.players.get(&id) else { return };
         if !pos.is_valid() || player.vision.is_some() {
             return;
@@ -966,7 +973,7 @@ impl Server {
             center.distance(feet.as_dvec3()) <= MAX_REACH_BLOCKS * self.geometry.block_height
         });
         if in_reach {
-            self.fires.ignite(&self.generator, &self.edits, pos);
+            self.fires.ignite(&self.generator, &self.edits, pos, before);
         }
     }
 

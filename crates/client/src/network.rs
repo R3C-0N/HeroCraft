@@ -811,8 +811,8 @@ impl NetClient {
     }
 
     /// Met le feu au bloc visé (le briquet a déjà fait son tirage)
-    pub(crate) fn send_ignite(&mut self, pos: BlockPos) {
-        self.connection.send(&ClientPacket::Ignite { block: pos.into() });
+    pub(crate) fn send_ignite(&mut self, pos: BlockPos, before: Option<BlockPos>) {
+        self.connection.send(&ClientPacket::Ignite { block: pos.into(), before: before.map(Into::into) });
     }
 
     pub(crate) fn villager_card(&self, id: herocraft_common::CreatureId) -> Option<&std::sync::Arc<herocraft_common::VillagerCard>> {

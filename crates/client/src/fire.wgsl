@@ -29,18 +29,25 @@ fn vs_fire(
     @location(1) color: vec4<f32>,
     // Coin de la grille dans le monde, et taille des flammes (0 à 1)
     @location(2) origin: vec4<f32>,
-    // Une cellule le long de chaque axe du bloc (x, haut, z)
+    // Une cellule le long de chaque axe de la grille (x, haut, z). En `axis_x.w`, la hauteur des
+    // flammes selon le combustible (1 : la plus haute) ; en `axis_z.w`, 1 pour des flammes
+    // contre une paroi (le plan x = 8 de la grille)
     @location(3) axis_x: vec4<f32>,
     @location(4) axis_y: vec4<f32>,
     @location(5) axis_z: vec4<f32>,
 ) -> VertexOutput {
     let level = origin.w;
     // Un feu qui naît ou s'éteint est plus bas et un peu plus étroit, et plus sombre
-    let height = 0.25 + 0.75 * level;
+    let height = (0.25 + 0.75 * level) * axis_x.w;
     let width = 0.7 + 0.3 * level;
+    let wall = axis_z.w > 0.5;
     let l = vec3<f32>(local.xyz);
-    // Rétrécies autour de l'axe du feu, pas du coin de la grille
-    let xz = CENTER + (l.xz - CENTER) * width;
+    // Rétrécies autour de l'axe du feu, pas du coin de la grille ; contre une paroi, elles
+    // restent collées à elle
+    var xz = CENTER + (l.xz - CENTER) * width;
+    if (wall) {
+        xz.x = l.x;
+    }
     let p = origin.xyz + axis_x.xyz * xz.x + axis_y.xyz * (l.y * height) + axis_z.xyz * xz.y;
     var out: VertexOutput;
     out.clip_position = camera.view_proj * vec4<f32>(flatten_point(p).pos, 1.0);

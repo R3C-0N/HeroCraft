@@ -1126,7 +1126,7 @@ impl App {
         {
             save_terrain_edits(&self.lod_manager);
             if self.net.is_none() && self.hosted.is_none() {
-                save_solo_creatures(&self.solo_creatures, &self.solo_fields);
+                save_solo_creatures(&self.solo_creatures, &self.solo_fields, &self.solo_fires);
                 save_sky_clock(self.current_seed, &self.state, &self.client_weather);
             }
             self.ui_state.inventory.save();
@@ -1282,11 +1282,12 @@ impl App {
                 ui_state.chat.echo(&line);
                 let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
                 let feet = geometry.block_at_point(camera.player_pos.as_dvec3()).map(|p| herocraft_world::BlockPos { y: p.y - 1, ..p });
-                if let Some(target) = block_interaction.target().map(|hit| hit.block).or(feet) {
+                let aimed = block_interaction.target().map(|hit| (hit.block, hit.before));
+                if let Some((target, before)) = aimed.or(feet.map(|f| (f, None))) {
                     match net.as_mut() {
-                        Some(client) => client.send_ignite(target),
+                        Some(client) => client.send_ignite(target, before),
                         None => {
-                            solo_fires.ignite(generator, lod_manager.terrain_edits(), target);
+                            solo_fires.ignite(generator, lod_manager.terrain_edits(), target, before);
                         }
                     }
                 }

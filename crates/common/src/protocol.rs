@@ -19,22 +19,39 @@ pub struct BlockAddress {
     pub z: i32,
 }
 
+/// Directions des faces d'un bloc, dans l'ordre des bits de `FireState::faces` : +x, -x, +y
+/// (le dessus), -y, +z, -z
+pub const FIRE_FACE_DIRS: [(i32, i32, i32); 6] = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
+/// Bit de `FireState::faces` : les flammes sortent du bloc lui-même, depuis son pied (plante,
+/// feuillage)
+pub const FIRE_INSIDE: u8 = 1 << 6;
+
 /// Un feu tel que le client le dessine
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct FireState {
+    /// Le bloc d'où sortent les flammes
     pub block: BlockAddress,
-    /// Taille des flammes, de 0 (éteint) à 255
+    /// Taille des flammes, de 0 (éteint) à 255 : elles grandissent quand le feu prend, et
+    /// baissent quand il s'éteint
     pub level: u8,
-    /// Hauteur d'où partent les flammes dans le bloc, en seizièmes : 0 pour un feu au sol ou une
-    /// plante, 16 (le dessus) pour un sol qui brûle (herbe), 8 (le milieu) pour le reste
-    pub lift: u8,
+    /// Faces du bloc qui portent des flammes (bit `k` : direction `FIRE_FACE_DIRS[k]`), ou
+    /// `FIRE_INSIDE`. Sur le dessus, les flammes montent du sol ; sur un côté, elles partent de
+    /// toute la paroi et la lèchent en montant.
+    pub faces: u8,
+    /// Hauteur des flammes selon le combustible, en seizièmes de la plus haute (16 : bois,
+    /// feuillage ; l'herbe brûle bas)
+    pub size: u8,
 }
 
 /// Messages envoyés du Client vers le Serveur
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ClientPacket {
     /// Met le feu au bloc visé (briquet : le tirage de chance est déjà fait)
-    Ignite { block: BlockAddress },
+    Ignite {
+        block: BlockAddress,
+        /// La case d'air contre la face visée : un feu au sol s'y pose, collé à cette face
+        before: Option<BlockAddress>,
+    },
     /// Demande de connexion initiale avec nom du joueur et version
     Connect {
         player_name: String,

@@ -32,7 +32,7 @@ pub use cubed_sphere::*;
 pub use culture::Culture;
 pub use edits::*;
 pub use farming::{FIELDS_FILE, Fields, crop_weather_factor, tilled_block};
-pub use fires::{Fires, MAX_FIRES};
+pub use fires::{FIRES_FILE, Fires, MAX_FIRES};
 pub use generator::*;
 pub use locate::{LocatedPoint, StructureKind};
 pub use ocean_currents::*;

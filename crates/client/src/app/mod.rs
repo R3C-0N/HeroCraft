@@ -338,7 +338,7 @@ impl App {
             creature_registry,
             solo_creatures,
             solo_fields,
-            solo_fires: herocraft_world::Fires::new(),
+            solo_fires: if direct_start { solo_fires_of(current_seed) } else { herocraft_world::Fires::new() },
             fire_visual: crate::fire_render::FireVisual::new(),
             debug: crate::debug_run::DebugRun::default(),
             next_planet_seed: None,
@@ -440,7 +440,7 @@ impl App {
             return;
         }
         if self.net.is_none() && self.hosted.is_none() {
-            save_solo_creatures(&self.solo_creatures, &self.solo_fields);
+            save_solo_creatures(&self.solo_creatures, &self.solo_fields, &self.solo_fires);
             save_sky_clock(self.current_seed, &self.state, &self.client_weather);
         }
         if let Some(client) = self.net.as_mut() {
@@ -454,7 +454,7 @@ impl App {
     /// Met à jour la sauvegarde du monde solo : blocs, créatures et plantes, horloge du ciel
     fn save_solo_world(&mut self) {
         save_terrain_edits(&self.lod_manager);
-        save_solo_creatures(&self.solo_creatures, &self.solo_fields);
+        save_solo_creatures(&self.solo_creatures, &self.solo_fields, &self.solo_fires);
         save_sky_clock(self.current_seed, &self.state, &self.client_weather);
     }
 }

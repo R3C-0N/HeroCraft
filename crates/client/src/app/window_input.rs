@@ -171,13 +171,13 @@ impl App {
             });
             if let Some(chance) = lighter {
                 audio.block_hit(audio::synth::Material::Stone, &ui_state.audio_settings);
-                if let Some(target) = block_interaction.target().map(|hit| hit.block)
+                if let Some((target, before)) = block_interaction.target().map(|hit| (hit.block, hit.before))
                     && strike_succeeds(chance)
                 {
                     match net.as_mut() {
-                        Some(client) => client.send_ignite(target),
+                        Some(client) => client.send_ignite(target, before),
                         None => {
-                            solo_fires.ignite(generator, lod_manager.terrain_edits(), target);
+                            solo_fires.ignite(generator, lod_manager.terrain_edits(), target, before);
                         }
                     }
                 }

@@ -116,7 +116,7 @@ impl App {
                 if *creatures_seed != *current_seed {
                     *solo_creatures = solo_creature_world(camera.base_radius as f64, *current_seed, creature_registry);
                     *solo_fields = solo_fields_of(*current_seed);
-                    *solo_fires = herocraft_world::Fires::new();
+                    *solo_fires = solo_fires_of(*current_seed);
                     *creatures_seed = *current_seed;
                 }
                 if !ui_state.is_settings_open && creature_mode != benchmark::CreatureMode::Off {
@@ -143,7 +143,12 @@ impl App {
                     }
                     // Les feux brûlent et gagnent leurs voisins ; les blocs consumés changent
                     let start = Instant::now();
-                    let burnt = solo_fires.tick(dt, generator, lod_manager.terrain_edits());
+                    let burnt = solo_fires.tick(
+                        dt,
+                        generator,
+                        lod_manager.terrain_edits(),
+                        Some((&client_weather.model, state.simulated_time as f64)),
+                    );
                     debug.fire_sim += start.elapsed();
                     // Remaillés en tâche de fond, une fois par colonne : un grand feu en consume
                     // des dizaines par image
