@@ -8,5 +8,6 @@
   "sound": "wood",
   "recipes": [
     {"ingredients": {"plank": 4, "rope": 2}}
-  ]
+  ],
+  "burn": {"seconds": 20, "becomes": null}
 }

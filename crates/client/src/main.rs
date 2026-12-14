@@ -32,9 +32,11 @@ mod cinematic;
 mod collision;
 mod creature_render;
 mod creatures;
+mod debug_run;
 mod dropped_items;
 mod effects;
 mod equipment_models;
+mod fire_render;
 mod first_person_body;
 mod first_person_sway;
 mod gestures;
@@ -908,9 +910,17 @@ fn solo_fields_of(seed: u64) -> herocraft_world::Fields {
     herocraft_world::Fields::with_save_dir(solo_save_dir(seed))
 }
 
+/// Feux d'un monde solo, repris de sa sauvegarde
+fn solo_fires_of(seed: u64) -> herocraft_world::Fires {
+    herocraft_world::Fires::with_save_dir(solo_save_dir(seed))
+}
+
 /// Enregistre la population de créatures du monde solo (bêtes tuées comprises, qui ne reviennent
-/// pas) et les plantes qui y poussent
-fn save_solo_creatures(creatures: &herocraft_world::CreatureWorld, fields: &herocraft_world::Fields) {
+/// pas), les plantes qui y poussent et les feux qui y brûlent
+fn save_solo_creatures(creatures: &herocraft_world::CreatureWorld, fields: &herocraft_world::Fields, fires: &herocraft_world::Fires) {
+    if let Err(e) = fires.save() {
+        log::warn!("Échec de l'enregistrement des feux : {}", e);
+    }
     if let Err(e) = creatures.save() {
         log::warn!("Échec de l'enregistrement des créatures : {}", e);
     }

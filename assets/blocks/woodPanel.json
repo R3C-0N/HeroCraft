@@ -8,5 +8,6 @@
   "sound": "wood",
   "recipes": [
     {"station": "workbench", "ingredients": {"plank": 2}, "count": 2}
-  ]
+  ],
+  "burn": {"seconds": 20, "becomes": null}
 }

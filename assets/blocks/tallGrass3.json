@@ -14,5 +14,6 @@
   "loot": [
     {"item": "fibre", "count": [1, 2], "chance": 0.6},
     {"item": "grainesBle", "chance": 0.06}
-  ]
+  ],
+  "burn": {"seconds": 2.5, "becomes": null}
 }

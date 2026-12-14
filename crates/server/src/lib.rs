@@ -32,6 +32,8 @@ use log::{info, warn};
 pub const TICK_RATE: u32 = 60;
 /// Les positions des joueurs sont diffusées tous les N ticks (30 fois par seconde)
 const STATE_BROADCAST_TICKS: u64 = 2;
+/// Ticks entre deux envois des feux en cours
+const FIRES_BROADCAST_TICKS: u64 = 15;
 /// Les positions des créatures sont diffusées tous les N ticks (10 fois par seconde : elles vont
 /// au pas, le client interpole entre deux positions)
 const CREATURE_BROADCAST_TICKS: u64 = 6;
@@ -157,6 +159,10 @@ pub struct Server {
     creatures: CreatureWorld,
     /// Plantes semées par les joueurs, qui poussent
     fields: Fields,
+    /// Feux en cours (briquets, et les flammes qui gagnent leurs voisins)
+    fires: herocraft_world::Fires,
+    /// Il y avait des feux au dernier envoi : il faut dire aux clients qu'il n'y en a plus
+    fires_shown: bool,
     /// Horloge du ciel (heure, saison) et temps imposé, enregistrés avec le monde
     clock: herocraft_world::SkyClock,
     weather: herocraft_world::WeatherModel,
@@ -213,6 +219,10 @@ impl Server {
             Some(dir) => Fields::with_save_dir(dir),
             None => Fields::new(),
         };
+        let fires = match &config.save_dir {
+            Some(dir) => herocraft_world::Fires::with_save_dir(dir),
+            None => herocraft_world::Fires::new(),
+        };
         let clock = config.save_dir.as_ref().map(herocraft_world::SkyClock::load).unwrap_or_default();
         let mut weather = herocraft_world::WeatherModel::new(config.seed);
         weather.forced = clock.forced;
@@ -228,6 +238,8 @@ impl Server {
             edits,
             creatures,
             fields,
+            fires,
+            fires_shown: false,
             pending: Vec::new(),
             players: HashMap::new(),
             last_positions: HashMap::new(),
@@ -460,6 +472,19 @@ impl Server {
             }
         }
 
+        // Les feux brûlent : chaque bloc consumé est un bloc changé, diffusé à tous ; les flammes
+        // elles-mêmes sont envoyées quatre fois par seconde
+        for (pos, block) in self.fires.tick(dt, &self.generator, &self.edits, Some((&self.weather, self.clock.time))) {
+            if self.edits.set_block(&self.generator, pos, block) {
+                self.fields.observe(pos, block);
+                self.broadcast(&ServerPacket::VoxelUpdate { block: pos.into(), block_id: block.0 });
+            }
+        }
+        if self.tick_counter.is_multiple_of(FIRES_BROADCAST_TICKS) && (self.fires_shown || !self.fires.is_empty()) {
+            self.fires_shown = !self.fires.is_empty();
+            self.broadcast(&ServerPacket::Fires(self.fires.states()));
+        }
+
         // Les plantes semées poussent : chaque stade est un bloc changé, diffusé à tous
         for (pos, block) in self.fields.tick_in_weather(dt, &self.generator, &self.edits, &self.weather, self.clock.time) {
             if self.edits.set_block(&self.generator, pos, block) {
@@ -510,6 +535,9 @@ impl Server {
         }
         if let Err(e) = self.fields.save() {
             warn!("Échec de l'enregistrement des cultures : {e}");
+        }
+        if let Err(e) = self.fires.save() {
+            warn!("Échec de l'enregistrement des feux : {e}");
         }
         if let Some(dir) = &self.save_dir
             && let Err(e) = self.clock.save(dir)
@@ -705,6 +733,7 @@ impl Server {
             }
             ClientPacket::Fall { blocks } => self.fall(id, blocks),
             ClientPacket::InteractBlock { block, action } => self.interact_block(id, block.into(), action),
+            ClientPacket::Ignite { block, before } => self.ignite(id, block.into(), before.map(BlockPos::from)),
             ClientPacket::HitCreature { creature_id } => self.hit_creature(id, creature_id),
             ClientPacket::TalkToVillager { creature_id } => self.talk_to_villager(id, creature_id),
             ClientPacket::FeedCreature { creature_id, item } => self.feed_creature(id, creature_id, ItemId(item)),
@@ -929,6 +958,22 @@ impl Server {
             let name = player.name.clone();
             info!("{name} a été tué par : {cause}.");
             self.broadcast(&ServerPacket::ChatMessage { sender: String::new(), message: format!("{name} a été tué par : {cause}") });
+        }
+    }
+
+    /// Un joueur met le feu au bloc visé, s'il est à sa portée (hors d'une vision : ses blocs ne
+    /// changent que pour lui)
+    fn ignite(&mut self, id: PlayerId, pos: BlockPos, before: Option<BlockPos>) {
+        let Some(player) = self.players.get(&id) else { return };
+        if !pos.is_valid() || player.vision.is_some() {
+            return;
+        }
+        let in_reach = player.position.is_some_and(|feet| {
+            let center = self.geometry.corner(pos.face, pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
+            center.distance(feet.as_dvec3()) <= MAX_REACH_BLOCKS * self.geometry.block_height
+        });
+        if in_reach {
+            self.fires.ignite(&self.generator, &self.edits, pos, before);
         }
     }
 

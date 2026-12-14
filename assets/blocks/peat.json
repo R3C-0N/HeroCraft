@@ -5,5 +5,6 @@
   "hardness": 9,
   "color": {"side": "#79624b"},
   "textures": {"side": "textures/Peat.png"},
-  "sound": "dirt"
+  "sound": "dirt",
+  "burn": {"seconds": 30, "becomes": "ash"}
 }

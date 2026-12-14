@@ -59,6 +59,12 @@ pub(crate) struct App {
     solo_creatures: herocraft_world::CreatureWorld,
     /// Plantes semées de la partie solo, qui poussent ici (en ligne, sur le serveur)
     solo_fields: herocraft_world::Fields,
+    /// Feux de la partie solo (en ligne, le serveur s'en charge)
+    solo_fires: herocraft_world::Fires,
+    /// Flammes des feux : variantes simulées et copies à dessiner
+    fire_visual: crate::fire_render::FireVisual,
+    /// Essais en jeu (`/debug`)
+    debug: crate::debug_run::DebugRun,
     /// Graine demandée par `/planet <graine>` pour la prochaine planète
     next_planet_seed: Option<u64>,
     /// Planète où vivent `solo_creatures` et `solo_fields`
@@ -332,6 +338,9 @@ impl App {
             creature_registry,
             solo_creatures,
             solo_fields,
+            solo_fires: if direct_start { solo_fires_of(current_seed) } else { herocraft_world::Fires::new() },
+            fire_visual: crate::fire_render::FireVisual::new(),
+            debug: crate::debug_run::DebugRun::default(),
             next_planet_seed: None,
             creatures_seed: current_seed,
             creature_animator: creatures::CreatureAnimator::default(),
@@ -431,7 +440,7 @@ impl App {
             return;
         }
         if self.net.is_none() && self.hosted.is_none() {
-            save_solo_creatures(&self.solo_creatures, &self.solo_fields);
+            save_solo_creatures(&self.solo_creatures, &self.solo_fields, &self.solo_fires);
             save_sky_clock(self.current_seed, &self.state, &self.client_weather);
         }
         if let Some(client) = self.net.as_mut() {
@@ -445,7 +454,7 @@ impl App {
     /// Met à jour la sauvegarde du monde solo : blocs, créatures et plantes, horloge du ciel
     fn save_solo_world(&mut self) {
         save_terrain_edits(&self.lod_manager);
-        save_solo_creatures(&self.solo_creatures, &self.solo_fields);
+        save_solo_creatures(&self.solo_creatures, &self.solo_fields, &self.solo_fires);
         save_sky_clock(self.current_seed, &self.state, &self.client_weather);
     }
 }

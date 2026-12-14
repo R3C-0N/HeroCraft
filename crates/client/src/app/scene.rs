@@ -57,10 +57,29 @@ impl App {
         self.update_skill_effects(anim_dt, block, hero_anchors);
         self.update_void_sites_and_tutorial(anim_dt, block);
         self.state.update_effects(&self.effect_quads);
+        self.update_fires(dt);
         self.state.set_creature_frame(&frame);
         let creature_vertices = frame.vertices.len() + frame.skinned_vertices as usize;
         self.probe.section("créatures : animation et maillage", section);
         (terrain_edited, creature_vertices)
+    }
+
+    /// Les flammes des feux proches : ceux de la partie solo, ou ceux que montre le serveur
+    fn update_fires(&mut self, dt: f32) {
+        let fires = match self.net.as_ref() {
+            Some(client) => client.fires().to_vec(),
+            None => self.solo_fires.states(),
+        };
+        let geometry = herocraft_world::BlockGeometry::new(self.camera.base_radius as f64);
+        // Champ de vision pour ne pas envoyer les feux hors de l'écran (pas en vue satellite, où
+        // la planète est aplatie par le shader)
+        let view_proj =
+            (self.camera.view_mode() != crate::camera::CameraViewMode::SatelliteOrbit).then(|| self.camera.build_view_projection_matrix());
+        let start = Instant::now();
+        self.fire_visual.update(dt, &fires, &geometry, self.camera.eye_position(), view_proj);
+        self.debug.fire_visual += start.elapsed();
+        self.fire_visual.add_lights(&mut self.state.spell_lights);
+        self.state.update_fires(&mut self.fire_visual);
     }
 
     /// Les créatures de l'image : reçues du serveur en ligne ; en solo, simulées ici (plantes
@@ -75,6 +94,8 @@ impl App {
             current_seed,
             solo_creatures,
             solo_fields,
+            solo_fires,
+            debug,
             camera,
             ui_state,
             state,
@@ -95,6 +116,7 @@ impl App {
                 if *creatures_seed != *current_seed {
                     *solo_creatures = solo_creature_world(camera.base_radius as f64, *current_seed, creature_registry);
                     *solo_fields = solo_fields_of(*current_seed);
+                    *solo_fires = solo_fires_of(*current_seed);
                     *creatures_seed = *current_seed;
                 }
                 if !ui_state.is_settings_open && creature_mode != benchmark::CreatureMode::Off {
@@ -117,6 +139,24 @@ impl App {
                         state.simulated_time as f64,
                     ) {
                         terrain_edited |= lod_manager.set_block(generator, pos, block);
+                        block_interaction.invalidate();
+                    }
+                    // Les feux brûlent et gagnent leurs voisins ; les blocs consumés changent
+                    let start = Instant::now();
+                    let burnt = solo_fires.tick(
+                        dt,
+                        generator,
+                        lod_manager.terrain_edits(),
+                        Some((&client_weather.model, state.simulated_time as f64)),
+                    );
+                    debug.fire_sim += start.elapsed();
+                    // Remaillés en tâche de fond, une fois par colonne : un grand feu en consume
+                    // des dizaines par image
+                    if !burnt.is_empty() {
+                        for (pos, block) in lod_manager.set_blocks_later(generator, burnt) {
+                            terrain_edited = true;
+                            solo_fields.observe(pos, block);
+                        }
                         block_interaction.invalidate();
                     }
                     // Morsures et charges des bêtes agressives

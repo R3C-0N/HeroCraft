@@ -8,5 +8,6 @@
   "shape": "panneau",
   "rotation": "horizontal",
   "opaque": false,
-  "climbable": true
+  "climbable": true,
+  "burn": {"seconds": 20, "becomes": null}
 }
