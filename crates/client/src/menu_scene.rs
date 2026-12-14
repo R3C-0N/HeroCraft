@@ -4,7 +4,7 @@
 
 use glam::{Vec3, vec3};
 use herocraft_common::hero::{Appearance, Legend};
-use herocraft_common::{BlockId, ItemId, PlayerClass, blocks, tangent_frame};
+use herocraft_common::{BlockId, PlayerClass, blocks, items, tangent_frame};
 use herocraft_meshing::diorama_mesh::VoxelDiorama;
 use herocraft_world::BlockGeometry;
 
@@ -13,6 +13,7 @@ use crate::creatures::CreatureFrame;
 use crate::effects::{EffectQuad, KIND_SPRITE};
 use crate::equipment_models::{Outfit, Shown, push_outfit};
 use crate::hero_model::{Bone, FigureCache, FigurePose, HERO_TEXTURE, push_figure_skinned, push_hero_posed, world_placement};
+use crate::menu_props::{self, Props};
 use crate::renderer::State;
 use crate::saves::SoloWorldInfo;
 use crate::ui::{MenuPage, OptionsTab};
@@ -24,8 +25,9 @@ const DIO_SY: usize = 26;
 const DIO_SZ: usize = 48;
 const GROUND_Y: i32 = 4;
 
-/// Temps du ciel au pôle Nord : nuit de pleine lune face à `+X` (523,6 s) ou fin d'après-midi dorée
-const NIGHT_FULL_MOON_TIME: f32 = 523.6;
+/// Temps du ciel au pôle Nord : nuit de pleine lune, la Lune basse à gauche du titre (442 s), ou
+/// fin d'après-midi dorée
+const NIGHT_FULL_MOON_TIME: f32 = 442.0;
 const GOLDEN_HOUR_TIME: f32 = 915.0;
 
 /// Indices des textures de particules dans `crate::effects::TEXTURES`
@@ -61,8 +63,6 @@ struct DioramaAnchors {
 struct CachedHero {
     seed: Option<u64>,
     appearance: Appearance,
-    worn: Vec<ItemId>,
-    held: Option<ItemId>,
 }
 
 /// État de la scène préconstruite des menus, réutilisé entre `Accueil`, `Solo`, `Multijoueur` et `Options`
@@ -74,6 +74,8 @@ pub(crate) struct MenuScene {
     smooth_target: Option<Vec3>,
     smooth_fov: Option<f32>,
     smooth_sky_time: f32,
+    /// Où le héros tient sa Pierre du Néant (monde), mis à jour à chaque image
+    crystal: Option<Vec3>,
 }
 
 impl Default for MenuScene {
@@ -86,6 +88,7 @@ impl Default for MenuScene {
             smooth_target: None,
             smooth_fov: None,
             smooth_sky_time: NIGHT_FULL_MOON_TIME,
+            crystal: None,
         }
     }
 }
@@ -162,6 +165,13 @@ impl MenuScene {
         Some((view, anchors.hero_seat, self.smooth_sky_time, lights))
     }
 
+    /// 1 en pleine nuit, 0 à l'heure dorée des onglets graphiques
+    pub(crate) fn night_weight(&self) -> f32 {
+        let span = (GOLDEN_HOUR_TIME - NIGHT_FULL_MOON_TIME).abs();
+        let from_night = ((self.smooth_sky_time - NIGHT_FULL_MOON_TIME + 600.0).rem_euclid(1200.0) - 600.0).abs();
+        (1.0 - from_night / span).clamp(0.0, 1.0)
+    }
+
     fn dynamic_lights(&self, anchors: &DioramaAnchors) -> [[f32; 4]; 8] {
         let t = self.clock;
         let flicker = 0.88 + 0.09 * (t * 7.3).sin() + 0.06 * (t * 13.7 + 1.1).sin();
@@ -185,11 +195,11 @@ impl MenuScene {
         lights[4] = [glow.x, glow.y, glow.z, 5.2 * b];
         lights[5] = [0.16 * glow_pulse, 0.62 * glow_pulse, 0.85 * glow_pulse, 0.0];
 
-        // 3 : Lueur violette de la Pierre du Néant (écran Solo)
-        let void_pos = anchors.void_stone.center + Vec3::Y * (0.4 * b);
+        // 3 : Lueur violette de la Pierre du Néant que tient le héros
+        let void_pos = self.crystal.unwrap_or(anchors.void_stone.center + Vec3::Y * (0.4 * b));
         let void_pulse = 0.88 + 0.12 * (t * 2.7).cos();
-        lights[6] = [void_pos.x, void_pos.y, void_pos.z, 6.8 * b];
-        lights[7] = [0.58 * void_pulse, 0.28 * void_pulse, 1.05 * void_pulse, 0.0];
+        lights[6] = [void_pos.x, void_pos.y, void_pos.z, 2.2 * b];
+        lights[7] = [0.42 * void_pulse, 0.18 * void_pulse, 0.85 * void_pulse, 0.0];
         lights
     }
 
@@ -202,7 +212,10 @@ impl MenuScene {
         let hero = self.hero_for_worlds(worlds).clone();
         state.set_hero_sheet(&hero.appearance);
 
-        let outfit = Outfit::new(hero.worn.iter().copied(), hero.held);
+        // Toujours en armure de plates (sans casque : on voit ses cheveux), la Pierre du Néant
+        // à la main
+        let armour = ["steelPlateChestplate", "steelPlateLeggings", "steelPlateBoots"];
+        let outfit = Outfit::new(armour.into_iter().filter_map(|id| items().find(id)), None);
         let cover = outfit.cover();
         let figure = hero_figure.get_covered(&hero.appearance, cover);
         let mut pose = seated_pose(figure, self.clock);
@@ -216,6 +229,32 @@ impl MenuScene {
         }
         let place = world_placement(&hero.appearance, figure, hero_seat, hero_yaw, &pose, block);
         push_outfit(&mut frame, &hero.appearance, figure, &pose, &outfit, Shown::All, &place);
+
+        let frames = figure.bone_frames(&pose);
+        let at = |bone: Bone, offset: Vec3| place(frames[bone.index()].apply(figure.pivot(bone) + offset));
+        let start = frame.indices.len() as u32;
+        // Cape rouge tombant des épaules dans le dos, puis sur la bûche derrière le héros
+        let torso = frames[Bone::Torso.index()];
+        let cape = |x: f32, y: f32, z: f32| place(torso.apply(vec3(x, y, z)));
+        let (top_r, top_l) = (cape(-6.6, 24.2, -3.3), cape(6.6, 24.2, -3.3));
+        let (mid_r, mid_l) = (cape(-7.2, 13.6, -4.2), cape(7.2, 13.6, -4.2));
+        let up = hero_seat.normalize_or(Vec3::Y);
+        let (e, n) = tangent_frame(up);
+        let behind = -(n * hero_yaw.cos() + e * hero_yaw.sin());
+        let drape = |p: Vec3| p + behind * (0.3 * block) - up * (0.32 * block);
+        let (bot_r, bot_l) = (drape(mid_r), drape(mid_l));
+        push_color_quad(&mut frame, [top_l, top_r, mid_r, mid_l], [0.36, 0.045, 0.045, 1.0], 0.0);
+        push_color_quad(&mut frame, [mid_l, mid_r, bot_r, bot_l], [0.30, 0.035, 0.035, 1.0], 0.0);
+        // La Pierre du Néant dans la main droite
+        let hand = at(Bone::RightHand, vec3(-0.5, -2.6, 0.0));
+        // Dressée sur la paume
+        let s = 0.25 * block;
+        let axis = up;
+        push_crystal(&mut frame, hand + axis * (s * 0.55), axis * s, s * 0.42, [0.62, 0.28, 1.0, 1.0]);
+        if frame.indices.len() as u32 > start {
+            frame.draws.push((None, start..frame.indices.len() as u32));
+        }
+        self.crystal = Some(hand + axis * (s * 0.7));
         frame
     }
 
@@ -223,12 +262,7 @@ impl MenuScene {
         let seed = worlds.first().map(|w| w.seed);
         let stale = self.cached_hero.as_ref().is_none_or(|c| c.seed != seed);
         if stale {
-            let loaded = seed.map(load_hero_from_save).unwrap_or_else(|| CachedHero {
-                seed: None,
-                appearance: default_campfire_hero(),
-                worn: Vec::new(),
-                held: None,
-            });
+            let loaded = seed.map(load_hero_from_save).unwrap_or_else(|| CachedHero { seed: None, appearance: default_campfire_hero() });
             self.cached_hero = Some(loaded);
         }
         self.cached_hero.as_ref().unwrap()
@@ -243,27 +277,31 @@ impl MenuScene {
         let t = self.clock;
         let b = anchors.block;
 
-        push_campfire_fx(anchors.campfire, b, t, eye, 1.0, out);
+        push_campfire_fx(anchors.campfire, b, t, eye, 1.35, out);
         for (idx, &pos) in anchors.companion_fires.iter().enumerate() {
             push_campfire_fx(pos, b, t + idx as f32 * 1.9, eye, 0.72, out);
         }
         push_fireflies(anchors.campfire, b, t, eye, out);
         push_site_quads(&anchors.void_stone, 1, t, eye, b, out);
+        push_mushroom_glow(anchors.glowbells, b, t, eye, out);
+        if let Some(c) = self.crystal {
+            push_crystal_glow(c, b, t, eye, out);
+        }
     }
 }
 
 fn preset_for(page: MenuPage, tab: OptionsTab) -> CameraPreset {
     match page {
         MenuPage::Main => CameraPreset {
-            eye_local: vec3(12.2, 7.45, 24.8),
-            target_local: vec3(27.5, 7.65, 24.2),
-            fov_deg: 52.0,
+            eye_local: vec3(11.0, 7.0, 24.8),
+            target_local: vec3(26.0, 8.05, 24.5),
+            fov_deg: 60.0,
             sky_time: NIGHT_FULL_MOON_TIME,
             parallax: 0.32,
         },
         MenuPage::Singleplayer => CameraPreset {
-            eye_local: vec3(17.8, 8.2, 18.2),
-            target_local: vec3(25.2, 7.6, 15.2),
+            eye_local: vec3(19.8, 8.2, 11.4),
+            target_local: vec3(25.2, 7.6, 5.4),
             fov_deg: 48.0,
             sky_time: NIGHT_FULL_MOON_TIME,
             parallax: 0.20,
@@ -323,8 +361,7 @@ fn default_campfire_hero() -> Appearance {
 fn load_hero_from_save(seed: u64) -> CachedHero {
     let legend = crate::load_legend(&crate::legend_file(seed, false))
         .unwrap_or_else(|| Legend { appearance: default_campfire_hero(), class: PlayerClass::Adventurer });
-    let inv = crate::inventory::Inventory::load_or_default(crate::inventory_file(seed, false));
-    CachedHero { seed: Some(seed), appearance: legend.appearance, worn: inv.worn(), held: inv.selected_item() }
+    CachedHero { seed: Some(seed), appearance: legend.appearance }
 }
 
 /// Posture assise naturelle sur la bûche : hanches abaissées au niveau du tronc, genoux pliés vers
@@ -342,9 +379,10 @@ fn seated_pose(figure: &crate::hero_model::Figure, time: f32) -> FigurePose {
         pose.bone_mut(leg).rotation = leg.rotation_from_degrees([82.0, 0.0, 3.0]);
         pose.bone_mut(shin).rotation = shin.rotation_from_degrees([82.0, 0.0, 0.0]);
     }
-    pose.bone_mut(Bone::RightArm).rotation = Bone::RightArm.rotation_from_degrees([34.0 + breathe * 0.5, 0.0, 5.0]);
+    // Le bras droit écarté du corps, la Pierre du Néant levée dans la main
+    pose.bone_mut(Bone::RightArm).rotation = Bone::RightArm.rotation_from_degrees([10.0 + breathe * 0.5, 0.0, 46.0]);
     pose.bone_mut(Bone::LeftArm).rotation = Bone::LeftArm.rotation_from_degrees([30.0 + breathe * 0.5, 0.0, 5.0]);
-    pose.bone_mut(Bone::RightForearm).rotation = Bone::RightForearm.rotation_from_degrees([32.0, 0.0, 0.0]);
+    pose.bone_mut(Bone::RightForearm).rotation = Bone::RightForearm.rotation_from_degrees([18.0, 0.0, 0.0]);
     pose.bone_mut(Bone::LeftForearm).rotation = Bone::LeftForearm.rotation_from_degrees([26.0, 0.0, 0.0]);
     pose
 }
@@ -352,24 +390,15 @@ fn seated_pose(figure: &crate::hero_model::Figure, time: f32) -> FigurePose {
 #[derive(Clone, Copy)]
 struct MenuBlocks {
     pine_log: BlockId,
-    oak_log: BlockId,
     dark_leaf: BlockId,
     green_leaf: BlockId,
-    plank: BlockId,
-    plank_stairs: BlockId,
-    wood_panel: BlockId,
-    cobble_slab: BlockId,
-    cobble: BlockId,
     hard_stone_cut: BlockId,
     basalt: BlockId,
-    lantern: BlockId,
     void_rock: BlockId,
     void_stone: BlockId,
     tall_grass: [BlockId; 3],
     red_shroom: BlockId,
     brown_shroom: BlockId,
-    glowbell: BlockId,
-    glowbell_bloom: BlockId,
     red_flower: BlockId,
 }
 
@@ -379,24 +408,15 @@ impl MenuBlocks {
         let find = |id: &str, fallback: BlockId| reg.find(id).unwrap_or(fallback);
         Self {
             pine_log: find("pineTrunk", BlockId::WOOD),
-            oak_log: find("oakTrunk", BlockId::WOOD),
             dark_leaf: find("darkLeaf", BlockId::LEAVES),
             green_leaf: find("greenLeaf", BlockId::LEAVES),
-            plank: find("plank", BlockId::WOOD),
-            plank_stairs: find("plankStairs", BlockId::WOOD),
-            wood_panel: find("woodPanel", BlockId::WOOD),
-            cobble_slab: find("cobbleStoneSlab", BlockId::STONE),
-            cobble: find("cobbleStone", BlockId::STONE),
             hard_stone_cut: find("hardStoneCut", BlockId::STONE),
             basalt: find("basalt", BlockId::STONE),
-            lantern: find("lanterne", BlockId::GOLD_ORE),
             void_rock: find("voidRock", BlockId::OBSIDIAN),
             void_stone: find("voidStonePlaced", BlockId::CRYSTAL),
             tall_grass: [find("tallGrass1", BlockId::AIR), find("tallGrass2", BlockId::AIR), find("tallGrass3", BlockId::AIR)],
             red_shroom: find("redShroom", BlockId::AIR),
             brown_shroom: find("brownShroom", BlockId::AIR),
-            glowbell: find("glowbell", BlockId::AIR),
-            glowbell_bloom: find("glowbellBloom", BlockId::AIR),
             red_flower: find("redFlower", BlockId::AIR),
         }
     }
@@ -430,56 +450,36 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
 
             let tone = 0.86 + ((h & 31) as f32 / 31.0) * 0.24;
             let moss = if (x - 21).pow(2) + (z - 21).pow(2) <= 22 { 1.08 } else { 0.96 };
-            dio.set_ground_tint(x, z, [0.16 * tone * moss, 0.29 * tone * moss, 0.14 * tone, 1.0]);
+            dio.set_ground_tint(x, z, [0.10 * tone * moss, 0.17 * tone * moss, 0.08 * tone, 1.0]);
         }
     }
 
-    // 2. Feu de camp principal (centre-gauche devant la caméra)
-    let (fx, fz) = (21, 21);
-    for (dx, dz) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-        dio.set(fx + dx, GROUND_Y + 1, fz + dz, blk.cobble_slab);
-    }
-    for (dx, dz) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] {
-        if hash2(fx + dx, fz + dz).is_multiple_of(3) {
-            dio.set(fx + dx, GROUND_Y + 1, fz + dz, blk.cobble_slab);
-        }
-    }
-    dio.set(fx, GROUND_Y, fz, blk.cobble);
-    dio.set(fx, GROUND_Y + 1, fz, blk.oak_log);
-    dio.add_light(fx, GROUND_Y + 2, fz, 15);
-    let campfire = dio.local_to_world(vec3(fx as f32 + 0.5, (GROUND_Y + 1) as f32 + 0.65, fz as f32 + 0.5), base_radius, GROUND_Y, b);
+    // 2. Feu de camp principal, devant le héros
+    let ground = (GROUND_Y + 1) as f32;
+    let fire_local = vec3(20.0, ground, 23.0);
+    let (fx, fz) = (fire_local.x as i32, fire_local.z as i32);
+    dio.add_light(fx, GROUND_Y + 1, fz, 15);
+    let campfire = dio.local_to_world(fire_local + Vec3::Y * 0.1, base_radius, GROUND_Y, b);
 
-    // 3. Bûche pour le héros assis (à gauche du feu)
-    for lx in 18..=20 {
-        dio.set(lx, GROUND_Y + 1, 18, blk.oak_log);
-    }
-    let seat_local = vec3(19.5, (GROUND_Y + 2) as f32 + 0.05, 18.5);
+    // 3. Bûche du héros, couchée en travers, et le héros assis dos à la caméra
+    let seat_local = vec3(16.6, ground + 0.62, 21.8);
     let hero_seat = dio.local_to_world(seat_local, base_radius, GROUND_Y, b);
-    let to_fire = vec3(campfire.x - hero_seat.x, 0.0, campfire.z - hero_seat.z).normalize_or(Vec3::Z);
+    // Tourné vers le feu, mais dans l'axe de la caméra d'accueil : on le voit bien de dos
+    let main_eye = local_to_world(preset_for(MenuPage::Main, OptionsTab::Display).eye_local, base_radius, b);
+    let to_fire = vec3(campfire.x - main_eye.x, 0.0, campfire.z - main_eye.z).normalize_or(Vec3::Z);
     let (east, north) = tangent_frame(hero_seat.normalize_or(Vec3::Y));
     let hero_yaw = to_fire.dot(east).atan2(to_fire.dot(north));
 
-    // 4. Campement à l'extrême gauche : tente en bois, caisse de provisions, lanterne
-    dio.fill_box(19, GROUND_Y + 1, 12, 23, GROUND_Y + 1, 15, blk.plank);
-    for tx in 19..=23 {
-        dio.set(tx, GROUND_Y + 2, 12, blk.plank_stairs);
-        dio.set(tx, GROUND_Y + 2, 15, blk.plank_stairs);
-        dio.set(tx, GROUND_Y + 3, 13, blk.plank);
-        dio.set(tx, GROUND_Y + 3, 14, blk.plank);
-    }
-    for py in GROUND_Y + 1..=GROUND_Y + 3 {
-        dio.set(19, py, 13, blk.pine_log);
-        dio.set(23, py, 13, blk.pine_log);
-    }
-    dio.set(20, GROUND_Y + 1, 16, blk.wood_panel);
-    dio.set(22, GROUND_Y + 1, 16, blk.lantern);
-    let tent_lantern = dio.local_to_world(vec3(22.5, (GROUND_Y + 1) as f32 + 0.6, 16.5), base_radius, GROUND_Y, b);
+    // 4. Tente à gauche, ouverte vers le feu, et sa lanterne
+    let tent_center = vec3(18.4, ground, 17.6);
+    let lantern_local = vec3(17.2, ground, 19.3);
+    let tent_lantern = dio.local_to_world(lantern_local + Vec3::Y * 0.2, base_radius, GROUND_Y, b);
 
-    // 5. Autel de Pierre du Néant (écran 02 · Solo) à gauche un peu en retrait
-    dio.fill_box(23, GROUND_Y + 1, 11, 27, GROUND_Y + 1, 14, blk.void_rock);
-    dio.fill_box(24, GROUND_Y + 2, 12, 26, GROUND_Y + 2, 13, blk.basalt);
-    dio.set(25, GROUND_Y + 3, 12, blk.hard_stone_cut);
-    let (vx, vy, vz) = (25, GROUND_Y + 4, 12);
+    // 5. Autel de Pierre du Néant (écran 02 · Solo) à gauche, en retrait derrière la tente
+    dio.fill_box(23, GROUND_Y + 1, 4, 27, GROUND_Y + 1, 7, blk.void_rock);
+    dio.fill_box(24, GROUND_Y + 2, 5, 26, GROUND_Y + 2, 6, blk.basalt);
+    dio.set(25, GROUND_Y + 3, 5, blk.hard_stone_cut);
+    let (vx, vy, vz) = (25, GROUND_Y + 4, 5);
     dio.set(vx, vy, vz, blk.void_stone);
     dio.add_light(vx, vy + 1, vz, 11);
     let void_stone = StoneSite {
@@ -488,16 +488,11 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     };
 
     // 6. Feux de camp lointains dans les bois (visibles sur 03 · Multijoueur)
-    let companion_coords = [(31, 19), (33, 28)];
+    let companion_locals = [vec3(31.5, ground, 19.5), vec3(33.5, ground, 28.5)];
     let mut companion_fires = [Vec3::ZERO; 2];
-    for (idx, (cx, cz)) in companion_coords.into_iter().enumerate() {
-        dio.set(cx, GROUND_Y + 1, cz, blk.oak_log);
-        for (dx, dz) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-            dio.set(cx + dx, GROUND_Y + 1, cz + dz, blk.cobble_slab);
-        }
-        dio.add_light(cx, GROUND_Y + 2, cz, 14);
-        companion_fires[idx] =
-            dio.local_to_world(vec3(cx as f32 + 0.5, (GROUND_Y + 1) as f32 + 0.65, cz as f32 + 0.5), base_radius, GROUND_Y, b);
+    for (idx, local) in companion_locals.into_iter().enumerate() {
+        dio.add_light(local.x as i32, GROUND_Y + 1, local.z as i32, 13);
+        companion_fires[idx] = dio.local_to_world(local + Vec3::Y * 0.1, base_radius, GROUND_Y, b);
     }
 
     // 7. Forêt de sapins encadrant le fond et le côté droit (en laissant une trouée centrale pour la Lune)
@@ -506,7 +501,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         (15, 11, 11),
         (16, 15, 10),
         (25, 8, 13),
-        (29, 13, 14),
+        (29, 13, 9),
         // Colonne calme à droite (troncs foncés derrière les boutons flottants)
         (24, 29, 13),
         (26, 33, 14),
@@ -515,13 +510,11 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         (30, 32, 15),
         (28, 37, 14),
         // Anneau du fond (+X), ouvert autour de z = 23..25 pour la Lune et le titre
-        (33, 15, 15),
         (35, 18, 16),
         (37, 21, 14),
         (38, 26, 15),
         (36, 30, 16),
         (34, 35, 15),
-        (40, 17, 15),
         (41, 28, 16),
         (39, 34, 14),
         (31, 24, 10), // sapin plus bas pour garder le ciel visible
@@ -557,11 +550,9 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     }
 
     // 8. Herbes hautes, champignons et clochettes bleues luisantes en bas à droite
-    let glowbells_pos = dio.local_to_world(vec3(18.5, (GROUND_Y + 1) as f32, 31.5), base_radius, GROUND_Y, b);
-    dio.set(18, GROUND_Y + 1, 31, blk.glowbell_bloom);
-    dio.set(17, GROUND_Y + 1, 32, blk.glowbell);
-    dio.set(19, GROUND_Y + 1, 32, blk.glowbell_bloom);
-    dio.add_light(18, GROUND_Y + 1, 31, 9);
+    // Champignons bleus luisants en bas à droite (dessinés avec les accessoires)
+    let glow_shrooms = vec3(16.6, (GROUND_Y + 1) as f32, 29.4);
+    let glowbells_pos = dio.local_to_world(glow_shrooms, base_radius, GROUND_Y, b);
 
     for z in 10..=36 {
         for x in 14..=36 {
@@ -571,7 +562,8 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
             if (x - fx).abs() <= 2 && (z - fz).abs() <= 2 {
                 continue;
             }
-            if (x - 20).abs() <= 3 && (z - 15).abs() <= 4 {
+            // Le campement : tente, matériel, bûche du héros et réserve de bois
+            if (14..=22).contains(&x) && (17..=26).contains(&z) || (14..=24).contains(&x) && (26..=32).contains(&z) && (x + z) % 3 != 0 {
                 continue;
             }
             let h = hash2(x * 13 + 7, z * 19 + 3);
@@ -586,7 +578,24 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         }
     }
 
-    let mesh = dio.mesh_at_north_pole(base_radius, GROUND_Y, b);
+    let mut mesh = dio.mesh_at_north_pole(base_radius, GROUND_Y, b);
+    let to_world = |p: Vec3| local_to_world(p, base_radius, b);
+    let mut props = Props::new(&mut mesh, &to_world);
+    menu_props::campfire(&mut props, fire_local);
+    for local in companion_locals {
+        menu_props::campfire(&mut props, local);
+    }
+    menu_props::log(&mut props, vec3(16.6, ground + 0.3, 20.9), vec3(16.6, ground + 0.3, 22.8), 0.3);
+    menu_props::tent(&mut props, tent_center, vec3(-0.35, 0.0, 1.0), 2.6, 1.25, 1.75);
+    menu_props::lantern(&mut props, lantern_local);
+    menu_props::chest(&mut props, vec3(15.9, ground, 19.6), 0.25);
+    menu_props::shield(&mut props, vec3(15.25, ground + 0.4, 20.1), vec3(-1.0, 0.25, 0.25), 0.4);
+    menu_props::bedroll(&mut props, vec3(14.4, ground + 0.17, 19.5), vec3(14.5, ground + 0.17, 20.7), 0.17);
+    menu_props::backpack(&mut props, vec3(16.9, ground, 19.1), -0.4);
+    menu_props::sword(&mut props, vec3(15.8, ground, 20.35), vec3(16.3, ground + 0.95, 20.75), vec3(-1.0, 0.0, 0.3));
+    menu_props::pot(&mut props, vec3(20.3, ground, 24.35));
+    menu_props::woodpile(&mut props, vec3(21.4, ground, 25.4), vec3(1.0, 0.0, 0.3));
+    menu_props::glow_mushrooms(&mut props, glow_shrooms);
     let anchors = DioramaAnchors {
         base_radius,
         block: b,
@@ -624,17 +633,29 @@ fn push_campfire_fx(center: Vec3, b: f32, time: f32, eye: Vec3, scale: f32, out:
         extra: [TEX_SOFT, 1.0, 0.0, 0.0],
     });
 
-    // Flammes animées en 3 langues
-    for i in 0..3 {
-        let phase = time * (4.8 + i as f32 * 0.9) + i as f32 * 2.1;
-        let sway = phase.sin() * 0.12 * b * scale;
-        let lift = (phase.cos() * 0.08 + 0.42 + i as f32 * 0.10) * b * scale;
-        let p = center + u * ((i as f32 - 1.0) * 0.16 * b * scale + sway) + Vec3::Y * lift;
-        let size = (0.62 - i as f32 * 0.10) * b * scale * (0.9 + 0.12 * (phase * 1.4).sin());
-        let (r, g, bl) = if i == 1 { (2.4, 1.55, 0.55) } else { (1.9, 0.85, 0.22) };
+    // Flammes animées : un cœur clair et des langues tout autour qui dansent
+    for i in 0..7 {
+        let fi = i as f32;
+        let phase = time * (4.6 + fi * 0.55) + fi * 2.1;
+        let ring = if i == 0 { 0.0 } else { 0.2 };
+        let angle = fi * 0.9;
+        let sway = phase.sin() * 0.1 * b * scale;
+        let lift = (phase.cos() * 0.07 + 0.5 + if i == 0 { 0.12 } else { 0.0 }) * b * scale;
+        let p = center
+            + u * ((angle.cos() * ring) * b * scale + sway)
+            + Vec3::Y * lift
+            + (eye - center).normalize_or_zero() * (angle.sin() * ring * b * scale);
+        let size = (if i == 0 { 0.8 } else { 0.55 - (i % 3) as f32 * 0.07 }) * b * scale * (0.9 + 0.12 * (phase * 1.4).sin());
+        let (r, g, bl) = if i == 0 {
+            (2.6, 1.7, 0.6)
+        } else if i % 2 == 0 {
+            (2.1, 1.0, 0.28)
+        } else {
+            (1.8, 0.7, 0.16)
+        };
         out.push(EffectQuad {
             center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * size * 0.72).extend(0.0).to_array(),
+            axis_u: (u * size * 0.9).extend(0.0).to_array(),
             axis_v: (v * size).extend(0.0).to_array(),
             color: [r, g, bl, 0.92],
             extra: [TEX_FLAME, 1.0, sway * 0.3, 0.0],
@@ -705,6 +726,85 @@ fn push_fireflies(campfire: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<Ef
             axis_v: (v * size).extend(0.0).to_array(),
             color: [rgb[0], rgb[1], rgb[2], blink * 0.9],
             extra: [TEX_WISP, 1.0, 0.0, 0.0],
+        });
+    }
+}
+
+/// Un quadrilatère d'une couleur sans texture dans le maillage des créatures
+fn push_color_quad(frame: &mut CreatureFrame, corners: [Vec3; 4], color: [f32; 4], light: f32) {
+    let normal = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalize_or_zero();
+    let base = frame.vertices.len() as u32;
+    for c in corners {
+        frame.vertices.push(crate::planet_mesh::PlanetVertex {
+            position: c.to_array(),
+            normal: normal.to_array(),
+            color,
+            texture: crate::planet_mesh::PlanetVertex::UNTEXTURED,
+            light,
+        });
+        frame.uvs.push([0.5, 0.5]);
+    }
+    frame.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+/// Cristal taillé (bipyramide à six pans) de pointe `center + up`
+fn push_crystal(frame: &mut CreatureFrame, center: Vec3, up: Vec3, radius: f32, color: [f32; 4]) {
+    let axis = up.normalize_or(Vec3::Y);
+    let helper = if axis.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
+    let u = axis.cross(helper).normalize();
+    let v = axis.cross(u);
+    let ring = |i: usize| {
+        let t = i as f32 / 6.0 * std::f32::consts::TAU;
+        center + (u * t.cos() + v * t.sin()) * radius
+    };
+    for i in 0..6 {
+        let (p0, p1) = (ring(i), ring(i + 1));
+        let shade = 0.8 + 0.2 * (i % 2) as f32;
+        let c = [color[0] * shade, color[1] * shade, color[2] * shade, color[3]];
+        push_color_quad(frame, [center + up, p1, p0, p0], c, 0.0);
+        push_color_quad(frame, [center - up * 0.7, p0, p1, p1], c, 0.0);
+    }
+}
+
+/// Halos cyan au-dessus des champignons luisants
+fn push_mushroom_glow(at: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+    for (i, (dx, dz, h)) in menu_props::GLOW_MUSHROOMS.iter().enumerate() {
+        let p = at + vec3(*dx, *h + 0.05, *dz) * b;
+        let (u, v) = billboard_axes(p, eye, Vec3::Y);
+        let r = (0.22 + 0.4 * h) * b * (0.9 + 0.1 * (time * 1.7 + i as f32).sin());
+        out.push(EffectQuad {
+            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
+            axis_u: (u * r).extend(0.0).to_array(),
+            axis_v: (v * r).extend(0.0).to_array(),
+            color: [0.25, 0.85, 1.4, 0.45],
+            extra: [TEX_SOFT, 1.0, 0.0, 0.0],
+        });
+    }
+}
+
+/// Halo violet et éclats autour de la Pierre du Néant tenue par le héros
+fn push_crystal_glow(c: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+    let (u, v) = billboard_axes(c, eye, Vec3::Y);
+    let pulse = 0.85 + 0.15 * (time * 2.3).sin();
+    let r = 0.4 * b * pulse;
+    out.push(EffectQuad {
+        center: [c.x, c.y, c.z, KIND_SPRITE as f32],
+        axis_u: (u * r).extend(0.0).to_array(),
+        axis_v: (v * r).extend(0.0).to_array(),
+        color: [0.6, 0.25, 1.3, 0.35],
+        extra: [TEX_SOFT, 1.0, 0.0, 0.0],
+    });
+    for i in 0..6 {
+        let phase = (time * 0.45 + i as f32 / 6.0).fract();
+        let angle = i as f32 * 1.05 + time * 0.8;
+        let p = c + vec3(angle.cos() * 0.25 * b * (1.0 - phase), (phase - 0.3) * 0.5 * b, angle.sin() * 0.25 * b * (1.0 - phase));
+        let sz = 0.05 * b * (1.0 - phase);
+        out.push(EffectQuad {
+            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
+            axis_u: (u * sz).extend(0.0).to_array(),
+            axis_v: (v * sz).extend(0.0).to_array(),
+            color: [1.2, 0.6, 2.2, (1.0 - phase) * 0.9],
+            extra: [TEX_SPARK, 1.0, 0.0, 0.0],
         });
     }
 }

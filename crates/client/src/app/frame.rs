@@ -238,11 +238,18 @@ impl App {
         self.state.update_precipitation(None);
         let clear_visual = crate::weather::WeatherVisual::default();
 
-        self.state.update_camera(&self.camera, &self.ui_state.lighting_settings, &self.ui_state.cloud_settings, 0.0, &clear_visual);
+        // La nuit du menu est d'un noir complet : ni lueur bleutée du ciel ni nuages, la Lune seule
+        let night = self.menu_scene.night_weight();
+        let mut lighting = self.ui_state.lighting_settings;
+        lighting.night_ambient *= 1.0 - night * 0.93;
+        lighting.moon_intensity *= 1.0 + night * 0.4;
+        let mut clouds = self.ui_state.cloud_settings;
+        clouds.density *= 1.0 - night;
+        self.state.update_camera(&self.camera, &lighting, &clouds, 0.0, &clear_visual);
         self.state.update_post(&self.ui_state.post_settings, 0.0);
         self.state.set_msaa(self.ui_state.video_settings.msaa);
         self.state.update_shadows(&self.camera, &self.ui_state.shadow_settings);
-        self.state.update_atmosphere(&self.camera, &self.ui_state.atmosphere_settings, &self.ui_state.lighting_settings);
+        self.state.update_atmosphere(&self.camera, &self.ui_state.atmosphere_settings, &lighting);
 
         self.state.begin_villagers();
         let creature_frame = self.menu_scene.push_hero(&mut self.state, &mut self.hero_figure, &self.ui_state.singleplayer.worlds);
