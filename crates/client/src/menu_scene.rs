@@ -350,7 +350,7 @@ impl MenuScene {
     fn constellation_point(&self, i: usize) -> Option<Vec3> {
         let (eye, fwd, right, up, _, _) = self.camera?;
         let b = self.anchors.as_ref()?.block;
-        let centre = eye + (fwd + up * 0.12 - right * 0.38).normalize_or(fwd) * 12.0 * b;
+        let centre = eye + (fwd + up * 0.06 - right * 0.38).normalize_or(fwd) * 12.0 * b;
         // Inclinée, pour qu'on lise une épée et pas une croix
         let (x, y) = CONSTELLATION[i];
         let (sin, cos) = (-0.6_f32).sin_cos();
