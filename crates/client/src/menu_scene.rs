@@ -10,7 +10,7 @@ use herocraft_world::BlockGeometry;
 use crate::camera::CinematicView;
 use crate::creature_render::SheetSource;
 use crate::creatures::CreatureFrame;
-use crate::effects::{EffectQuad, KIND_BEAM, KIND_RING, KIND_SPRITE};
+use crate::effects::{EffectQuad, FX_GLOW, FX_MIST, FX_STAR, FX_TRAIL, KIND_FX};
 use crate::fire_render::PlacedFire;
 use crate::menu_models::{self, Model};
 use crate::planet_mesh::PlanetVertex;
@@ -29,13 +29,6 @@ const GROUND_Y: i32 = 4;
 const NIGHT_FULL_MOON_TIME: f32 = 442.0;
 const GOLDEN_HOUR_TIME: f32 = 915.0;
 
-/// Indices des textures de particules dans `crate::effects::TEXTURES`
-const TEX_SOFT: f32 = 0.0;
-const TEX_SPARK: f32 = 1.0;
-const TEX_SMOKE: f32 = 3.0;
-const TEX_WISP: f32 = 16.0;
-const TEX_STAR: f32 = 5.0;
-
 /// Onde violette de la Pierre du héros : toutes les `WAVE_PERIOD` secondes (la première à
 /// `WAVE_FIRST`), elle court au sol pendant `WAVE_SECONDS` jusqu'à `WAVE_REACH` blocs
 const WAVE_PERIOD: f32 = 12.0;
@@ -49,7 +42,7 @@ const ARM_HAND: Vec3 = vec3(0.370, 0.464, -0.618);
 const ARM_RAISE: f32 = 0.95;
 /// Lucioles : autant que d'étoiles de la constellation de l'épée
 const FIREFLIES: usize = 12;
-/// La constellation de l'épée (droite, haut), en blocs, et les traits qui la relient
+/// La constellation de l'épée (droite, haut), en blocs
 const CONSTELLATION: [(f32, f32); FIREFLIES] = [
     (0.0, 2.6),
     (0.0, 1.9),
@@ -64,7 +57,6 @@ const CONSTELLATION: [(f32, f32); FIREFLIES] = [
     (0.0, -1.45),
     (1.7, 1.6),
 ];
-const CONSTELLATION_LINES: [(usize, usize); 10] = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (4, 7), (7, 8), (4, 9), (9, 10)];
 /// La silhouette encapuchonnée : passe toutes les `HOODED_PERIOD` secondes, le long de x
 const HOODED_PERIOD: f32 = 46.0;
 const HOODED_FIRST: f32 = 9.0;
@@ -561,21 +553,10 @@ impl MenuScene {
             MUSHROOM_CAPS.iter().map(|(dx, dz, _)| self.wave_touch(anchors.glowbells + vec3(*dx, 0.0, *dz) * b)).collect();
         push_mushroom_glow(anchors.glowbells, b, t, eye, &touches, out);
         if let Some(c) = self.crystal() {
-            push_crystal_glow(c, b, t, eye, out);
-            let swell = 0.6 + 0.5 * self.breath() + 0.8 * self.raise + 2.5 * self.flash;
-            let (u, v) = billboard_axes(c, eye, Vec3::Y);
-            let r = 0.55 * b * swell;
-            out.push(EffectQuad {
-                center: [c.x, c.y, c.z, KIND_SPRITE as f32],
-                axis_u: (u * r).extend(0.0).to_array(),
-                axis_v: (v * r).extend(0.0).to_array(),
-                color: [0.55, 0.2, 1.3, 0.22 + 0.25 * self.flash],
-                extra: [TEX_SOFT, 1.0, 0.0, 0.0],
-            });
+            let swell = 0.7 + 0.35 * self.breath() + 0.5 * self.raise + 2.0 * self.flash;
+            push_crystal_glow(c, b, t, eye, swell, out);
         }
-        self.push_wave(out);
-        push_runes(anchors.campfire, b, t, eye, out);
-        push_mist(anchors, t, eye, out);
+        push_mist(anchors, t, out);
         push_forest_eyes(anchors, t, eye, out);
         if let Some((pose, look)) = self.hooded().filter(|(_, look)| *look > 0.05) {
             push_hooded_eyes(&pose, look, eye, out);
@@ -589,8 +570,8 @@ impl MenuScene {
 }
 
 impl MenuScene {
-    /// Lucioles : libres, elles clignotent ; en constellation, elles brillent comme des étoiles
-    /// reliées par des traits pâles
+    /// Lucioles : de petits points qui s'allument et s'éteignent en douceur ; en constellation,
+    /// elles s'allument une à une et scintillent comme des étoiles
     fn push_fireflies(&self, eye: Vec3, out: &mut Vec<EffectQuad>) {
         let Some(anchors) = self.anchors.as_ref() else { return };
         let (b, t, k) = (anchors.block, self.clock, self.constellation);
@@ -599,54 +580,19 @@ impl MenuScene {
             let wobble = vec3((phase * 0.9).sin() * 0.3, (phase * 1.2).cos() * 0.2, (phase * 0.7 + 1.0).sin() * 0.3) * b * (1.0 - k);
             let p = base + wobble;
             let (u, v) = billboard_axes(p, eye, Vec3::Y);
-            let blink = 0.35 + 0.65 * (0.5 + 0.5 * (phase * 1.9).sin());
-            let twinkle = 0.8 + 0.2 * (t * 5.0 + i as f32).sin();
-            let alpha = blink + (twinkle - blink) * k;
-            let size = (0.13 + 0.04 * (phase * 1.3).cos()) * b * (1.0 + 0.25 * k);
+            // Clignement lent et doux : longue lueur, courte extinction
+            let blink = (0.5 + 0.5 * (phase * 1.3).sin()).powf(0.4);
+            let star = ((k * FIREFLIES as f32 - i as f32 * 0.6) / 2.0).clamp(0.0, 1.0);
+            let twinkle = 0.75 + 0.25 * (t * 4.0 + i as f32 * 2.1).sin();
+            let alpha = blink + (twinkle - blink) * star;
             let warm = i % 3 != 2;
-            let free = if warm { Vec3::new(1.45, 1.65, 0.65) } else { Vec3::new(0.55, 1.35, 1.85) };
-            let rgb = free.lerp(Vec3::new(1.6, 1.55, 1.9), k);
-            out.push(EffectQuad {
-                center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-                axis_u: (u * size).extend(0.0).to_array(),
-                axis_v: (v * size).extend(0.0).to_array(),
-                color: [rgb.x, rgb.y, rgb.z, alpha * 0.9],
-                extra: [if k > 0.5 { TEX_STAR } else { TEX_WISP }, 1.0, t * 0.3, 0.0],
-            });
+            let free = if warm { Vec3::new(1.3, 1.6, 0.5) } else { Vec3::new(0.5, 1.3, 1.8) };
+            let rgb = free.lerp(Vec3::new(1.5, 1.6, 2.0), star);
+            let size = (0.07 + 0.1 * star) * b;
+            out.push(fx(p, u * size, v * size, rgb, alpha, 0.0, 1.0, 1.0, t, FX_STAR));
+            let halo = 0.22 * b;
+            out.push(fx(p, u * halo, v * halo, rgb * 0.6, alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
         }
-        if k < 0.2 {
-            return;
-        }
-        let Some((eye_pos, ..)) = self.camera else { return };
-        for (a, c) in CONSTELLATION_LINES {
-            let (pa, pc) = (self.fireflies[a], self.fireflies[c]);
-            let mid = (pa + pc) * 0.5;
-            let along = (pc - pa) * 0.5;
-            let across = along.cross(mid - eye_pos).normalize_or_zero() * 0.035 * b;
-            out.push(EffectQuad {
-                center: [mid.x, mid.y, mid.z, KIND_BEAM as f32],
-                axis_u: across.extend(0.0).to_array(),
-                axis_v: along.extend(0.0).to_array(),
-                color: [0.8, 0.9, 1.6, (k - 0.2) * 0.8],
-                extra: [255.0, 1.0, 0.0, 0.0],
-            });
-        }
-    }
-
-    /// L'onde violette qui part de la Pierre et court au sol
-    fn push_wave(&self, out: &mut Vec<EffectQuad>) {
-        let (Some(w), Some(anchors)) = (self.wave(), self.anchors.as_ref()) else { return };
-        let b = anchors.block;
-        let x = w / WAVE_SECONDS;
-        let r = (0.5 + x * WAVE_REACH) * b;
-        let c = anchors.hero_seat.with_y(local_to_world(vec3(0.0, GROUND_TOP + 0.06, 0.0), anchors.base_radius, b).y);
-        out.push(EffectQuad {
-            center: [c.x, c.y, c.z, KIND_RING as f32],
-            axis_u: (Vec3::X * r).extend(0.9 - 0.08 * (1.0 - x)).to_array(),
-            axis_v: (Vec3::Z * r).extend(0.0).to_array(),
-            color: [0.75, 0.3, 1.6, (1.0 - x).powf(1.3) * 0.55],
-            extra: [255.0, 1.0, 0.0, 0.0],
-        });
     }
 
     /// Un voile de nuage fin qui passe lentement devant la Lune
@@ -655,64 +601,56 @@ impl MenuScene {
         let b = anchors.block;
         let sun = crate::renderer::compute_sun_dir(self.smooth_sky_time);
         let (moon, _) = crate::renderer::compute_moon_data(self.smooth_sky_time, sun);
-        let distance = 150.0 * b;
-        let centre = eye + moon * distance;
+        let centre = eye + moon * (150.0 * b);
         let side = moon.cross(Vec3::Y).normalize_or(Vec3::X);
         let up = side.cross(moon).normalize_or(Vec3::Y);
-        for i in 0..4 {
-            let s = ((self.clock * 0.006 + i as f32 * 0.27).fract() - 0.5) * 2.0;
-            let p = centre + side * (s * 26.0 * b) + up * ((i as f32 - 1.5) * 1.6 * b);
-            let size = (8.0 + 2.5 * i as f32) * b;
-            let alpha = (1.0 - s.abs()).powf(0.7) * 0.42;
-            out.push(EffectQuad {
-                center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-                axis_u: (side * size * 1.6).extend(0.0).to_array(),
-                axis_v: (up * size * 0.45).extend(0.0).to_array(),
-                color: [0.3, 0.32, 0.4, alpha],
-                extra: [TEX_SMOKE, 0.15, i as f32 * 1.3, 0.0],
-            });
+        for i in 0..3 {
+            let s = ((self.clock * 0.006 + i as f32 * 0.33).fract() - 0.5) * 2.0;
+            let p = centre + side * (s * 26.0 * b) + up * ((i as f32 - 1.0) * 2.0 * b);
+            let size = (9.0 + 3.0 * i as f32) * b;
+            let erosion = 0.3 + 0.6 * s.abs().powf(1.5);
+            out.push(fx(
+                p,
+                side * size * 1.5,
+                up * size * 0.5,
+                Vec3::new(0.3, 0.32, 0.42),
+                0.8,
+                erosion,
+                1.3,
+                0.1,
+                self.clock + i as f32 * 11.0,
+                FX_MIST,
+            ));
         }
     }
 
-    /// Un éclat du Néant qui file dans le ciel, toutes les dix secondes environ
+    /// Un éclat du Néant qui file dans le ciel, toutes les dix secondes environ : il ralentit, et
+    /// sa traînée se ronge depuis la queue
     fn push_falling_star(&self, out: &mut Vec<EffectQuad>) {
         let (Some((eye, fwd, right, up, ..)), Some(anchors)) = (self.camera, self.anchors.as_ref()) else { return };
         let b = anchors.block;
         let period = 10.0;
         let n = (self.clock / period).floor();
         let t = self.clock - n * period;
-        let life = 1.3;
+        let life = 1.6;
         if t > life {
             return;
         }
         let seed = n as u32;
         let start_dir = (fwd + up * (0.32 + 0.22 * rand01(seed)) + right * (-0.75 + 0.7 * rand01(seed ^ 9))).normalize_or(fwd);
-        let distance = 140.0 * b;
         let motion = (right * 0.85 - up * (0.3 + 0.2 * rand01(seed ^ 5))).normalize_or(right);
         let x = t / life;
-        let head = eye + start_dir * distance + motion * (x * 55.0 * b);
-        let length = 12.0 * b * (x * 4.0).min(1.0);
-        let fade = (1.0 - x).powf(0.6) * (x * 10.0).min(1.0);
+        let travel = ease_out(x / 0.75);
+        let head = eye + start_dir * (140.0 * b) + motion * (travel * 50.0 * b);
+        let length = 14.0 * b * (x * 5.0).min(1.0);
         let violet = n as i64 % 2 == 0;
-        let rgb = if violet { [1.7, 0.9, 3.0] } else { [2.4, 2.2, 2.6] };
+        let rgb = if violet { Vec3::new(1.5, 0.8, 2.8) } else { Vec3::new(2.2, 2.0, 2.5) };
         let mid = head - motion * (length * 0.5);
-        let across = motion.cross(mid - eye).normalize_or_zero() * 0.22 * b;
-        out.push(EffectQuad {
-            center: [mid.x, mid.y, mid.z, KIND_BEAM as f32],
-            axis_u: across.extend(0.0).to_array(),
-            axis_v: (motion * length * 0.5).extend(0.0).to_array(),
-            color: [rgb[0], rgb[1], rgb[2], fade * 0.8],
-            extra: [255.0, 1.0, 0.0, 0.0],
-        });
+        let across = motion.cross(mid - eye).normalize_or_zero() * 0.3 * b;
+        out.push(fx(mid, across, motion * length * 0.5, rgb, 1.0, x.powf(1.5), 2.0, 1.0, t, FX_TRAIL));
         let (u, v) = billboard_axes(head, eye, Vec3::Y);
-        let r = 1.1 * b;
-        out.push(EffectQuad {
-            center: [head.x, head.y, head.z, KIND_SPRITE as f32],
-            axis_u: (u * r).extend(0.0).to_array(),
-            axis_v: (v * r).extend(0.0).to_array(),
-            color: [rgb[0], rgb[1], rgb[2], fade],
-            extra: [TEX_STAR, 1.0, t * 3.0, 0.0],
-        });
+        let r = 1.4 * b * (1.0 - x * 0.6);
+        out.push(fx(head, u * r, v * r, rgb, 1.0 - x.powf(2.0), 0.0, 1.0, 1.0, t, FX_STAR));
     }
 }
 
@@ -1111,49 +1049,74 @@ fn billboard_axes(pos: Vec3, eye: Vec3, up_world: Vec3) -> (Vec3, Vec3) {
     (u, v)
 }
 
+/// Ralentit en fin de course
+fn ease_out(x: f32) -> f32 {
+    1.0 - (1.0 - x.clamp(0.0, 1.0)).powi(3)
+}
+
+/// Un effet « de studio » (`KIND_FX`) : tache de bruit rongée par `erosion`, colorée selon son
+/// intensité ; `glow` : part ajoutée à la lumière (1 : lueur, 0 : voile)
+#[allow(clippy::too_many_arguments)]
+fn fx(c: Vec3, u: Vec3, v: Vec3, rgb: Vec3, alpha: f32, erosion: f32, scale: f32, glow: f32, time: f32, mode: f32) -> EffectQuad {
+    EffectQuad {
+        center: [c.x, c.y, c.z, KIND_FX as f32],
+        axis_u: u.extend(erosion.clamp(0.0, 1.0)).to_array(),
+        axis_v: v.extend(scale).to_array(),
+        color: [rgb.x, rgb.y, rgb.z, alpha.clamp(0.0, 1.0)],
+        extra: [255.0, glow, time, mode],
+    }
+}
+
+/// Le feu : halo chaud au sol, braises qui jaillissent puis ralentissent en refroidissant, fumée
+/// qui se ronge en montant (les flammes sont celles des feux du jeu)
 fn push_campfire_fx(center: Vec3, b: f32, time: f32, eye: Vec3, scale: f32, out: &mut Vec<EffectQuad>) {
     let (u, v) = billboard_axes(center, eye, Vec3::Y);
-    // Halo chaud au sol
-    let halo_pulse = 0.92 + 0.08 * (time * 6.5).sin();
-    let halo_r = 1.15 * b * scale * halo_pulse;
-    out.push(EffectQuad {
-        center: [center.x, center.y + 0.12 * b, center.z, KIND_SPRITE as f32],
-        axis_u: (u * halo_r).extend(0.0).to_array(),
-        axis_v: (v * halo_r).extend(0.0).to_array(),
-        color: [1.35, 0.56, 0.14, 0.55],
-        extra: [TEX_SOFT, 1.0, 0.0, 0.0],
-    });
+    let breathe = 0.92 + 0.05 * (time * 5.3).sin() + 0.03 * (time * 11.7).sin();
+    let r = 1.6 * b * scale * breathe;
+    let c = center + Vec3::Y * (0.35 * b * scale);
+    out.push(fx(c, u * r, v * r * 0.8, Vec3::new(1.5, 0.55, 0.15), 0.35, 0.05, 1.5, 1.0, time, FX_GLOW));
 
-    // Braises montantes + fumée légère
-    for i in 0..10 {
-        let p_t = (time * (0.34 + (i % 3) as f32 * 0.07) + i as f32 * 0.13).fract();
-        let spin = time * 1.6 + i as f32 * 1.85;
-        let spread = (0.14 + 0.35 * p_t) * b * scale;
-        let height = (0.35 + p_t * 3.8) * b * scale;
-        let p = center + vec3(spin.cos() * spread, height, spin.sin() * spread);
-        let alpha = (p_t * 5.0).min(1.0) * (1.0 - p_t).powf(0.8);
-        let sz = (0.09 + 0.05 * (1.0 - p_t)) * b * scale;
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * sz).extend(0.0).to_array(),
-            axis_v: (v * sz).extend(0.0).to_array(),
-            color: [2.2, 1.15, 0.32, alpha],
-            extra: [TEX_SPARK, 1.0, 0.0, 0.0],
-        });
+    // Braises : chacune sa vie, sa vitesse et sa taille ; jaillit vite, ralentit, refroidit
+    for i in 0..14 {
+        let k = i as u32;
+        let life = 1.4 + 1.2 * rand01(k * 7 + 1);
+        let age = (time + rand01(k * 13 + 3) * 10.0) % life;
+        let x = age / life;
+        let seed = ((time + rand01(k * 13 + 3) * 10.0) / life).floor() as u32 ^ k;
+        let a = rand01(seed * 31 + 5) * std::f32::consts::TAU;
+        let spread = 0.15 + 0.5 * rand01(seed * 17 + 9);
+        let rise = (1.2 + 2.6 * rand01(seed * 11 + 2)) * ease_out(x);
+        let wander = (time * 3.0 + i as f32).sin() * 0.15 * x;
+        let p = center + vec3(a.cos() * spread * x + wander, 0.4 + rise, a.sin() * spread * x) * b * scale;
+        let (pu, pv) = billboard_axes(p, eye, Vec3::Y);
+        let size = (0.05 + 0.05 * rand01(seed * 3)) * b * scale * (1.0 - 0.6 * x);
+        let hot = Vec3::new(2.6, 1.6, 0.6).lerp(Vec3::new(1.6, 0.35, 0.08), x);
+        let blink = 0.75 + 0.25 * (time * 23.0 + i as f32 * 1.7).sin();
+        out.push(fx(p, pu * size, pv * size, hot, (1.0 - x).powf(0.5) * blink, 0.0, 1.0, 1.0, time, FX_STAR));
     }
-    for i in 0..4 {
-        let p_t = (time * 0.16 + i as f32 * 0.25).fract();
-        let drift = (time * 0.9 + i as f32).sin() * 0.4 * p_t * b * scale;
-        let p = center + Vec3::Y * ((1.2 + p_t * 4.5) * b * scale) + u * drift;
-        let sz = (0.55 + p_t * 0.85) * b * scale;
-        let alpha = (p_t * 4.0).min(1.0) * (1.0 - p_t) * 0.22;
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * sz).extend(0.0).to_array(),
-            axis_v: (v * sz).extend(0.0).to_array(),
-            color: [0.28, 0.30, 0.36, alpha],
-            extra: [TEX_SMOKE, 0.0, time * 0.2 + i as f32, 0.0],
-        });
+
+    // Fumée : de grandes volutes sombres qui montent, s'élargissent et se rongent
+    for i in 0..5 {
+        let life = 6.0;
+        let age = (time + i as f32 * life / 5.0) % life;
+        let x = age / life;
+        let drift = (time * 0.3 + i as f32 * 1.3).sin() * 0.8 * x;
+        let p = center + Vec3::Y * ((1.6 + ease_out(x) * 4.5) * b * scale) + u * (drift * b * scale);
+        let (pu, pv) = billboard_axes(p, eye, Vec3::Y);
+        let size = (0.7 + 1.6 * x) * b * scale;
+        let erosion = 0.15 + 0.85 * x.powf(1.4);
+        out.push(fx(
+            p,
+            pu * size,
+            pv * size,
+            Vec3::new(0.12, 0.12, 0.14),
+            0.55 * (x * 6.0).min(1.0),
+            erosion,
+            1.4,
+            0.0,
+            time + i as f32 * 7.0,
+            FX_MIST,
+        ));
     }
 }
 
@@ -1165,119 +1128,60 @@ const MUSHROOM_CAPS: [(f32, f32, f32); 6] =
 fn push_mushroom_glow(at: Vec3, b: f32, time: f32, eye: Vec3, touches: &[f32], out: &mut Vec<EffectQuad>) {
     for (i, (dx, dz, h)) in MUSHROOM_CAPS.iter().enumerate() {
         let touch = touches.get(i).copied().unwrap_or(0.0);
-        let p = at + vec3(*dx, *h + 0.05, *dz) * b;
+        let p = at + vec3(*dx, *h + 0.04, *dz) * b;
         let (u, v) = billboard_axes(p, eye, Vec3::Y);
-        let r = (0.22 + 0.4 * h) * b * (0.9 + 0.1 * (time * 1.7 + i as f32).sin()) * (1.0 + 0.5 * touch);
-        let c = Vec3::new(0.25, 0.85, 1.4).lerp(Vec3::new(1.0, 0.35, 1.8), touch);
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * r).extend(0.0).to_array(),
-            axis_v: (v * r).extend(0.0).to_array(),
-            color: [c.x, c.y, c.z, 0.45 + 0.3 * touch],
-            extra: [TEX_SOFT, 1.0, 0.0, 0.0],
-        });
+        let r = (0.2 + 0.35 * h) * b * (0.92 + 0.08 * (time * 1.3 + i as f32).sin()) * (1.0 + 0.4 * touch);
+        let c = Vec3::new(0.2, 0.75, 1.3).lerp(Vec3::new(0.9, 0.3, 1.7), touch);
+        out.push(fx(p, u * r, v * r, c, 0.5 + 0.3 * touch, 0.0, 2.0, 1.0, time + i as f32, FX_GLOW));
     }
 }
 
-/// Halo violet et éclats autour de la Pierre du Néant tenue par le héros
-fn push_crystal_glow(c: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+/// Lueur de la Pierre du Néant tenue par le héros, et éclats qui s'en détachent et se rongent
+fn push_crystal_glow(c: Vec3, b: f32, time: f32, eye: Vec3, swell: f32, out: &mut Vec<EffectQuad>) {
     let (u, v) = billboard_axes(c, eye, Vec3::Y);
-    let pulse = 0.85 + 0.15 * (time * 2.3).sin();
-    let r = 0.4 * b * pulse;
-    out.push(EffectQuad {
-        center: [c.x, c.y, c.z, KIND_SPRITE as f32],
-        axis_u: (u * r).extend(0.0).to_array(),
-        axis_v: (v * r).extend(0.0).to_array(),
-        color: [0.6, 0.25, 1.3, 0.35],
-        extra: [TEX_SOFT, 1.0, 0.0, 0.0],
-    });
-    for i in 0..6 {
-        let phase = (time * 0.45 + i as f32 / 6.0).fract();
-        let angle = i as f32 * 1.05 + time * 0.8;
-        let p = c + vec3(angle.cos() * 0.25 * b * (1.0 - phase), (phase - 0.3) * 0.5 * b, angle.sin() * 0.25 * b * (1.0 - phase));
-        let sz = 0.05 * b * (1.0 - phase);
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * sz).extend(0.0).to_array(),
-            axis_v: (v * sz).extend(0.0).to_array(),
-            color: [1.2, 0.6, 2.2, (1.0 - phase) * 0.9],
-            extra: [TEX_SPARK, 1.0, 0.0, 0.0],
-        });
+    let r = 0.45 * b * swell;
+    out.push(fx(c, u * r, v * r, Vec3::new(0.6, 0.22, 1.4), 0.45, 0.05, 2.5, 1.0, time, FX_GLOW));
+    for i in 0..5 {
+        let life = 2.2;
+        let age = (time + i as f32 * life / 5.0) % life;
+        let x = age / life;
+        let a = i as f32 * 2.4 + time * 0.6;
+        let p = c + vec3(a.cos() * 0.25 * ease_out(x), 0.1 + 0.5 * ease_out(x), a.sin() * 0.25 * ease_out(x)) * b;
+        let (pu, pv) = billboard_axes(p, eye, Vec3::Y);
+        let size = 0.06 * b * (1.0 - 0.5 * x);
+        out.push(fx(p, pu * size, pv * size, Vec3::new(1.4, 0.7, 2.4), 1.0 - x, 0.0, 1.0, 1.0, time, FX_STAR));
     }
 }
 
-/// Runes tracées en traits de lumière (x, y dans [-1, 1])
-type Stroke = ((f32, f32), (f32, f32));
-const RUNE_GLYPHS: [&[Stroke]; 4] = [
-    &[((-0.3, -1.0), (-0.3, 1.0)), ((-0.3, 0.25), (0.5, 0.75)), ((-0.3, -0.3), (0.5, 0.2))],
-    &[((0.0, -1.0), (0.0, 1.0)), ((0.0, 0.2), (-0.6, 0.9)), ((0.0, 0.2), (0.6, 0.9))],
-    &[((-0.4, -1.0), (-0.4, 1.0)), ((-0.4, 1.0), (0.4, 0.5)), ((0.4, 0.5), (-0.4, 0.0)), ((-0.4, 0.0), (0.4, -1.0))],
-    &[
-        ((0.0, 1.0), (0.55, 0.35)),
-        ((0.55, 0.35), (0.0, -0.3)),
-        ((0.0, -0.3), (-0.55, 0.35)),
-        ((-0.55, 0.35), (0.0, 1.0)),
-        ((0.0, -0.3), (-0.5, -1.0)),
-        ((0.0, -0.3), (0.5, -1.0)),
-    ],
-];
-
-/// Runes qui montent dans la fumée du feu, s'allument puis s'effacent
-fn push_runes(fire: Vec3, b: f32, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
-    let period = 7.0;
-    for i in 0..3 {
-        let cycle = (time + i as f32 * period / 3.0) / period;
-        let x = cycle.fract();
-        let glyph = RUNE_GLYPHS[(cycle.floor() as i64 * 3 + i as i64).rem_euclid(RUNE_GLYPHS.len() as i64) as usize];
-        let drift = (time * 0.5 + i as f32 * 2.0).sin() * 0.6 * x * b;
-        let (u0, _) = billboard_axes(fire, eye, Vec3::Y);
-        let p = fire + Vec3::Y * ((1.9 + x * 3.2) * b) + u0 * drift;
-        let (u, v) = billboard_axes(p, eye, Vec3::Y);
-        let alpha = (x * std::f32::consts::PI).sin().powf(1.5) * 0.85;
-        let size = 0.16 * b;
-        let tilt = (time * 0.4 + i as f32).sin() * 0.25;
-        let (ru, rv) = (u * tilt.cos() + v * tilt.sin(), v * tilt.cos() - u * tilt.sin());
-        let rgb = if i % 2 == 0 { [2.2, 1.3, 0.5] } else { [1.4, 0.6, 2.6] };
-        for &((x0, y0), (x1, y1)) in glyph {
-            let a = p + (ru * x0 + rv * y0) * size;
-            let c = p + (ru * x1 + rv * y1) * size;
-            let mid = (a + c) * 0.5;
-            let along = (c - a) * 0.5;
-            let across = along.cross(mid - eye).normalize_or_zero() * 0.022 * b;
-            out.push(EffectQuad {
-                center: [mid.x, mid.y, mid.z, KIND_BEAM as f32],
-                axis_u: across.extend(0.0).to_array(),
-                axis_v: (along * 1.15).extend(0.0).to_array(),
-                color: [rgb[0], rgb[1], rgb[2], alpha],
-                extra: [255.0, 1.0, 0.0, 0.0],
-            });
-        }
-    }
-}
-
-/// Brume violette au ras du sol, qui dérive lentement entre les arbres
-fn push_mist(anchors: &DioramaAnchors, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
+/// Brume au ras du sol : des nappes couchées (elles ne coupent pas le sol), qui dérivent et se
+/// rongent lentement
+fn push_mist(anchors: &DioramaAnchors, time: f32, out: &mut Vec<EffectQuad>) {
     let b = anchors.block;
-    for i in 0..16 {
+    for i in 0..12 {
         let k = i as u32;
-        let x = 19.0 + 21.0 * rand01(k * 17 + 3);
-        let z = 10.0 + ((rand01(k * 29 + 7) * 28.0 + time * (0.12 + 0.1 * rand01(k))) % 28.0);
-        let p = local_to_world(vec3(x, GROUND_TOP + 0.35 + 0.3 * rand01(k * 5), z), anchors.base_radius, b);
-        let (u, v) = billboard_axes(p, eye, Vec3::Y);
-        let size = (2.2 + 1.8 * rand01(k * 11)) * b;
-        // Plus dense au milieu de sa course, pour qu'elle naisse et s'efface sans saut
-        let edge = ((z - 10.0) / 28.0 * std::f32::consts::PI).sin();
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * size * 1.4).extend(0.0).to_array(),
-            axis_v: (v * size * 0.5).extend(0.0).to_array(),
-            color: [0.42, 0.22, 0.75, 0.14 * edge],
-            extra: [TEX_SMOKE, 0.4, time * 0.03 + i as f32, 0.0],
-        });
+        let x = 18.0 + 24.0 * rand01(k * 17 + 3);
+        let z = 9.0 + (rand01(k * 29 + 7) * 30.0 + time * (0.08 + 0.06 * rand01(k))) % 30.0;
+        let p = local_to_world(vec3(x, GROUND_TOP + 0.2 + 0.25 * rand01(k * 5), z), anchors.base_radius, b);
+        let size = (4.0 + 3.0 * rand01(k * 11)) * b;
+        // Naît et s'efface en se rongeant, aux bouts de sa course et au fil du temps
+        let ends = ((z - 9.0) / 30.0 * std::f32::consts::PI).sin();
+        let erosion = 0.25 + 0.2 * (time * 0.1 + i as f32).sin() + 0.5 * (1.0 - ends);
+        out.push(fx(
+            p,
+            Vec3::X * size,
+            Vec3::Z * size,
+            Vec3::new(0.2, 0.18, 0.32),
+            0.5,
+            erosion,
+            1.6,
+            0.15,
+            time + i as f32 * 13.0,
+            FX_MIST,
+        ));
     }
 }
 
-/// Des yeux qui s'allument dans les bois, clignent, puis disparaissent
+/// Des yeux qui s'allument doucement dans les bois, clignent, puis s'éteignent
 fn push_forest_eyes(anchors: &DioramaAnchors, time: f32, eye: Vec3, out: &mut Vec<EffectQuad>) {
     const EYES: [(f32, f32, f32, f32, bool); 4] =
         [(36.6, 6.2, 31.8, 17.0, false), (37.8, 6.6, 17.2, 13.0, true), (40.5, 5.8, 23.0, 19.0, false), (33.8, 5.6, 33.4, 23.0, false)];
@@ -1288,21 +1192,14 @@ fn push_forest_eyes(anchors: &DioramaAnchors, time: f32, eye: Vec3, out: &mut Ve
         if t > shown {
             continue;
         }
-        let fade = (t / 0.6).min(1.0) * ((shown - t) / 0.6).min(1.0);
-        // Un clignement au milieu
-        let blink = if (t - 2.2).abs() < 0.09 { 0.1 } else { 1.0 };
+        let fade = ease_out(t / 1.2) * ease_out((shown - t) / 0.8);
+        let blink = 1.0 - (1.0 - ((t - 2.2).abs() / 0.12).min(1.0)) * 0.9;
         let p = local_to_world(vec3(x, y, z), anchors.base_radius, b);
         let (u, v) = billboard_axes(p, eye, Vec3::Y);
-        let rgb = if violet { [1.6, 0.5, 2.6] } else { [2.4, 1.6, 0.3] };
+        let rgb = if violet { Vec3::new(1.4, 0.45, 2.4) } else { Vec3::new(2.2, 1.4, 0.3) };
         for side in [-1.0, 1.0] {
             let q = p + u * (side * 0.11 * b);
-            out.push(EffectQuad {
-                center: [q.x, q.y, q.z, KIND_SPRITE as f32],
-                axis_u: (u * 0.055 * b).extend(0.0).to_array(),
-                axis_v: (v * 0.04 * b * blink).extend(0.0).to_array(),
-                color: [rgb[0], rgb[1], rgb[2], fade],
-                extra: [255.0, 1.0, 0.0, 0.0],
-            });
+            out.push(fx(q, u * 0.09 * b, v * 0.06 * b * blink, rgb, fade, 0.0, 1.0, 1.0, time, FX_GLOW));
         }
     }
 }
@@ -1371,13 +1268,7 @@ fn push_hooded_eyes(pose: &HoodedPose, look: f32, eye: Vec3, out: &mut Vec<Effec
     let (u, v) = billboard_axes(head, eye, Vec3::Y);
     for side in [-1.0, 1.0] {
         let q = head + pose.right * (side * 0.08 * b);
-        out.push(EffectQuad {
-            center: [q.x, q.y, q.z, KIND_SPRITE as f32],
-            axis_u: (u * 0.05 * b).extend(0.0).to_array(),
-            axis_v: (v * 0.035 * b).extend(0.0).to_array(),
-            color: [1.8, 0.5, 3.0, look],
-            extra: [255.0, 1.0, 0.0, 0.0],
-        });
+        out.push(fx(q, u * 0.08 * b, v * 0.055 * b, Vec3::new(1.6, 0.45, 2.8), ease_out(look), 0.0, 1.0, 1.0, 0.0, FX_GLOW));
     }
 }
 
@@ -1386,28 +1277,16 @@ fn push_ruin_glow(anchors: &DioramaAnchors, time: f32, eye: Vec3, out: &mut Vec<
     let b = anchors.block;
     let c = local_to_world(RUIN_GLOW, anchors.base_radius, b);
     let (u, v) = billboard_axes(c, eye, Vec3::Y);
-    let pulse = 0.8 + 0.2 * (time * 1.3).sin();
-    for (r, a) in [(3.2, 0.25), (1.5, 0.5)] {
-        out.push(EffectQuad {
-            center: [c.x, c.y, c.z, KIND_SPRITE as f32],
-            axis_u: (u * r * b * pulse).extend(0.0).to_array(),
-            axis_v: (v * r * 1.3 * b * pulse).extend(0.0).to_array(),
-            color: [0.7, 0.22, 1.5, a],
-            extra: [TEX_SOFT, 1.0, 0.0, 0.0],
-        });
-    }
-    for i in 0..8 {
-        let x = (time * 0.18 + i as f32 / 8.0).fract();
+    let pulse = 0.9 + 0.1 * (time * 0.9).sin();
+    out.push(fx(c, u * 1.6 * b * pulse, v * 2.2 * b * pulse, Vec3::new(0.5, 0.15, 1.1), 0.4, 0.1, 1.8, 1.0, time, FX_GLOW));
+    for i in 0..6 {
+        let life = 5.0;
+        let x = ((time + i as f32 * life / 6.0) % life) / life;
         let a = i as f32 * 2.4;
-        let p = c + vec3(a.cos() * 0.9, -1.2 + x * 5.0, a.sin() * 0.9) * b;
-        let size = 0.09 * b;
-        out.push(EffectQuad {
-            center: [p.x, p.y, p.z, KIND_SPRITE as f32],
-            axis_u: (u * size).extend(0.0).to_array(),
-            axis_v: (v * size).extend(0.0).to_array(),
-            color: [1.3, 0.5, 2.4, (x * std::f32::consts::PI).sin()],
-            extra: [TEX_SPARK, 1.0, 0.0, 0.0],
-        });
+        let p = c + vec3(a.cos() * 0.8, -1.0 + ease_out(x) * 4.0, a.sin() * 0.8) * b;
+        let (pu, pv) = billboard_axes(p, eye, Vec3::Y);
+        let size = 0.07 * b;
+        out.push(fx(p, pu * size, pv * size, Vec3::new(1.1, 0.4, 2.0), (x * std::f32::consts::PI).sin(), 0.0, 1.0, 1.0, time, FX_STAR));
     }
 }
 

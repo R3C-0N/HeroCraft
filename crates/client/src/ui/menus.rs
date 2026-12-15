@@ -276,10 +276,26 @@ impl UiState {
                 self.singleplayer.notice = None;
                 *action = Some(UiAction::PlaySoloWorld);
             }
-            let (sep_rect, _) =
-                ui.allocate_exact_size(egui::vec2(stack_w, if compact { 12.0_f32 } else { 18.0_f32 }), egui::Sense::hover());
-            paint_arcane_filigree_divider(ui.painter(), sep_rect);
+        } else {
+            // Aucune partie : une nouvelle partie classique, en mode aventure
+            let primary = rpg_floating_primary_card(
+                ui,
+                egui::vec2(stack_w, primary_h),
+                "Commencer l'aventure",
+                "Un nouveau monde —",
+                Some("Aventure"),
+            );
+            any_other_hovered |= primary.hovered();
+            if primary.clicked() {
+                self.singleplayer.selected_seed = herocraft_world::random_seed();
+                self.singleplayer.selected_name = None;
+                self.singleplayer.selected_rules = Some(herocraft_common::GameRules::new(herocraft_common::GameMode::Adventure));
+                self.singleplayer.notice = None;
+                *action = Some(UiAction::PlaySoloWorld);
+            }
         }
+        let (sep_rect, _) = ui.allocate_exact_size(egui::vec2(stack_w, if compact { 12.0_f32 } else { 18.0_f32 }), egui::Sense::hover());
+        paint_arcane_filigree_divider(ui.painter(), sep_rect);
 
         let solo = rpg_floating_menu_button(ui, egui::vec2(stack_w, btn_h), "Solo", RpgIcon::Sword, !prev_other_hovered, false);
         self.menu_solo_hovered = solo.hovered();
