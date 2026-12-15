@@ -40,23 +40,8 @@ const WAVE_REACH: f32 = 14.0;
 const ARM_PIVOT: Vec3 = vec3(0.29, 0.586, -0.088);
 const ARM_HAND: Vec3 = vec3(0.370, 0.464, -0.618);
 const ARM_RAISE: f32 = 0.95;
-/// Lucioles : autant que d'étoiles de la constellation de l'épée
+/// Lucioles autour du feu
 const FIREFLIES: usize = 12;
-/// La constellation de l'épée (droite, haut), en blocs
-const CONSTELLATION: [(f32, f32); FIREFLIES] = [
-    (0.0, 2.6),
-    (0.0, 1.9),
-    (0.0, 1.2),
-    (0.0, 0.5),
-    (0.0, -0.3),
-    (-0.5, -0.3),
-    (-1.0, -0.45),
-    (0.5, -0.3),
-    (1.0, -0.45),
-    (0.0, -0.9),
-    (0.0, -1.45),
-    (1.7, 1.6),
-];
 /// La silhouette encapuchonnée : passe toutes les `HOODED_PERIOD` secondes, le long de x
 const HOODED_PERIOD: f32 = 46.0;
 const HOODED_FIRST: f32 = 9.0;
@@ -161,8 +146,6 @@ pub(crate) struct MenuScene {
     raise: f32,
     flash: f32,
     last_page: MenuPage,
-    /// Survol de « Solo » lissé : les lucioles dessinent la constellation de l'épée
-    constellation: f32,
     fireflies: Vec<Vec3>,
     /// Œil, avant, droite, haut, tan(fov / 2) et rapport largeur / hauteur de la caméra
     camera: Option<(Vec3, Vec3, Vec3, Vec3, f32, f32)>,
@@ -186,7 +169,6 @@ impl Default for MenuScene {
             raise: 0.0,
             flash: 0.0,
             last_page: MenuPage::Main,
-            constellation: 0.0,
             fireflies: Vec::new(),
             camera: None,
             cursor: [0.0; 2],
@@ -240,8 +222,6 @@ impl MenuScene {
         self.flash = (self.flash - step * 0.8).max(0.0);
         let raise_goal = if solo_hovered || page == MenuPage::Singleplayer { 1.0 } else { 0.0 };
         self.raise += (raise_goal - self.raise) * (1.0 - (-step * 4.0).exp());
-        let star_goal = if solo_hovered { 1.0 } else { 0.0 };
-        self.constellation += (star_goal - self.constellation) * (1.0 - (-step * 2.5).exp());
 
         // Sons : grondement à chaque onde, hulotte et grillons de temps en temps
         let wave_index = |t: f32| ((t - WAVE_FIRST) / WAVE_PERIOD).floor();
@@ -338,19 +318,7 @@ impl MenuScene {
         Some(eye + dir * distance * b)
     }
 
-    /// Étoile `i` de la constellation de l'épée, dans le ciel au-dessus du feu
-    fn constellation_point(&self, i: usize) -> Option<Vec3> {
-        let (eye, fwd, right, up, _, _) = self.camera?;
-        let b = self.anchors.as_ref()?.block;
-        let centre = eye + (fwd + up * 0.06 - right * 0.38).normalize_or(fwd) * 12.0 * b;
-        // Inclinée, pour qu'on lise une épée et pas une croix
-        let (x, y) = CONSTELLATION[i];
-        let (sin, cos) = (-0.6_f32).sin_cos();
-        let (x, y) = (x * cos - y * sin, x * sin + y * cos);
-        Some(centre + (right * x + up * y) * 0.95 * b)
-    }
-
-    /// Les lucioles suivent la souris ; au survol de « Solo », elles dessinent l'épée
+    /// Les lucioles suivent la souris
     fn update_fireflies(&mut self, dt: f32) {
         let Some(anchors) = self.anchors.as_ref() else { return };
         let (fire, b) = (anchors.campfire, anchors.block);
@@ -372,10 +340,7 @@ impl MenuScene {
                 let ring = vec3(a.cos(), (a * 1.3).sin() * 0.6, a.sin()) * (1.2 + 0.8 * rand01(i as u32 * 31)) * b;
                 goal = goal.lerp(m + ring, 0.55);
             }
-            if let Some(star) = self.constellation_point(i) {
-                goal = goal.lerp(star, self.constellation);
-            }
-            let speed = 1.2 + 0.8 * rand01(i as u32 * 3 + 2) + 2.0 * self.constellation;
+            let speed = 1.2 + 0.8 * rand01(i as u32 * 3 + 2);
             let p = &mut self.fireflies[i];
             *p += (goal - *p) * (1.0 - (-dt * speed).exp());
         }
@@ -570,25 +535,20 @@ impl MenuScene {
 }
 
 impl MenuScene {
-    /// Lucioles : de petits points qui s'allument et s'éteignent en douceur ; en constellation,
-    /// elles s'allument une à une et scintillent comme des étoiles
+    /// Lucioles : de petits points qui s'allument et s'éteignent en douceur
     fn push_fireflies(&self, eye: Vec3, out: &mut Vec<EffectQuad>) {
         let Some(anchors) = self.anchors.as_ref() else { return };
-        let (b, t, k) = (anchors.block, self.clock, self.constellation);
+        let (b, t) = (anchors.block, self.clock);
         for (i, &base) in self.fireflies.iter().enumerate() {
             let phase = t * 0.75 + i as f32 * 1.7;
-            let wobble = vec3((phase * 0.9).sin() * 0.3, (phase * 1.2).cos() * 0.2, (phase * 0.7 + 1.0).sin() * 0.3) * b * (1.0 - k);
+            let wobble = vec3((phase * 0.9).sin() * 0.3, (phase * 1.2).cos() * 0.2, (phase * 0.7 + 1.0).sin() * 0.3) * b;
             let p = base + wobble;
             let (u, v) = billboard_axes(p, eye, Vec3::Y);
             // Clignement lent et doux : longue lueur, courte extinction
             let blink = (0.5 + 0.5 * (phase * 1.3).sin()).powf(0.4);
-            let star = ((k * FIREFLIES as f32 - i as f32 * 0.6) / 2.0).clamp(0.0, 1.0);
-            let twinkle = 0.75 + 0.25 * (t * 4.0 + i as f32 * 2.1).sin();
-            let alpha = blink + (twinkle - blink) * star;
-            let warm = i % 3 != 2;
-            let free = if warm { Vec3::new(1.3, 1.6, 0.5) } else { Vec3::new(0.5, 1.3, 1.8) };
-            let rgb = free.lerp(Vec3::new(1.5, 1.6, 2.0), star);
-            let size = (0.07 + 0.1 * star) * b;
+            let alpha = blink;
+            let rgb = if i % 3 != 2 { Vec3::new(1.3, 1.6, 0.5) } else { Vec3::new(0.5, 1.3, 1.8) };
+            let size = 0.07 * b;
             out.push(fx(p, u * size, v * size, rgb, alpha, 0.0, 1.0, 1.0, t, FX_STAR));
             let halo = 0.22 * b;
             out.push(fx(p, u * halo, v * halo, rgb * 0.6, alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
