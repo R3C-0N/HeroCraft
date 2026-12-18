@@ -62,8 +62,7 @@ pub(crate) struct WeatherVisual {
 impl WeatherVisual {
     /// Ciel voilé : assombrit et grise le ciel, de 0 à 1
     pub(crate) fn overcast(&self) -> f32 {
-        ((self.cloud_cover - 0.55).max(0.0) * 0.9 + self.precipitation * 0.45 + self.storm * 0.3 + self.pre_storm * 0.25)
-            .clamp(0.0, 1.0)
+        ((self.cloud_cover - 0.55).max(0.0) * 0.9 + self.precipitation * 0.45 + self.storm * 0.3 + self.pre_storm * 0.25).clamp(0.0, 1.0)
     }
 
     /// Pour l'uniforme caméra (common.wgsl, `camera.weather_ext`) : brouillard, sable, blizzard,

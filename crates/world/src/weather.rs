@@ -531,7 +531,9 @@ mod tests {
                 }
             }
         }
-        println!("brouillard à l'aube {fog_dawn}, à midi {fog_noon} ; sable au désert {dust_dry}, en climat humide {dust_humid} ; orages qui approchent {ahead}");
+        println!(
+            "brouillard à l'aube {fog_dawn}, à midi {fog_noon} ; sable au désert {dust_dry}, en climat humide {dust_humid} ; orages qui approchent {ahead}"
+        );
         assert!(fog_dawn > 0, "jamais de brouillard à l'aube");
         assert_eq!(fog_noon, 0, "du brouillard à midi");
         assert_eq!(dust_humid, 0, "du sable en climat humide");

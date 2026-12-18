@@ -574,11 +574,12 @@ impl Walker<'_, '_> {
                 // Au repos, elle emboîte volontiers le pas des voisines qui marchent
                 let follow = herd.heading.filter(|_| awake && !c.sleeping && !c.walking && rng.gen_bool(HERD_FOLLOW_CHANCE));
                 // Surprise par le mauvais temps à découvert, elle gagne d'abord un abri tout proche
-                let shelter = if !awake && !c.sleeping && c.seeking_shelter < SHELTER_SEARCH_SECONDS && self.storm_shelters(c.position, species) {
-                    self.shelter_yaw(c.position, species.body.height)
-                } else {
-                    None
-                };
+                let shelter =
+                    if !awake && !c.sleeping && c.seeking_shelter < SHELTER_SEARCH_SECONDS && self.storm_shelters(c.position, species) {
+                        self.shelter_yaw(c.position, species.body.height)
+                    } else {
+                        None
+                    };
                 if awake {
                     c.seeking_shelter = 0.0;
                 }

@@ -404,12 +404,8 @@ impl Audio {
         }
 
         // Ni oiseaux ni grillons sous l'averse, ni quand l'orage gronde ou que la tempête souffle
-        let near_ground = input.ground_view
-            && !input.paused
-            && !input.covered
-            && input.height_blocks < 12.0
-            && input.rain < 0.3
-            && input.hush < 0.25;
+        let near_ground =
+            input.ground_view && !input.paused && !input.covered && input.height_blocks < 12.0 && input.rain < 0.3 && input.hush < 0.25;
         if !near_ground {
             return;
         }
@@ -490,8 +486,16 @@ mod tests {
         let muted = AudioSettings { muted: true, ..AudioSettings::default() };
         audio.block_broken(Material::Stone, 0.0, &muted);
         audio.preview(&muted);
-        let input =
-            AmbienceInput { ground_view: true, paused: false, height_blocks: 0.0, covered: false, is_day: true, rain: 0.0, wind: 0.0, hush: 0.0 };
+        let input = AmbienceInput {
+            ground_view: true,
+            paused: false,
+            height_blocks: 0.0,
+            covered: false,
+            is_day: true,
+            rain: 0.0,
+            wind: 0.0,
+            hush: 0.0,
+        };
         audio.update_ambience(0.016, input, &muted);
     }
 
@@ -525,8 +529,16 @@ mod tests {
         audio.play(|b| &b.crickets, 0.5, 0.0);
         pause(1.5);
         println!("Vent");
-        let input =
-            AmbienceInput { ground_view: true, paused: false, height_blocks: 40.0, covered: false, is_day: true, rain: 0.0, wind: 0.0, hush: 0.0 };
+        let input = AmbienceInput {
+            ground_view: true,
+            paused: false,
+            height_blocks: 40.0,
+            covered: false,
+            is_day: true,
+            rain: 0.0,
+            wind: 0.0,
+            hush: 0.0,
+        };
         for _ in 0..300 {
             audio.update_ambience(0.016, AmbienceInput { is_day: false, ..input }, &settings);
             pause(0.016);

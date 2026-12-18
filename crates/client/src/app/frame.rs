@@ -599,8 +599,9 @@ impl App {
     /// Météo au joueur (lumière voilée, nuages, pluie ou neige autour de lui), puis ciel, ombres
     /// et atmosphère d'après la caméra
     fn update_weather_and_sky(&mut self, dt: f32) {
-        let Self { camera, ui_state, client_weather, audio, state, column_tops, generator, net, void_creator, solo_fires, lod_manager, .. } =
-            self;
+        let Self {
+            camera, ui_state, client_weather, audio, state, column_tops, generator, net, void_creator, solo_fires, lod_manager, ..
+        } = self;
         let ground = camera.distance <= camera.base_radius;
         let time_locked_8h = void_creator.as_ref().and_then(|vc| vc.frozen_sun_time);
         if let Some(t_8h) = time_locked_8h {
@@ -623,10 +624,16 @@ impl App {
                     if net.is_none() && bolt.distance_blocks < BOLT_FIRE_BLOCKS {
                         solo_fires.lightning_strike(generator, edits, at.face, at.x, at.z).map_or(at.y, |hit| hit.y + 1)
                     } else {
-                        herocraft_world::TerrainQuery::new(generator, edits).support_top(at.face, at.x, at.z, herocraft_world::WORLD_HEIGHT - 1)
+                        herocraft_world::TerrainQuery::new(generator, edits).support_top(
+                            at.face,
+                            at.x,
+                            at.z,
+                            herocraft_world::WORLD_HEIGHT - 1,
+                        )
                     }
                 });
-                let top = top.unwrap_or_else(|| ((camera.player_pos.length() as f64 - geometry.base_radius) / geometry.block_height) as i32);
+                let top =
+                    top.unwrap_or_else(|| ((camera.player_pos.length() as f64 - geometry.base_radius) / geometry.block_height) as i32);
                 bolt.ground_radius = Some((geometry.base_radius + top as f64 * geometry.block_height) as f32);
             }
             state.update_cloud_weather(&client_weather.model);

@@ -466,7 +466,7 @@ impl Fires {
             self.fires.remove(pos);
         }
         // Le temps qu'il fait, par parcelle : la pluie freine et consume, la saison attise ou calme
-        let mut patches: HashMap<(u8, i32, i32, i32), (f32, f32, f32)> = HashMap::new();
+        let mut patches: HashMap<(u8, i32, i32, i32), WeatherFactors> = HashMap::new();
         let mut catches = Vec::new();
         for (pos, fire) in visits {
             // Le bloc a été cassé ou remplacé (ou celui qui portait un feu posé) : le feu s'éteint
@@ -568,7 +568,10 @@ fn direction(pos: BlockPos) -> glam::DVec3 {
 
 /// Ce que le temps qu'il fait en `pos` change aux feux : facteur de la propagation, et de la vitesse
 /// à laquelle ils se consument
-fn weather_factors(model: &WeatherModel, time: f64, pos: BlockPos) -> (f32, f32, f32) {
+/// Effet du temps sur un feu : propagation, combustion, pluie qui le frappe
+type WeatherFactors = (f32, f32, f32);
+
+fn weather_factors(model: &WeatherModel, time: f64, pos: BlockPos) -> WeatherFactors {
     let w = model.sample(direction(pos), pos.y as f64 - SEA_LEVEL_BLOCKS, time);
     let season = match w.season {
         Season::Summer => 1.0 + (SUMMER_FACTOR - 1.0) * w.season_strength,
