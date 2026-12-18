@@ -285,7 +285,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let puddle = smoothstep(0.52, 0.68, vein_noise(in.world_pos / camera.scales.y * 0.3));
     let wet = select(camera.weather.y * facing_up * local_weather * (1.0 - camera.weather.z), 0.0, is_water || is_snow);
     if (!is_water) {
-        base_color *= 1.0 - (0.22 + 0.2 * puddle) * wet;
+        base_color *= 1.0 - (0.30 + 0.30 * puddle) * wet;
         base_color = mix(base_color, vec3<f32>(0.90, 0.93, 0.98), camera.weather.z * facing_up * local_weather);
     }
 
@@ -400,10 +400,11 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Sol mouillé : il renvoie le ciel (Fresnel, surtout aux angles rasants) et un éclat du soleil,
     // fort dans les flaques
     if (wet > 0.001) {
-        let shine = wet * (0.35 + 0.65 * puddle);
-        let wet_fresnel = pow(1.0 - ndotv, 5.0) * 0.55 + 0.04;
+        let shine = wet * (0.45 + 0.55 * puddle);
+        // Les flaques sont des miroirs : elles renvoient le ciel même vues d'en haut
+        let wet_fresnel = pow(1.0 - ndotv, 4.0) * 0.7 + mix(0.06, 0.22, puddle);
         let wet_sky = sky_light(in.world_pos, n_sphere, l) * storm_tint;
-        let wet_sun = pow(ndoth, mix(40.0, 160.0, puddle)) * 1.6 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis;
+        let wet_sun = pow(ndoth, mix(40.0, 160.0, puddle)) * 2.4 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis;
         let wet_flash = vec3<f32>(1.3, 1.4, 1.7) * camera.weather.w * wet_fresnel * 0.8;
         specular_light += (wet_sky * wet_fresnel + sun_color * wet_sun + wet_flash) * shine;
     }

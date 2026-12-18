@@ -42,6 +42,8 @@ struct VertexOutput {
     @location(2) quad: vec2<f32>,
     // x : 0 goutte ou flocon, 1 gerbe au sol, 2 rond sur l'eau ; y : âge de l'éclaboussure (0 à 1)
     @location(3) splash: vec2<f32>,
+    // Ce qu'est cette particule : x = flocon (0 ou 1), y = grain de sable (0 ou 1)
+    @location(4) mode: vec2<f32>,
 };
 
 fn hash(n: u32) -> f32 {
@@ -83,19 +85,24 @@ fn vs_precip(
     let is_splash = (vi % per_drop) >= 6u;
     let block = precip.params.x;
     let feet_r = precip.params.y;
-    let dust = precip.extra.x;
-    let blizzard = precip.extra.y;
-    // Flocons, et grains de sable : des points qui flottent plutôt que des traits
-    let snow = max(precip.north.w, dust);
     let seed = ii * 16u + drop;
     let r0 = hash(seed * 3u);
     let r1 = hash(seed * 3u + 1u);
     let r2 = hash(seed * 3u + 2u);
+    // Chaque particule est tout entière goutte, flocon ou grain de sable, et garde sa vitesse : la
+    // part de chacun change d'une particule à l'autre quand le temps tourne. Une vitesse mêlée
+    // qui varie ferait sauter la phase de chute (temps × vitesse) et remonter les gouttes.
+    let dust = select(0.0, 1.0, hash(seed * 7u + 101u) < precip.extra.x);
+    let snow_flake = select(0.0, 1.0, hash(seed * 7u + 102u) < precip.north.w) * (1.0 - dust);
+    let blizzard = select(0.0, 1.0, hash(seed * 7u + 103u) < precip.extra.y) * snow_flake;
+    // Flocons, et grains de sable : des points qui flottent plutôt que des traits
+    let snow = max(snow_flake, dust);
+    out.mode = vec2<f32>(snow_flake, dust);
 
     // Chute en boucle dans le volume : du haut (au-dessus des pieds) au bas (en dessous)
     let top_r = feet_r + ABOVE_BLOCKS * block;
     let span = (ABOVE_BLOCKS + BELOW_BLOCKS) * block;
-    var speed_blocks = mix(13.0 + 4.0 * r2, 1.5 + 0.8 * r2, precip.north.w) * (1.0 + 2.2 * blizzard);
+    var speed_blocks = mix(13.0 + 4.0 * r2, 1.5 + 0.8 * r2, snow_flake) * (1.0 + 2.2 * blizzard);
     speed_blocks = mix(speed_blocks, 2.0 + 1.5 * r2, dust);
     let t = precip.up.w;
     let fall = fract(r0 + t * speed_blocks * block / span);
@@ -122,19 +129,19 @@ fn vs_precip(
         var p = ground;
         if (water) {
             // Un rond qui s'élargit à plat sur l'eau
-            let radius = (0.06 + 0.32 * clamp(age, 0.0, 1.0)) * block;
+            let radius = (0.08 + 0.45 * clamp(age, 0.0, 1.0)) * block;
             p = ground + (normalize(side_u.xyz) * q.x + normalize(side_v.xyz) * q.y) * radius + dir * 0.02 * block;
             out.splash = vec2<f32>(2.0, age);
         } else {
             // Une petite gerbe debout, face à l'œil
             let view = to_eye / max(eye_dist, 1e-6);
             let across = normalize(cross(dir, view) + vec3<f32>(1e-6));
-            p = ground + across * (q.x * 0.11 * block) + dir * ((q.y * 0.5 + 0.5) * 0.13 * block + 0.01 * block);
+            p = ground + across * (q.x * 0.17 * block) + dir * ((q.y * 0.5 + 0.5) * 0.2 * block + 0.01 * block);
             out.splash = vec2<f32>(1.0, age);
         }
         out.world_pos = p;
         out.clip_position = camera.view_proj * vec4<f32>(flatten_point(p).pos, 1.0);
-        let off = age < 0.0 || age > 1.0 || column.w >= top_r || column.w <= top_r - span || out.alpha <= 0.001;
+        let off = snow > 0.5 || age < 0.0 || age > 1.0 || column.w >= top_r || column.w <= top_r - span || out.alpha <= 0.001;
         if (off) {
             out.clip_position = hidden_vertex();
         }
@@ -206,7 +213,7 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
         // Rond sur l'eau : un anneau fin qui s'élargit et s'efface
         let d = length(in.quad);
         let ring = smoothstep(0.68, 0.86, d) * (1.0 - smoothstep(0.86, 1.0, d));
-        let alpha = in.alpha * ring * (1.0 - in.splash.y) * 0.55;
+        let alpha = in.alpha * ring * (1.0 - in.splash.y) * 0.85;
         return vec4<f32>(vec3<f32>(0.75, 0.82, 0.92) * light, alpha);
     }
     if (in.splash.x > 0.5) {
@@ -220,10 +227,12 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
             let d = length((in.quad - vec2<f32>(x, y)) * vec2<f32>(1.0, 0.85));
             shape = max(shape, 1.0 - smoothstep(0.10, 0.2, d));
         }
-        let alpha = in.alpha * shape * (1.0 - a * a) * 0.65;
+        let alpha = in.alpha * shape * (1.0 - a * a) * 0.95;
         return vec4<f32>(vec3<f32>(0.70, 0.76, 0.86) * light, alpha);
     }
-    let snow = max(precip.north.w, dust);
+    let flake = in.mode.x;
+    let grain = in.mode.y;
+    let snow = max(flake, grain);
     // Dans le voile d'un blizzard ou d'une tempête de sable, flocons et grains sont aussi clairs
     // que l'air qui les entoure : jamais des taches sombres
     let gale = max(dust, precip.extra.y);
@@ -231,8 +240,8 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
     // Flocon rond, trait de pluie plus dense au milieu
     let d = length(in.quad);
     let shape = mix(1.0 - abs(in.quad.x), 1.0 - smoothstep(0.4, 1.0, d), snow);
-    var color = mix(vec3<f32>(0.62, 0.68, 0.78), vec3<f32>(1.0, 1.0, 1.0), precip.north.w);
-    color = mix(color, vec3<f32>(0.78, 0.55, 0.30), dust);
+    var color = mix(vec3<f32>(0.62, 0.68, 0.78), vec3<f32>(1.0, 1.0, 1.0), flake);
+    color = mix(color, vec3<f32>(0.78, 0.55, 0.30), grain);
     let alpha = in.alpha * shape * mix(0.5, 0.9, snow);
     return vec4<f32>(color * lit, alpha);
 }
