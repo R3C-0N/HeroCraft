@@ -2,7 +2,7 @@
 //! maillée une seule fois puis réutilisée sur chaque écran du menu avec les vrais shaders du jeu
 //! (`shader.wgsl`, ciel, nuages 3D, ombres, créatures, particules HDR et tonemapping).
 
-use glam::{Quat, Vec3, vec3};
+use glam::{EulerRot, Mat4, Quat, Vec3, vec3};
 use herocraft_common::{BlockId, blocks, tangent_frame};
 use herocraft_meshing::diorama_mesh::VoxelDiorama;
 use herocraft_world::BlockGeometry;
@@ -70,6 +70,7 @@ struct BatchGroupSource {
     upright: bool,
     texture: Option<&'static str>,
     color: [f32; 3],
+    emission: f32,
     triangles: Vec<[(Vec3, [f32; 2]); 3]>,
 }
 
@@ -421,9 +422,9 @@ impl MenuScene {
             for g in &arm.groups {
                 let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
                 if g.upright {
-                    add_triangles(&mut out, g.color, &g.triangles, &|p| arm.place_upright(p, self.raise));
+                    add_triangles(&mut out, g.color, g.emission, &g.triangles, &|p| arm.place_upright(p, self.raise));
                 } else {
-                    add_triangles(&mut out, g.color, &g.triangles, &|p| arm.place(p, self.raise));
+                    add_triangles(&mut out, g.color, g.emission, &g.triangles, &|p| arm.place(p, self.raise));
                 }
                 let texture =
                     g.texture.and_then(|file| menu_models::texture(file).map(|t| state.villager_texture(SheetSource::Fixed(file, t))));
@@ -445,7 +446,64 @@ impl MenuScene {
             frame.indices.extend(base..base + n);
             frame.draws.push((None, start..frame.indices.len() as u32));
         }
+        self.push_fox(state, &mut frame);
         frame
+    }
+
+    /// Le renard-esprit, translucide, qui respire et regarde autour de lui, et son halo
+    fn push_fox(&self, state: &mut State, frame: &mut CreatureFrame) {
+        let (Some(anchors), Some(fox)) = (self.anchors.as_ref(), menu_models::model("renard-esprit")) else { return };
+        let (r, b, t) = (anchors.base_radius, anchors.block, self.clock);
+        let turn = Quat::from_rotation_y(FOX_YAW);
+        let parts = fox_pose(fox, t);
+        let place = |part: Option<usize>, p: Vec3| {
+            let p = part.map_or(p, |i| parts[i].transform_point3(p));
+            local_to_world(FOX_FOOT + turn * p, r, b)
+        };
+        let glow = FOX_GLOW * (1.0 + 0.12 * (t * 1.7).sin());
+        for g in &fox.groups {
+            let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
+            add_triangles(&mut out, g.color, if g.glow { glow } else { 0.0 }, &g.triangles, &|p| place(g.part, p));
+            let texture =
+                g.texture.and_then(|file| menu_models::texture(file).map(|t| state.villager_texture(SheetSource::Fixed(file, t))));
+            let base = frame.vertices.len() as u32;
+            let start = frame.indices.len() as u32;
+            frame.indices.extend(base..base + out.vertices.len() as u32);
+            frame.vertices.extend(out.vertices);
+            frame.uvs.extend(out.uvs);
+            frame.ghosts.push((texture, start..frame.indices.len() as u32));
+        }
+        // Halo : coques gonflées autour de chaque partie, de plus en plus pâles
+        let centres = part_centres(fox);
+        let k = FOX_HALO * (1.0 + 0.2 * (t * 1.7).sin());
+        let start = frame.indices.len() as u32;
+        for (grow, share) in [(0.03, 0.45), (0.07, 0.33), (0.12, 0.22)] {
+            let c = FOX_HALO_RGB * (k * share);
+            for g in &fox.groups {
+                let centre = g.part.map_or(Vec3::ZERO, |i| centres[i]);
+                let centre_world = place(g.part, centre);
+                for tri in &g.triangles {
+                    let w = tri.map(|(p, _)| place(g.part, p + (p - centre).normalize_or_zero() * grow));
+                    let mut n = (w[1] - w[0]).cross(w[2] - w[0]).normalize_or_zero();
+                    if n.dot((w[0] + w[1] + w[2]) / 3.0 - centre_world) < 0.0 {
+                        n = -n;
+                    }
+                    let base = frame.vertices.len() as u32;
+                    for p in w {
+                        frame.vertices.push(PlanetVertex {
+                            position: p.to_array(),
+                            normal: n.to_array(),
+                            color: [c.x, c.y, c.z, 1.0],
+                            texture: PlanetVertex::UNTEXTURED,
+                            light: 0.0,
+                        });
+                        frame.uvs.push([0.5, 0.5]);
+                    }
+                    frame.indices.extend(base..base + 3);
+                }
+            }
+        }
+        frame.halo = start..frame.indices.len() as u32;
     }
 
     /// Pose de la silhouette encapuchonnée (pied, avant, droite, côté d'un bloc), et force de
@@ -527,6 +585,12 @@ impl MenuScene {
             push_hooded_eyes(&pose, look, eye, out);
         }
         push_ruin_glow(anchors, t, eye, out);
+        // Petite lueur bleue au sol, devant les pattes du renard
+        let paws = local_to_world(FOX_FOOT + Quat::from_rotation_y(FOX_YAW) * vec3(0.0, 0.03, 0.5), anchors.base_radius, b);
+        let up = paws.normalize_or(Vec3::Y);
+        let (east, north) = tangent_frame(up);
+        let pulse = 1.0 + 0.12 * (t * 1.7).sin();
+        out.push(fx(paws, east * (0.55 * b), north * (0.55 * b), FOX_HALO_RGB, 0.35 * pulse, 0.0, 1.5, 1.0, t, FX_GLOW));
         if self.night_weight() > 0.3 {
             self.push_moon_veil(out);
             self.push_falling_star(out);
@@ -721,9 +785,19 @@ const RUIN_GLOW: Vec3 = vec3(44.5, GROUND_TOP + 2.5, 21.5);
 /// Feux de camp lointains dans les bois (visibles sur 03 · Multijoueur)
 const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROUND_TOP, 28.5)];
 
+/// Le renard-esprit, assis à droite du feu, tourné vers la caméra d'accueil
+const FOX_FOOT: Vec3 = vec3(19.8, GROUND_TOP, 26.4);
+const FOX_YAW: f32 = -1.4;
+/// Éclat du renard, et force et couleur (#7fd0ff) de son halo
+const FOX_GLOW: f32 = 1.4;
+const FOX_HALO: f32 = 0.4;
+const FOX_HALO_RGB: Vec3 = vec3(0.498, 0.816, 1.0);
+
 /// Les accessoires du campement : modèle et pied dans le diorama
-const CAMP_PROPS: [(&str, Vec3); 12] = [
+const CAMP_PROPS: [(&str, Vec3); 14] = [
     ("feu-de-camp", FIRE_FOOT),
+    ("cercle-pierres", FIRE_FOOT),
+    ("arbre-geant", vec3(44.0, GROUND_TOP, 13.0)),
     ("buche", vec3(16.6, GROUND_TOP, 21.85)),
     ("tente", vec3(18.4, GROUND_TOP, 17.6)),
     ("lanterne", LANTERN_FOOT),
@@ -738,7 +812,15 @@ const CAMP_PROPS: [(&str, Vec3); 12] = [
 ];
 
 /// Ajoute des triangles placés par `place` à un lot
-fn add_triangles(out: &mut BatchGroup, color: [f32; 3], triangles: &[[(Vec3, [f32; 2]); 3]], place: &dyn Fn(Vec3) -> Vec3) {
+/// `emission` : éclat propre (matières `_lumiere`), passé au shader dans l'opacité du sommet
+fn add_triangles(
+    out: &mut BatchGroup,
+    color: [f32; 3],
+    emission: f32,
+    triangles: &[[(Vec3, [f32; 2]); 3]],
+    place: &dyn Fn(Vec3) -> Vec3,
+) {
+    let alpha = 1.0 - (emission / 4.0).clamp(0.0, 1.0);
     for tri in triangles {
         let w = tri.map(|(p, _)| place(p));
         let normal = (w[1] - w[0]).cross(w[2] - w[0]).normalize_or_zero().to_array();
@@ -746,7 +828,7 @@ fn add_triangles(out: &mut BatchGroup, color: [f32; 3], triangles: &[[(Vec3, [f3
             out.vertices.push(PlanetVertex {
                 position: w[k].to_array(),
                 normal,
-                color: [color[0], color[1], color[2], 1.0],
+                color: [color[0], color[1], color[2], alpha],
                 texture: PlanetVertex::UNTEXTURED,
                 light: 0.0,
             });
@@ -759,9 +841,98 @@ fn add_triangles(out: &mut BatchGroup, color: [f32; 3], triangles: &[[(Vec3, [f3
 fn add_model(groups: &mut Vec<BatchGroup>, model: &Model, place: &dyn Fn(Vec3) -> Vec3) {
     for g in &model.groups {
         let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
-        add_triangles(&mut out, g.color, &g.triangles, place);
+        // L'écorce de l'arbre géant luit à peine : sa silhouette se détache du ciel noir
+        let emission = match (g.glow, model.name) {
+            (true, name) => glow_of(name),
+            (false, "arbre-geant") => 0.25,
+            _ => 0.0,
+        };
+        add_triangles(&mut out, g.color, emission, &g.triangles, place);
         groups.push(out);
     }
+}
+
+/// Éclat propre des matières `_lumiere` de chaque modèle
+fn glow_of(name: &str) -> f32 {
+    match name {
+        "arbre-geant" => 1.6,
+        "tente" | "epee" => 1.3,
+        "lanterne" => 1.0,
+        "champignons-luisants" => 0.9,
+        "feu-de-camp" => 0.8,
+        // La Pierre du héros : sa lumière et ses effets la font déjà briller
+        "heros" => 0.4,
+        _ => 0.0,
+    }
+}
+
+/// Pose d'attente du renard-esprit à l'instant `t` (réglages validés sur le visualiseur) : une
+/// transformation par partie, dans le repère du modèle
+fn fox_pose(fox: &Model, t: f32) -> Vec<Mat4> {
+    use std::f32::consts::PI;
+    let ease = |x: f32| if x <= 0.0 || x >= 1.0 { 0.0 } else { (PI * x).sin().powi(2) };
+    let twitch = |period: f32, offset: f32| {
+        let x = ((t + offset) % period) / 0.35;
+        if x < 1.0 { (PI * x).sin() * (1.0 - x) } else { 0.0 }
+    };
+    let breath = (t * 2.2).sin();
+    let tilt = ease(((t % 9.0) - 6.0) / 1.6);
+    let local = |name: &str| -> (Vec3, Quat, Vec3) {
+        match name {
+            "corps" => (Vec3::ZERO, Quat::IDENTITY, vec3(1.0 - 0.006 * breath, 1.0 + 0.014 * breath, 1.0 - 0.006 * breath)),
+            "tete" => (
+                Vec3::Y * (0.006 * breath),
+                Quat::from_euler(
+                    EulerRot::XYZ,
+                    0.03 * (t * 0.9).sin() - 0.06 * tilt,
+                    0.15 * (t * 0.45).sin() + 0.04 * (t * 1.1).sin(),
+                    0.18 * tilt,
+                ),
+                Vec3::ONE,
+            ),
+            "oreille_g" => (Vec3::ZERO, Quat::from_rotation_z(0.3 * twitch(3.1, 0.0)), Vec3::ONE),
+            "oreille_d" => (Vec3::ZERO, Quat::from_rotation_z(-0.3 * twitch(4.3, 1.7)), Vec3::ONE),
+            "queue" => (
+                Vec3::ZERO,
+                Quat::from_euler(EulerRot::XYZ, 0.03 * (t * 2.2).sin(), 0.14 * (t * 1.1).sin(), 0.02 * (t * 1.1 + 1.0).sin()),
+                Vec3::ONE,
+            ),
+            "etincelles" => (Vec3::Y * (0.015 * (t * 1.5).sin()), Quat::from_rotation_y(t * 0.2), Vec3::ONE),
+            _ => (Vec3::ZERO, Quat::IDENTITY, Vec3::ONE),
+        }
+    };
+    let own: Vec<Mat4> = fox
+        .parts
+        .iter()
+        .map(|p| {
+            let (shift, turn, scale) = local(&p.name);
+            Mat4::from_translation(p.pivot + shift) * Mat4::from_scale_rotation_translation(scale, turn, Vec3::ZERO) * Mat4::from_translation(-p.pivot)
+        })
+        .collect();
+    (0..fox.parts.len())
+        .map(|i| {
+            let mut m = own[i];
+            let mut parent = fox.parts[i].parent;
+            while let Some(j) = parent {
+                m = own[j] * m;
+                parent = fox.parts[j].parent;
+            }
+            m
+        })
+        .collect()
+}
+
+/// Centre de chaque partie d'un modèle (milieu de sa boîte), d'où le halo se gonfle
+fn part_centres(model: &Model) -> Vec<Vec3> {
+    let mut bounds = vec![(Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)); model.parts.len()];
+    for g in &model.groups {
+        if let Some(i) = g.part {
+            for (p, _) in g.triangles.iter().flatten() {
+                bounds[i] = (bounds[i].0.min(*p), bounds[i].1.max(*p));
+            }
+        }
+    }
+    bounds.into_iter().map(|(lo, hi)| if lo.x <= hi.x { (lo + hi) * 0.5 } else { Vec3::ZERO }).collect()
 }
 
 /// Un triangle du héros appartient-il au bras qui tient la Pierre (ou à la Pierre) ?
@@ -804,12 +975,13 @@ fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<HeroArm>) {
         for g in &hero.groups {
             let (arm_tris, body): (Vec<_>, Vec<_>) = g.triangles.iter().partition(|t| in_arm(t, crystal));
             let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
-            add_triangles(&mut out, g.color, &body, &place);
+            let emission = if g.glow { glow_of(hero.name) } else { 0.0 };
+            add_triangles(&mut out, g.color, emission, &body, &place);
             groups.push(out);
             let (stone, limb): (Vec<_>, Vec<_>) = arm_tris.into_iter().partition(|t| in_crystal(t, crystal));
             for (upright, triangles) in [(false, limb), (true, stone)] {
                 if !triangles.is_empty() {
-                    moving.push(BatchGroupSource { upright, texture: g.texture, color: g.color, triangles });
+                    moving.push(BatchGroupSource { upright, texture: g.texture, color: g.color, emission, triangles });
                 }
             }
         }

@@ -23,7 +23,7 @@ macro_rules! model {
 }
 
 /// Les modèles : nom, OBJ, MTL
-const MODELS: [(&str, &str, &str); 13] = [
+const MODELS: [(&str, &str, &str); 16] = [
     model!("feu-de-camp"),
     model!("buche"),
     model!("tente"),
@@ -37,10 +37,13 @@ const MODELS: [(&str, &str, &str); 13] = [
     model!("reserve-de-bois"),
     model!("champignons-luisants"),
     model!("heros"),
+    model!("cercle-pierres"),
+    model!("arbre-geant"),
+    model!("renard-esprit"),
 ];
 
 /// Les textures des modèles, par nom de fichier
-const TEXTURES: [(&str, &[u8]); 14] = [
+const TEXTURES: [(&str, &[u8]); 17] = [
     ("feu-de-camp.png", include_bytes!("../assets/menu_scene/feu-de-camp.png")),
     ("buche.png", include_bytes!("../assets/menu_scene/buche.png")),
     ("tente.png", include_bytes!("../assets/menu_scene/tente.png")),
@@ -55,6 +58,9 @@ const TEXTURES: [(&str, &[u8]); 14] = [
     ("champignons-luisants.png", include_bytes!("../assets/menu_scene/champignons-luisants.png")),
     ("heros.png", include_bytes!("../assets/menu_scene/heros.png")),
     ("heros-details.png", include_bytes!("../assets/menu_scene/heros-details.png")),
+    ("cercle-pierres.png", include_bytes!("../assets/menu_scene/cercle-pierres.png")),
+    ("arbre-geant.png", include_bytes!("../assets/menu_scene/arbre-geant.png")),
+    ("renard-esprit.png", include_bytes!("../assets/menu_scene/renard-esprit.png")),
 ];
 
 /// Une suite de triangles d'une même matière
@@ -66,6 +72,8 @@ pub(crate) struct Group {
     pub color: [f32; 3],
     /// Matière qui brille d'elle-même (`*_lumiere`, `Ke` dans le MTL)
     pub glow: bool,
+    /// Partie animée (`o` de l'OBJ) à laquelle il appartient, rang dans `Model::parts`
+    pub part: Option<usize>,
     /// Coins des triangles : position et coordonnées de texture (v vers le bas)
     pub triangles: Vec<[(Vec3, [f32; 2]); 3]>,
 }
@@ -75,6 +83,25 @@ pub(crate) struct Group {
 pub(crate) struct Model {
     pub name: &'static str,
     pub groups: Vec<Group>,
+    /// Parties animées : `o nom`, `# pivot nom x y z` et `# parent enfant parent`
+    pub parts: Vec<Part>,
+}
+
+/// Une partie animée d'un modèle, qui tourne autour de son pivot
+#[derive(Clone, Debug)]
+pub(crate) struct Part {
+    pub name: String,
+    pub pivot: Vec3,
+    /// Partie qu'elle suit (les oreilles suivent la tête)
+    pub parent: Option<usize>,
+}
+
+impl Model {
+    #[cfg(test)]
+    /// Rang de la partie `name`
+    pub(crate) fn part(&self, name: &str) -> Option<usize> {
+        self.parts.iter().position(|p| p.name == name)
+    }
 }
 
 impl Model {
@@ -147,7 +174,11 @@ fn parse(name: &'static str, obj: &str, mtl: &str) -> Model {
     let mut uvs = Vec::new();
     let mut groups: Vec<Group> = Vec::new();
     let mut current: Option<usize> = None;
-    let mut by_material: HashMap<String, usize> = HashMap::new();
+    let mut by_material: HashMap<(Option<usize>, String), usize> = HashMap::new();
+    let mut pieces: Vec<Part> = Vec::new();
+    let mut part: Option<usize> = None;
+    let mut material = String::new();
+    let mut parents: Vec<(String, String)> = Vec::new();
     for line in obj.lines() {
         let mut parts = line.split_whitespace();
         match parts.next() {
@@ -159,19 +190,29 @@ fn parse(name: &'static str, obj: &str, mtl: &str) -> Model {
                 let v: Vec<f32> = parts.filter_map(|p| p.parse().ok()).collect();
                 uvs.push([v[0], 1.0 - v[1]]);
             }
+            Some("o") => {
+                let name = parts.next().unwrap_or_default().to_string();
+                part = Some(parts_index(&mut pieces, &name));
+                current = None;
+            }
+            Some("#") => match (parts.next(), parts.next()) {
+                (Some("pivot"), Some(name)) => {
+                    let v: Vec<f32> = parts.filter_map(|p| p.parse().ok()).collect();
+                    if v.len() >= 3 {
+                        let i = parts_index(&mut pieces, name);
+                        pieces[i].pivot = Vec3::new(v[0], v[1], v[2]);
+                    }
+                }
+                (Some("parent"), Some(child)) => {
+                    if let Some(parent) = parts.next() {
+                        parents.push((child.to_string(), parent.to_string()));
+                    }
+                }
+                _ => {}
+            },
             Some("usemtl") => {
-                let key = parts.next().unwrap_or_default().to_string();
-                let idx = *by_material.entry(key.clone()).or_insert_with(|| {
-                    let m = materials.get(&key);
-                    groups.push(Group {
-                        texture: m.and_then(|m| m.texture),
-                        color: m.map_or([1.0; 3], |m| m.color),
-                        glow: m.is_some_and(|m| m.glow),
-                        triangles: Vec::new(),
-                    });
-                    groups.len() - 1
-                });
-                current = Some(idx);
+                material = parts.next().unwrap_or_default().to_string();
+                current = None;
             }
             Some("f") => {
                 let corners: Vec<(Vec3, [f32; 2])> = parts
@@ -183,8 +224,17 @@ fn parse(name: &'static str, obj: &str, mtl: &str) -> Model {
                     })
                     .collect();
                 let idx = *current.get_or_insert_with(|| {
-                    groups.push(Group { texture: None, color: [1.0; 3], glow: false, triangles: Vec::new() });
-                    groups.len() - 1
+                    *by_material.entry((part, material.clone())).or_insert_with(|| {
+                        let m = materials.get(&material);
+                        groups.push(Group {
+                            texture: m.and_then(|m| m.texture),
+                            color: m.map_or([1.0; 3], |m| m.color),
+                            glow: m.is_some_and(|m| m.glow),
+                            part,
+                            triangles: Vec::new(),
+                        });
+                        groups.len() - 1
+                    })
                 });
                 for i in 1..corners.len().saturating_sub(1) {
                     groups[idx].triangles.push([corners[0], corners[i], corners[i + 1]]);
@@ -194,7 +244,21 @@ fn parse(name: &'static str, obj: &str, mtl: &str) -> Model {
         }
     }
     groups.retain(|g| !g.triangles.is_empty());
-    Model { name, groups }
+    for (child, parent) in parents {
+        let (c, p) = (pieces.iter().position(|x| x.name == child), pieces.iter().position(|x| x.name == parent));
+        if let (Some(c), Some(p)) = (c, p) {
+            pieces[c].parent = Some(p);
+        }
+    }
+    Model { name, groups, parts: pieces }
+}
+
+/// Rang de la partie `name`, créée au besoin
+fn parts_index(parts: &mut Vec<Part>, name: &str) -> usize {
+    parts.iter().position(|p| p.name == name).unwrap_or_else(|| {
+        parts.push(Part { name: name.to_string(), pivot: Vec3::ZERO, parent: None });
+        parts.len() - 1
+    })
 }
 
 /// Tous les modèles de la scène, lus une fois
@@ -232,5 +296,10 @@ mod tests {
             }
         }
         assert!(model("heros").and_then(Model::glow_center).is_some(), "le cristal du héros doit briller");
+        let fox = model("renard-esprit").expect("renard-esprit");
+        let head = fox.part("tete").expect("tête du renard");
+        assert_eq!(fox.parts[fox.part("oreille_g").unwrap()].parent, Some(head), "les oreilles suivent la tête");
+        assert!(fox.parts[head].pivot.y > 0.5);
+        assert!(fox.groups.iter().all(|g| g.part.is_some()));
     }
 }
