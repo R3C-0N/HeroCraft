@@ -62,10 +62,8 @@ pub(crate) struct CameraUniform {
     /// Ciel de nuit (`WeatherVisual::night_sky`) : rotation des étoiles, moment de l'année,
     /// pluie d'étoiles filantes, numéro de la nuit
     pub night_sky: [f32; 4],
-    /// x = activité des aurores, y = lumières alentour qui pâlissent le ciel
+    /// x = activité des aurores, y = éblouissement par les lumières alentour
     pub night_extra: [f32; 4],
-    /// Village le plus proche : direction (xyz), lueur (w)
-    pub village: [f32; 4],
 }
 
 /// Part de vue orbitale (0 au sol, 1 en orbite haute), la même pour tout l'écran : l'eau y lisse
@@ -611,7 +609,6 @@ impl State {
             weather_misc: [0.0; 4],
             night_sky: [0.0; 4],
             night_extra: [0.0; 4],
-            village: [0.0; 4],
         };
 
         let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -1032,7 +1029,6 @@ impl State {
             weather_misc: [weather.rainbow, weather.wind, weather.clock % 3600.0, weather.precipitation * (1.0 - weather.snow)],
             night_sky: weather.night_sky,
             night_extra: weather.night_extra,
-            village: weather.village,
         };
         self.terrain_cull = Some(crate::terrain_cull::TerrainCull::new(view_proj, eye, sea_radius, uniform.flatten, block));
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
@@ -1808,7 +1804,7 @@ mod tests {
 
     #[test]
     fn test_camera_uniform_size_and_alignment() {
-        assert_eq!(std::mem::size_of::<CameraUniform>(), 544);
+        assert_eq!(std::mem::size_of::<CameraUniform>(), 528);
         assert_eq!(std::mem::align_of::<CameraUniform>(), 16);
     }
 

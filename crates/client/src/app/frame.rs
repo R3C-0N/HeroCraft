@@ -612,8 +612,7 @@ impl App {
             solo_fires,
             lod_manager,
             fireflies,
-            creature_views,
-            creature_registry,
+            glare_in,
             ..
         } = self;
         let ground = camera.distance <= camera.base_radius;
@@ -625,10 +624,14 @@ impl App {
             herocraft_common::prof_scope!("meteo");
             let weather_dt = if ui_state.is_settings_open || void_creator.is_some() { 0.0 } else { dt };
             client_weather.update(weather_dt, state.simulated_time as f64, camera.player_pos, camera.base_radius, ground);
-            // Ciel de nuit : la lueur du village le plus proche, et les lucioles
-            let block_size = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
-            let (village, pollution) = lights_around(creature_views, creature_registry, camera.player_pos, block_size);
-            client_weather.set_lights_around(village, pollution);
+            // Ciel de nuit : éblouissement par les lumières alentour (relu deux fois par seconde),
+            // et les lucioles
+            glare_in.0 -= dt;
+            if glare_in.0 <= 0.0 {
+                glare_in.0 = 0.5;
+                glare_in.1 = camera.collider.as_ref().filter(|_| ground).map_or(0.0, |c| c.sky_glare(generator, camera.eye_position(), 12));
+            }
+            client_weather.set_glare(glare_in.1, dt);
             let sun_height = herocraft_world::sky::compute_sun_dir(state.simulated_time).dot(camera.player_pos.normalize_or_zero());
             let density = match (ground, client_weather.sample.as_ref()) {
                 (true, Some(sample)) => crate::fireflies::firefly_density(sample, sun_height),
@@ -1609,36 +1612,4 @@ pub(super) fn announce_solo_crimes(solo_creatures: &mut herocraft_world::Creatur
     for assault in solo_creatures.take_assaults() {
         ui_state.chat.server(&assault.warning());
     }
-}
-
-/// Habitants alentour : la direction du village le plus proche et sa lueur dans le ciel de nuit
-/// (0 à 1), et le ciel pâli quand on y est (0 à 1)
-fn lights_around(
-    views: &[creatures::CreatureView],
-    registry: &herocraft_common::CreatureRegistry,
-    feet: glam::Vec3,
-    block: f32,
-) -> (Option<(glam::Vec3, f32)>, f32) {
-    let mut sum = glam::Vec3::ZERO;
-    let mut count = 0.0_f32;
-    let mut near = 0.0_f32;
-    for v in views.iter().filter(|v| villagers::is_humanoid(v, registry)) {
-        let blocks = (v.feet - feet).length() / block;
-        if blocks < 40.0 {
-            near += 1.0;
-        }
-        if blocks < 700.0 {
-            sum += v.feet.normalize_or_zero();
-            count += 1.0;
-        }
-    }
-    let pollution = (near / 5.0).min(1.0) * 0.6;
-    if count < 1.0 {
-        return (None, pollution);
-    }
-    let center = sum / count;
-    let blocks = (center.normalize_or_zero() * feet.length() - feet).length() / block;
-    // Loin de lui seulement : dedans, on voit les lumières, pas la lueur au-dessus
-    let glow = (count / 6.0).min(1.0) * ((blocks - 30.0) / 60.0).clamp(0.0, 1.0) * (1.0 - ((blocks - 150.0) / 550.0).clamp(0.0, 1.0));
-    (Some((center.normalize_or_zero(), glow)), pollution)
 }

@@ -60,11 +60,9 @@ pub(crate) struct WeatherVisual {
     /// Ciel de nuit (sky_shader.wgsl) : x = rotation des étoiles (radians), y = moment de l'année,
     /// z = pluie d'étoiles filantes (0 à 1), w = numéro de la nuit (modulo 997)
     pub night_sky: [f32; 4],
-    /// x = activité des aurores cette nuit (0 à 1, avant la latitude), y = lumières alentour qui
-    /// pâlissent le ciel (0 à 1)
+    /// x = activité des aurores cette nuit (0 à 1, avant la latitude), y = éblouissement par les
+    /// lumières alentour, qui cache les étoiles (0 à 1)
     pub night_extra: [f32; 4],
-    /// Village le plus proche : direction depuis le centre de la planète (xyz), lueur (w, 0 à 1)
-    pub village: [f32; 4],
 }
 
 impl WeatherVisual {
@@ -239,14 +237,14 @@ impl ClientWeather {
         &self.visual
     }
 
-    /// Village le plus proche (direction depuis le centre de la planète, lueur de 0 à 1) et
-    /// lumières alentour qui pâlissent le ciel (0 à 1)
-    pub(crate) fn set_lights_around(&mut self, village: Option<(Vec3, f32)>, pollution: f32) {
-        self.visual.village = match village {
-            Some((dir, glow)) => [dir.x, dir.y, dir.z, glow],
-            None => [0.0; 4],
-        };
-        self.visual.night_extra[1] = pollution;
+    /// Éblouissement par les lumières alentour (0 à 1), lissé : l'œil s'y fait en quelques secondes
+    pub(crate) fn set_glare(&mut self, glare: f32, dt: f32) {
+        // Une lumière à moins de huit blocs éblouit tout à fait, une plus lointaine un peu
+        let t = ((glare - 0.08) / 0.37).clamp(0.0, 1.0);
+        let glare = t * t * (3.0 - 2.0 * t);
+        let g = &mut self.visual.night_extra[1];
+        let rate = if glare > *g { 1.5 } else { 0.4 };
+        *g += (glare - *g) * (1.0 - (-dt * rate).exp());
     }
 
     /// Avance d'une image : `time` est le temps du ciel, `feet` les pieds du joueur. Au sol

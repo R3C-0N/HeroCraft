@@ -130,6 +130,8 @@ pub(crate) struct App {
     client_weather: weather::ClientWeather,
     column_tops: weather::ColumnTops,
     fireflies: crate::fireflies::Fireflies,
+    /// Éblouissement par les lumières alentour : (temps avant la prochaine lecture, dernière valeur)
+    glare_in: (f32, f32),
 
     // Gestion des entrées : souris capturée en jeu, glisser en vue satellite
     cursor_captured: bool,
@@ -379,6 +381,7 @@ impl App {
             client_weather,
             column_tops: weather::ColumnTops::default(),
             fireflies: crate::fireflies::Fireflies::default(),
+            glare_in: (0.0, 0.0),
             cursor_captured: false,
             window_focused: true,
             modifiers: ModifiersState::empty(),
