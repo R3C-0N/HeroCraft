@@ -92,7 +92,9 @@ fn wind_sway(position: vec3<f32>, layer: u32, v: f32) -> vec3<f32> {
 fn rain_ripples(uv: vec2<f32>, t: f32, rain: f32) -> vec3<f32> {
     var slope = vec2<f32>(0.0);
     var crest = 0.0;
-    let q = uv * 2.0;
+    // Pixelisé, sur une grille deux fois plus fine que les textures (32 points par bloc), anneaux
+    // nets d'un point
+    let q = (floor(uv * 32.0) + vec2<f32>(0.5)) / 16.0;
     let base = floor(q);
     for (var j = -1; j <= 1; j = j + 1) {
         for (var i = -1; i <= 1; i = i + 1) {
@@ -112,14 +114,14 @@ fn rain_ripples(uv: vec2<f32>, t: f32, rain: f32) -> vec3<f32> {
             let radius = 0.15 + phase * 1.1;
             let behind = radius - d;
             // Le train d'anneaux : un front net, puis quelques anneaux de plus en plus faibles
-            let env = smoothstep(-0.03, 0.01, behind) * (1.0 - smoothstep(0.08, 0.34, behind));
-            let fade = (1.0 - phase) * (1.0 - phase) * env;
-            let x = behind * 42.0;
-            let wave = cos(x) * fade;
+            let env = step(-0.03, behind) * (1.0 - smoothstep(0.3, 0.6, behind));
+            let fade = floor((1.0 - phase) * (1.0 - phase) * 3.0 + 0.5) / 3.0 * env;
+            let x = behind * 20.0;
+            let wave = step(0.75, cos(x)) * fade;
             slope += d_vec / max(d, 1e-3) * sin(x) * fade;
             crest += max(wave, 0.0);
             // La goutte qui vient de tomber : un point clair au centre, le temps d'un éclair
-            crest += (1.0 - smoothstep(0.02, 0.06, d)) * (1.0 - smoothstep(0.0, 0.12, phase)) * 1.5;
+            crest += step(d, 0.07) * step(phase, 0.12) * 1.5;
         }
     }
     return vec3<f32>(slope, min(crest, 1.5));
