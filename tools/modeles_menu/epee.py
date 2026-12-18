@@ -27,6 +27,15 @@ def build():
                 else:
                     c = tone(STEEL, 0.45 + 0.2 * h3(i, j, k, 5))
                 p.set(i, j, k, c)
+    # runes bleues lumineuses dans la gouttière, sur les deux faces
+    BLUE = R(["#2a7fd8", "#4fb0ff", "#8fd6ff", "#d6f3ff"])
+    strip = ["##", "#.", ".#", "##", "..", "#.", "##", ".#", "..", "##", "#.", "#.", "..", ".#", "##"]
+    for n, row in enumerate(strip):
+        j = 20 - n
+        for x, ch in enumerate(row):
+            if ch == "#":
+                for k in (-1, 0):
+                    p.set(x - 1, j, k, tone(BLUE, 0.3 + 0.7 * h3(x, j, k, 11)), glow=True)
     p.set(1, 13, 0, tone(STEEL, 0.3)); p.set(1, 13, -1, tone(STEEL, 0.3))  # a nick
     # ---- crossguard with flared, down-turned ends and a ruby
     for i in range(-6, 6):

@@ -1,0 +1,4 @@
+# HeroCraft : cercle de pierres
+newmtl cercle-pierres
+Kd 1 1 1
+map_Kd cercle-pierres.png

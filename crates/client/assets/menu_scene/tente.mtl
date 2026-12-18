@@ -2,3 +2,9 @@
 newmtl tente
 Kd 1 1 1
 map_Kd tente.png
+
+newmtl tente_lumiere
+Kd 1 1 1
+Ke 1 1 1
+map_Kd tente.png
+map_Ke tente.png

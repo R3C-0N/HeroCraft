@@ -10,6 +10,19 @@ MUD = R(["#3a2e20", "#4a3b2a", "#5a4934"])
 DARK = R(["#0b0907", "#100d0a", "#16120e", "#1c1712"])
 PATCH_A = R(["#7e7456", "#8f8463", "#a09571", "#b0a57f"])
 PATCH_B = R(["#4f5236", "#5c5f3f", "#6a6d49"])
+RUNE_GOLD = R(["#c98a22", "#e8ae3c", "#ffd36a", "#ffeaa8"])
+
+
+def rune_at(i, k, side):
+    """bande de runes dorées lumineuses en haut de chaque pan : True si (i, k) est un trait."""
+    if not 14 <= i <= 18:
+        return False
+    kk = k + 43
+    slot, x = kk // 8, kk % 8
+    if x >= 3 or slot > 10:
+        return False
+    g = RUNES[int(h3(slot, side, 0, 360) * len(RUNES))]
+    return g[i - 14][x] == "#"
 
 
 def tpart(m, Rl=np.eye(3), Tl=(0, 0, 0), origin=(0, 0, 0)):
@@ -62,7 +75,10 @@ def build():
         for i in range(n_s):
             for kk in range(-45, 45):
                 k = -kk - 1 if flip else kk
-                p.set(i, 0, k, canvas_col(i, kk, side))
+                if rune_at(i, kk, side):
+                    p.set(i, 0, k, tone(RUNE_GOLD, 0.3 + 0.7 * h3(i, kk, side, 361)), glow=True)
+                else:
+                    p.set(i, 0, k, canvas_col(i, kk, side))
         # reinforced grommets where the side ropes pull
         gi = int(round((H - 0.8) / H * n_s))
         for kz in (-27, 23):
