@@ -16,7 +16,7 @@ def ell(c, r, n=1.0):
 def build():
     m = Model("renard-esprit", "renard-esprit")
     def part(group, pivot=None):
-        q = m.part(S, origin=(0, 0, 0)); q.group = group; q.pivot = pivot
+        q = m.part(S, origin=(0, 0, 0)); q.group = group; q.pivot = pivot; q.parent = None
         return q
     # tourné vers +z, pattes au sol (y = 0) ; une partie par membre animé (pivots en texels)
     p = part("corps")
@@ -60,7 +60,7 @@ def build():
         p.set(i, 23, 6, tone(SPIRIT, 1.0), glow=True); p.set(i, 24, 6, tone(SPIRIT, 0.1), glow=True)
     # oreilles pointues
     for s, x in ((-1, -3), (1, 2)):
-        p = part("oreille_g" if s < 0 else "oreille_d", (x + 0.5, 26, 1.5))
+        p = part("oreille_g" if s < 0 else "oreille_d", (x + 0.5, 26, 1.5)); p.parent = "tete"
         for j in range(26, 30):
             w = max(1, 3 - (j - 26))
             for a in range(w):
@@ -68,18 +68,18 @@ def build():
                 for k in (1, 2):
                     inner = k == 2 and a == 0 and j < 28
                     p.set(xi, j, k, tone(SPIRIT, 0.25 if inner else 0.7 + 0.05 * (j - 26)), glow=True)
-    # ---- queue en panache : s'enroule derrière puis revient sur le côté droit
+    # ---- queue en panache : part de l'arrière, longe le flanc droit et s'enroule devant les pattes avant
     p = part("queue", (0, 4, -8))
-    N = 22
+    K = [(0, 3, -9, 1.6), (6, 4.5, -7, 3.2), (8.5, 4.5, -1, 3.8), (7, 3.5, 5, 3.2), (2.5, 2.5, 8.5, 2.4), (-2, 2, 8.5, 1.6)]
+    N = 40
     for n in range(N + 1):
+        u = n / N * (len(K) - 1); a = min(int(u), len(K) - 2); f = u - a
+        P0, P1, P2, P3 = K[max(0, a - 1)], K[a], K[a + 1], K[min(len(K) - 1, a + 2)]
+        cx, cy, cz, r = (0.5 * (2 * P1[i] + (P2[i] - P0[i]) * f + (2 * P0[i] - 5 * P1[i] + 4 * P2[i] - P3[i]) * f * f
+                                + (3 * P1[i] - P0[i] - 3 * P2[i] + P3[i]) * f ** 3) for i in range(4))   # Catmull-Rom
         t = n / N
-        a = math.pi * 1.15 * t
-        cx = 7.5 * math.sin(a)
-        cz = -9 + 10 * (1 - math.cos(a)) * 0.55
-        cy = 3 + 7 * math.sin(math.pi * t) + 2 * t
-        r = 1.5 + 3.3 * math.sin(math.pi * min(1, t * 1.15)) ** 0.8
-        bias = 0.15 + 0.5 * max(0, t - 0.7) / 0.3                    # bout de queue presque blanc
-        blob((cx, cy, cz), (r, r * 0.9, r), bias=bias)
+        bias = 0.15 + 0.5 * max(0, t - 0.75) / 0.25                   # bout de queue presque blanc
+        blob((cx, cy, cz), (r, r * 0.85, r), bias=bias)
     # étincelles autour de la queue
     p = part("etincelles", (0, 12, -2))
     for n, (x, y, z) in enumerate([(10, 14, -6), (12, 9, 0), (-8, 18, -5), (9, 20, -2), (-6, 4, 7)]):

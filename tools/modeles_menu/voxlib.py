@@ -73,6 +73,7 @@ class Part:
         self.v = {}
         self.group = None     # nom d'objet OBJ (« o ») pour les parties animées
         self.pivot = None     # point d'articulation en texels, repère de la partie
+        self.parent = None    # partie animée qui la porte (ex. l'oreille suit la tête)
 
     def set(self, i, j, k, c, glow=False):
         if c is None:
@@ -213,6 +214,7 @@ class Model:
             arr = np.pad(arr, ((1, 1), (1, 1), (0, 0)), mode="edge")
             img[y - 1:y + h + 1, x - 1:x + w + 1, :3] = arr
             img[y - 1:y + h + 1, x - 1:x + w + 1, 3] = 255
+        self.parents = {p.group: p.parent for p in self.parts if p.group and p.parent}
         self.pivots = {p.group: p.to_world(p.pivot) for p in self.parts if p.group and p.pivot is not None}
         self.quads, self.pos, self.W, self.H, self.img = quads, pos, W, H, img
         return self
@@ -248,6 +250,8 @@ class Model:
                     f.write(f"o {grp}\n")
                     if grp in self.pivots:
                         f.write("# pivot %s %.5f %.5f %.5f\n" % ((grp,) + tuple(self.pivots[grp])))
+                    if grp in self.parents:
+                        f.write(f"# parent {grp} {self.parents[grp]}\n")
                 if fs[False]:
                     f.write(f"usemtl {n}\n" + "\n".join(fs[False]) + "\n")
                 if fs[True]:
