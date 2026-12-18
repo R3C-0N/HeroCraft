@@ -785,9 +785,9 @@ const RUIN_GLOW: Vec3 = vec3(44.5, GROUND_TOP + 2.5, 21.5);
 /// Feux de camp lointains dans les bois (visibles sur 03 · Multijoueur)
 const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROUND_TOP, 28.5)];
 
-/// Le renard-esprit, assis entre la tente et le héros, tourné vers la caméra d'accueil
-const FOX_FOOT: Vec3 = vec3(22.5, GROUND_TOP, 16.9);
-const FOX_YAW: f32 = -1.8;
+/// Le renard-esprit, assis sur un bloc moussu derrière la tente, de profil (image de référence)
+const FOX_FOOT: Vec3 = vec3(21.5, GROUND_TOP + 1.0, 17.5);
+const FOX_YAW: f32 = -2.05;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
 const FOX_HALO: f32 = 0.4;
@@ -1041,6 +1041,9 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     // 4. Tente à gauche, ouverte vers le feu, et sa lanterne
     let lantern_local = LANTERN_FOOT;
     let tent_lantern = dio.local_to_world(lantern_local + Vec3::Y * 0.2, base_radius, GROUND_Y, b);
+
+    // 4 bis. Bloc moussu derrière la tente, où le renard-esprit est assis
+    dio.set(FOX_FOOT.x as i32, GROUND_Y + 1, FOX_FOOT.z as i32, blk.dark_leaf);
 
     // 5. Autel de Pierre du Néant (écran 02 · Solo) à gauche, en retrait derrière la tente
     dio.fill_box(23, GROUND_Y + 1, 4, 27, GROUND_Y + 1, 7, blk.void_rock);
