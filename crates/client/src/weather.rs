@@ -221,7 +221,8 @@ impl ClientWeather {
             v.snow_cover = (snowing > 0.05 || (sample.temperature < SNOW_TEMPERATURE - 0.05 && sample.cloud_cover > 0.5)) as u8 as f32;
         } else {
             v.wetness = (v.wetness + dt * (raining / 15.0 - 1.0 / 150.0 - v.snow_cover / 60.0)).clamp(0.0, 1.0);
-            let melt = if thawing { 1.0 / 120.0 } else { 0.0 };
+            // La neige fond d'elle-même en zone chaude, et la pluie la lave partout
+            let melt = if thawing { 1.0 / 120.0 } else { 0.0 } + raining / 30.0;
             v.snow_cover = (v.snow_cover + dt * (snowing / 40.0 - melt)).clamp(0.0, 1.0);
         }
         // Les tropiques n'ont presque pas de saisons : le shader module selon la latitude

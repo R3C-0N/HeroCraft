@@ -136,7 +136,7 @@ fn vs_precip(
             // Une petite gerbe debout, face à l'œil
             let view = to_eye / max(eye_dist, 1e-6);
             let across = normalize(cross(dir, view) + vec3<f32>(1e-6));
-            p = ground + across * (q.x * 0.17 * block) + dir * ((q.y * 0.5 + 0.5) * 0.2 * block + 0.01 * block);
+            p = ground + across * (q.x * 0.12 * block) + dir * ((q.y * 0.5 + 0.5) * 0.16 * block + 0.01 * block);
             out.splash = vec2<f32>(1.0, age);
         }
         out.world_pos = p;
@@ -212,7 +212,12 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
     if (in.splash.x > 1.5) {
         // Rond sur l'eau : un anneau fin qui s'élargit et s'efface
         let d = length(in.quad);
-        let ring = smoothstep(0.68, 0.86, d) * (1.0 - smoothstep(0.86, 1.0, d));
+        // Rond sur l'eau : un front net suivi de deux anneaux plus faibles
+        var ring = 0.0;
+        for (var k = 0; k < 3; k = k + 1) {
+            let r = 0.92 - 0.22 * f32(k);
+            ring = max(ring, (1.0 - smoothstep(0.0, 0.045, abs(d - r))) * (1.0 - 0.3 * f32(k)));
+        }
         let alpha = in.alpha * ring * (1.0 - in.splash.y) * 0.85;
         return vec4<f32>(vec3<f32>(0.85, 0.9, 1.0) * light * 1.6, alpha);
     }
@@ -225,9 +230,9 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
             let x = side * (0.25 + 0.6 * a);
             let y = -1.0 + 1.7 * sin(3.14159 * a) * (1.0 - 0.45 * abs(side));
             let d = length((in.quad - vec2<f32>(x, y)) * vec2<f32>(1.0, 0.85));
-            shape = max(shape, 1.0 - smoothstep(0.10, 0.2, d));
+            shape = max(shape, 1.0 - smoothstep(0.05, 0.11, d));
         }
-        let alpha = in.alpha * shape * (1.0 - a * a) * 0.95;
+        let alpha = in.alpha * shape * (1.0 - a * a) * 0.7;
         return vec4<f32>(vec3<f32>(0.85, 0.9, 1.0) * light * 1.6, alpha);
     }
     let flake = in.mode.x;

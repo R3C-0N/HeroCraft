@@ -25,7 +25,8 @@ struct CameraUniform {
     // orbitale (0 au sol, 1 en orbite haute)
     screen: vec4<f32>,
     // x : échelle des dimensions mesurées en blocs (rayon / 25 sur le prototype de 1 024 blocs par
-    // face, 2 aujourd'hui), y : taille d'un bloc en unités du monde
+    // face, 2 aujourd'hui), y : taille d'un bloc en unités du monde, zw : la caméra dans le repère
+    // du sol autour du joueur, en blocs modulo 1 024 (`ground_uv`)
     scales: vec4<f32>,
     // Météo au joueur : x = ciel voilé, y = sol mouillé, z = neige tombée sur le dessus des
     // blocs, w = éclair (weather.rs, `WeatherVisual`)
@@ -256,4 +257,16 @@ fn weather_veil_sky(color: vec3<f32>, up_dot: f32) -> vec3<f32> {
 // Lumière d'avant l'orage : jaune-vert sombre, sous un ciel plombé
 fn pre_storm_tint() -> vec3<f32> {
     return mix(vec3<f32>(1.0), vec3<f32>(0.86, 0.96, 0.52), camera.weather_ext.w * 0.85);
+}
+
+// Coordonnées en blocs sur le sol autour du joueur, assez précises pour des détails d'un dixième
+// de bloc (la position absolue en f32 n'y suffit pas) : la position relative à la caméra, plus la
+// caméra dans le même repère (renderer.rs). Ne vaut qu'à quelques centaines de blocs du joueur.
+fn ground_uv(eye_rel: vec3<f32>) -> vec2<f32> {
+    let up = normalize(camera.camera_pos);
+    var ta = cross(up, vec3<f32>(0.0, 1.0, 0.0));
+    ta = select(normalize(ta), vec3<f32>(1.0, 0.0, 0.0), length(ta) < 1e-3);
+    let tb = cross(up, ta);
+    let block = camera.scales.y;
+    return vec2<f32>(dot(eye_rel, ta), dot(eye_rel, tb)) / block + camera.scales.zw;
 }

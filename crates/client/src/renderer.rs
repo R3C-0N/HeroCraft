@@ -975,6 +975,19 @@ impl State {
 
         let k = planet_flattening(eye.length(), camera.base_radius, flatten_strength);
         let block = camera.base_radius * std::f32::consts::FRAC_PI_4 * (2.0 / herocraft_world::FACE_BLOCKS as f32);
+        // Repère du sol autour du joueur, pour les détails fins (ronds de pluie, gouttes) : la
+        // position absolue n'a pas assez de chiffres en f32 pour un dixième de bloc. Le shader part
+        // de la position relative à la caméra, plus celle de la caméra dans ce repère, ramenée sur
+        // une période de 1 024 blocs.
+        let ground_origin = {
+            let e = eye.as_dvec3();
+            let up = e.normalize_or_zero();
+            let ta = up.cross(glam::DVec3::Y);
+            let ta = if ta.length() < 1e-3 { glam::DVec3::X } else { ta.normalize() };
+            let tb = up.cross(ta);
+            let b = block as f64;
+            [(e.dot(ta) / b).rem_euclid(1024.0) as f32, (e.dot(tb) / b).rem_euclid(1024.0) as f32]
+        };
         let sea_radius = camera.base_radius + herocraft_world::SEA_LEVEL_BLOCKS as f32 * block;
         // Rien n'est déplacé à portée de visée, comptée depuis la tête du joueur (la caméra est
         // derrière elle en troisième personne)
@@ -999,7 +1012,7 @@ impl State {
                 self.scene_target.dither_amplitude(),
                 orbit_factor(eye.length(), camera.base_radius, ground_factor),
             ],
-            scales: [herocraft_world::block_scale(camera.base_radius as f64) as f32, block, 0.0, 0.0],
+            scales: [herocraft_world::block_scale(camera.base_radius as f64) as f32, block, ground_origin[0], ground_origin[1]],
             weather: weather.weather_uniform(),
             season: weather.season,
             frozen: [self.frozen, self.frozen_clock, 0.0, 0.0],
