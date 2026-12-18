@@ -129,6 +129,7 @@ pub(crate) struct App {
     /// Météo et saisons
     client_weather: weather::ClientWeather,
     column_tops: weather::ColumnTops,
+    fireflies: crate::fireflies::Fireflies,
 
     // Gestion des entrées : souris capturée en jeu, glisser en vue satellite
     cursor_captured: bool,
@@ -377,6 +378,7 @@ impl App {
             fx_clock: 0.0,
             client_weather,
             column_tops: weather::ColumnTops::default(),
+            fireflies: crate::fireflies::Fireflies::default(),
             cursor_captured: false,
             window_focused: true,
             modifiers: ModifiersState::empty(),

@@ -499,7 +499,9 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let moon_dir = camera.moon.xyz;
     let moon_up = clamp((dot(moon_dir, cam_up) + 0.04) / 0.18, 0.0, 1.0);
     let moon_wrap = clamp(dot(norm_world, rotate_by(moon_dir, -in.flat_rot)) * 0.5 + 0.5, 0.0, 1.0);
-    let moon_light = vec3<f32>(0.62, 0.74, 0.92) * (moon_wrap * 0.20 + 0.04) * camera.moon.w * moon_up * moon_slider;
+    // Liseré d'argent : un nuage devant la Lune s'éclaire à contre-jour
+    let moon_behind = pow(max(dot(ray_dir, moon_dir), 0.0), 10.0) * 0.45;
+    let moon_light = vec3<f32>(0.62, 0.74, 0.92) * (moon_wrap * 0.20 + 0.04 + moon_behind) * camera.moon.w * moon_up * moon_slider;
     let night_ambient = vec3<f32>(0.020, 0.028, 0.055) * night_amb_slider * (0.7 + 0.3 * top);
 
     // Le jour s'éteint de lui-même avec l'atmosphère : la nuit s'y ajoute quand il disparaît

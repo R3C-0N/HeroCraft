@@ -56,44 +56,316 @@ fn value_noise(p: vec3<f32>) -> f32 {
     return mix(mix(x00, x10, w.y), mix(x01, x11, w.y), w.z);
 }
 
-// Générateur de champ d'étoiles 3D avec scintillement
-fn render_starfield(ray_dir: vec3<f32>, time: f32) -> vec3<f32> {
+// ------------------------------------------------------------------------------------------------
+// Ciel de nuit
+
+// Axe autour duquel tournent le Soleil et les étoiles : la normale du plan de la course du
+// Soleil (herocraft_world::sky, `sun_plane`). L'étoile polaire s'y tient.
+const SKY_TILT: f32 = 0.409;
+fn sky_axis() -> vec3<f32> {
+    return vec3<f32>(sin(SKY_TILT), -cos(SKY_TILT), 0.0);
+}
+
+// Repère du ciel étoilé : deux axes de son équateur, puis l'axe des pôles
+fn sky_basis() -> mat3x3<f32> {
+    let k = sky_axis();
+    let e1 = vec3<f32>(cos(SKY_TILT), sin(SKY_TILT), 0.0);
+    let e2 = cross(k, e1);
+    return mat3x3<f32>(e1, e2, k);
+}
+
+// Direction du monde vers le repère des étoiles, qui tourne avec la nuit (`camera.night_sky.x`)
+fn to_celestial(d: vec3<f32>) -> vec3<f32> {
+    let b = sky_basis();
+    let local = vec3<f32>(dot(d, b[0]), dot(d, b[1]), dot(d, b[2]));
+    let a = camera.night_sky.x;
+    let c = cos(a);
+    let s = sin(a);
+    return vec3<f32>(c * local.x + s * local.y, -s * local.x + c * local.y, local.z);
+}
+
+// Direction des étoiles depuis des coordonnées célestes (longitude, latitude), en radians
+fn celestial_dir(lon: f32, lat: f32) -> vec3<f32> {
+    return vec3<f32>(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat));
+}
+
+// Couleur d'une étoile selon sa température : `t` de 0 (rouge) à 1 (bleue)
+fn star_tint(t: f32) -> vec3<f32> {
+    let red = vec3<f32>(1.0, 0.62, 0.42);
+    let orange = vec3<f32>(1.0, 0.82, 0.62);
+    let white = vec3<f32>(1.0, 0.97, 0.94);
+    let blue = vec3<f32>(0.70, 0.82, 1.0);
+    if (t < 0.15) {
+        return mix(red, orange, t / 0.15);
+    }
+    if (t < 0.55) {
+        return mix(orange, white, (t - 0.15) / 0.4);
+    }
+    return mix(white, blue, (t - 0.55) / 0.45);
+}
+
+// Un point net de la taille de `radius` pixels (au moins un), centré sur `center`, avec des
+// aigrettes en croix pour les plus brillants (`spikes`, longueur en pixels). Rend sa couverture.
+fn star_point(c: vec3<f32>, center: vec3<f32>, px: f32, radius: f32, spikes: f32) -> f32 {
+    let off = (c - center) / px;
+    var e1 = cross(center, vec3<f32>(0.0, 0.0, 1.0));
+    e1 = select(normalize(e1), vec3<f32>(1.0, 0.0, 0.0), length(e1) < 1e-4);
+    let e2 = cross(center, e1);
+    let x = abs(dot(off, e1));
+    let y = abs(dot(off, e2));
+    // Point carré, comme un pixel : pas d'étoile floue
+    var cover = step(max(x, y), radius);
+    if (spikes > 0.0) {
+        let arm = step(min(x, y), 0.5) * (1.0 - smoothstep(0.0, spikes, max(x, y)));
+        cover = max(cover, arm * 0.55);
+    }
+    return cover;
+}
+
+// Plan de la Voie lactée (dans le repère des étoiles) et son cœur
+fn milky_way_normal() -> vec3<f32> {
+    return normalize(vec3<f32>(0.35, -0.62, 0.70));
+}
+fn milky_way_core() -> vec3<f32> {
+    let n = milky_way_normal();
+    return normalize(cross(n, vec3<f32>(0.0, 0.0, 1.0)));
+}
+
+// Densité de la Voie lactée vers `c` : une bande laiteuse, des nuages d'étoiles et des veines de
+// poussière sombre, un cœur plus clair. Sert aussi à serrer les étoiles fines dans la bande.
+fn milky_way_density(c: vec3<f32>) -> f32 {
+    let off = dot(c, milky_way_normal());
+    let core = pow(max(dot(c, milky_way_core()), 0.0), 3.0);
+    let width = 0.16 + 0.10 * core;
+    let band = exp(-(off / width) * (off / width));
+    let clouds = value_noise(c * 7.0) * 0.6 + value_noise(c * 17.0) * 0.4;
+    // Veines sombres le long du milieu de la bande
+    let lane = 1.0 - 0.75 * exp(-pow((off + 0.03 * (value_noise(c * 9.0) - 0.5)) / 0.035, 2.0)) * smoothstep(0.35, 0.7, value_noise(c * 5.0 + vec3<f32>(4.0)));
+    return band * (0.45 + 0.9 * clouds) * lane * (1.0 + 2.2 * core);
+}
+
+// Constellations propres au monde : des figures fixes pour s'orienter (longitude, latitude en
+// degrés). L'étoile polaire se tient sur l'axe du ciel.
+const CONSTELLATION_STARS: u32 = 23u;
+fn constellation_star(i: u32) -> vec3<f32> {
+    // x, y : position (degrés), z : éclat (0 à 1)
+    var stars = array<vec3<f32>, 23>(
+        // L'étoile polaire
+        vec3<f32>(0.0, 90.0, 1.0),
+        // La Couronne : un arc de six étoiles près du pôle
+        vec3<f32>(20.0, 62.0, 0.7), vec3<f32>(32.0, 58.0, 0.8), vec3<f32>(46.0, 57.0, 1.0),
+        vec3<f32>(60.0, 58.5, 0.8), vec3<f32>(72.0, 62.5, 0.65), vec3<f32>(80.0, 68.0, 0.55),
+        // Le Chasseur : épaules, ceinture de trois étoiles, pieds
+        vec3<f32>(150.0, 12.0, 1.0), vec3<f32>(164.0, 11.0, 0.75), vec3<f32>(155.0, 1.0, 0.7),
+        vec3<f32>(157.5, 0.0, 0.75), vec3<f32>(160.0, -1.0, 0.7), vec3<f32>(151.0, -11.0, 0.8),
+        vec3<f32>(165.0, -12.0, 1.0),
+        // La Flèche : vers l'ouest
+        vec3<f32>(250.0, 25.0, 0.9), vec3<f32>(258.0, 27.0, 0.6), vec3<f32>(266.0, 29.0, 0.6),
+        vec3<f32>(274.0, 31.0, 0.7), vec3<f32>(270.0, 35.0, 0.55), vec3<f32>(270.0, 27.0, 0.55),
+        // Le Losange, au sud
+        vec3<f32>(310.0, -48.0, 0.9), vec3<f32>(318.0, -42.0, 0.7), vec3<f32>(326.0, -48.0, 0.8),
+    );
+    return stars[i];
+}
+
+// Planètes : trois points brillants qui ne scintillent pas et se déplacent d'une nuit à l'autre
+// le long de l'équateur du ciel (le chemin du Soleil). `days` : jours depuis le début.
+fn planet_dir(i: u32, days: f32) -> vec3<f32> {
+    // Le Soleil dans le repère des étoiles recule d'un tour par an
+    let sun_lon = -camera.night_sky.y * 6.2831853 + 0.0;
+    var lon = 0.0;
+    var lat = 0.0;
+    if (i == 0u) {
+        // Planète intérieure, l'étoile du berger : jamais loin du Soleil, le soir ou le matin
+        lon = sun_lon + 3.14159 + 0.75 * sin(days * 0.21);
+        lat = 0.05 * sin(days * 0.13);
+    } else if (i == 1u) {
+        lon = 1.3 + days * 0.045;
+        lat = 0.03;
+    } else {
+        lon = 4.1 + days * 0.012;
+        lat = -0.04;
+    }
+    return celestial_dir(lon, lat);
+}
+
+// Étoiles, Voie lactée, constellations et planètes vers `c` (repère des étoiles). `px` : angle d'un
+// pixel, `low` : 1 près de l'horizon (scintillement plus fort), `t` : temps réel en secondes.
+fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f32> {
     var stars = vec3<f32>(0.0);
+    let mw = milky_way_density(c);
 
-    // Couche 1 : Étoiles principales lumineuses
-    let scale1 = 180.0;
-    let p1 = ray_dir * scale1;
-    let cell1 = floor(p1);
-    let f1 = fract(p1);
-    let h1 = hash33(cell1);
-    if (h1.x > 0.88) {
-        let center = h1 * 0.75 + vec3<f32>(0.125);
-        let d = length(f1 - center);
-        let brightness = (h1.x - 0.88) / 0.12;
-        let twinkle = sin(time * 3.5 + h1.y * 50.0) * 0.35 + 0.65;
-        let intensity = exp(-d * 32.0) * brightness * twinkle;
-        let star_color = mix(vec3<f32>(0.75, 0.90, 1.0), vec3<f32>(1.0, 0.88, 0.72), h1.z);
-        stars += star_color * intensity * 2.2;
+    // Deux couches d'un pixel : les moyennes, puis le voile serré des faibles, plus dense dans la
+    // Voie lactée. Un point d'un pixel tient dans sa case : une seule case à lire.
+    for (var layer = 0; layer < 2; layer = layer + 1) {
+        let scale = select(420.0, 190.0, layer == 0);
+        let p = c * scale;
+        let cell = floor(p);
+        let h = hash33(cell + vec3<f32>(f32(layer) * 101.0 + 7.0));
+        var chance = select(0.022 + 0.11 * min(mw, 1.0), 0.03, layer == 0);
+        // Ciel pâli par les lumières : les faibles disparaissent
+        chance *= 1.0 - dim * select(0.95, 0.7, layer == 0);
+        if (h.x > chance) {
+            continue;
+        }
+        let center = normalize((cell + vec3<f32>(0.2) + h.yzx * 0.6) / scale);
+        let mag = pow(h.y, 2.0);
+        let bright = select(0.10 + 0.22 * mag, 0.3 + 0.7 * mag, layer == 0);
+        let cover = star_point(c, center, px, 0.5, 0.0);
+        if (cover <= 0.0) {
+            continue;
+        }
+        let twinkle = 1.0 - (0.2 + 0.45 * low) * (0.5 + 0.5 * sin(t * (3.0 + 6.0 * h.z) + h.x * 300.0));
+        stars += star_tint(h.z) * bright * cover * twinkle;
+    }
+    // Les brillantes, rares : plus grosses, certaines avec des aigrettes qui débordent de leur
+    // case, d'où la lecture des cases voisines
+    let scale_b = 70.0;
+    let base_b = floor(c * scale_b);
+    for (var i = 0; i < 27; i = i + 1) {
+        let cell = base_b + vec3<f32>(f32(i % 3) - 1.0, f32((i / 3) % 3) - 1.0, f32(i / 9) - 1.0);
+        let h = hash33(cell + vec3<f32>(311.0));
+        if (h.x > 0.016 * (1.0 - 0.4 * dim)) {
+            continue;
+        }
+        let center = normalize((cell + vec3<f32>(0.2) + h.yzx * 0.6) / scale_b);
+        if (dot(c, center) < 0.9995) {
+            continue;
+        }
+        let mag = pow(h.y, 2.0);
+        let spikes = select(0.0, 2.0 + 3.0 * mag, mag > 0.6);
+        let cover = star_point(c, center, px, select(0.5, 1.0, mag > 0.35), spikes);
+        let twinkle = 1.0 - (0.2 + 0.45 * low) * (0.5 + 0.5 * sin(t * (2.5 + 5.0 * h.z) + h.x * 900.0));
+        stars += star_tint(h.z) * (1.0 + 3.0 * mag) * cover * twinkle;
     }
 
-    // Couche 2 : Voile dense d'étoiles lointaines plus fines
-    let scale2 = 280.0;
-    let p2 = ray_dir * scale2;
-    let cell2 = floor(p2);
-    let f2 = fract(p2);
-    let h2 = hash33(cell2);
-    if (h2.x > 0.92) {
-        let center2 = h2 * 0.7 + vec3<f32>(0.15);
-        let d2 = length(f2 - center2);
-        let intensity2 = exp(-d2 * 45.0) * (h2.x - 0.92) / 0.08;
-        stars += vec3<f32>(0.85, 0.92, 1.0) * intensity2 * 1.2;
+    // Constellations et étoile polaire
+    for (var i = 0u; i < CONSTELLATION_STARS; i = i + 1u) {
+        let s = constellation_star(i);
+        let dir = celestial_dir(radians(s.x), radians(s.y));
+        if (dot(c, dir) < 0.9995) {
+            continue;
+        }
+        let cover = star_point(c, dir, px, select(0.5, 1.0, s.z > 0.75), select(0.0, 5.0 * s.z, s.z > 0.85));
+        let twinkle = 1.0 - (0.15 + 0.35 * low) * (0.5 + 0.5 * sin(t * 4.0 + f32(i) * 1.7));
+        let tint = select(vec3<f32>(1.0, 0.97, 0.92), vec3<f32>(0.82, 0.9, 1.0), i == 0u || (i >= 7u && i <= 13u));
+        stars += tint * (2.0 + 4.0 * s.z) * cover * twinkle;
     }
 
-    // Nébuleuse spatiale subtile (poussière stellaire galactique)
-    let galaxy = pow(clamp(1.0 - abs(ray_dir.y * 0.75 + ray_dir.x * 0.4), 0.0, 1.0), 3.5);
-    stars += vec3<f32>(0.02, 0.035, 0.08) * galaxy;
+    // Planètes : un disque net de deux pixels, une lumière fixe
+    let days = camera.time / 1200.0;
+    for (var i = 0u; i < 3u; i = i + 1u) {
+        let dir = planet_dir(i, days);
+        if (dot(c, dir) < 0.9995) {
+            continue;
+        }
+        let cover = star_point(c, dir, px, select(1.0, 1.5, i == 0u), 0.0);
+        let tint = select(select(vec3<f32>(1.0, 0.93, 0.78), vec3<f32>(1.0, 0.58, 0.40), i == 1u), vec3<f32>(1.0, 0.98, 0.9), i == 0u);
+        stars += tint * select(4.0, 9.0, i == 0u) * cover;
+    }
 
+    // La Voie lactée : un voile laiteux, bleuté dans les bras et doré vers le cœur
+    let core = pow(max(dot(c, milky_way_core()), 0.0), 4.0);
+    let mw_tint = mix(vec3<f32>(0.70, 0.78, 1.0), vec3<f32>(1.0, 0.88, 0.70), core);
+    stars += mw_tint * mw * 0.030 * (1.0 - 0.85 * dim);
     return stars;
+}
+
+// Étoiles filantes : de temps en temps une trace brève, souvent les nuits de pluie d'étoiles
+// filantes, qui partent toutes alors d'un même point du ciel. `up` : le zénith, `t` : temps réel.
+fn meteors(ray: vec3<f32>, up: vec3<f32>, px: f32, t: f32) -> vec3<f32> {
+    let shower = camera.night_sky.z;
+    // Le radiant de la pluie, fixé dans le ciel étoilé, ramené dans le monde
+    let b = sky_basis();
+    let a = camera.night_sky.x;
+    let rl = celestial_dir(2.4, 0.7);
+    let rw = vec3<f32>(cos(a) * rl.x - sin(a) * rl.y, sin(a) * rl.x + cos(a) * rl.y, rl.z);
+    let radiant = b[0] * rw.x + b[1] * rw.y + b[2] * rw.z;
+    var east = cross(up, vec3<f32>(0.0, 1.0, 0.0));
+    east = select(normalize(east), vec3<f32>(1.0, 0.0, 0.0), length(east) < 1e-3);
+    let north = cross(east, up);
+    var col = vec3<f32>(0.0);
+    let slot_len = 0.8;
+    let candidates = 1 + i32(shower * 5.0);
+    for (var k = 0; k < candidates; k = k + 1) {
+        // Chaque tranche de temps peut avoir sa trace ; elles se chevauchent d'une tranche à l'autre
+        for (var back = 0; back < 2; back = back + 1) {
+            let slot = floor(t / slot_len) - f32(back) + f32(k) * 1000.0;
+            let h = hash33(vec3<f32>(slot, f32(k) * 7.0, 3.0));
+            let chance = select(0.05, 0.05 + 0.55 * shower, k > 0) + select(0.0, 0.15 * shower, k == 0);
+            if (h.x > chance) {
+                continue;
+            }
+            let h2 = hash33(vec3<f32>(slot, f32(k) * 7.0, 11.0));
+            let life = 0.35 + 0.5 * h2.x;
+            let age = (t - (floor(t / slot_len) - f32(back)) * slot_len - h.y * slot_len * 0.5) / life;
+            if (age < 0.0 || age > 1.0) {
+                continue;
+            }
+            // Départ entre 25° et 75° au-dessus de l'horizon
+            let az = h.z * 6.2831853;
+            let el = radians(25.0 + 50.0 * h2.y);
+            let start = normalize(up * sin(el) + (east * cos(az) + north * sin(az)) * cos(el));
+            // Direction : en s'éloignant du radiant pendant une pluie, sinon au hasard, vers le bas
+            var dir = normalize(start - radiant * dot(start, radiant));
+            let random_dir = normalize(cross(start, up) * (h2.z - 0.5) * 2.0 - up * 0.6);
+            let along_r = normalize(random_dir - start * dot(random_dir, start));
+            dir = select(along_r, normalize(dir - start * dot(dir, start)), shower > 0.3 && h2.z > 0.25);
+            let normal = normalize(cross(start, dir));
+            // Position sur l'arc, et distance à l'arc
+            let s_ray = atan2(dot(ray, dir), dot(ray, start));
+            let perp = abs(dot(ray, normal)) / px;
+            let arc_len = radians(8.0 + 14.0 * h2.y);
+            let head = age * arc_len;
+            let tail = arc_len * 0.35;
+            let behind = head - s_ray;
+            if (perp > 1.0 || behind < 0.0 || behind > tail || dot(ray, start) < 0.0) {
+                continue;
+            }
+            let fade = (1.0 - behind / tail) * sin(age * 3.14159);
+            let head_glow = 1.0 - smoothstep(0.0, 3.0 * px, behind);
+            let tint = mix(vec3<f32>(1.0, 0.95, 0.85), vec3<f32>(0.75, 1.0, 0.85), h2.x);
+            col += tint * (fade * (1.0 - perp) * 2.5 + head_glow * 3.0);
+        }
+    }
+    return col;
+}
+
+// Aurores près des pôles : des rideaux verts, violets en haut, qui ondulent lentement. `up` : le
+// zénith du joueur, `t` : temps réel.
+fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32) -> vec3<f32> {
+    let lat = up.y;
+    let polar = smoothstep(0.55, 0.85, abs(lat));
+    // Plus fréquentes en hiver (saisons au nord : `camera.season.y`, au sud : `w`)
+    let winter = select(camera.season.w, camera.season.y, lat > 0.0);
+    // Forcées par `/sky aurora` (activité 2) : visibles partout
+    let forced = step(1.5, camera.night_extra.x);
+    let activity = min(camera.night_extra.x, 1.0) * max(polar, forced) * max(0.55 + 0.45 * winter, forced);
+    let elev = dot(ray, up);
+    if (activity < 0.02 || elev < 0.0) {
+        return vec3<f32>(0.0);
+    }
+    // Repère du sol : vers le pôle magnétique (l'axe y), et de côté
+    var pole = vec3<f32>(0.0, sign(lat), 0.0) - up * lat * sign(lat);
+    pole = select(normalize(pole), vec3<f32>(1.0, 0.0, 0.0), length(pole) < 1e-3);
+    let side = cross(up, pole);
+    var col = vec3<f32>(0.0);
+    // Quelques couches de hauteur : la lumière s'accumule le long du rayon dans les rideaux
+    for (var i = 0; i < 28; i = i + 1) {
+        let h = 1.0 + f32(i) * 0.05;
+        let d = h / max(elev, 0.03);
+        let p = vec2<f32>(dot(ray, pole), dot(ray, side)) * d;
+        // Rideaux : des lignes de côté qui ondulent, vers le pôle
+        let wave = p.x - 1.2 + 0.45 * sin(p.y * 0.55 + t * 0.07) + 0.25 * sin(p.y * 1.3 - t * 0.11) + 0.6 * (value_noise(vec3<f32>(p.y * 0.35, t * 0.02, 1.0)) - 0.5);
+        let curtain = exp(-wave * wave * 18.0) + 0.6 * exp(-pow(wave + 1.4, 2.0) * 14.0);
+        // Rayures verticales qui glissent le long du rideau
+        let streak = value_noise(vec3<f32>(p.y * 7.0, t * 0.12, 2.0));
+        let rays = 0.25 + 1.2 * streak * streak;
+        let top = f32(i) / 27.0;
+        let tint = mix(vec3<f32>(0.20, 1.0, 0.45), vec3<f32>(0.62, 0.30, 1.0), smoothstep(0.35, 1.0, top));
+        col += tint * curtain * rays * (1.0 - top * 0.5);
+    }
+    return col * activity * 0.016 * smoothstep(0.0, 0.12, elev);
 }
 
 // Structure représentant la position et la phase de la Lune
@@ -214,8 +486,19 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
 
     // 4. Étoiles : noyées par un ciel lumineux, comme l'œil qui ne les distingue plus de jour
     let sky_luma = dot(scattering.inscatter, vec3<f32>(0.2126, 0.7152, 0.0722));
-    let stars = render_starfield(ray_dir, camera.time) * night_amb_slider * exp(-sky_luma * 12.0);
-    let visible_stars = stars * (1.0 - moon_cover);
+    let up_n = normalize(camera.camera_pos);
+    let elev = dot(ray_dir, up_n);
+    let low = 1.0 - smoothstep(0.0, 0.5, elev);
+    let real_t = camera.weather_misc.z;
+    let star_px = max(length(fwidth(ray_dir)), 1e-5);
+    let dim = camera.night_extra.y;
+    let dark = exp(-sky_luma * 12.0);
+    var night_lights = render_starfield(to_celestial(ray_dir), star_px, low, real_t, dim) * night_amb_slider * dark;
+    // Étoiles filantes et aurores, vues du sol, la nuit
+    let ground_view = camera.lighting_params_ext.w;
+    night_lights += meteors(ray_dir, up_n, star_px, real_t) * dark * ground_view;
+    night_lights += aurora(ray_dir, up_n, real_t) * dark * ground_view * night_amb_slider;
+    let visible_stars = night_lights * (1.0 - moon_cover);
 
     // 5. Lueur nocturne de l'air (bleu nuit), proportionnelle à l'épaisseur d'air traversée
     let air_path = clamp((1.0 - scattering.transmittance.b) * 2.5, 0.0, 1.0);
@@ -229,7 +512,22 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     let inscatter = mix(scattering.inscatter, grey_sky, overcast * 0.85);
     let veil = 1.0 - 0.97 * smoothstep(0.15, 0.7, overcast);
     let flash = vec3<f32>(0.9, 0.95, 1.2) * camera.weather.w * camera.lighting_params_ext.w;
-    var sky = inscatter * pre_storm_tint() + night_glow + (sun_color + moon_color + visible_stars) * behind * veil + flash;
+    // Halo de 22° autour de la Lune quand un voile léger de nuages la couvre
+    let halo_angle = degrees(acos(clamp(cos_moon, -1.0, 1.0)));
+    let thin_veil = smoothstep(0.08, 0.25, overcast) * (1.0 - smoothstep(0.45, 0.7, overcast));
+    let halo_ring = exp(-pow((halo_angle - 22.0) / 1.2, 2.0));
+    let halo = mix(vec3<f32>(1.0, 0.85, 0.75), vec3<f32>(0.80, 0.88, 1.0), smoothstep(21.0, 23.5, halo_angle)) * halo_ring * thin_veil * moon_phase * 0.05 * moon_slider * dark;
+    // Lueur orangée au-dessus du village le plus proche, basse sur l'horizon, et ciel pâli près des lumières
+    let village_dir = camera.village.xyz;
+    var village_glow = vec3<f32>(0.0);
+    if (camera.village.w > 0.001) {
+        let toward = normalize(village_dir - up_n * dot(village_dir, up_n) + vec3<f32>(1e-6));
+        let flat_ray = normalize(ray_dir - up_n * elev + vec3<f32>(1e-6));
+        let az = max(dot(flat_ray, toward), 0.0);
+        village_glow = vec3<f32>(1.0, 0.55, 0.22) * camera.village.w * pow(az, 6.0) * exp(-max(elev, 0.0) / 0.12) * 0.035 * dark;
+    }
+    let light_haze = vec3<f32>(0.9, 0.6, 0.35) * dim * 0.004 * exp(-max(elev, 0.0) / 0.3) * dark;
+    var sky = inscatter * pre_storm_tint() + night_glow + (sun_color + moon_color + visible_stars) * behind * veil + flash + halo + village_glow + light_haze;
 
     // 7. Arc-en-ciel, dos au soleil, après l'averse : l'arc principal à 42° du point opposé au
     // soleil (rouge dehors, violet dedans), un second plus pâle à 51°, couleurs inversées, et le

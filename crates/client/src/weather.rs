@@ -57,6 +57,14 @@ pub(crate) struct WeatherVisual {
     pub rainbow: f32,
     /// Temps réel écoulé, en secondes (balancement des feuillages au vent)
     pub clock: f32,
+    /// Ciel de nuit (sky_shader.wgsl) : x = rotation des étoiles (radians), y = moment de l'année,
+    /// z = pluie d'étoiles filantes (0 à 1), w = numéro de la nuit (modulo 997)
+    pub night_sky: [f32; 4],
+    /// x = activité des aurores cette nuit (0 à 1, avant la latitude), y = lumières alentour qui
+    /// pâlissent le ciel (0 à 1)
+    pub night_extra: [f32; 4],
+    /// Village le plus proche : direction depuis le centre de la planète (xyz), lueur (w, 0 à 1)
+    pub village: [f32; 4],
 }
 
 impl WeatherVisual {
@@ -134,6 +142,50 @@ pub(crate) struct ClientWeather {
     rain_memory: f32,
     /// Orage qui approche, lu avec le temps
     storm_ahead: f32,
+    /// Spectacle du ciel forcé par `/sky` : étoiles filantes, aurores
+    pub sky_show: SkyShow,
+}
+
+/// Spectacles du ciel de nuit forcés par la commande `/sky`, pour les voir sans attendre
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct SkyShow {
+    pub meteors: bool,
+    pub aurora: bool,
+}
+
+/// Pluies d'étoiles filantes : deux par an, à ces moments de l'année, sur environ trois nuits
+const METEOR_SHOWERS: [f64; 2] = [0.58, 0.93];
+const METEOR_SHOWER_DAYS: f64 = 1.2;
+
+/// Ce que le ciel de nuit tire du temps du ciel : rotation des étoiles, pluies d'étoiles filantes,
+/// aurores de la nuit (`WeatherVisual::night_sky`, `night_extra`)
+pub(crate) fn night_sky_uniform(time: f64, show: SkyShow) -> ([f32; 4], f32) {
+    use herocraft_world::sky::SUN_PERIOD;
+    let period = SUN_PERIOD as f64;
+    let phase = year_phase(time);
+    // Les étoiles tournent avec le Soleil, plus un tour de plus par an : le ciel de la nuit change
+    // avec les saisons
+    let angle =
+        ((time / period + phase) * std::f64::consts::TAU + herocraft_world::sky::SUN_PHASE as f64).rem_euclid(std::f64::consts::TAU);
+    let days_per_year = herocraft_world::weather::YEAR_SECONDS / period;
+    let shower = METEOR_SHOWERS
+        .iter()
+        .map(|&peak| {
+            let mut d = (phase - peak).abs();
+            d = d.min(1.0 - d);
+            let days = d * days_per_year / METEOR_SHOWER_DAYS;
+            (-days * days).exp()
+        })
+        .fold(0.0_f64, f64::max);
+    let night = (time / period + 0.5).floor();
+    let hash = |k: f64| ((night * 12.9898 + k * 78.233).sin() * 43_758.545).fract().abs();
+    // Une nuit sur trente, une averse d'étoiles filantes imprévue
+    let outburst = if hash(1.0) > 0.967 { 0.6 } else { 0.0 };
+    let shower = if show.meteors { 1.0 } else { shower.max(outburst) };
+    // Aurores : faibles la plupart des nuits, fortes certaines
+    // Forcées (`/sky aurora`) : 2, vues à toutes les latitudes
+    let aurora = if show.aurora { 2.0 } else { 0.25 + 0.75 * ((hash(2.0) - 0.55) / 0.4).clamp(0.0, 1.0) };
+    ([angle as f32, phase as f32, shower as f32, night.rem_euclid(997.0) as f32], aurora as f32)
 }
 
 /// Un éclair qui frappe le sol
@@ -170,18 +222,31 @@ impl ClientWeather {
             bolt: None,
             rain_memory: 0.0,
             storm_ahead: 0.0,
+            sky_show: SkyShow::default(),
         }
     }
 
     /// Nouvelle planète : la météo de sa graine, sans transition
     pub(crate) fn reset(&mut self, seed: u64) {
         let forced = self.model.forced;
+        let show = self.sky_show;
         *self = Self::new(seed);
         self.model.forced = forced;
+        self.sky_show = show;
     }
 
     pub(crate) fn visual(&self) -> &WeatherVisual {
         &self.visual
+    }
+
+    /// Village le plus proche (direction depuis le centre de la planète, lueur de 0 à 1) et
+    /// lumières alentour qui pâlissent le ciel (0 à 1)
+    pub(crate) fn set_lights_around(&mut self, village: Option<(Vec3, f32)>, pollution: f32) {
+        self.visual.village = match village {
+            Some((dir, glow)) => [dir.x, dir.y, dir.z, glow],
+            None => [0.0; 4],
+        };
+        self.visual.night_extra[1] = pollution;
     }
 
     /// Avance d'une image : `time` est le temps du ciel, `feet` les pieds du joueur. Au sol
@@ -227,6 +292,9 @@ impl ClientWeather {
         }
         // Les tropiques n'ont presque pas de saisons : le shader module selon la latitude
         v.season = season_uniform(time);
+        let (night_sky, aurora) = night_sky_uniform(time, self.sky_show);
+        v.night_sky = night_sky;
+        v.night_extra[0] = aurora;
 
         // Arc-en-ciel : après une vraie averse, quand la pluie cesse et que le ciel s'ouvre
         let rain_now = v.precipitation * (1.0 - v.snow);

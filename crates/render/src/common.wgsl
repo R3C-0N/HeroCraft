@@ -45,6 +45,13 @@ struct CameraUniform {
     weather_ext: vec4<f32>,
     // x = arc-en-ciel (0 à 1), y = vent (0 à 1, feuillages), z = temps réel en secondes, w = pluie qui tombe (0 à 1)
     weather_misc: vec4<f32>,
+    // Ciel de nuit : x = rotation des étoiles (radians), y = moment de l'année, z = pluie
+    // d'étoiles filantes (0 à 1), w = numéro de la nuit
+    night_sky: vec4<f32>,
+    // x = activité des aurores (0 à 1), y = lumières alentour qui pâlissent le ciel (0 à 1)
+    night_extra: vec4<f32>,
+    // Village le plus proche : direction depuis le centre de la planète (xyz), lueur (w)
+    village: vec4<f32>,
 };
 
 @group(0) @binding(0)

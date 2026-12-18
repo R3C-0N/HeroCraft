@@ -37,6 +37,7 @@ mod dropped_items;
 mod effects;
 mod equipment_models;
 mod fire_render;
+mod fireflies;
 mod first_person_body;
 mod first_person_sway;
 mod gestures;
@@ -1397,6 +1398,20 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
             one(match forced {
                 Some(kind) => format!("Weather forced to {}{everyone}", kind.command_word()),
                 None => format!("Natural weather is back{everyone}"),
+            })
+        }
+        Command::Sky(show) => {
+            use herocraft_ui::commands::SkyShowCommand;
+            let shows = &mut game.weather.sky_show;
+            match show {
+                SkyShowCommand::Meteors => shows.meteors = true,
+                SkyShowCommand::Aurora => shows.aurora = true,
+                SkyShowCommand::Auto => *shows = Default::default(),
+            }
+            one(match show {
+                SkyShowCommand::Meteors => "Meteor shower tonight (/sky auto to stop)".to_string(),
+                SkyShowCommand::Aurora => "Auroras tonight (/sky auto to stop)".to_string(),
+                SkyShowCommand::Auto => "The night sky decides again".to_string(),
             })
         }
         Command::Season(None) => {

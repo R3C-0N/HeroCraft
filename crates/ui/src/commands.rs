@@ -38,6 +38,14 @@ impl ViewFilter {
 }
 
 /// Une commande lue dans le chat
+/// Spectacles du ciel de nuit que `/sky` peut forcer
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkyShowCommand {
+    Meteors,
+    Aurora,
+    Auto,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     /// Liste des commandes, ou détail de l'une d'elles
@@ -112,6 +120,8 @@ pub enum Command {
     Weather(Option<Option<herocraft_common::WeatherKind>>),
     /// Saison et jour de l'année (`None`), ou passage au début d'une saison (hémisphère nord)
     Season(Option<herocraft_world::Season>),
+    /// Spectacle du ciel de nuit forcé : étoiles filantes, aurores, ou retour au ciel naturel
+    Sky(SkyShowCommand),
     /// Filtre plaques tectoniques ou courants marins sur la planète, ou aucun
     Filter(ViewFilter),
     /// Vue satellite remise à sa place de départ
@@ -157,6 +167,11 @@ pub(crate) const COMMANDS: &[CommandHelp] = &[
         name: "weather",
         usage: "/weather [clear|cloudy|rain|storm|snow|fog|sandstorm|blizzard|auto]",
         description: "Show the weather, force it everywhere, or let nature decide again (auto)",
+    },
+    CommandHelp {
+        name: "sky",
+        usage: "/sky [meteors|aurora|auto]",
+        description: "Force a meteor shower or auroras tonight (they also come by themselves), or let the sky decide again (auto)",
     },
     CommandHelp {
         name: "season",
@@ -224,7 +239,7 @@ pub(crate) const MAX_SPEED: f32 = 20.0;
 pub(crate) const MAX_XP: u64 = 1_000_000;
 
 /// Commandes ouvertes à tous, triches ou non : les autres sont des triches
-const FREE_COMMANDS: &[&str] = &["help", "pos", "seed", "list", "clear", "time", "weather", "season"];
+const FREE_COMMANDS: &[&str] = &["help", "pos", "seed", "list", "clear", "time", "weather", "season", "sky"];
 
 /// Vrai si la commande de ce nom (« give », « tp »…) est une triche
 pub fn is_cheat_command(name: &str) -> bool {
@@ -368,6 +383,9 @@ pub fn parse(line: &str) -> Result<Command, String> {
         ("weather" | "meteo", [kind]) => Command::Weather(Some(Some(
             herocraft_common::WeatherKind::parse(kind).ok_or_else(|| wrong(&format!("Unknown weather \"{kind}\"")))?,
         ))),
+        ("sky" | "ciel", ["meteors" | "meteor" | "etoiles" | "shooting"]) => Command::Sky(SkyShowCommand::Meteors),
+        ("sky" | "ciel", ["aurora" | "aurore" | "aurores" | "auroras"]) => Command::Sky(SkyShowCommand::Aurora),
+        ("sky" | "ciel", ["auto" | "natural" | "reset"]) => Command::Sky(SkyShowCommand::Auto),
         ("season" | "saison", []) => Command::Season(None),
         ("season" | "saison", [season]) => {
             Command::Season(Some(herocraft_world::Season::parse(season).ok_or_else(|| wrong(&format!("Unknown season \"{season}\"")))?))
@@ -503,6 +521,7 @@ pub fn complete(line: &str, sources: &CompletionSources) -> Vec<String> {
             "time" => vec!["set".into(), "speed".into()],
             "weather" | "meteo" => ["clear", "cloudy", "rain", "storm", "snow", "auto"].map(String::from).to_vec(),
             "season" | "saison" => ["spring", "summer", "autumn", "winter"].map(String::from).to_vec(),
+            "sky" | "ciel" => ["meteors", "aurora", "auto"].map(String::from).to_vec(),
             "cinematic" | "cine" => sources.cinematics.to_vec(),
             "void_creator" => ["stone", "path", "fountain", "arena", "rift"].map(String::from).to_vec(),
             "filter" => ["tectonics", "currents", "off"].map(String::from).to_vec(),

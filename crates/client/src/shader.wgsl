@@ -483,6 +483,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         // Sous un ciel couvert, plus de soleil à refléter
         let wet_sun = pow(ndoth_w, mix(40.0, 160.0, puddle)) * 2.4 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis * (1.0 - clamp(camera.weather.x * 2.0, 0.0, 1.0));
         let wet_flash = vec3<f32>(1.3, 1.4, 1.7) * camera.weather.w * wet_fresnel * 0.8;
+        // La Lune se reflète dans les flaques
+        let wet_moon = pow(max(dot(n_wet, normalize(moon_dir + view_dir)), 0.0), mix(40.0, 200.0, puddle)) * 1.5 * moon_intensity * clamp(ndotm * 2.0, 0.0, 1.0);
+        specular_light += vec3<f32>(0.75, 0.88, 1.0) * wet_moon * shine;
         specular_light += (wet_sky * wet_fresnel + sun_color * wet_sun + wet_flash) * shine;
     }
 

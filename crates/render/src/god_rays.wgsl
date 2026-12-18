@@ -72,6 +72,11 @@ fn god_rays(pixel: vec2<f32>, noise_pixel: vec2<f32>, depth: f32, size: vec2<f32
     let surface_dist = select(length(to_surface), 1e9, depth >= 1.0);
 
     let sun_dir = normalize(camera.light_dir);
+    // En pleine nuit, l'air n'est plus éclairé par le Soleil : pas de rayons (ils dessinaient des
+    // bandes en éventail dans le ciel nocturne)
+    if (dot(normalize(origin), sun_dir) < -0.2) {
+        return vec4<f32>(0.0);
+    }
     let top = ray_sphere(origin, dir, atmosphere.top_radius);
     let t_start = max(top.x, 0.0);
     // Arrêt un peu avant la surface : sa propre profondeur dans la carte d'ombre la marquerait
