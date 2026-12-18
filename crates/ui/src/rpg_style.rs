@@ -786,10 +786,18 @@ pub fn rpg_floating_primary_card(
         let title_col = if hovered { egui::Color32::WHITE } else { egui::Color32::from_rgb(249, 220, 132) };
         let sub_col = egui::Color32::from_rgb(228, 214, 181);
         let title_galley = painter.layout_no_wrap(title.to_owned(), strong_font(20.5_f32), title_col);
-        let prefix_galley = painter.layout_no_wrap(subtitle_prefix.to_owned(), strong_font(12.5_f32), sub_col);
         let level_galley = level_label.map(|l| painter.layout_no_wrap(l.to_owned(), strong_font(12.5_f32), sub_col));
-
         let star_space = if level_galley.is_some() { 16.0_f32 } else { 0.0_f32 };
+        // Le sous-titre est raccourci (« … ») s'il dépasse de la carte
+        let room = (r.width() - 28.0 - 24.0 - 14.0 - star_space - level_galley.as_ref().map_or(0.0, |g| g.size().x)).max(20.0);
+        let mut prefix_galley = painter.layout_no_wrap(subtitle_prefix.to_owned(), strong_font(12.5_f32), sub_col);
+        let mut chars: Vec<char> = subtitle_prefix.chars().collect();
+        while prefix_galley.size().x > room && chars.len() > 1 {
+            chars.pop();
+            let short: String = chars.iter().collect::<String>().trim_end().to_owned() + "…";
+            prefix_galley = painter.layout_no_wrap(short, strong_font(12.5_f32), sub_col);
+        }
+
         let sub_w = prefix_galley.size().x + star_space + level_galley.as_ref().map_or(0.0, |g| g.size().x);
         let text_w = title_galley.size().x.max(sub_w);
         let flame_w = 24.0_f32;

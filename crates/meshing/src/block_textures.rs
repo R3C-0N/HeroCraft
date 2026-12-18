@@ -9,7 +9,7 @@
 
 use std::sync::OnceLock;
 
-use herocraft_common::{BlockId, ItemId, blocks, items};
+use herocraft_common::{BlockId, blocks};
 
 use crate::texture::Texture;
 
@@ -27,18 +27,16 @@ pub struct Layer {
 }
 
 /// Toutes les textures des blocs, dans l'ordre de `BlockRegistry::texture_files`, suivies des
-/// variantes des textures connectées
+/// variantes des textures connectées puis d'une couche neutre (`flat_layer`)
 pub struct BlockTextureSet {
     layers: Vec<Layer>,
     /// Pour chaque texture d'un bloc connecté (verre) : la première de ses 16 variantes, une par
     /// combinaison de bords reliés (`CONNECTED_*`)
     connected: Vec<Option<u16>>,
-    /// Icônes des objets qui peuvent tomber au sol (`loot::droppable_items`), ajoutées en dernier :
-    /// l'objet et sa couche
-    icons: Vec<(ItemId, u16)>,
-    /// Texels visibles de chaque icône, rang par rang de haut en bas (bit `x` : colonne `x`),
-    /// dans l'ordre de `icons`
-    icon_masks: Vec<[u16; TEXTURE_SIZE as usize]>,
+    /// Couche neutre (`Layer::flat()`), utilisée pour les maillages colorés par sommet (modèles
+    /// 3D d'équipement et icônes 3D extrudées au sol) afin d'éviter la recoloration saisonnière et
+    /// les reflets d'eau
+    flat_layer: u16,
 }
 
 /// Bords d'une face reliés à un bloc du même genre (bits du masque d'une texture connectée), dans
@@ -84,32 +82,16 @@ impl BlockTextureSet {
                 layers.extend((0..16).map(|mask| Layer::connected(image, mean, mask)));
             }
         }
-        // Icônes des objets qui tombent au sol (butin), dessinées sur une plaque tournante
-        let mut icons = Vec::new();
-        let mut icon_masks = Vec::new();
-        for &item in herocraft_common::loot::droppable_items() {
-            let Some(sheet) = items().get(item) else { continue };
-            let path = items().asset_path(&sheet.icon);
-            match Texture::load(&path) {
-                Ok(image) => {
-                    icons.push((item, layers.len() as u16));
-                    icon_masks.push(Layer::mask(&image));
-                    layers.push(Layer::from_image(&image));
-                }
-                Err(e) => log::warn!("Icône {} illisible : {e}", path.display()),
-            }
-        }
-        Self { layers, connected, icons, icon_masks }
+        // Couche neutre unique (`Layer::flat()`) pour les objets et équipements 3D colorés au sommet
+        let flat_layer = layers.len() as u16;
+        layers.push(Layer::flat());
+        Self { layers, connected, flat_layer }
     }
 
-    /// Couche de l'icône d'un objet qui peut tomber au sol
-    pub fn icon_layer(&self, item: ItemId) -> Option<u16> {
-        self.icons.iter().find(|(i, _)| *i == item).map(|&(_, layer)| layer)
-    }
-
-    /// Texels visibles de l'icône d'un objet, rang par rang de haut en bas (bit `x` : colonne `x`)
-    pub fn icon_mask(&self, item: ItemId) -> Option<&[u16; TEXTURE_SIZE as usize]> {
-        self.icons.iter().position(|(i, _)| *i == item).and_then(|k| self.icon_masks.get(k))
+    /// Couche neutre (`Layer::flat()`, moyenne blanche, `Foliage::Other`) pour rendre la couleur
+    /// du sommet telle quelle sans déclencher les traitements des surfaces sans texture
+    pub fn flat_layer(&self) -> u16 {
+        self.flat_layer
     }
 
     /// Couche à montrer pour la texture `layer` d'un bloc connecté dont les bords `mask` touchent un
@@ -212,13 +194,6 @@ impl Layer {
             std::array::from_fn(|c| image.rgba.get(i + c).copied().unwrap_or(255) as f32 / 255.0)
         };
         (0..n * n).map(|i| texel(i % n, i / n)).collect()
-    }
-
-    /// Texels visibles (opacité d'au moins 1/2) d'une image ramenée à 16 × 16, rang par rang
-    fn mask(image: &Texture) -> [u16; TEXTURE_SIZE as usize] {
-        let n = TEXTURE_SIZE as usize;
-        let texels = Self::texels(image);
-        std::array::from_fn(|y| (0..n).filter(|&x| texels[y * n + x][3] >= 0.5).fold(0u16, |m, x| m | 1 << x))
     }
 
     fn from_image(image: &Texture) -> Self {
@@ -345,11 +320,13 @@ mod tests {
     fn test_every_block_texture_loads() {
         let set = block_textures();
         let variants = set.connected.iter().flatten().count() * 16;
-        assert_eq!(set.layers.len(), blocks().texture_files().len() + variants + set.icons.len());
+        assert_eq!(set.layers.len(), blocks().texture_files().len() + variants + 1);
         // Le tableau de textures tient dans la limite par défaut des cartes graphiques
         assert!(set.layers.len() <= 256, "{} couches", set.layers.len());
-        let fibre = items().find("fibre").unwrap();
-        assert!(set.icon_layer(fibre).is_some(), "la fibre tombe des herbes hautes : son icône est chargée");
+        let flat = set.flat_layer();
+        assert_eq!(set.mean(flat), Some([1.0; 3]));
+        assert_eq!(set.foliage_classes()[flat as usize], Foliage::Other);
+        assert_eq!((set.foliage_words()[flat as usize / 16] >> ((flat as usize % 16) * 2)) & 3, Foliage::Other as u32);
         assert!(set.layers.len() > 100);
         for layer in &set.layers {
             assert_eq!(layer.mips.len(), MIP_LEVELS as usize);

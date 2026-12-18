@@ -8,5 +8,6 @@
   "sound": "wood",
   "recipes": [
     {"ingredients": {"oakTrunk|birchTrunk|pineTrunk": 1}, "count": 4}
-  ]
+  ],
+  "burn": {"seconds": 20, "becomes": null}
 }

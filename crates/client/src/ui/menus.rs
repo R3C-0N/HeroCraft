@@ -39,7 +39,7 @@ fn draw_filigree_bar(ui: &mut egui::Ui, width: f32, accent: CodexAccent) {
     paint_filigree_divider(ui.painter(), rect, accent);
 }
 
-fn draw_logo_banner(ui: &mut egui::Ui, max_w: f32, max_h: f32) {
+fn draw_logo_banner(ui: &mut egui::Ui, max_w: f32, max_h: f32, ignite: Option<f32>) {
     let skin = crate::ui_skin::skin(ui.ctx());
     let tex = skin.texture(crate::ui_skin::Tex::Logo);
     let [tw, th] = tex.size().map(|v| v as f32);
@@ -52,8 +52,60 @@ fn draw_logo_banner(ui: &mut egui::Ui, max_w: f32, max_h: f32) {
     }
     let (rect, _) = ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::hover());
     let full = egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0_f32, 1.0_f32));
-    ui.painter().image(tex.id(), rect.translate(egui::vec2(0.0_f32, 3.0_f32)), full, egui::Color32::from_black_alpha(110));
-    ui.painter().image(tex.id(), rect, full, egui::Color32::WHITE);
+    let Some(progress) = ignite.filter(|p| *p < 1.0_f32) else {
+        ui.painter().image(tex.id(), rect.translate(egui::vec2(0.0_f32, 3.0_f32)), full, egui::Color32::from_black_alpha(110));
+        ui.painter().image(tex.id(), rect, full, egui::Color32::WHITE);
+        return;
+    };
+    paint_title_ignition(ui.painter(), tex.id(), rect, progress, ui.ctx().input(|i| i.time) as f32);
+}
+
+/// Le titre s'allume derrière une étincelle qui le parcourt de gauche à droite : à sa gauche, le
+/// titre en couleurs ; à sa droite, une ombre à peine visible
+fn paint_title_ignition(painter: &egui::Painter, tex: egui::TextureId, rect: egui::Rect, progress: f32, time: f32) {
+    let p = progress.clamp(0.0_f32, 1.0_f32);
+    // Le bord allumé avance vite au début, ralentit à la fin
+    let lit = 1.0_f32 - (1.0_f32 - p).powi(2);
+    let x = rect.left() + rect.width() * lit;
+    let uv = |a: f32, b: f32| egui::Rect::from_min_max(egui::pos2(a, 0.0_f32), egui::pos2(b, 1.0_f32));
+    let part = |a: f32, b: f32| {
+        egui::Rect::from_min_max(
+            egui::pos2(rect.left() + rect.width() * a, rect.top()),
+            egui::pos2(rect.left() + rect.width() * b, rect.bottom()),
+        )
+    };
+    painter.image(tex, part(0.0_f32, 1.0_f32), uv(0.0_f32, 1.0_f32), egui::Color32::from_white_alpha(18));
+    if lit > 0.0_f32 {
+        painter.image(
+            tex,
+            part(0.0_f32, lit).translate(egui::vec2(0.0_f32, 3.0_f32)),
+            uv(0.0_f32, lit),
+            egui::Color32::from_black_alpha(110),
+        );
+        painter.image(tex, part(0.0_f32, lit), uv(0.0_f32, lit), egui::Color32::WHITE);
+    }
+    // L'étincelle : un cœur blanc dans un halo orangé, qui sautille sur la ligne du titre
+    let y = rect.center().y + (time * 23.0_f32).sin() * rect.height() * 0.12_f32 + (lit * 17.0_f32).sin() * rect.height() * 0.08_f32;
+    let fade = (1.0_f32 - p).min(p * 6.0_f32).clamp(0.0_f32, 1.0_f32);
+    let spark = egui::pos2(x, y);
+    for (radius, alpha) in [(30.0_f32, 34.0_f32), (17.0_f32, 80.0_f32), (9.0_f32, 160.0_f32)] {
+        let a = (alpha * fade) as u8;
+        painter.circle_filled(spark, radius * rect.height() / 110.0_f32, egui::Color32::from_rgba_unmultiplied(255, 150, 50, a));
+    }
+    painter.circle_filled(
+        spark,
+        3.5_f32 * rect.height() / 110.0_f32,
+        egui::Color32::from_rgba_unmultiplied(255, 250, 225, (255.0_f32 * fade) as u8),
+    );
+    // Escarbilles qui retombent derrière elle
+    for i in 0..9 {
+        let k = i as f32;
+        let age = ((time * 1.7_f32 + k * 0.113_f32).fract()) * 0.6_f32;
+        let origin_x = x - rect.width() * age * 0.18_f32 * (0.5_f32 + 0.5_f32 * (k * 1.7_f32).sin().abs());
+        let fall = age * age * rect.height() * 1.4_f32 + (k * 2.3_f32).cos() * rect.height() * 0.1_f32;
+        let a = ((1.0_f32 - age / 0.6_f32) * 220.0_f32 * fade) as u8;
+        painter.circle_filled(egui::pos2(origin_x, y + fall), 1.6_f32, egui::Color32::from_rgba_unmultiplied(255, 190, 90, a));
+    }
 }
 
 impl UiState {
@@ -80,6 +132,9 @@ impl UiState {
         let avail_h = (screen.height() - 2.0_f32 * SCREEN_MARGIN).max(200.0_f32);
         let wide = avail_w >= 860.0_f32 && avail_h >= 480.0_f32;
         let version = concat!("Alpha v", env!("CARGO_PKG_VERSION"));
+        // Le titre s'allume une fois, peu après l'ouverture du menu
+        let now = ctx.input(|i| i.time);
+        let title_ignition = ((now - *self.title_lit_at.get_or_insert(now)) as f32 - 0.6_f32) / 1.8_f32;
 
         let area = egui::Area::new(egui::Id::unique(("pause_menu", MenuPage::Main))).order(egui::Order::Foreground);
         let area = if wide {
@@ -104,7 +159,7 @@ impl UiState {
                     ui.add_space((box_h * 0.08_f32).clamp(12.0_f32, 56.0_f32));
                     ui.vertical_centered(|ui| {
                         ui.set_width(box_w);
-                        draw_logo_banner(ui, box_w, (box_h * 0.21_f32).min(156.0_f32));
+                        draw_logo_banner(ui, box_w, (box_h * 0.21_f32).min(156.0_f32), Some(title_ignition));
                     });
                     let logo_h = ui.cursor().top() - origin.y;
                     let rem_h = (box_h - logo_h - footer_h).max(200.0_f32);
@@ -162,7 +217,7 @@ impl UiState {
                     ui.set_max_width(inner_w);
                     let top = ui.cursor().top();
                     ui.vertical_centered(|ui| {
-                        draw_logo_banner(ui, inner_w, (avail_h * 0.20_f32).max(32.0_f32));
+                        draw_logo_banner(ui, inner_w, (avail_h * 0.20_f32).max(32.0_f32), None);
                     });
                     let logo_h = ui.cursor().top() - top;
                     let body_h = (avail_h - logo_h - footer_h - 6.0_f32).max(60.0_f32);
@@ -221,12 +276,30 @@ impl UiState {
                 self.singleplayer.notice = None;
                 *action = Some(UiAction::PlaySoloWorld);
             }
-            let (sep_rect, _) =
-                ui.allocate_exact_size(egui::vec2(stack_w, if compact { 12.0_f32 } else { 18.0_f32 }), egui::Sense::hover());
-            paint_arcane_filigree_divider(ui.painter(), sep_rect);
+        } else {
+            // Aucune partie : une nouvelle partie classique, en mode aventure
+            let primary = rpg_floating_primary_card(
+                ui,
+                egui::vec2(stack_w, primary_h),
+                "Commencer l'aventure",
+                "Un nouveau monde —",
+                Some("Aventure"),
+            );
+            any_other_hovered |= primary.hovered();
+            if primary.clicked() {
+                self.singleplayer.selected_seed = herocraft_world::random_seed();
+                self.singleplayer.selected_name = None;
+                self.singleplayer.selected_rules = Some(herocraft_common::GameRules::new(herocraft_common::GameMode::Adventure));
+                self.singleplayer.notice = None;
+                *action = Some(UiAction::PlaySoloWorld);
+            }
         }
+        let (sep_rect, _) = ui.allocate_exact_size(egui::vec2(stack_w, if compact { 12.0_f32 } else { 18.0_f32 }), egui::Sense::hover());
+        paint_arcane_filigree_divider(ui.painter(), sep_rect);
 
-        if rpg_floating_menu_button(ui, egui::vec2(stack_w, btn_h), "Solo", RpgIcon::Sword, !prev_other_hovered, false).clicked() {
+        let solo = rpg_floating_menu_button(ui, egui::vec2(stack_w, btn_h), "Solo", RpgIcon::Sword, !prev_other_hovered, false);
+        self.menu_solo_hovered = solo.hovered();
+        if solo.clicked() {
             self.singleplayer.refresh();
             self.menu_page = MenuPage::Singleplayer;
         }

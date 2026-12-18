@@ -1,0 +1,10 @@
+# HeroCraft : épée
+newmtl epee
+Kd 1 1 1
+map_Kd epee.png
+
+newmtl epee_lumiere
+Kd 1 1 1
+Ke 1 1 1
+map_Kd epee.png
+map_Ke epee.png

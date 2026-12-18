@@ -46,6 +46,8 @@ impl App {
         self.replay_hooked_keys();
         self.update_screens_and_cursor();
         self.update_cinematics(dt);
+        // Le feu de camp ne s'entend qu'au menu (qui le rallume à chaque image)
+        self.audio.set_campfire(0.0, &self.ui_state.audio_settings);
         if self.frame_void_creator(now, dt, event_loop) {
             return;
         }
@@ -222,9 +224,14 @@ impl App {
             [(self.ui_state.pointer_pos.x / w) * 2.0 - 1.0, (self.ui_state.pointer_pos.y / h) * 2.0 - 1.0]
         };
 
-        if let Some((view, hero_seat, sky_time, lights)) =
-            self.menu_scene.update(dt, self.ui_state.menu_page, self.ui_state.options_tab, cursor_norm)
-        {
+        if let Some((view, hero_seat, sky_time, lights)) = self.menu_scene.update(
+            dt,
+            self.ui_state.menu_page,
+            self.ui_state.options_tab,
+            cursor_norm,
+            w / h,
+            self.ui_state.menu_solo_hovered,
+        ) {
             self.camera.cinematic = Some(view);
             self.camera.player_pos = hero_seat;
             self.camera.effective_distance = 0.0;
@@ -238,19 +245,43 @@ impl App {
         self.state.update_precipitation(None);
         let clear_visual = crate::weather::WeatherVisual::default();
 
-        self.state.update_camera(&self.camera, &self.ui_state.lighting_settings, &self.ui_state.cloud_settings, 0.0, &clear_visual);
+        // La nuit du menu est d'un noir complet : ni lueur bleutée du ciel ni nuages, la Lune seule
+        let night = self.menu_scene.night_weight();
+        let mut lighting = self.ui_state.lighting_settings;
+        lighting.night_ambient *= 1.0 - night * 0.93;
+        lighting.moon_intensity *= 1.0 + night * 0.4;
+        // L'heure du ciel est fixée par la scène : la Lune ne doit pas avancer entre deux images
+        lighting.moon_speed = 0.0;
+        let mut clouds = self.ui_state.cloud_settings;
+        clouds.density *= 1.0 - night;
+        self.state.update_camera(&self.camera, &lighting, &clouds, 0.0, &clear_visual);
         self.state.update_post(&self.ui_state.post_settings, 0.0);
         self.state.set_msaa(self.ui_state.video_settings.msaa);
         self.state.update_shadows(&self.camera, &self.ui_state.shadow_settings);
-        self.state.update_atmosphere(&self.camera, &self.ui_state.atmosphere_settings, &self.ui_state.lighting_settings);
+        self.state.update_atmosphere(&self.camera, &self.ui_state.atmosphere_settings, &lighting);
 
         self.state.begin_villagers();
-        let creature_frame = self.menu_scene.push_hero(&mut self.state, &mut self.hero_figure, &self.ui_state.singleplayer.worlds);
+        let creature_frame = self.menu_scene.push_models(&mut self.state);
         let creature_vertices = creature_frame.vertices.len() + creature_frame.skinned_vertices as usize;
         self.state.set_creature_frame(&creature_frame);
 
         self.menu_scene.push_effects(self.camera.eye_position(), &mut self.effect_quads);
         self.state.update_effects(&self.effect_quads);
+        // Sons de la scène : feu de camp, hulotte, grillons, grondement de la Pierre
+        self.audio.set_campfire(1.0, &self.ui_state.audio_settings);
+        for sound in self.menu_scene.take_sounds() {
+            let settings = &self.ui_state.audio_settings;
+            match sound {
+                crate::menu_scene::MenuSound::Owl => self.audio.owl(settings),
+                crate::menu_scene::MenuSound::Crickets => self.audio.crickets(settings),
+                crate::menu_scene::MenuSound::Rumble => self.audio.void_rumble(settings),
+            }
+        }
+
+        // Feux de camp : les flammes des feux du jeu
+        let fires = self.menu_scene.placed_fires();
+        self.fire_visual.update_placed(dt, &fires, self.camera.eye_position());
+        self.state.update_fires(&mut self.fire_visual);
 
         let ui_section = Instant::now();
         let (full_output, maybe_action) = self.update_ui();
@@ -1208,7 +1239,7 @@ impl App {
         {
             save_terrain_edits(&self.lod_manager);
             if self.net.is_none() && self.hosted.is_none() {
-                save_solo_creatures(&self.solo_creatures, &self.solo_fields);
+                save_solo_creatures(&self.solo_creatures, &self.solo_fields, &self.solo_fires);
                 save_sky_clock(self.current_seed, &self.state, &self.client_weather);
             }
             self.ui_state.inventory.save();
@@ -1299,6 +1330,10 @@ impl App {
             cinematics,
             dropped_items,
             skill_bench,
+            block_interaction,
+            lod_manager,
+            solo_fires,
+            debug,
             ..
         } = self;
         // Commandes de test (`HEROCRAFT_COMMANDES=fichier`) : les lignes déposées dans
@@ -1310,6 +1345,108 @@ impl App {
             for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
                 ui_state.chat.inject(line.to_string());
             }
+        }
+        // Essais en cours : ce qu'ils demandent, ce qu'ils disent
+        for action in debug.take_actions() {
+            match action {
+                crate::debug_run::DebugAction::Ignite { radius } => {
+                    let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                    if let Some(feet) = geometry.block_at_point(camera.player_pos.as_dvec3()) {
+                        let start = Instant::now();
+                        let lit = solo_fires.ignite_area(generator, lod_manager.terrain_edits(), feet, radius);
+                        debug.ignited(lit, start.elapsed());
+                    }
+                }
+                crate::debug_run::DebugAction::Extinguish => solo_fires.clear(),
+                crate::debug_run::DebugAction::BurningWall => {
+                    // Quatre pas devant, face au joueur : 5 blocs de large, 4 de haut
+                    let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                    let (_, forward, _, _) = camera.look_vectors();
+                    let ahead = camera.player_pos + forward * 4.0 * geometry.block_height as f32;
+                    if let Some(base) = geometry.block_at_point(ahead.as_dvec3()) {
+                        let c = geometry.corner(base.face, base.x as f64, base.y as f64, base.z as f64);
+                        let ex = (geometry.corner(base.face, base.x as f64 + 1.0, base.y as f64, base.z as f64) - c).normalize().as_vec3();
+                        // Le mur court le long de l'axe du bloc le plus en travers du regard
+                        let along_x = ex.dot(forward).abs() < 0.7;
+                        let plank = herocraft_common::blocks().find("plank").unwrap_or(herocraft_common::BlockId::AIR);
+                        let mut wall = Vec::new();
+                        for j in 0..4 {
+                            for i in -2..=2 {
+                                let (dx, dz) = if along_x { (i, 0) } else { (0, i) };
+                                wall.push(herocraft_world::BlockPos { x: base.x + dx, y: base.y + j, z: base.z + dz, ..base });
+                            }
+                        }
+                        for &pos in &wall {
+                            lod_manager.set_block(generator, pos, plank);
+                        }
+                        for pos in wall {
+                            solo_fires.ignite(generator, lod_manager.terrain_edits(), pos, None);
+                        }
+                        block_interaction.invalidate();
+                    }
+                }
+                crate::debug_run::DebugAction::ThreeFires => {
+                    // Cinq pas devant : sol à gauche, mur de deux blocs au milieu, plafond à droite
+                    let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                    let (_, forward, _, _) = camera.look_vectors();
+                    let ahead = camera.player_pos + forward * 5.0 * geometry.block_height as f32;
+                    if let Some(base) = geometry.block_at_point(ahead.as_dvec3()) {
+                        use herocraft_world::BlockPos;
+                        let c = geometry.corner(base.face, base.x as f64, base.y as f64, base.z as f64);
+                        let ex = (geometry.corner(base.face, base.x as f64 + 1.0, base.y as f64, base.z as f64) - c).normalize().as_vec3();
+                        let ez = (geometry.corner(base.face, base.x as f64, base.y as f64, base.z as f64 + 1.0) - c).normalize().as_vec3();
+                        // En travers du regard (`across`), et vers le joueur (`back`)
+                        let along_x = ex.dot(forward).abs() < 0.7;
+                        let (across, back) = if along_x {
+                            ((1, 0), (0, if ez.dot(forward) > 0.0 { -1 } else { 1 }))
+                        } else {
+                            ((0, 1), (if ex.dot(forward) > 0.0 { -1 } else { 1 }, 0))
+                        };
+                        let at = |i: i32, j: i32, k: i32| BlockPos {
+                            x: base.x + across.0 * i + back.0 * k,
+                            y: base.y + j,
+                            z: base.z + across.1 * i + back.1 * k,
+                            ..base
+                        };
+                        let stone = herocraft_common::blocks().find("stone").unwrap_or(herocraft_common::BlockId::AIR);
+                        let air = herocraft_common::BlockId::AIR;
+                        let mut blocks = Vec::new();
+                        // Un sol de pierre dégagé sous les trois feux
+                        for i in -6..=6 {
+                            for k in -2..=2 {
+                                blocks.push((at(i, -1, k), stone));
+                                for j in 0..=3 {
+                                    blocks.push((at(i, j, k), air));
+                                }
+                            }
+                        }
+                        for i in -1..=1 {
+                            blocks.push((at(i, 0, 0), stone));
+                            blocks.push((at(i, 1, 0), stone));
+                        }
+                        for i in 3..=5 {
+                            for k in -1..=1 {
+                                blocks.push((at(i, 2, k), stone));
+                            }
+                        }
+                        let _ = lod_manager.set_blocks_later(generator, blocks);
+                        let edits = lod_manager.terrain_edits();
+                        // Au briquet : le bloc visé et la case d'où on le vise
+                        for (target, before) in [
+                            (at(-4, -1, 0), at(-4, 0, 0)),
+                            (at(0, 0, 0), at(0, 0, 1)),
+                            (at(0, 1, 0), at(0, 1, 1)),
+                            (at(4, 2, 0), at(4, 1, 0)),
+                        ] {
+                            solo_fires.ignite(generator, edits, target, Some(before));
+                        }
+                        block_interaction.invalidate();
+                    }
+                }
+            }
+        }
+        for reply in debug.take_replies() {
+            ui_state.chat.info(reply);
         }
         // Captures écrites depuis l'image précédente
         for path in crate::capture::take_saved() {
@@ -1330,6 +1467,28 @@ impl App {
                     .find(|a| !a.eq_ignore_ascii_case("ui"))
                     .map_or_else(crate::capture::timestamp_name, str::to_string);
                 state.capture_requests.push(crate::capture::CaptureRequest { path: crate::capture::path_for(&name), with_ui });
+                continue;
+            }
+            // Essais en jeu, avec les triches (`/debug`)
+            if line.starts_with("/debug") && ui_state.rules.cheats {
+                ui_state.chat.echo(&line);
+                debug.command(&line, net.is_none());
+                continue;
+            }
+            // Essais, avec les triches : le feu au bloc visé, ou sous les pieds du joueur
+            if line.trim() == "/ignite" && ui_state.rules.cheats {
+                ui_state.chat.echo(&line);
+                let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                let feet = geometry.block_at_point(camera.player_pos.as_dvec3()).map(|p| herocraft_world::BlockPos { y: p.y - 1, ..p });
+                let aimed = block_interaction.target().map(|hit| (hit.block, hit.before));
+                if let Some((target, before)) = aimed.or(feet.map(|f| (f, None))) {
+                    match net.as_mut() {
+                        Some(client) => client.send_ignite(target, before),
+                        None => {
+                            solo_fires.ignite(generator, lod_manager.terrain_edits(), target, before);
+                        }
+                    }
+                }
                 continue;
             }
             if line.starts_with('/') {
@@ -1420,13 +1579,14 @@ impl App {
     /// Tessellation egui, puis rendu WGPU (3D + egui pass)
     fn render(&mut self, mut full_output: egui::FullOutput, ui_section: Instant) {
         let Self { ui_state, state, probe, .. } = self;
+        let full_output_ppp = full_output.pixels_per_point;
         let paint_jobs = {
             herocraft_common::prof_scope!("frame::egui_tessellate");
-            ui_state.ctx.tessellate(full_output.shapes, ui_state.scale_factor)
+            ui_state.ctx.tessellate(full_output.shapes, full_output_ppp)
         };
         probe.section("interface", ui_section);
         let screen_descriptor =
-            egui_wgpu::ScreenDescriptor { size_in_pixels: [state.size.width, state.size.height], pixels_per_point: ui_state.scale_factor };
+            egui_wgpu::ScreenDescriptor { size_in_pixels: [state.size.width, state.size.height], pixels_per_point: full_output_ppp };
 
         match state.render(&paint_jobs, &screen_descriptor, &full_output.textures_delta) {
             Ok(_) => {}
@@ -1482,6 +1642,9 @@ impl App {
             }
             self.ui_state.set_hitch(total_ms);
         }
+        let fires = self.net.as_ref().map_or_else(|| self.solo_fires.len(), |client| client.fires().len());
+        let facts = crate::debug_run::FrameFacts { fires, drawn: self.fire_visual.drawn(), triangles: self.fire_visual.triangles() };
+        self.debug.after_frame(dt, &record, facts);
         if let Some(b) = self.bench.as_mut() {
             let shown = if self.net.is_none() { self.solo_creatures.creatures().len() } else { self.creature_views.len() };
             if b.after_frame(dt, &record, shown, creature_vertices) {

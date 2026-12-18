@@ -714,7 +714,7 @@ fn draw_dressed_figure(
     }
     // Les pièces d'armure, découpées comme le corps en pavés d'une unité du patron pour se ranger
     // parmi ses texels
-    crate::equipment_models::outfit_quads(cfg, figure, pose, outfit, crate::equipment_models::Shown::All, &mut |corners, color| {
+    crate::equipment_models::outfit_quads(cfg, figure, pose, outfit, crate::equipment_models::Shown::All, |corners, color| {
         let c = corners.map(|p| rotation * p);
         let normal = (c[1] - c[0]).cross(c[3] - c[0]).normalize_or_zero();
         if normal.z <= 1e-4 {

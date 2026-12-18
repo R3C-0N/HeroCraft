@@ -18,6 +18,8 @@ use crate::voxel::BlockId;
 pub const ITEMS_DIR: &str = "assets/items";
 /// Caractéristique des aliments : la satiété qu'ils rendent
 pub const SATIETY_STAT: &str = "Satiété";
+/// Caractéristique des briquets : la chance, en pour cent, qu'un coup allume le feu
+pub const IGNITION_STAT: &str = "Allumage";
 /// Taille de pile d'un bloc
 pub const BLOCK_STACK: u16 = 64;
 
@@ -60,6 +62,14 @@ impl ItemId {
             return None;
         }
         items().get(self)?.stats.get(SATIETY_STAT).copied().filter(|s| *s > 0.0)
+    }
+
+    /// Briquet : la chance (de 0 à 1) qu'un clic droit allume le feu, `None` si ça n'allume rien
+    pub fn ignition_chance(self) -> Option<f32> {
+        if self.block().is_some() {
+            return None;
+        }
+        items().get(self)?.stats.get(IGNITION_STAT).map(|p| (p / 100.0).clamp(0.0, 1.0)).filter(|c| *c > 0.0)
     }
 
     /// Couteau ou dague (identifiant finissant par `Knife` ou `Dagger`) : dépèce une bête morte

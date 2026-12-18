@@ -51,6 +51,8 @@ pub(crate) enum SheetSource<'a> {
 
 pub(crate) struct CreatureRenderer {
     pipeline: wgpu::RenderPipeline,
+    /// Esprits translucides : pré-passe de profondeur, halo, puis couleur (`Pass`)
+    ghost_pipelines: [wgpu::RenderPipeline; 3],
     /// Gardé pour recréer le pipeline quand la cible de la passe 3D change
     pipeline_layout: wgpu::PipelineLayout,
     texture_layout: wgpu::BindGroupLayout,
@@ -69,7 +71,11 @@ pub(crate) struct CreatureRenderer {
     buffers: Option<Buffers>,
     resolved_indices: Vec<u32>,
     draws: Vec<(Option<usize>, Range<u32>)>,
+    ghosts: Vec<(Option<usize>, Range<u32>)>,
+    halo: Range<u32>,
     num_indices: u32,
+    /// Indices des pièces opaques (les seules qui portent une ombre)
+    opaque_indices: u32,
     center: Vec3,
     radius: f32,
     /// Os appliqués sur le GPU (`skinning.wgsl`)
@@ -173,14 +179,58 @@ struct Buffers {
     capacity: (usize, usize),
 }
 
-/// Pipeline des créatures, qui dépend de la cible de la passe 3D (MSAA, format HDR)
-fn create_pipeline(device: &wgpu::Device, layout: &wgpu::PipelineLayout, target: post::SceneTarget) -> wgpu::RenderPipeline {
+/// Passes des créatures
+#[derive(Clone, Copy, PartialEq)]
+enum Pass {
+    Opaque,
+    /// Profondeur seule de l'esprit translucide
+    GhostDepth,
+    /// Halo ajouté hors de sa silhouette
+    Halo,
+    /// L'esprit, à demi transparent, sur sa seule surface la plus proche
+    Ghost,
+}
+
+fn create_pipelines(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    target: post::SceneTarget,
+) -> (wgpu::RenderPipeline, [wgpu::RenderPipeline; 3]) {
     let shader = crate::shaders::create_shader_module(device, "Creature Shader", include_str!("creature.wgsl"), "creature.wgsl");
+    let make = |pass| create_pipeline(device, layout, target, &shader, pass);
+    (make(Pass::Opaque), [make(Pass::GhostDepth), make(Pass::Halo), make(Pass::Ghost)])
+}
+
+/// Pipeline des créatures, qui dépend de la cible de la passe 3D (MSAA, format HDR)
+fn create_pipeline(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    target: post::SceneTarget,
+    shader: &wgpu::ShaderModule,
+    pass: Pass,
+) -> wgpu::RenderPipeline {
+    let (entry, blend, write_mask) = match pass {
+        Pass::Opaque => ("fs_creature", wgpu::BlendState::REPLACE, wgpu::ColorWrites::ALL),
+        Pass::GhostDepth => ("fs_creature", wgpu::BlendState::REPLACE, wgpu::ColorWrites::empty()),
+        Pass::Halo => (
+            "fs_halo",
+            wgpu::BlendState {
+                color: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::One,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Add,
+                },
+                alpha: wgpu::BlendComponent::OVER,
+            },
+            wgpu::ColorWrites::COLOR,
+        ),
+        Pass::Ghost => ("fs_ghost", wgpu::BlendState::ALPHA_BLENDING, wgpu::ColorWrites::COLOR),
+    };
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some("Creature Pipeline"),
         layout: Some(layout),
         vertex: wgpu::VertexState {
-            module: &shader,
+            module: shader,
             entry_point: Some("vs_creature"),
             buffers: &[
                 Some(crate::terrain_pool::position_layout()),
@@ -194,19 +244,15 @@ fn create_pipeline(device: &wgpu::Device, layout: &wgpu::PipelineLayout, target:
             compilation_options: Default::default(),
         },
         fragment: Some(wgpu::FragmentState {
-            module: &shader,
-            entry_point: Some("fs_creature"),
-            targets: &[Some(wgpu::ColorTargetState {
-                format: target.format,
-                blend: Some(wgpu::BlendState::REPLACE),
-                write_mask: wgpu::ColorWrites::ALL,
-            })],
+            module: shader,
+            entry_point: Some(entry),
+            targets: &[Some(wgpu::ColorTargetState { format: target.format, blend: Some(blend), write_mask })],
             compilation_options: Default::default(),
         }),
         primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, cull_mode: None, ..Default::default() },
         depth_stencil: Some(wgpu::DepthStencilState {
             format: wgpu::TextureFormat::Depth32Float,
-            depth_write_enabled: Some(true),
+            depth_write_enabled: Some(matches!(pass, Pass::Opaque | Pass::GhostDepth)),
             depth_compare: Some(wgpu::CompareFunction::LessEqual),
             stencil: wgpu::StencilState::default(),
             bias: wgpu::DepthBiasState::default(),
@@ -252,7 +298,7 @@ impl CreatureRenderer {
             bind_group_layouts: &[Some(scene_layout), Some(shadow_layout), Some(&texture_layout)],
             immediate_size: 0,
         });
-        let pipeline = create_pipeline(device, &layout, target);
+        let (pipeline, ghost_pipelines) = create_pipelines(device, &layout, target);
         // Texels nets : la peinture du bestiaire est faite au texel près
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("Creature Sampler"),
@@ -266,6 +312,7 @@ impl CreatureRenderer {
         let plain = texture_bind_group(device, queue, &texture_layout, &sampler, &white, "Creature Plain Texture");
         Self {
             pipeline,
+            ghost_pipelines,
             pipeline_layout: layout,
             texture_layout,
             sampler,
@@ -278,7 +325,10 @@ impl CreatureRenderer {
             buffers: None,
             resolved_indices: Vec::new(),
             draws: Vec::new(),
+            ghosts: Vec::new(),
+            halo: 0..0,
             num_indices: 0,
+            opaque_indices: 0,
             center: Vec3::ZERO,
             radius: 0.0,
             skinning: None,
@@ -300,7 +350,7 @@ impl CreatureRenderer {
     /// Cible de la passe 3D changée (MSAA coupé ou rétabli, format HDR) : le pipeline est
     /// recréé, textures et maillages sont gardés
     pub(crate) fn set_target(&mut self, device: &wgpu::Device, target: post::SceneTarget) {
-        self.pipeline = create_pipeline(device, &self.pipeline_layout, target);
+        (self.pipeline, self.ghost_pipelines) = create_pipelines(device, &self.pipeline_layout, target);
     }
 
     /// Textures des espèces, dans l'ordre du registre
@@ -389,6 +439,10 @@ impl CreatureRenderer {
     pub(crate) fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, frame: &CreatureFrame) {
         self.num_indices = frame.indices.len() as u32;
         self.draws = frame.draws.clone();
+        self.ghosts = frame.ghosts.clone();
+        self.halo = frame.halo.clone();
+        let halo_start = (!frame.halo.is_empty()).then_some(frame.halo.start);
+        self.opaque_indices = frame.ghosts.iter().map(|g| g.1.start).chain(halo_start).fold(self.num_indices, u32::min);
         if let Some(skin) = self.skinning.as_mut() {
             skin.pending = (0, 0);
         }
@@ -470,14 +524,14 @@ impl CreatureRenderer {
 
     /// Maillage de l'image pour la passe d'ombre (cascade proche seulement), s'il y a des créatures
     pub(crate) fn shadow_caster(&self) -> Option<crate::shadow::Caster<'_>> {
-        let b = self.buffers.as_ref().filter(|_| self.num_indices > 0)?;
+        let b = self.buffers.as_ref().filter(|_| self.opaque_indices > 0)?;
         Some(crate::shadow::Caster {
             center: self.center,
             radius: self.radius,
             positions: &b.positions,
             indices: &b.indices,
             index_format: wgpu::IndexFormat::Uint32,
-            num_indices: self.num_indices,
+            num_indices: self.opaque_indices,
         })
     }
 
@@ -492,18 +546,42 @@ impl CreatureRenderer {
         pass.set_vertex_buffer(2, b.uvs.slice(..));
         pass.set_index_buffer(b.indices.slice(..), wgpu::IndexFormat::Uint32);
         for (texture, range) in &self.draws {
-            let bind_group = match texture {
-                Some(crate::hero_model::HERO_TEXTURE) => self.hero.as_ref().map(|(_, b)| b),
-                Some(t) if *t >= crate::hero_model::VILLAGER_TEXTURE_BASE => {
-                    self.villagers.get(t - crate::hero_model::VILLAGER_TEXTURE_BASE).map(|(_, b, _)| b)
-                }
-                Some(t) => self.textures.get(*t).and_then(|b| b.as_ref()),
-                None => None,
-            }
-            .unwrap_or(&self.plain);
-            pass.set_bind_group(2, bind_group, &[]);
+            pass.set_bind_group(2, self.bind_group(*texture), &[]);
             pass.draw_indexed(range.clone(), 0, 0..1);
         }
+        if self.ghosts.is_empty() {
+            return;
+        }
+        // Esprit translucide : sa profondeur, son halo hors de sa silhouette, puis lui
+        let [depth, halo, ghost] = &self.ghost_pipelines;
+        pass.set_pipeline(depth);
+        for (texture, range) in &self.ghosts {
+            pass.set_bind_group(2, self.bind_group(*texture), &[]);
+            pass.draw_indexed(range.clone(), 0, 0..1);
+        }
+        if !self.halo.is_empty() {
+            pass.set_pipeline(halo);
+            pass.set_bind_group(2, &self.plain, &[]);
+            pass.draw_indexed(self.halo.clone(), 0, 0..1);
+        }
+        pass.set_pipeline(ghost);
+        for (texture, range) in &self.ghosts {
+            pass.set_bind_group(2, self.bind_group(*texture), &[]);
+            pass.draw_indexed(range.clone(), 0, 0..1);
+        }
+    }
+
+    /// Texture d'une plage d'indices
+    fn bind_group(&self, texture: Option<usize>) -> &wgpu::BindGroup {
+        match texture {
+            Some(crate::hero_model::HERO_TEXTURE) => self.hero.as_ref().map(|(_, b)| b),
+            Some(t) if t >= crate::hero_model::VILLAGER_TEXTURE_BASE => {
+                self.villagers.get(t - crate::hero_model::VILLAGER_TEXTURE_BASE).map(|(_, b, _)| b)
+            }
+            Some(t) => self.textures.get(t).and_then(|b| b.as_ref()),
+            None => None,
+        }
+        .unwrap_or(&self.plain)
     }
 }
 

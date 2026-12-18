@@ -9,5 +9,6 @@
   "shape": "escalier",
   "rotation": "horizontal",
   "upside_down": true,
-  "sound": "wood"
+  "sound": "wood",
+  "burn": {"seconds": 20, "becomes": null}
 }

@@ -35,6 +35,21 @@ const STONE_RADIUS: f32 = 0.6;
 const STONE_HALF_U: f32 = 0.3125;
 const STONE_HALF_V: f32 = 0.5;
 const NO_TEXTURE: u32 = 255u;
+// Effet « de studio » : une tache de bruit 3D qui défile, rongée par un seuil (érosion) avec un
+// bord lumineux, et colorée selon son intensité (cœur presque blanc, teinte, bord sombre).
+// params.x : érosion (0 entière, 1 disparue), params.y : échelle du bruit, params.w : temps de
+// l'effet (s) ; fx_mode : FX_*
+const KIND_FX: u32 = 8u;
+// Flamme ou volute : le bruit monte, la tache s'effile vers le haut
+const FX_RISE: u32 = 0u;
+// Brume : grandes nappes lentes, bords très doux, pas de cœur blanc
+const FX_MIST: u32 = 1u;
+// Lueur : cœur dense, bord qui ondule doucement
+const FX_GLOW: u32 = 2u;
+// Étincelle : point vif et quatre rayons fins qui scintillent
+const FX_STAR: u32 = 3u;
+// Traînée : s'efface de la queue (q.y = -1) vers la tête (q.y = 1)
+const FX_TRAIL: u32 = 4u;
 
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
@@ -54,6 +69,8 @@ struct VertexOutput {
     @location(7) @interpolate(flat) stone_r0: vec3<f32>,
     @location(8) @interpolate(flat) stone_r1: vec3<f32>,
     @location(9) @interpolate(flat) stone_r2: vec3<f32>,
+    // Mode d'un effet KIND_FX
+    @location(10) @interpolate(flat) fx_mode: u32,
 };
 
 @vertex
@@ -123,6 +140,7 @@ fn vs_effect(
     out.kind = vec2<u32>(u32(center.w + 0.5), u32(extra.x + 0.5));
     out.params = vec4<f32>(axis_u.w, axis_v.w, extra.y, extra.z);
     out.half_angle = extra.z;
+    out.fx_mode = u32(extra.w + 0.5);
     out.world = p;
     out.clip_position = camera.view_proj * vec4<f32>(flatten_point(p).pos, 1.0);
     return out;
@@ -256,6 +274,90 @@ fn stone_window(in: VertexOutput) -> vec4<f32> {
     return vec4<f32>(vec3<f32>(0.01, 0.0, 0.03) * shadow, shadow);
 }
 
+// Bruit fractal (4 octaves) de 0 à 1
+fn fx_fbm(p: vec3<f32>) -> f32 {
+    var sum = 0.0;
+    var amp = 0.5;
+    var x = p;
+    for (var i = 0; i < 4; i++) {
+        sum += void_noise(x) * amp;
+        x = x * 2.03 + vec3<f32>(17.1, 9.2, 3.7);
+        amp *= 0.5;
+    }
+    return sum / 0.9375;
+}
+
+// Effet « de studio » (KIND_FX) : rend (couleur prémultipliée, opacité)
+fn fx_effect(in: VertexOutput) -> vec4<f32> {
+    let q = in.quad;
+    let erosion = clamp(in.params.x, 0.0, 1.0);
+    let scale = max(in.params.y, 0.1);
+    let t = in.params.w;
+    let mode = in.fx_mode;
+    var base = 0.0;
+    var n = 0.0;
+    var soft = 0.18;
+    var core_gain = 1.0;
+    switch mode {
+        case FX_RISE: {
+            // Effilée vers le haut, le bruit monte et se tord
+            let width = mix(1.0, 0.35, clamp(q.y * 0.5 + 0.5, 0.0, 1.0));
+            let d = length(vec2<f32>(q.x / width, q.y * 0.85));
+            base = 1.0 - smoothstep(0.15, 1.0, d);
+            n = fx_fbm(vec3<f32>(q.x * scale, q.y * scale - t * 1.6, t * 0.35));
+        }
+        case FX_MIST: {
+            let d = length(q);
+            base = 1.0 - smoothstep(0.0, 1.0, d);
+            n = fx_fbm(vec3<f32>(q * scale + vec2<f32>(t * 0.05, t * 0.02), t * 0.04));
+            soft = 0.45;
+            core_gain = 0.0;
+        }
+        case FX_GLOW: {
+            let d = length(q);
+            base = pow(max(1.0 - d, 0.0), 1.6);
+            n = 0.55 + 0.45 * fx_fbm(vec3<f32>(q * scale, t * 0.5));
+            soft = 0.3;
+        }
+        case FX_STAR: {
+            let d = length(q);
+            let rays = max(pow(max(1.0 - abs(q.x) * 14.0, 0.0), 2.0) * (1.0 - abs(q.y)), pow(max(1.0 - abs(q.y) * 14.0, 0.0), 2.0) * (1.0 - abs(q.x)));
+            base = max(pow(max(1.0 - d * 2.2, 0.0), 2.0), rays * 0.8);
+            n = 1.0;
+            soft = 0.05;
+        }
+        default: {
+            // Traînée : fine, plus vive vers la tête, rongée depuis la queue
+            let across = pow(max(1.0 - abs(q.x), 0.0), 2.0);
+            let along = clamp(q.y * 0.5 + 0.5, 0.0, 1.0);
+            base = across * along;
+            n = 0.6 + 0.4 * fx_fbm(vec3<f32>(q.x * 2.0, q.y * scale - t * 3.0, t));
+            soft = 0.12;
+        }
+    }
+    let v = base * mix(0.35, 1.0, n);
+    // Érosion : le seuil monte avec `erosion` ; bord doux, et un liseré plus vif juste au seuil
+    let threshold = erosion * 0.95;
+    let a = smoothstep(threshold, threshold + soft, v);
+    if (a <= 0.002) {
+        discard;
+    }
+    let rim = (1.0 - smoothstep(threshold, threshold + soft * 0.6, v)) * step(0.02, erosion);
+    // Dégradé selon l'intensité : bord sombre, teinte, cœur presque blanc
+    let k = clamp((v - threshold) / max(1.0 - threshold, 0.05), 0.0, 1.0);
+    let tint = in.color.rgb;
+    var rgb = mix(tint * 0.25, tint, smoothstep(0.0, 0.45, k));
+    rgb = mix(rgb, mix(tint, vec3<f32>(max(max(tint.r, tint.g), tint.b)), 0.75) * 1.6, smoothstep(0.6, 1.0, k) * core_gain);
+    rgb += tint * rim * 1.5;
+    // Lueur et brume : la densité suit le bruit et la forme, sans plateau opaque
+    var density = 1.0;
+    if (mode == FX_GLOW || mode == FX_MIST) {
+        density = pow(clamp(v, 0.0, 1.0), 1.2);
+    }
+    let alpha = clamp(in.color.a * a * density, 0.0, 1.0);
+    return vec4<f32>(rgb * alpha, alpha * (1.0 - in.params.z));
+}
+
 // `grad` : dérivées de `q` à l'écran (dpdx, dpdy), prises hors des branches ; elles choisissent
 // le niveau de détail, pour qu'une texture vue de loin ou de biais ne scintille pas
 fn sample_layer(layer: u32, q: vec2<f32>, rotation: f32, grad: vec4<f32>) -> vec4<f32> {
@@ -276,6 +378,9 @@ fn fs_effect(in: VertexOutput) -> @location(0) vec4<f32> {
     let kind = in.kind.x;
     if (kind == KIND_VOID) {
         return stone_window(in);
+    }
+    if (kind == KIND_FX) {
+        return fx_effect(in);
     }
     let layer = in.kind.y;
     var shape = 0.0;

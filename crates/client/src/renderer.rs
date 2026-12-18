@@ -155,6 +155,7 @@ pub(crate) struct State {
     precipitation: crate::precipitation::Precipitation,
     /// Effets des compétences
     effects: crate::effects::EffectRenderer,
+    fires: crate::fire_render::FireRenderer,
     /// Cartes de papier découpé des cinématiques
     cards: crate::paper_cards::CardRenderer,
     /// Créateur du Néant (espace plat sur mesure avant la 1re vision)
@@ -686,6 +687,7 @@ impl State {
         });
         let precipitation = crate::precipitation::Precipitation::new(&device, &atmosphere.scene_layout, scene_target, integrated_gpu);
         let effects = crate::effects::EffectRenderer::new(&device, &queue, &atmosphere.scene_layout, scene_target);
+        let fires = crate::fire_render::FireRenderer::new(&device, &atmosphere.scene_layout, scene_target);
         let cards = crate::paper_cards::CardRenderer::new(&device, &queue, scene_target, crate::paper_cards::CardImages::empty());
         let mut void_creator = crate::void_creator::VoidCreatorRenderer::new(&device, &queue, scene_target);
         let (portal_color, portal_color_view, portal_msaa_view, portal_depth_view) = Self::create_portal_targets(&device, scene_target);
@@ -722,6 +724,7 @@ impl State {
             cloud_weather,
             precipitation,
             effects,
+            fires,
             cards,
             void_creator,
             void_mode: false,
@@ -901,6 +904,7 @@ impl State {
         self.block_cracks.set_target(device, &self.render_pipeline_layout, target);
         self.precipitation.set_target(device, target);
         self.effects.set_target(device, target);
+        self.fires.set_target(device, target);
         self.cards.set_target(device, target);
         self.void_creator.set_target(device, target);
         (self.portal_color, self.portal_color_view, self.portal_msaa_view, self.portal_depth_view) =
@@ -1293,6 +1297,11 @@ impl State {
         self.effects.update(&self.queue, quads);
     }
 
+    /// Les flammes des feux de cette image
+    pub(crate) fn update_fires(&mut self, visual: &mut crate::fire_render::FireVisual) {
+        self.fires.update(&self.queue, visual);
+    }
+
     /// Les cartes de papier de la cinématique en cours (aucune hors des cinématiques)
     pub(crate) fn update_cards(&mut self, uniform: &crate::paper_cards::CardUniform, cards: &[crate::paper_cards::CardInstance]) {
         self.cards.update(&self.queue, uniform, cards);
@@ -1571,6 +1580,9 @@ impl State {
                     render_pass.draw_indexed(0..self.num_cloud_indices, 0, 0..1);
                 }
 
+                // 1.c ter. Flammes des feux de camp, opaques (les mêmes que les feux du jeu)
+                self.fires.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
+
                 // 1.d bis. Flammes, braises, fumée, lucioles et Pierre du Néant avant le bloom
                 self.effects.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
             } else {
@@ -1648,6 +1660,9 @@ impl State {
 
                 // 1.c bis. Cartes de papier des cinématiques, opaques
                 self.cards.draw(&mut render_pass);
+
+                // 1.c ter. Flammes des feux, opaques, plus vives que la scène pour que le bloom les fasse luire
+                self.fires.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
 
                 // 1.d. Pluie et neige, transparentes, devant le relief et les nuages
                 self.precipitation.draw(&mut render_pass, &self.atmosphere.scene_bind_group);
@@ -1864,6 +1879,7 @@ mod tests {
         let ui_shader = include_str!("ui_shader.wgsl");
         let creature = include_str!("creature.wgsl");
         let effects = include_str!("effects.wgsl");
+        let fire = include_str!("fire.wgsl");
 
         for (name, source) in [
             ("sky_shader.wgsl", sky_shader),
@@ -1871,6 +1887,7 @@ mod tests {
             ("ui_shader.wgsl", ui_shader),
             ("creature.wgsl", creature),
             ("effects.wgsl", effects),
+            ("fire.wgsl", fire),
         ] {
             // Assemblage naga_oil (imports de common.wgsl) puis validation complète
             let module = if name == "ui_shader.wgsl" {

@@ -1,0 +1,10 @@
+# HeroCraft : champignons luisants
+newmtl champignons-luisants
+Kd 1 1 1
+map_Kd champignons-luisants.png
+
+newmtl champignons-luisants_lumiere
+Kd 1 1 1
+Ke 1 1 1
+map_Kd champignons-luisants.png
+map_Ke champignons-luisants.png

@@ -1,0 +1,4 @@
+# HeroCraft : sac
+newmtl sac
+Kd 1 1 1
+map_Kd sac.png

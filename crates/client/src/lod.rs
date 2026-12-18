@@ -139,6 +139,8 @@ pub(crate) struct PlanetLodManager {
     column_edits: HashMap<QuadNodeKey, u64>,
     /// Révision du maillage de chaque colonne modifiée (voir `LodMeshId::revision`)
     revisions: HashMap<QuadNodeKey, u32>,
+    /// Colonnes remaillées en tâche de fond après `set_blocks_later`
+    remesh_later: HashSet<QuadNodeKey>,
 }
 
 /// Range les morceaux du plus proche au plus lointain de `camera_pos` (angle au centre de la planète)
@@ -208,6 +210,7 @@ impl PlanetLodManager {
             edit_count: 0,
             column_edits: HashMap::new(),
             revisions: HashMap::new(),
+            remesh_later: HashSet::new(),
         };
 
         // Pré-génération synchrone des 6 faces racines (LOD 0)
@@ -290,6 +293,7 @@ impl PlanetLodManager {
         self.generation += 1;
         self.column_edits.clear();
         self.revisions.clear();
+        self.remesh_later.clear();
         self.last_camera_pos = Vec3::splat(f32::NAN);
         self.last_evaluated_pos = Vec3::splat(f32::NAN);
         self.time_since_eval = 0.0;
@@ -334,6 +338,50 @@ impl PlanetLodManager {
     /// ce côté (ses faces et son ombrage ambiant le voient). Renvoie `true` si le bloc a changé.
     pub(crate) fn set_block(&mut self, generator: &PlanetWorldGenerator, pos: BlockPos, block: BlockId) -> bool {
         herocraft_common::prof_scope!("lod::set_block");
+        let Some((keys, layers)) = self.apply_block(generator, pos, block) else { return false };
+        for key in keys {
+            // Nouvelle révision même pour une colonne absente : un maillage d'avant la
+            // modification encore gardé sur le GPU ne doit pas être réaffiché
+            *self.revisions.entry(key).or_insert(0) += 1;
+            if let Some(column) = self.voxel_cache.get_mut(&key) {
+                VoxelMeshBuilder::rebuild_layers(generator, &self.edits, column, &layers);
+            }
+        }
+        true
+    }
+
+    /// Pose beaucoup de blocs d'un coup (blocs consumés par les feux) : chaque colonne touchée est
+    /// remaillée une seule fois, en tâche de fond, l'ancien maillage restant affiché jusque-là.
+    /// Rend les blocs qui ont vraiment changé.
+    pub(crate) fn set_blocks_later(
+        &mut self,
+        generator: &PlanetWorldGenerator,
+        changes: Vec<(BlockPos, BlockId)>,
+    ) -> Vec<(BlockPos, BlockId)> {
+        herocraft_common::prof_scope!("lod::set_blocks_later");
+        let mut touched = HashSet::new();
+        let mut changed = Vec::new();
+        for (pos, block) in changes {
+            if let Some((keys, _)) = self.apply_block(generator, pos, block) {
+                touched.extend(keys);
+                changed.push((pos, block));
+            }
+        }
+        for key in touched {
+            if self.voxel_cache.contains_key(&key) {
+                self.remesh_later.insert(key);
+                self.spawn_voxel_task(key, generator);
+            } else {
+                *self.revisions.entry(key).or_insert(0) += 1;
+            }
+        }
+        changed
+    }
+
+    /// Change un bloc dans les modifications du terrain. Rend les colonnes à remailler (celles que
+    /// le bloc touche par une face, ou que sa lumière atteint) et les couches concernées, ou rien
+    /// si le bloc était déjà là.
+    fn apply_block(&mut self, generator: &PlanetWorldGenerator, pos: BlockPos, block: BlockId) -> Option<(Vec<QuadNodeKey>, Vec<i32>)> {
         let coord = pos.chunk_coord();
         let own_key = QuadNodeKey::new(coord.face, VOXEL_LEVEL, coord.x as u32, coord.y as u32);
         // Le chunk d'origine est tiré des colonnes déjà échantillonnées pour le maillage s'il y en a
@@ -345,13 +393,11 @@ impl PlanetLodManager {
             None => generator.generate_chunk(coord),
         });
         if !changed {
-            return false;
+            return None;
         }
         self.edit_count += 1;
 
         let (lx, ly, lz) = pos.local();
-        // Chunks voisins concernés : ceux que le bloc touche par une face (faces et ombrage), ou que
-        // sa lumière atteint
         let reach = if lit { crate::block_light::LIGHT_REACH as u8 } else { 1 };
         let edge = |l: u8| -> &'static [i32] {
             match (l < reach, l > 31 - reach) {
@@ -362,6 +408,7 @@ impl PlanetLodManager {
             }
         };
         let layers: Vec<i32> = edge(ly).iter().map(|d| coord.altitude_layer + d).collect();
+        let mut keys = Vec::new();
         for &dx in edge(lx) {
             for &dy in edge(lz) {
                 let (cx, cy) = (coord.x + dx, coord.y + dy);
@@ -369,16 +416,11 @@ impl PlanetLodManager {
                     continue;
                 }
                 let key = QuadNodeKey::new(coord.face, VOXEL_LEVEL, cx as u32, cy as u32);
-                // Nouvelle révision même pour une colonne absente : un maillage d'avant la
-                // modification encore gardé sur le GPU ne doit pas être réaffiché
-                *self.revisions.entry(key).or_insert(0) += 1;
                 self.column_edits.insert(key, self.edit_count);
-                if let Some(column) = self.voxel_cache.get_mut(&key) {
-                    VoxelMeshBuilder::rebuild_layers(generator, &self.edits, column, &layers);
-                }
+                keys.push(key);
             }
         }
-        true
+        Some((keys, layers))
     }
 
     /// Invalide un chunk voxel modifié pour forcer son recalcul
@@ -409,6 +451,11 @@ impl PlanetLodManager {
                     // Un bloc de la colonne a changé pendant le maillage : il est refait
                     stale.push(res.key);
                     continue;
+                }
+                // Remaillée après des blocs posés en tâche de fond : nouvelle révision, pour que
+                // le GPU reprenne ce maillage
+                if self.remesh_later.remove(&res.key) {
+                    *self.revisions.entry(res.key).or_insert(0) += 1;
                 }
                 self.voxel_cache.insert(res.key, res.column);
                 received_new_mesh = true;

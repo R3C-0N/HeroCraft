@@ -575,6 +575,10 @@ pub(crate) struct CreatureFrame {
     pub indices: Vec<u32>,
     /// Plages d'indices, chacune avec la texture de son espèce (`None` : pavés gris, sans texture)
     pub draws: Vec<(Option<usize>, Range<u32>)>,
+    /// Esprits translucides (renard du menu), dessinés après les autres, et leur halo : plages
+    /// placées après celles de `draws`
+    pub ghosts: Vec<(Option<usize>, Range<u32>)>,
+    pub halo: Range<u32>,
     /// Bêtes dont le GPU applique les os (`Skinning::Gpu`), et les matrices de leurs os
     pub skinned: Vec<SkinnedInstance>,
     pub bone_matrices: Vec<[[f32; 4]; 4]>,

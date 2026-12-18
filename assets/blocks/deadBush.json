@@ -13,5 +13,6 @@
   "loot": [
     {"item": "fibre"},
     {"item": "stick", "count": [1, 2], "chance": 0.5}
-  ]
+  ],
+  "burn": {"seconds": 1.5, "becomes": null}
 }

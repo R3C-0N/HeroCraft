@@ -1,0 +1,10 @@
+# HeroCraft : arbre géant
+newmtl arbre-geant
+Kd 1 1 1
+map_Kd arbre-geant.png
+
+newmtl arbre-geant_lumiere
+Kd 1 1 1
+Ke 1 1 1
+map_Kd arbre-geant.png
+map_Ke arbre-geant.png

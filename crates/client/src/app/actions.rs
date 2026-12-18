@@ -495,6 +495,7 @@ impl App {
             camera,
             creature_registry,
             solo_fields,
+            solo_fires,
             creatures_seed,
             client_weather,
             dropped_items,
@@ -520,6 +521,7 @@ impl App {
         // solo : elles sont reprises de la sauvegarde qu'il vient d'écrire
         *solo_creatures = solo_creature_world(camera.base_radius as f64, *solo_seed, creature_registry);
         *solo_fields = solo_fields_of(*solo_seed);
+        *solo_fires = solo_fires_of(*solo_seed);
         *creatures_seed = *solo_seed;
         if was_hosting && *current_seed == *solo_seed {
             // Même planète : le joueur reste où il est, avec les blocs des autres
@@ -582,6 +584,7 @@ impl App {
         let edits = solo_terrain(seed);
         self.solo_creatures = solo_creature_world(self.camera.base_radius as f64, seed, &self.creature_registry);
         self.solo_fields = solo_fields_of(seed);
+        self.solo_fires = solo_fires_of(seed);
         let Self { current_seed, generator, lod_manager, camera, state, ui_state, client_weather, dropped_items, .. } = self;
         switch_planet(*current_seed, false, edits, generator, lod_manager, camera, state, ui_state, client_weather);
         dropped_items.clear();
@@ -608,7 +611,6 @@ impl App {
             info!("Partie solo #{seed} supprimée.");
         }
         self.ui_state.singleplayer.refresh();
-        self.menu_scene.invalidate_hero_cache();
     }
 
     /// Crée et démarre un serveur depuis la page Multiplayer du menu principal, puis s'y connecte
@@ -691,7 +693,6 @@ impl App {
         self.ui_state.in_main_menu = true;
         self.ui_state.menu_page = MenuPage::Main;
         self.ui_state.singleplayer.refresh();
-        self.menu_scene.invalidate_hero_cache();
         self.ui_state.multiplayer.status = NetStatus::Solo;
         self.ui_state.multiplayer.notice = None;
         self.camera.cinematic = None;
