@@ -785,9 +785,9 @@ const RUIN_GLOW: Vec3 = vec3(44.5, GROUND_TOP + 2.5, 21.5);
 /// Feux de camp lointains dans les bois (visibles sur 03 · Multijoueur)
 const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROUND_TOP, 28.5)];
 
-/// Le renard-esprit, assis à droite du feu, tourné vers la caméra d'accueil
-const FOX_FOOT: Vec3 = vec3(19.8, GROUND_TOP, 26.4);
-const FOX_YAW: f32 = -1.4;
+/// Le renard-esprit, assis entre la tente et le héros, tourné vers la caméra d'accueil
+const FOX_FOOT: Vec3 = vec3(17.7, GROUND_TOP, 20.0);
+const FOX_YAW: f32 = -0.9;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
 const FOX_HALO: f32 = 0.4;
