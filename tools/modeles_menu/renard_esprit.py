@@ -15,7 +15,11 @@ def ell(c, r, n=1.0):
 
 def build():
     m = Model("renard-esprit", "renard-esprit")
-    p = m.part(S, origin=(0, 0, 0))     # tourné vers +z, pattes au sol (y = 0)
+    def part(group, pivot=None):
+        q = m.part(S, origin=(0, 0, 0)); q.group = group; q.pivot = pivot
+        return q
+    # tourné vers +z, pattes au sol (y = 0) ; une partie par membre animé (pivots en texels)
+    p = part("corps")
 
     def col(bias=0.0):
         def f(i, j, k):
@@ -40,6 +44,7 @@ def build():
     for x0, x1 in ((-6, -3), (3, 6)):
         p.box(x0, x1, 0, 2, -3, 4, col(-0.05), glow=True)
     # ---- tête
+    p = part("tete", (0, 19, 1.5))
     blob((0, 23, 2.5), (4.5, 4, 4))
     for j in range(20, 23):                                    # museau effilé
         w = 2 if j < 22 else 1
@@ -55,6 +60,7 @@ def build():
         p.set(i, 23, 6, tone(SPIRIT, 1.0), glow=True); p.set(i, 24, 6, tone(SPIRIT, 0.1), glow=True)
     # oreilles pointues
     for s, x in ((-1, -3), (1, 2)):
+        p = part("oreille_g" if s < 0 else "oreille_d", (x + 0.5, 26, 1.5))
         for j in range(26, 30):
             w = max(1, 3 - (j - 26))
             for a in range(w):
@@ -63,6 +69,7 @@ def build():
                     inner = k == 2 and a == 0 and j < 28
                     p.set(xi, j, k, tone(SPIRIT, 0.25 if inner else 0.7 + 0.05 * (j - 26)), glow=True)
     # ---- queue en panache : s'enroule derrière puis revient sur le côté droit
+    p = part("queue", (0, 4, -8))
     N = 22
     for n in range(N + 1):
         t = n / N
@@ -74,6 +81,7 @@ def build():
         bias = 0.15 + 0.5 * max(0, t - 0.7) / 0.3                    # bout de queue presque blanc
         blob((cx, cy, cz), (r, r * 0.9, r), bias=bias)
     # étincelles autour de la queue
+    p = part("etincelles", (0, 12, -2))
     for n, (x, y, z) in enumerate([(10, 14, -6), (12, 9, 0), (-8, 18, -5), (9, 20, -2), (-6, 4, 7)]):
         p.set(x, y, z, tone(SPIRIT, 1.0), glow=True)
     return m

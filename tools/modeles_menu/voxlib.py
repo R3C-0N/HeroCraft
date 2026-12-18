@@ -71,6 +71,8 @@ class Part:
         self.T = np.array(T, dtype=float)
         self.origin = np.array(origin, dtype=float)
         self.v = {}
+        self.group = None     # nom d'objet OBJ (« o ») pour les parties animées
+        self.pivot = None     # point d'articulation en texels, repère de la partie
 
     def set(self, i, j, k, c, glow=False):
         if c is None:
@@ -202,7 +204,7 @@ class Model:
                     cs.append((part.to_world(p), du, dv))
                 if sg < 0:
                     cs = cs[::-1]
-                quads.append((cs, len(rects), g))
+                quads.append((cs, len(rects), g, part.group))
                 rects.append((w, h)); pixels.append(px)
         pos, W, H = pack(rects)
         img = np.zeros((H, W, 4), dtype=np.uint8)
@@ -211,6 +213,7 @@ class Model:
             arr = np.pad(arr, ((1, 1), (1, 1), (0, 0)), mode="edge")
             img[y - 1:y + h + 1, x - 1:x + w + 1, :3] = arr
             img[y - 1:y + h + 1, x - 1:x + w + 1, 3] = 255
+        self.pivots = {p.group: p.to_world(p.pivot) for p in self.parts if p.group and p.pivot is not None}
         self.quads, self.pos, self.W, self.H, self.img = quads, pos, W, H, img
         return self
 
@@ -224,22 +227,29 @@ class Model:
             f.write(f"newmtl {n}\nKd 1 1 1\nmap_Kd {n}.png\n")
             if has_glow:
                 f.write(f"\nnewmtl {n}_lumiere\nKd 1 1 1\nKe 1 1 1\nmap_Kd {n}.png\nmap_Ke {n}.png\n")
-        lines_v, lines_vt, faces = [], [], {False: [], True: []}
+        lines_v, lines_vt, faces = [], [], {}
         vi = 1
-        for cs, ri, g in self.quads:
+        for cs, ri, g, grp in self.quads:
             x, y = self.pos[ri]
             for wp, du, dv in cs:
                 lines_v.append("v %.5f %.5f %.5f" % tuple(wp))
                 lines_vt.append("vt %.6f %.6f" % ((x + du) / self.W, 1 - (y + dv) / self.H))
-            faces[g].append(f"f {vi}/{vi} {vi+1}/{vi+1} {vi+2}/{vi+2}")
-            faces[g].append(f"f {vi}/{vi} {vi+2}/{vi+2} {vi+3}/{vi+3}")
+            fl = faces.setdefault(grp, {False: [], True: []})[g]
+            fl.append(f"f {vi}/{vi} {vi+1}/{vi+1} {vi+2}/{vi+2}")
+            fl.append(f"f {vi}/{vi} {vi+2}/{vi+2} {vi+3}/{vi+3}")
             vi += 4
         with open(os.path.join(folder, n + ".obj"), "w", encoding="utf-8") as f:
             f.write(header or f"# HeroCraft, scène du menu principal : {self.title} (unités : blocs)\n")
             f.write(f"mtllib {n}.mtl\n")
             f.write("\n".join(lines_v) + "\n")
             f.write("\n".join(lines_vt) + "\n")
-            f.write(f"usemtl {n}\n" + "\n".join(faces[False]) + "\n")
-            if faces[True]:
-                f.write(f"usemtl {n}_lumiere\n" + "\n".join(faces[True]) + "\n")
+            for grp, fs in faces.items():
+                if grp is not None:
+                    f.write(f"o {grp}\n")
+                    if grp in self.pivots:
+                        f.write("# pivot %s %.5f %.5f %.5f\n" % ((grp,) + tuple(self.pivots[grp])))
+                if fs[False]:
+                    f.write(f"usemtl {n}\n" + "\n".join(fs[False]) + "\n")
+                if fs[True]:
+                    f.write(f"usemtl {n}_lumiere\n" + "\n".join(fs[True]) + "\n")
         return len(self.quads) * 2, (self.W, self.H)
