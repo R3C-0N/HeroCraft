@@ -404,7 +404,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let wet_fresnel = pow(1.0 - ndotv, 5.0) * 0.55 + 0.04;
         let wet_sky = sky_light(in.world_pos, n_sphere, l) * storm_tint;
         let wet_sun = pow(ndoth, mix(40.0, 160.0, puddle)) * 1.6 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis;
-        let wet_flash = vec3<f32>(1.3, 1.4, 1.7) * camera.weather.w * wet_fresnel * 2.0;
+        let wet_flash = vec3<f32>(1.3, 1.4, 1.7) * camera.weather.w * wet_fresnel * 0.8;
         specular_light += (wet_sky * wet_fresnel + sun_color * wet_sun + wet_flash) * shine;
     }
 

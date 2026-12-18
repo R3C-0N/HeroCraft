@@ -246,6 +246,13 @@ impl ClientWeather {
         // Éclairs : d'autant plus fréquents que l'orage est fort, le tonnerre suit avec un délai
         // qui dit la distance de l'impact
         self.flash_age += dt;
+        // L'éclair précédent vieillit avant qu'un nouveau ne tombe : celui de cette image se voit
+        if let Some(bolt) = &mut self.bolt {
+            bolt.age += dt;
+            if bolt.age > Bolt::LIFE || !ground {
+                self.bolt = None;
+            }
+        }
         if ground && v.storm > 0.15 {
             self.next_flash -= dt * v.storm;
             if self.next_flash <= 0.0 {
@@ -267,12 +274,7 @@ impl ClientWeather {
                 self.thunder.push((distance_blocks / SOUND_BLOCKS_PER_SECOND, (1.0 - 0.65 * near) * v.storm.min(1.0)));
             }
         }
-        if let Some(bolt) = &mut self.bolt {
-            bolt.age += dt;
-            if bolt.age > Bolt::LIFE || !ground {
-                self.bolt = None;
-            }
-        }
+
         // Éclair : un premier coup, un rebond plus faible
         let a = self.flash_age;
         v.flash = if a < FLASH_TIME {
@@ -505,12 +507,17 @@ mod tests {
         let mut weather = ClientWeather::new(5);
         weather.model.forced = Some(WeatherKind::Storm);
         let feet = Vec3::new(0.0, 0.0, 400.0);
-        let (mut flashes, mut thunder) = (0, 0);
+        let (mut flashes, mut thunder, mut bolts) = (0, 0, 0);
         for _ in 0..(60 * 120) {
             weather.update(1.0 / 60.0, 1000.0, feet, 400.0, true);
             flashes += (weather.visual().flash > 0.5) as usize;
             thunder += weather.take_thunder().len();
+            if let Some(bolt) = weather.bolt.filter(|b| b.age == 0.0) {
+                bolts += 1;
+                assert!((BOLT_NEAREST..=BOLT_FARTHEST).contains(&bolt.distance_blocks));
+            }
         }
+        assert!(bolts > 2, "{bolts} éclairs dessinés");
         let v = weather.visual();
         assert!(v.precipitation > 0.9 && v.storm > 0.9 && v.wetness > 0.9 && v.snow < 0.1);
         assert!(flashes > 0 && thunder > 2, "{flashes} éclairs, {thunder} coups de tonnerre");
@@ -527,6 +534,25 @@ mod tests {
             weather.update(1.0 / 60.0, 1000.0, feet, 400.0, true);
         }
         assert!(weather.visual().precipitation < 0.01 && weather.visual().wetness > 0.2);
+        // Le soleil revient juste après l'averse : un arc-en-ciel, qui s'efface ensuite
+        assert!(weather.visual().rainbow > 0.3, "pas d'arc-en-ciel : {}", weather.visual().rainbow);
+        for _ in 0..(60 * 200) {
+            weather.update(1.0 / 60.0, 1000.0, feet, 400.0, true);
+        }
+        assert!(weather.visual().rainbow < 0.01);
+    }
+
+    #[test]
+    fn a_bolt_shows_even_at_a_low_frame_rate() {
+        let mut weather = ClientWeather::new(9);
+        weather.model.forced = Some(WeatherKind::Storm);
+        let feet = Vec3::new(0.0, 0.0, 400.0);
+        let mut seen = 0;
+        for _ in 0..200 {
+            weather.update(0.8, 1000.0, feet, 400.0, true);
+            seen += weather.bolt.is_some() as usize;
+        }
+        assert!(seen > 0);
     }
 
     #[test]

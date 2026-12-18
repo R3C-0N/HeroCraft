@@ -9,7 +9,7 @@
 // Neige au sol : une couche posée sur le dessus de chaque colonne (`vs_snow_layer`).
 // =========================================================================
 
-#import herocraft::common::{camera, flatten_point, weather_veil}
+#import herocraft::common::{camera, flatten_point, weather_veil, weather_veil_light}
 #import herocraft::atmosphere::{sky_light, sun_light_at}
 
 struct Precip {
@@ -224,13 +224,17 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
         return vec4<f32>(vec3<f32>(0.70, 0.76, 0.86) * light, alpha);
     }
     let snow = max(precip.north.w, dust);
+    // Dans le voile d'un blizzard ou d'une tempête de sable, flocons et grains sont aussi clairs
+    // que l'air qui les entoure : jamais des taches sombres
+    let gale = max(dust, precip.extra.y);
+    let lit = max(light, vec3<f32>(weather_veil_light() * 1.1 * gale));
     // Flocon rond, trait de pluie plus dense au milieu
     let d = length(in.quad);
     let shape = mix(1.0 - abs(in.quad.x), 1.0 - smoothstep(0.4, 1.0, d), snow);
     var color = mix(vec3<f32>(0.62, 0.68, 0.78), vec3<f32>(1.0, 1.0, 1.0), precip.north.w);
     color = mix(color, vec3<f32>(0.78, 0.55, 0.30), dust);
     let alpha = in.alpha * shape * mix(0.5, 0.9, snow);
-    return vec4<f32>(color * light, alpha);
+    return vec4<f32>(color * lit, alpha);
 }
 
 // --- Neige au sol ---
