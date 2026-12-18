@@ -42,7 +42,7 @@ struct CameraUniform {
     spell_lights: array<vec4<f32>, 8>,
     // Météo, suite : x = brouillard, y = sable, z = blizzard, w = orage qui approche (0 à 1)
     weather_ext: vec4<f32>,
-    // x = arc-en-ciel (0 à 1), y = vent (0 à 1, feuillages), z = temps réel en secondes, w : libre
+    // x = arc-en-ciel (0 à 1), y = vent (0 à 1, feuillages), z = temps réel en secondes, w = pluie qui tombe (0 à 1)
     weather_misc: vec4<f32>,
 };
 

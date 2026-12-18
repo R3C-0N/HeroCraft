@@ -57,7 +57,7 @@ pub(crate) struct CameraUniform {
     /// Météo, suite (`WeatherVisual::weather_ext_uniform`) : x = brouillard, y = sable,
     /// z = blizzard, w = orage qui approche
     pub weather_ext: [f32; 4],
-    /// x = arc-en-ciel, y = vent (feuillages), z = temps réel en secondes (modulo une heure), w : libre
+    /// x = arc-en-ciel, y = vent (feuillages), z = temps réel en secondes (modulo une heure), w = pluie qui tombe (ronds dans les flaques)
     pub weather_misc: [f32; 4],
 }
 
@@ -1006,7 +1006,7 @@ impl State {
             frozen_center: [camera.player_pos.x, camera.player_pos.y, camera.player_pos.z, 0.0],
             spell_lights: self.spell_lights,
             weather_ext: weather.weather_ext_uniform(),
-            weather_misc: [weather.rainbow, weather.wind, weather.clock % 3600.0, 0.0],
+            weather_misc: [weather.rainbow, weather.wind, weather.clock % 3600.0, weather.precipitation * (1.0 - weather.snow)],
         };
         self.terrain_cull = Some(crate::terrain_cull::TerrainCull::new(view_proj, eye, sea_radius, uniform.flatten, block));
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));

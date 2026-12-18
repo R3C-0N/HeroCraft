@@ -10,7 +10,7 @@
 // - Textures des blocs : rapport à leur couleur moyenne, qui module la couleur du sommet
 // =========================================================================
 
-#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, weather_veil, pre_storm_tint}
+#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint}
 #import herocraft::atmosphere::{sun_light_at, sky_light, aerial_perspective_screen, apply_aerial_perspective, frozen_air}
 #import herocraft::shadow::sun_visibility
 
@@ -82,6 +82,37 @@ fn wind_sway(position: vec3<f32>, layer: u32, v: f32) -> vec3<f32> {
         amount = 0.012 + 0.05 * wind;
     }
     return (across * (wave * gust + 0.35 * flutter) + along * 0.4 * flutter) * amount * block;
+}
+
+// Ronds de pluie dans une flaque : chaque case (un quart de bloc) reçoit ses gouttes à son rythme,
+// un anneau part de l'impact et s'élargit en s'effaçant. Rend la pente de la surface (à ajouter
+// à la normale) et la clarté des crêtes. `uv` en blocs, sur le plan du sol.
+fn rain_ripples(uv: vec2<f32>, t: f32, rain: f32) -> vec3<f32> {
+    var slope = vec2<f32>(0.0);
+    var crest = 0.0;
+    for (var layer = 0; layer < 2; layer = layer + 1) {
+        let shift = f32(layer) * vec2<f32>(0.37, 0.61);
+        let q = uv * 4.0 + shift;
+        let cell = floor(q);
+        let f = fract(q);
+        let h = vein_hash(vec3<f32>(cell, f32(layer) * 17.0));
+        // Toutes les cases ne reçoivent pas de goutte : d'autant plus qu'il pleut fort
+        if (h > rain) {
+            continue;
+        }
+        let period = 0.9 + 0.6 * h;
+        let phase = fract(t / period + h * 7.13);
+        let center = vec2<f32>(0.25, 0.25) + 0.5 * vec2<f32>(fract(h * 13.7 + floor(t / period + h * 7.13) * 0.31), fract(h * 29.3 + floor(t / period + h * 7.13) * 0.57));
+        let d_vec = f - center;
+        let d = length(d_vec);
+        let radius = phase * 0.45;
+        let x = (d - radius) * 28.0;
+        let fade = (1.0 - phase) * (1.0 - smoothstep(0.3, 0.48, d));
+        let wave = sin(x) * exp(-x * x * 0.08) * fade;
+        slope += d_vec / max(d, 1e-3) * cos(x) * exp(-x * x * 0.08) * fade;
+        crest = max(crest, max(wave, 0.0));
+    }
+    return vec3<f32>(slope, crest);
 }
 
 // Couleurs des saisons : rougeur d'automne et dépouillement d'hiver des feuillus, herbe qui jaunit
@@ -282,10 +313,21 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let local_weather = 1.0 - smoothstep(600.0, 1400.0, blocks_away);
     let facing_up = smoothstep(0.7, 0.9, dot(n_facet, n_sphere));
     // Sol mouillé : des flaques par endroits, plus sombres et plus brillantes
-    let puddle = smoothstep(0.52, 0.68, vein_noise(in.world_pos / camera.scales.y * 0.3));
     let wet = select(camera.weather.y * facing_up * local_weather * (1.0 - camera.weather.z), 0.0, is_water || is_snow);
+    // Les flaques se forment dans les creux à mesure que le sol se mouille, et grandissent
+    let block_pos = in.world_pos / camera.scales.y;
+    let hollow = vein_noise(block_pos * 0.3);
+    let fill = camera.weather.y;
+    let puddle = smoothstep(0.70 - 0.20 * fill, 0.76 - 0.18 * fill, hollow) * smoothstep(0.15, 0.5, fill);
+    // Avant les flaques, les premières gouttes tachent le sol, un peu plus sombres
+    let drop_cell = floor(block_pos * 9.0);
+    let drop_h = vein_hash(drop_cell);
+    let drop_f = fract(block_pos * 9.0) - vec3<f32>(0.5);
+    let drop_spot = select(0.0, 1.0 - smoothstep(0.18, 0.32, length(drop_f)), drop_h < fill * 2.5) * (1.0 - puddle);
     if (!is_water) {
-        base_color *= 1.0 - (0.30 + 0.30 * puddle) * wet;
+        base_color *= 1.0 - (0.22 + 0.2 * drop_spot) * wet;
+        // Dans la flaque, une pellicule d'eau sombre où le ciel se reflète (plus bas)
+        base_color = mix(base_color, base_color * 0.3, puddle * wet);
         base_color = mix(base_color, vec3<f32>(0.90, 0.93, 0.98), camera.weather.z * facing_up * local_weather);
     }
 
@@ -400,11 +442,27 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Sol mouillé : il renvoie le ciel (Fresnel, surtout aux angles rasants) et un éclat du soleil,
     // fort dans les flaques
     if (wet > 0.001) {
-        let shine = wet * (0.45 + 0.55 * puddle);
+        let shine = wet * (0.4 + 0.15 * drop_spot + 0.45 * puddle);
+        // Ronds des gouttes dans les flaques, tant qu'il pleut, près du joueur
+        var n_wet = n_facet;
+        var crest = 0.0;
+        let rain_now = camera.weather_misc.w;
+        if (puddle > 0.01 && rain_now > 0.02 && blocks_away < 60.0) {
+            var ta = cross(n_sphere, vec3<f32>(0.0, 1.0, 0.0));
+            ta = select(normalize(ta), vec3<f32>(1.0, 0.0, 0.0), length(ta) < 1e-3);
+            let tb = cross(n_sphere, ta);
+            let uv = vec2<f32>(dot(block_pos, ta), dot(block_pos, tb));
+            let r = rain_ripples(uv, camera.weather_misc.z, rain_now);
+            let near = (1.0 - smoothstep(30.0, 60.0, blocks_away)) * puddle;
+            n_wet = normalize(n_facet + (ta * r.x + tb * r.y) * 0.45 * near);
+            crest = r.z * near;
+        }
+        let ndoth_w = max(dot(n_wet, h), 0.0);
+        let ndotv_w = clamp(dot(n_wet, view_dir), 0.0, 1.0);
         // Les flaques sont des miroirs : elles renvoient le ciel même vues d'en haut
-        let wet_fresnel = pow(1.0 - ndotv, 4.0) * 0.7 + mix(0.06, 0.22, puddle);
+        let wet_fresnel = pow(1.0 - ndotv_w, 4.0) * 0.7 + mix(0.06, 0.38, puddle) + 0.6 * crest;
         let wet_sky = sky_light(in.world_pos, n_sphere, l) * storm_tint;
-        let wet_sun = pow(ndoth, mix(40.0, 160.0, puddle)) * 2.4 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis;
+        let wet_sun = pow(ndoth_w, mix(40.0, 160.0, puddle)) * 2.4 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis;
         let wet_flash = vec3<f32>(1.3, 1.4, 1.7) * camera.weather.w * wet_fresnel * 0.8;
         specular_light += (wet_sky * wet_fresnel + sun_color * wet_sun + wet_flash) * shine;
     }

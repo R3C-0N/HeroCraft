@@ -214,7 +214,7 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
         let d = length(in.quad);
         let ring = smoothstep(0.68, 0.86, d) * (1.0 - smoothstep(0.86, 1.0, d));
         let alpha = in.alpha * ring * (1.0 - in.splash.y) * 0.85;
-        return vec4<f32>(vec3<f32>(0.75, 0.82, 0.92) * light, alpha);
+        return vec4<f32>(vec3<f32>(0.85, 0.9, 1.0) * light * 1.6, alpha);
     }
     if (in.splash.x > 0.5) {
         // Gerbe : quelques gouttelettes jaillies en couronne, qui montent puis retombent
@@ -228,7 +228,7 @@ fn fs_precip(in: VertexOutput) -> @location(0) vec4<f32> {
             shape = max(shape, 1.0 - smoothstep(0.10, 0.2, d));
         }
         let alpha = in.alpha * shape * (1.0 - a * a) * 0.95;
-        return vec4<f32>(vec3<f32>(0.70, 0.76, 0.86) * light, alpha);
+        return vec4<f32>(vec3<f32>(0.85, 0.9, 1.0) * light * 1.6, alpha);
     }
     let flake = in.mode.x;
     let grain = in.mode.y;
