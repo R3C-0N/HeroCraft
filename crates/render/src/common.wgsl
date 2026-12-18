@@ -40,6 +40,10 @@ struct CameraUniform {
     // Lumière des sorts (effects.rs, `Effects::lights`) : 4 lumières, chacune sa position et sa
     // portée (xyz, w ; portée 0 : éteinte) puis sa couleur déjà multipliée par sa force (rgb)
     spell_lights: array<vec4<f32>, 8>,
+    // Météo, suite : x = brouillard, y = sable, z = blizzard, w = orage qui approche (0 à 1)
+    weather_ext: vec4<f32>,
+    // x = arc-en-ciel (0 à 1), y = vent (0 à 1, feuillages), z = temps réel en secondes, w : libre
+    weather_misc: vec4<f32>,
 };
 
 @group(0) @binding(0)
@@ -205,4 +209,51 @@ fn spell_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     }
     // Jamais assez pour délaver ce qu'elle éclaire
     return min(sum, vec3<f32>(1.2));
+}
+
+// --- Météo : brouillard, sable, blizzard, orage qui approche ---
+
+// Clarté de l'air voilé autour du joueur : grise sous un ciel couvert, sombre la nuit, blanche à
+// l'éclair
+fn weather_veil_light() -> f32 {
+    let sun_up = dot(normalize(camera.camera_pos), normalize(camera.light_dir));
+    let daylight = sky_factors(sun_up).daylight;
+    let day = 0.85 * (1.0 - 0.45 * camera.weather.x);
+    return mix(0.02 * camera.lighting_params.z, day, daylight) + 1.2 * camera.weather.w;
+}
+
+// Couleur du voile : laiteuse (brouillard), ocre (sable), blanc bleuté (blizzard)
+fn weather_veil_color() -> vec3<f32> {
+    let w = camera.weather_ext;
+    let total = w.x + w.y + w.z;
+    let tint = (w.x * vec3<f32>(0.80, 0.83, 0.86) + w.y * vec3<f32>(0.80, 0.50, 0.24) + w.z * vec3<f32>(0.86, 0.89, 0.95)) / max(total, 1e-4);
+    return tint * weather_veil_light();
+}
+
+// Brouillard, sable et blizzard : la surface à `dist` (unités du monde) de l'œil se fond dans le
+// voile, à quelques dizaines de blocs au plus fort
+fn weather_veil(color: vec3<f32>, dist: f32) -> vec3<f32> {
+    let w = camera.weather_ext;
+    let density = w.x / 30.0 + w.y / 26.0 + w.z / 40.0;
+    if (density < 1e-5) {
+        return color;
+    }
+    let amount = 1.0 - exp(-(dist / camera.scales.y) * density);
+    return mix(color, weather_veil_color(), amount);
+}
+
+// Le ciel dans le voile : entièrement caché à l'horizon, un peu moins au zénith
+fn weather_veil_sky(color: vec3<f32>, up_dot: f32) -> vec3<f32> {
+    let w = camera.weather_ext;
+    let strength = clamp(max(max(w.x, w.y), w.z) * 1.15, 0.0, 1.0);
+    if (strength < 1e-4) {
+        return color;
+    }
+    let amount = strength * mix(1.0, 0.8, clamp(up_dot, 0.0, 1.0));
+    return mix(color, weather_veil_color(), amount);
+}
+
+// Lumière d'avant l'orage : jaune-vert sombre, sous un ciel plombé
+fn pre_storm_tint() -> vec3<f32> {
+    return mix(vec3<f32>(1.0), vec3<f32>(0.86, 0.96, 0.52), camera.weather_ext.w * 0.85);
 }

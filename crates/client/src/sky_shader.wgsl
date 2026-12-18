@@ -6,7 +6,7 @@
 //   jour, le coucher de soleil et le limbe de la planète en découlent
 // =========================================================================
 
-#import herocraft::common::{camera, HDR_SUN_DISK, quantization_dither}
+#import herocraft::common::{camera, HDR_SUN_DISK, quantization_dither, weather_veil_sky, pre_storm_tint}
 #import herocraft::atmosphere::{atmosphere, sky_scattering, ray_sphere, view_origin, view_extra, SUN_REFERENCE}
 
 struct SkyVertexOutput {
@@ -103,6 +103,24 @@ fn render_starfield(ray_dir: vec3<f32>, time: f32) -> vec3<f32> {
 // - Inclinaison orbitale lunaire : ~28.5° (0.497 rad)
 // - Cycle synodique complet (retour à la même phase) : 21 jours de jeu (420 minutes)
 // - Déphasage initial (+3.69 rad) pour garantir une pleine lune majestueuse dès la première nuit
+
+// Couleur d'une bande d'arc-en-ciel, `t` de 0 (violet, dedans) à 1 (rouge, dehors) ; noire hors
+// de la bande
+fn rainbow_band(t: f32) -> vec3<f32> {
+    if (t < 0.0 || t > 1.0) {
+        return vec3<f32>(0.0);
+    }
+    let edge = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.82, 1.0, t));
+    let hue = (1.0 - t) * 0.78;
+    let c = clamp(abs(fract(vec3<f32>(hue) + vec3<f32>(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, vec3<f32>(0.0), vec3<f32>(1.0));
+    return c * c * edge;
+}
+
+// Clarté du soleil au sol, approchée : elle baisse quand il descend
+fn sun_color_at_ground(up: vec3<f32>, l: vec3<f32>) -> vec3<f32> {
+    let h = dot(up, l);
+    return vec3<f32>(1.0, 0.92, 0.80) * smoothstep(-0.02, 0.15, h);
+}
 
 @fragment
 fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
@@ -211,7 +229,26 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     let inscatter = mix(scattering.inscatter, grey_sky, overcast * 0.85);
     let veil = 1.0 - 0.97 * smoothstep(0.15, 0.7, overcast);
     let flash = vec3<f32>(0.9, 0.95, 1.2) * camera.weather.w * camera.lighting_params_ext.w;
-    let sky = inscatter + night_glow + (sun_color + moon_color + visible_stars) * behind * veil + flash;
+    var sky = inscatter * pre_storm_tint() + night_glow + (sun_color + moon_color + visible_stars) * behind * veil + flash;
+
+    // 7. Arc-en-ciel, dos au soleil, après l'averse : l'arc principal à 42° du point opposé au
+    // soleil (rouge dehors, violet dedans), un second plus pâle à 51°, couleurs inversées, et le
+    // ciel un peu plus clair dans l'arc
+    let rainbow = camera.weather_misc.x * camera.lighting_params_ext.w;
+    let up = normalize(camera.camera_pos);
+    let sun_height = dot(up, l);
+    if (rainbow > 0.001 && sun_height > -0.02 && sun_height < 0.72) {
+        let angle = degrees(acos(clamp(dot(ray_dir, -l), -1.0, 1.0)));
+        let above = smoothstep(-0.02, 0.06, dot(ray_dir, up));
+        let primary = rainbow_band((angle - 40.3) / 2.6);
+        let secondary = rainbow_band(1.0 - (angle - 50.2) / 3.4) * 0.35;
+        let inside = (1.0 - smoothstep(37.0, 40.5, angle)) * 0.06;
+        let sun_level = dot(sun_color_at_ground(up, l), vec3<f32>(0.3, 0.5, 0.2));
+        let strength = rainbow * above * smoothstep(-0.02, 0.08, sun_height) * (1.0 - smoothstep(0.55, 0.72, sun_height));
+        sky += (primary + secondary + vec3<f32>(inside)) * strength * sun_level * 0.9 * (0.4 + dot(inscatter, vec3<f32>(0.33)));
+    }
+    // Brouillard, sable, blizzard : le ciel disparaît dans le voile
+    sky = weather_veil_sky(sky, dot(ray_dir, up) * camera.lighting_params_ext.w);
     // Temps figé de la vision : la nuit tombe, le ciel vire au violet du Néant
     let frozen_sky = mix(sky, vec3<f32>(0.262, 0.0, 1.0) * 0.02 + sky * 0.08, camera.frozen.x);
     return vec4<f32>(quantization_dither(frozen_sky, in.clip_pos.xy), 1.0);

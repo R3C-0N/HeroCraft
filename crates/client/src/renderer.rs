@@ -54,6 +54,11 @@ pub(crate) struct CameraUniform {
     pub frozen_center: [f32; 4],
     /// Lumière des sorts : 4 fois la position et la portée, puis la couleur (`Effects::lights`)
     pub spell_lights: [[f32; 4]; 8],
+    /// Météo, suite (`WeatherVisual::weather_ext_uniform`) : x = brouillard, y = sable,
+    /// z = blizzard, w = orage qui approche
+    pub weather_ext: [f32; 4],
+    /// x = arc-en-ciel, y = vent (feuillages), z = temps réel en secondes (modulo une heure), w : libre
+    pub weather_misc: [f32; 4],
 }
 
 /// Part de vue orbitale (0 au sol, 1 en orbite haute), la même pour tout l'écran : l'eau y lisse
@@ -595,6 +600,8 @@ impl State {
             frozen: [0.0; 4],
             frozen_center: [0.0; 4],
             spell_lights: [[0.0; 4]; 8],
+            weather_ext: [0.0; 4],
+            weather_misc: [0.0; 4],
         };
 
         let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -998,6 +1005,8 @@ impl State {
             frozen: [self.frozen, self.frozen_clock, 0.0, 0.0],
             frozen_center: [camera.player_pos.x, camera.player_pos.y, camera.player_pos.z, 0.0],
             spell_lights: self.spell_lights,
+            weather_ext: weather.weather_ext_uniform(),
+            weather_misc: [weather.rainbow, weather.wind, weather.clock % 3600.0, 0.0],
         };
         self.terrain_cull = Some(crate::terrain_cull::TerrainCull::new(view_proj, eye, sea_radius, uniform.flatten, block));
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
@@ -1773,7 +1782,7 @@ mod tests {
 
     #[test]
     fn test_camera_uniform_size_and_alignment() {
-        assert_eq!(std::mem::size_of::<CameraUniform>(), 464);
+        assert_eq!(std::mem::size_of::<CameraUniform>(), 496);
         assert_eq!(std::mem::align_of::<CameraUniform>(), 16);
     }
 

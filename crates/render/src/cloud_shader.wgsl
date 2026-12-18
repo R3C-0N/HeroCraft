@@ -10,7 +10,7 @@
 // - Écriture précise de la profondeur dans le Z-buffer (@builtin(frag_depth))
 // =========================================================================
 
-#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither}
+#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither, weather_veil, pre_storm_tint}
 
 // Vitesse angulaire du vent (rad/s) et milieu de la couche au-dessus du rayon de base, en unités du
 // prototype : copies de `CloudMeshGenerator::WIND_SPEED` et `CLOUD_ALTITUDE_MID` (cloud_mesh.rs,
@@ -522,6 +522,8 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let dist = length(eye - hit_world_pos);
     let screen_dir = rotate_by(ray_dir, in.flat_rot);
     col = apply_aerial_perspective(col, aerial_perspective_screen(camera.camera_pos, screen_dir, clip_pos.xy / clip_pos.w, dist, normalize(camera.light_dir), 10));
+    // Avant l'orage, jaune-vert plombé ; dans le brouillard, le sable ou le blizzard, cachés
+    col = weather_veil(col * pre_storm_tint(), dist);
 
     // 7. Les hautes lumières sont compressées par le tonemapper de la passe de composition
     let final_color = col;

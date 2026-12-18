@@ -202,6 +202,7 @@ fn update_sound(
         is_day: state.sun_dir().dot(up) > -0.05,
         rain: weather.precipitation * (1.0 - weather.snow),
         wind: weather.wind,
+        hush: weather.storm.max(weather.pre_storm).max(weather.blizzard).max(weather.dust),
     };
     audio.update_ambience(dt, input, settings);
 }
@@ -1381,6 +1382,9 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
                 herocraft_common::WeatherKind::Rain => "Rain",
                 herocraft_common::WeatherKind::Storm => "Thunderstorm",
                 herocraft_common::WeatherKind::Snow => "Snow",
+                herocraft_common::WeatherKind::Fog => "Fog",
+                herocraft_common::WeatherKind::Sandstorm => "Sandstorm",
+                herocraft_common::WeatherKind::Blizzard => "Blizzard",
             };
             one(format!("{what}, {}°C, wind {:.0}%{forced}", celsius(sample.temperature), sample.wind * 100.0))
         }

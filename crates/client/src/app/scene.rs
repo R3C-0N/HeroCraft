@@ -656,8 +656,12 @@ impl App {
 
     /// Les effets des compétences, accrochés au héros, aux joueurs et aux créatures
     fn update_skill_effects(&mut self, anim_dt: f32, block: f32, hero_anchors: hero_model::HeroAnchors) {
-        let Self { effect_quads, skill_effects, camera, net, creature_views, skill_play, state, .. } = self;
+        let Self { effect_quads, skill_effects, camera, net, creature_views, skill_play, state, client_weather, .. } = self;
         effect_quads.clear();
+        // L'éclair de l'orage, du bas des nuages au sol
+        if let Some(bolt) = client_weather.bolt {
+            bolt.push_quads(camera.base_radius, block, camera.eye_position(), effect_quads);
+        }
         if !skill_effects.is_empty() {
             let up = camera.player_pos.normalize_or_zero();
             let (east, north) = herocraft_common::tangent_frame(up);

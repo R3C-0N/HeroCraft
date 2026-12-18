@@ -48,6 +48,9 @@ pub struct Creature {
     /// Côté par lequel elle contourne les obstacles (1 : à droite, -1 : à gauche), gardé d'un
     /// obstacle à l'autre pour longer un mur sans hésiter
     pub(in crate::creatures) detour_side: f32,
+    /// Temps passé à chercher un abri contre le mauvais temps, en secondes : au-delà de
+    /// `SHELTER_SEARCH_SECONDS`, elle se couche où elle est
+    pub(in crate::creatures) seeking_shelter: f32,
     /// Elle nage : ses pieds sont à la surface de l'eau
     pub(in crate::creatures) swimming: bool,
     /// Enfoncement du corps dans l'eau, en unités du monde

@@ -155,7 +155,7 @@ pub(crate) const COMMANDS: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "weather",
-        usage: "/weather [clear|cloudy|rain|storm|snow|auto]",
+        usage: "/weather [clear|cloudy|rain|storm|snow|fog|sandstorm|blizzard|auto]",
         description: "Show the weather, force it everywhere, or let nature decide again (auto)",
     },
     CommandHelp {

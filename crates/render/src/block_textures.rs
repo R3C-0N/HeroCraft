@@ -54,7 +54,7 @@ pub fn upload(set: &BlockTextureSet, device: &wgpu::Device, queue: &wgpu::Queue)
         mipmap_filter: wgpu::MipmapFilterMode::Linear,
         ..Default::default()
     });
-    // Genre de végétation de chaque couche, pour les saisons (2 bits par couche)
+    // Genre de végétation de chaque couche, pour les saisons (2 bits par couche), puis les plantes
     let classes = set.foliage_words();
     let foliage = wgpu::util::DeviceExt::create_buffer_init(
         device,
@@ -85,7 +85,8 @@ pub fn upload(set: &BlockTextureSet, device: &wgpu::Device, queue: &wgpu::Queue)
             },
             wgpu::BindGroupLayoutEntry {
                 binding: 2,
-                visibility: wgpu::ShaderStages::FRAGMENT,
+                // Le shader de sommets y lit les plantes et les feuillages qui plient au vent
+                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                 ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             },

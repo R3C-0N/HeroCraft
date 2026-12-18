@@ -18,6 +18,11 @@ const SAMPLE_PERIOD: f32 = 0.5;
 const SMOOTHING: f32 = 6.0;
 /// Durée de l'éclair, en secondes
 const FLASH_TIME: f32 = 0.35;
+/// Distance des impacts d'éclair au joueur, en blocs
+const BOLT_NEAREST: f32 = 45.0;
+const BOLT_FARTHEST: f32 = 1400.0;
+/// Vitesse du son, en blocs (mètres) par seconde : le tonnerre suit l'éclair
+const SOUND_BLOCKS_PER_SECOND: f32 = 343.0;
 
 /// Ce que le rendu et le son tirent de la météo, à chaque image
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -40,12 +45,31 @@ pub(crate) struct WeatherVisual {
     pub flash: f32,
     /// Saisons pour les feuillages et l'herbe : (automne, hiver) au nord puis au sud, de 0 à 1
     pub season: [f32; 4],
+    /// Brouillard, de 0 à 1
+    pub fog: f32,
+    /// Sable dans l'air (tempête de sable), de 0 à 1
+    pub dust: f32,
+    /// Blizzard, de 0 à 1
+    pub blizzard: f32,
+    /// Orage qui approche : lumière jaune-vert et ciel plombé, de 0 à 1
+    pub pre_storm: f32,
+    /// Arc-en-ciel, de 0 à 1 : le soleil revient juste après une averse
+    pub rainbow: f32,
+    /// Temps réel écoulé, en secondes (balancement des feuillages au vent)
+    pub clock: f32,
 }
 
 impl WeatherVisual {
     /// Ciel voilé : assombrit et grise le ciel, de 0 à 1
     pub(crate) fn overcast(&self) -> f32 {
-        ((self.cloud_cover - 0.55).max(0.0) * 0.9 + self.precipitation * 0.45 + self.storm * 0.3).clamp(0.0, 1.0)
+        ((self.cloud_cover - 0.55).max(0.0) * 0.9 + self.precipitation * 0.45 + self.storm * 0.3 + self.pre_storm * 0.25)
+            .clamp(0.0, 1.0)
+    }
+
+    /// Pour l'uniforme caméra (common.wgsl, `camera.weather_ext`) : brouillard, sable, blizzard,
+    /// orage qui approche
+    pub(crate) fn weather_ext_uniform(&self) -> [f32; 4] {
+        [self.fog, self.dust, self.blizzard, self.pre_storm]
     }
 
     /// Pour l'uniforme caméra (common.wgsl, `camera.weather`) : voile, sol mouillé, neige au sol,
@@ -63,7 +87,9 @@ impl WeatherVisual {
         lighting.sun_intensity *= 1.0 - 0.85 * overcast;
         // Le ciel gris éclaire encore : l'ambiance baisse moins que le soleil direct
         lighting.day_ambient *= (1.0 + 0.6 * overcast) * (1.0 + 2.5 * self.flash);
-        let haze = 1.0 + 2.0 * self.precipitation + 1.0 * self.snow * self.precipitation;
+        // Brouillard, sable et blizzard voilent aussi le soleil
+        lighting.sun_intensity *= 1.0 - 0.55 * self.fog.max(self.dust).max(self.blizzard);
+        let haze = 1.0 + 2.0 * self.precipitation + 1.0 * self.snow * self.precipitation + 3.0 * self.fog + 3.0 * self.dust;
         lighting.fog_intensity *= (haze * 4.0).round() / 4.0;
         lighting
     }
@@ -103,6 +129,31 @@ pub(crate) struct ClientWeather {
     rng: Noise,
     /// Le temps réel écoulé (mouvement de la pluie)
     pub clock: f32,
+    /// Éclair dessiné : où il tombe, son âge, sa forme
+    pub bolt: Option<Bolt>,
+    /// Il a plu récemment (de 0 à 1) : d'où l'arc-en-ciel quand le soleil revient
+    rain_memory: f32,
+    /// Orage qui approche, lu avec le temps
+    storm_ahead: f32,
+}
+
+/// Un éclair qui frappe le sol
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Bolt {
+    /// Direction du point d'impact depuis le centre de la planète
+    pub dir: Vec3,
+    /// Rayon du sol à l'impact (`None` : pas encore lu, le rendu le cherche)
+    pub ground_radius: Option<f32>,
+    /// Distance au joueur, en blocs
+    pub distance_blocks: f32,
+    /// Âge, en secondes
+    pub age: f32,
+    pub seed: u32,
+}
+
+impl Bolt {
+    /// Durée à l'écran : le trait, puis son rebond
+    pub(crate) const LIFE: f32 = 0.45;
 }
 
 impl ClientWeather {
@@ -117,6 +168,9 @@ impl ClientWeather {
             thunder: Vec::new(),
             rng: Noise::new(seed as u32 ^ 0x7E47),
             clock: 0.0,
+            bolt: None,
+            rain_memory: 0.0,
+            storm_ahead: 0.0,
         }
     }
 
@@ -142,9 +196,11 @@ impl ClientWeather {
             let block = BlockGeometry::new(base_radius as f64).block_height;
             let altitude = (feet.length() as f64 - base_radius as f64) / block - herocraft_world::generator::SEA_LEVEL_BLOCKS;
             self.sample = Some(self.model.sample(feet.as_dvec3(), altitude, time));
+            self.storm_ahead = self.model.storm_ahead(feet.as_dvec3(), altitude, time);
         }
         let Some(sample) = self.sample else { return };
         let v = &mut self.visual;
+        v.clock = self.clock;
         let k = if first { 1.0 } else { 1.0 - (-dt / SMOOTHING).exp() };
         let toward = |value: &mut f32, target: f32| *value += (target - *value) * k;
         toward(&mut v.cloud_cover, sample.cloud_cover);
@@ -152,6 +208,10 @@ impl ClientWeather {
         toward(&mut v.snow, if sample.snow { 1.0 } else { 0.0 });
         toward(&mut v.storm, sample.storm);
         toward(&mut v.wind, sample.wind);
+        toward(&mut v.fog, if ground { sample.fog } else { 0.0 });
+        toward(&mut v.dust, if ground { sample.dust } else { 0.0 });
+        toward(&mut v.blizzard, if ground { sample.blizzard } else { 0.0 });
+        toward(&mut v.pre_storm, if ground { self.storm_ahead * (1.0 - sample.storm) } else { 0.0 });
 
         // Sol mouillé et neige au sol : ils viennent avec l'averse et partent lentement après
         let raining = sample.precipitation * (1.0 - v.snow);
@@ -168,6 +228,21 @@ impl ClientWeather {
         // Les tropiques n'ont presque pas de saisons : le shader module selon la latitude
         v.season = season_uniform(time);
 
+        // Arc-en-ciel : après une vraie averse, quand la pluie cesse et que le ciel s'ouvre
+        let rain_now = v.precipitation * (1.0 - v.snow);
+        if first {
+            self.rain_memory = 0.0;
+        } else if rain_now > 0.3 {
+            self.rain_memory = (self.rain_memory + dt / 10.0).min(1.0);
+        } else {
+            self.rain_memory = (self.rain_memory - dt / 150.0).max(0.0);
+        }
+        let s = |a: f32, b: f32, x: f32| {
+            let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        v.rainbow = if ground { self.rain_memory * (1.0 - s(0.04, 0.30, rain_now)) * (1.0 - s(0.70, 0.92, v.cloud_cover)) } else { 0.0 };
+
         // Éclairs : d'autant plus fréquents que l'orage est fort, le tonnerre suit avec un délai
         // qui dit la distance de l'impact
         self.flash_age += dt;
@@ -176,8 +251,26 @@ impl ClientWeather {
             if self.next_flash <= 0.0 {
                 self.next_flash = 3.0 + 14.0 * self.rng.unit();
                 self.flash_age = 0.0;
-                let distance = self.rng.unit();
-                self.thunder.push((0.4 + 4.0 * distance, (1.0 - 0.6 * distance) * v.storm.min(1.0)));
+                // Où il tombe : plus souvent loin que près. Le son (343 blocs par seconde, un
+                // bloc faisant un mètre) arrive d'autant plus tard et plus faible.
+                let u = self.rng.unit();
+                let distance_blocks = BOLT_NEAREST + (BOLT_FARTHEST - BOLT_NEAREST) * u * u;
+                let angle = self.rng.unit() * std::f32::consts::TAU;
+                let up = feet.normalize_or_zero();
+                let (east, north) = herocraft_common::tangent_frame(up);
+                let block = BlockGeometry::new(base_radius as f64).block_height as f32;
+                let along = (east * angle.cos() + north * angle.sin()) * (distance_blocks * block / base_radius);
+                let dir = (up + along).normalize_or_zero();
+                let seed = (self.rng.unit() * 65535.0) as u32;
+                self.bolt = Some(Bolt { dir, ground_radius: None, distance_blocks, age: 0.0, seed });
+                let near = (distance_blocks / BOLT_FARTHEST).min(1.0);
+                self.thunder.push((distance_blocks / SOUND_BLOCKS_PER_SECOND, (1.0 - 0.65 * near) * v.storm.min(1.0)));
+            }
+        }
+        if let Some(bolt) = &mut self.bolt {
+            bolt.age += dt;
+            if bolt.age > Bolt::LIFE || !ground {
+                self.bolt = None;
             }
         }
         // Éclair : un premier coup, un rebond plus faible
@@ -185,7 +278,9 @@ impl ClientWeather {
         v.flash = if a < FLASH_TIME {
             let first_strike = (1.0 - a / 0.12).max(0.0);
             let second = if a > 0.16 { (1.0 - (a - 0.16) / 0.19).max(0.0) * 0.6 } else { 0.0 };
-            first_strike.max(second) * (1.0 - 0.5 * (1.0 - v.storm.min(1.0)))
+            // Un éclair proche illumine bien plus qu'un éclair au loin
+            let near = self.bolt.map_or(0.5, |b| 1.0 - 0.6 * (b.distance_blocks / BOLT_FARTHEST).min(1.0));
+            first_strike.max(second) * (1.0 - 0.5 * (1.0 - v.storm.min(1.0))) * (0.4 + 0.75 * near)
         } else {
             0.0
         };
@@ -199,6 +294,76 @@ impl ClientWeather {
         let arrived: Vec<f32> = self.thunder.iter().filter(|t| t.0 <= 0.0).map(|t| t.1).collect();
         self.thunder.retain(|t| t.0 > 0.0);
         arrived
+    }
+}
+
+/// Bas de la couche nuageuse, en blocs au-dessus du fond du monde : d'où part l'éclair
+const BOLT_TOP_BLOCKS: f32 = 372.0;
+
+impl Bolt {
+    /// Éclat de l'éclair à son âge : le trait, un noir, puis un second coup plus faible
+    fn brightness(&self) -> f32 {
+        let a = self.age;
+        let first = if a < 0.14 { 1.0 - (a / 0.14) * 0.5 } else { 0.0 };
+        let second = if (0.2..Self::LIFE).contains(&a) { 0.8 * (1.0 - (a - 0.2) / (Self::LIFE - 0.2)) } else { 0.0 };
+        first.max(second)
+    }
+
+    /// Le trait de l'éclair, du bas des nuages au sol, ses ramifications et son halo, en rubans
+    /// tournés vers l'œil (passe des effets)
+    pub(crate) fn push_quads(&self, base_radius: f32, block: f32, eye: Vec3, out: &mut Vec<crate::effects::EffectQuad>) {
+        let Some(ground_radius) = self.ground_radius else { return };
+        let glow = self.brightness();
+        if glow <= 0.0 {
+            return;
+        }
+        let mut rng = Noise::new(self.seed.wrapping_mul(2_654_435_761) ^ 0xB017);
+        let up = self.dir;
+        let (east, north) = herocraft_common::tangent_frame(up);
+        let ground = self.dir * ground_radius;
+        let cloud = base_radius + BOLT_TOP_BLOCKS * block;
+        // Le haut du trait n'est pas juste au-dessus de l'impact : il penche un peu
+        let lean = (east * (rng.unit() - 0.5) + north * (rng.unit() - 0.5)) * (cloud - ground_radius) * 0.35;
+        let top = self.dir * cloud + lean;
+        let zigzag = |rng: &mut Noise, from: Vec3, to: Vec3, segments: usize, roughness: f32| -> Vec<Vec3> {
+            let along = to - from;
+            let length = along.length();
+            let dir = along / length.max(1e-6);
+            let a = dir.any_orthonormal_vector();
+            let b = dir.cross(a);
+            let mut offset = Vec3::ZERO;
+            let mut points: Vec<Vec3> = (0..=segments)
+                .map(|i| {
+                    let t = i as f32 / segments as f32;
+                    offset += (a * (rng.unit() - 0.5) + b * (rng.unit() - 0.5)) * length * roughness;
+                    from + along * t + offset
+                })
+                .collect();
+            // Le bout retombe juste sur sa cible
+            let end = offset;
+            for (i, p) in points.iter_mut().enumerate() {
+                *p -= end * (i as f32 / segments as f32);
+            }
+            points
+        };
+        let main = zigzag(&mut rng, top, ground, 30, 0.035);
+        let near = (self.distance_blocks / BOLT_FARTHEST).min(1.0);
+        let width = (0.35 + self.distance_blocks * 0.0028) * block;
+        let core = [1.7 * glow, 1.8 * glow, 2.3 * glow, 1.0];
+        let halo = [0.55 * glow, 0.62 * glow, 1.0 * glow, 0.22 * (1.0 - 0.5 * near)];
+        crate::effects::ribbon(out, &main, eye, up, halo, 1.0, |_| width * 7.0, |_| 1.0);
+        crate::effects::ribbon(out, &main, eye, up, core, 1.0, |_| width, |_| 1.0);
+        let n = main.len();
+        let branches = 4 + (rng.unit() * 4.0) as usize;
+        for _ in 0..branches {
+            let start = main[1 + (rng.unit() * (n as f32 * 0.7)) as usize];
+            let length = (top - ground).length() * (0.12 + 0.25 * rng.unit());
+            let out_dir = (east * (rng.unit() - 0.5) + north * (rng.unit() - 0.5)).normalize_or(east);
+            let to = start + (out_dir * 0.8 - up * (0.4 + 0.5 * rng.unit())).normalize_or(-up) * length;
+            let branch = zigzag(&mut rng, start, to, 12, 0.05);
+            let m = branch.len() as f32;
+            crate::effects::ribbon(out, &branch, eye, up, core, 1.0, |_| width * 0.55, |i| 0.9 * (1.0 - i as f32 / m));
+        }
     }
 }
 
@@ -248,13 +413,23 @@ impl ColumnTops {
                 .map(|(x, z)| {
                     let edge = !((0..face_blocks).contains(&x) && (0..face_blocks).contains(&z));
                     // Au-delà d'une arête du cube, la grille change de face : pas de pluie
-                    let (dir, top) = if edge {
-                        (Vec3::ZERO, f32::MAX)
-                    } else {
-                        let dir = geometry.corner(at.face, x as f64 + 0.5, 0.0, z as f64 + 0.5).normalize().as_vec3();
-                        (dir, tops.next().unwrap_or(f32::MAX))
-                    };
-                    Column { dir: dir.to_array(), top_radius: top }
+                    if edge {
+                        return Column { top_radius: f32::MAX, ..Default::default() };
+                    }
+                    let corner = |u: f64, v: f64| geometry.corner(at.face, x as f64 + u, 0.0, z as f64 + v);
+                    let dir = corner(0.5, 0.5).normalize().as_vec3();
+                    // Les côtés du bloc dans la grille : la neige au sol se pose d'équerre
+                    let side_u = (corner(1.0, 0.5) - corner(0.0, 0.5)).normalize().as_vec3();
+                    let side_v = (corner(0.5, 1.0) - corner(0.5, 0.0)).normalize().as_vec3();
+                    let (top, water) = tops.next().unwrap_or((f32::MAX, false));
+                    Column {
+                        dir: dir.to_array(),
+                        top_radius: top,
+                        side_u: side_u.to_array(),
+                        water: water as u8 as f32,
+                        side_v: side_v.to_array(),
+                        _pad: 0.0,
+                    }
                 })
                 .collect(),
         )

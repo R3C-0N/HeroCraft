@@ -8,7 +8,11 @@
 //! - **Météo** : un champ de bruit qui dérive lentement sur la planète dessine des zones de ciel
 //!   couvert, de pluie et d'orage de quelques milliers de blocs. Il pleut plus souvent là où le
 //!   climat est humide (jungle, forêts) que dans les déserts. Là où il fait froid, la pluie tombe en
-//!   neige ; les orages ne naissent que dans l'air chaud.
+//!   neige ; les orages ne naissent que dans l'air chaud, et leurs pareils dans le froid sont des
+//!   blizzards.
+//! - **Brouillard** : à l'aube, par temps calme et sec, dans les basses terres humides (lacs,
+//!   rivières, côtes), il se lève par grandes nappes et se dissipe dans la matinée.
+//! - **Tempêtes de sable** : des rafales qui traversent les déserts chauds.
 
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
@@ -35,6 +39,9 @@ const WEATHER_FREQUENCY: f64 = 0.42 * FACE_SCALE;
 /// Vitesse de dérive du champ de météo, en unités du bruit par seconde : une averse passe sur un
 /// lieu en cinq à dix minutes de jeu
 const WEATHER_DRIFT: f64 = 0.00045 * FACE_SCALE;
+/// Avance (secondes du ciel) avec laquelle on regarde si un orage arrive : le temps qu'il passe
+/// d'un bord de l'averse à son cœur
+const STORM_LEAD: f64 = 150.0;
 
 /// Saison, dans l'ordre de l'année
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -133,19 +140,31 @@ pub struct WeatherSample {
     pub storm: f32,
     /// Force du vent, de 0 (calme) à 1 (tempête)
     pub wind: f32,
+    /// Brouillard, de 0 à 1 (la vue se ferme à quelques dizaines de blocs)
+    pub fog: f32,
+    /// Sable soulevé par le vent (tempête de sable), de 0 à 1
+    pub dust: f32,
+    /// Blizzard : neige poussée par un vent violent, de 0 à 1
+    pub blizzard: f32,
 }
 
 impl WeatherSample {
     /// Le temps qu'il fait, en un mot
     pub fn kind(&self) -> WeatherKind {
         if self.precipitation > 0.05 {
-            if self.snow {
+            if self.snow && self.blizzard > 0.3 {
+                WeatherKind::Blizzard
+            } else if self.snow {
                 WeatherKind::Snow
             } else if self.storm > 0.2 {
                 WeatherKind::Storm
             } else {
                 WeatherKind::Rain
             }
+        } else if self.dust > 0.4 {
+            WeatherKind::Sandstorm
+        } else if self.fog > 0.4 {
+            WeatherKind::Fog
         } else if self.cloud_cover > 0.6 {
             WeatherKind::Cloudy
         } else {
@@ -160,14 +179,20 @@ impl WeatherSample {
 
     /// Remplace le temps par `kind`, en gardant la saison et la température
     fn forced(self, kind: WeatherKind) -> Self {
-        let (cloud_cover, precipitation, storm, snow) = match kind {
-            WeatherKind::Clear => (0.15, 0.0, 0.0, self.snow_at_temperature()),
-            WeatherKind::Cloudy => (0.85, 0.0, 0.0, self.snow_at_temperature()),
-            WeatherKind::Rain => (0.95, 0.7, 0.0, false),
-            WeatherKind::Storm => (1.0, 1.0, 1.0, false),
-            WeatherKind::Snow => (0.95, 0.7, 0.0, true),
+        let cold = self.snow_at_temperature();
+        // (nuages, averse, orage, neige, brouillard, sable, blizzard)
+        let (cloud_cover, precipitation, storm, snow, fog, dust, blizzard): (f32, f32, f32, bool, f32, f32, f32) = match kind {
+            WeatherKind::Clear => (0.15, 0.0, 0.0, cold, 0.0, 0.0, 0.0),
+            WeatherKind::Cloudy => (0.85, 0.0, 0.0, cold, 0.0, 0.0, 0.0),
+            WeatherKind::Rain => (0.95, 0.7, 0.0, false, 0.0, 0.0, 0.0),
+            WeatherKind::Storm => (1.0, 1.0, 1.0, false, 0.0, 0.0, 0.0),
+            WeatherKind::Snow => (0.95, 0.7, 0.0, true, 0.0, 0.0, 0.0),
+            WeatherKind::Fog => (0.55, 0.0, 0.0, cold, 1.0, 0.0, 0.0),
+            WeatherKind::Sandstorm => (0.35, 0.0, 0.0, false, 0.0, 1.0, 0.0),
+            WeatherKind::Blizzard => (1.0, 1.0, 0.0, true, 0.0, 0.0, 1.0),
         };
-        Self { cloud_cover, precipitation, storm, snow, wind: wind(cloud_cover, storm), ..self }
+        let wind = wind(cloud_cover, storm, dust.max(blizzard));
+        Self { cloud_cover, precipitation, storm, snow, wind, fog, dust, blizzard, ..self }
     }
 
     fn snow_at_temperature(&self) -> bool {
@@ -238,8 +263,28 @@ impl WeatherModel {
         let cloud_cover = smoothstep(-0.45, 0.40, wet) as f32;
         let precipitation = smoothstep(0.30, 0.70, wet) as f32;
         let snow = temperature < SNOW_TEMPERATURE;
-        // Orages : les averses les plus fortes, dans l'air chaud
+        // Orages : les averses les plus fortes, dans l'air chaud ; dans le froid, des blizzards
         let storm = if snow { 0.0 } else { (smoothstep(0.62, 0.95, wet) * smoothstep(0.55, 0.72, temperature as f64)) as f32 };
+        let blizzard = if snow { smoothstep(0.62, 0.90, wet) as f32 } else { 0.0 };
+
+        // Brouillard : à l'aube, par temps calme et sec, dans les basses terres humides, par
+        // grandes nappes (celles des périodes humides)
+        let hour = crate::sky::local_hour(time as f32, dir.as_vec3()).unwrap_or(12.0) as f64;
+        let morning = smoothstep(4.0, 5.5, hour) * (1.0 - smoothstep(8.0, 10.5, hour));
+        let lowland = 1.0 - smoothstep(12.0, 45.0, altitude_blocks);
+        let fog = (morning
+            * smoothstep(0.45, 0.70, moisture)
+            * lowland
+            * (1.0 - precipitation as f64)
+            * (1.0 - smoothstep(0.55, 0.85, cloud_cover as f64))
+            * smoothstep(-0.15, 0.20, spells)) as f32;
+
+        // Sable : des rafales qui traversent les déserts chauds
+        let gust_drift = DVec3::new(0.85, -0.2, 0.5) * (time * WEATHER_DRIFT * 2.5);
+        let gusts = fbm_3d(dir * (WEATHER_FREQUENCY * 0.7) + gust_drift, 2, 2.0, 0.5, self.seed ^ 0x5341_4E44) / FBM_SPAN;
+        let desert = (1.0 - smoothstep(0.10, 0.28, moisture)) * smoothstep(0.62, 0.78, temperature as f64);
+        let dust = (desert * smoothstep(0.30, 0.60, gusts) * (1.0 - precipitation as f64)) as f32;
+
         let sample = WeatherSample {
             season,
             season_progress,
@@ -249,12 +294,26 @@ impl WeatherModel {
             precipitation,
             snow,
             storm,
-            wind: wind(cloud_cover, storm),
+            wind: wind(cloud_cover, storm, dust.max(blizzard)),
+            fog,
+            dust,
+            blizzard,
         };
         match self.forced {
             Some(kind) => sample.forced(kind),
             None => sample,
         }
+    }
+
+    /// Orage qui arrive : de combien il forcira ici dans les minutes qui viennent (0 : rien ne
+    /// vient, ou il est déjà là). Le ciel prend alors la lumière verdâtre d'avant l'orage.
+    pub fn storm_ahead(&self, dir: DVec3, altitude_blocks: f64, time: f64) -> f32 {
+        if self.forced.is_some() {
+            return 0.0;
+        }
+        let now = self.sample(dir, altitude_blocks, time).storm;
+        let soon = self.sample(dir, altitude_blocks, time + STORM_LEAD).storm;
+        ((soon - now) * 1.5).clamp(0.0, 1.0)
     }
 
     /// Température d'un lieu : celle du climat (latitude, altitude), plus chaude en été et plus
@@ -304,8 +363,10 @@ impl SkyClock {
     }
 }
 
-fn wind(cloud_cover: f32, storm: f32) -> f32 {
-    (0.15 + 0.35 * cloud_cover + 0.6 * storm).min(1.0)
+/// Vent : il forcit avec les nuages et l'orage ; une tempête (`gale` : sable, blizzard) souffle
+/// presque au plus fort
+fn wind(cloud_cover: f32, storm: f32, gale: f32) -> f32 {
+    (0.15 + 0.35 * cloud_cover + 0.6 * storm).max(gale).min(1.0)
 }
 
 #[cfg(test)]
@@ -429,7 +490,52 @@ mod tests {
         assert_eq!(model.sample(dir, 0.0, 1000.0).kind(), WeatherKind::Snow);
         for kind in WeatherKind::ALL {
             assert_eq!(WeatherKind::parse(kind.command_word()), Some(kind));
+            model.forced = Some(kind);
+            assert_eq!(model.sample(dir, 0.0, 1000.0).kind(), kind, "{kind:?}");
         }
+        // Les tempêtes soufflent fort
+        model.forced = Some(WeatherKind::Sandstorm);
+        assert!(model.sample(dir, 0.0, 1000.0).wind > 0.9);
+        model.forced = Some(WeatherKind::Blizzard);
+        let blizzard = model.sample(dir, 0.0, 1000.0);
+        assert!(blizzard.wind > 0.9 && blizzard.snow && blizzard.storm == 0.0);
+        // Imposé, le temps n'annonce pas d'orage
+        assert_eq!(model.storm_ahead(dir, 0.0, 1000.0), 0.0);
+    }
+
+    #[test]
+    fn fog_rises_at_dawn_sand_blows_in_deserts_and_storms_announce_themselves() {
+        let model = WeatherModel::new(2026);
+        let (mut fog_dawn, mut fog_noon, mut dust_dry, mut dust_humid, mut ahead) = (0usize, 0usize, 0usize, 0usize, 0usize);
+        for lat in (-50..51).step_by(5) {
+            for lon in (0..360).step_by(10) {
+                let dir = latitude_dir(lat as f64, lon as f64);
+                let up = dir.as_vec3();
+                let moisture = moisture_at(model.seed(), dir);
+                for day in 0..8 {
+                    let base = day as f64 * SUN_PERIOD as f64 * 3.3;
+                    let (Some(dawn), Some(noon)) =
+                        (crate::sky::time_for_local_hour(base as f32, up, 6.5), crate::sky::time_for_local_hour(base as f32, up, 13.0))
+                    else {
+                        continue;
+                    };
+                    fog_dawn += (model.sample(dir, 2.0, dawn as f64).fog > 0.4) as usize;
+                    fog_noon += (model.sample(dir, 2.0, noon as f64).fog > 0.01) as usize;
+                    let dust = model.sample(dir, 2.0, base).dust > 0.4;
+                    if moisture < 0.15 {
+                        dust_dry += dust as usize;
+                    } else if moisture > 0.5 {
+                        dust_humid += dust as usize;
+                    }
+                    ahead += (model.storm_ahead(dir, 2.0, base) > 0.2) as usize;
+                }
+            }
+        }
+        println!("brouillard à l'aube {fog_dawn}, à midi {fog_noon} ; sable au désert {dust_dry}, en climat humide {dust_humid} ; orages qui approchent {ahead}");
+        assert!(fog_dawn > 0, "jamais de brouillard à l'aube");
+        assert_eq!(fog_noon, 0, "du brouillard à midi");
+        assert_eq!(dust_humid, 0, "du sable en climat humide");
+        assert!(ahead > 0, "aucun orage n'approche jamais");
     }
 
     #[test]

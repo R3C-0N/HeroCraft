@@ -97,11 +97,19 @@ impl VoxelCollider {
     }
 
     /// Rayon du dessus du plus haut bloc porteur de chaque colonne `(x, z)` de la face `face`
-    /// (là où s'arrête la pluie), en une seule lecture du terrain
-    pub(crate) fn support_tops(&self, generator: &PlanetWorldGenerator, face: PlanetFace, columns: &[(i32, i32)]) -> Vec<f32> {
-        let tops: Vec<i32> =
-            self.with_query(generator, |q| columns.iter().map(|&(x, z)| q.support_top(face, x, z, WORLD_HEIGHT - 1)).collect());
-        tops.into_iter().map(|y| self.radius_of_altitude(y)).collect()
+    /// (là où s'arrête la pluie), et si ce dessus est de l'eau, en une seule lecture du terrain
+    pub(crate) fn support_tops(&self, generator: &PlanetWorldGenerator, face: PlanetFace, columns: &[(i32, i32)]) -> Vec<(f32, bool)> {
+        let tops: Vec<(i32, bool)> = self.with_query(generator, |q| {
+            columns
+                .iter()
+                .map(|&(x, z)| {
+                    let top = q.support_top(face, x, z, WORLD_HEIGHT - 1);
+                    let below = BlockPos::new(face, x, top - 1, z);
+                    (top, below.is_valid() && q.block(below).is_liquid())
+                })
+                .collect()
+        });
+        tops.into_iter().map(|(y, water)| (self.radius_of_altitude(y), water)).collect()
     }
 
     /// Rayon du sol pour un point libre (caméra) : s'il est dans un bloc porteur, le dessus de la pile
