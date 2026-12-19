@@ -91,17 +91,23 @@ fn celestial_dir(lon: f32, lat: f32) -> vec3<f32> {
 
 // Couleur d'une étoile selon sa température : `t` de 0 (rouge) à 1 (bleue)
 fn star_tint(t: f32) -> vec3<f32> {
-    let red = vec3<f32>(1.0, 0.62, 0.42);
-    let orange = vec3<f32>(1.0, 0.82, 0.62);
-    let white = vec3<f32>(1.0, 0.97, 0.94);
-    let blue = vec3<f32>(0.70, 0.82, 1.0);
-    if (t < 0.15) {
-        return mix(red, orange, t / 0.15);
+    // Teintes discrètes mais lisibles : quelques rouges et orangées, des jaune pâle, la plupart
+    // blanc-bleuté
+    let red = vec3<f32>(1.0, 0.50, 0.32);
+    let orange = vec3<f32>(1.0, 0.74, 0.46);
+    let yellow = vec3<f32>(1.0, 0.92, 0.74);
+    let white = vec3<f32>(0.92, 0.94, 1.0);
+    let blue = vec3<f32>(0.62, 0.74, 1.0);
+    if (t < 0.08) {
+        return mix(red, orange, t / 0.08);
     }
-    if (t < 0.55) {
-        return mix(orange, white, (t - 0.15) / 0.4);
+    if (t < 0.22) {
+        return mix(orange, yellow, (t - 0.08) / 0.14);
     }
-    return mix(white, blue, (t - 0.55) / 0.45);
+    if (t < 0.45) {
+        return mix(yellow, white, (t - 0.22) / 0.23);
+    }
+    return mix(white, blue, (t - 0.45) / 0.55);
 }
 
 // Un point net de la taille de `radius` pixels (au moins un), centré sur `center`, avec des
@@ -202,7 +208,7 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         let p = c * scale;
         let cell = floor(p);
         let h = hash33(cell + vec3<f32>(f32(layer) * 101.0 + 7.0));
-        var chance = select(0.022 + 0.11 * min(mw, 1.0), 0.03, layer == 0);
+        var chance = select(0.011 + 0.06 * min(mw, 1.0), 0.02, layer == 0);
         // Ciel pâli par les lumières : les faibles disparaissent
         chance *= 1.0 - dim * select(1.0, 0.9, layer == 0);
         if (h.x > chance) {
@@ -210,7 +216,7 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         }
         let center = normalize((cell + vec3<f32>(0.2) + h.yzx * 0.6) / scale);
         let mag = pow(h.y, 2.0);
-        let bright = select(0.06 + 0.13 * mag, 0.18 + 0.42 * mag, layer == 0);
+        let bright = select(0.035 + 0.09 * mag, 0.12 + 0.35 * mag, layer == 0);
         let cover = star_point(c, center, px, 0.5, 0.0);
         if (cover <= 0.0) {
             continue;
@@ -536,7 +542,9 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     let dark = exp(-sky_luma * 12.0);
     // Sous une aurore, le ciel s'éclaire : les étoiles faiblissent un peu
     let aurora_dim = 1.0 - 0.35 * aurora_strength();
-    var night_lights = render_starfield(to_celestial(ray_dir), star_px, low, real_t, dim) * night_amb_slider * dark * aurora_dim;
+    // Près de l'horizon, l'air épais les éteint et les rougit ; l'ensemble un peu plus doux
+    let extinction = mix(vec3<f32>(0.30, 0.20, 0.13), vec3<f32>(1.0), smoothstep(0.0, 0.4, elev)) * 0.7;
+    var night_lights = render_starfield(to_celestial(ray_dir), star_px, low, real_t, dim) * extinction * night_amb_slider * dark * aurora_dim;
     // Étoiles filantes et aurores, vues du sol, la nuit
     let ground_view = camera.lighting_params_ext.w;
     night_lights += meteors(ray_dir, up_n, star_px, real_t) * dark * ground_view * (1.0 - 0.6 * dim);
