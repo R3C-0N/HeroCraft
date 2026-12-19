@@ -1,0 +1,56 @@
+# Coups de souris brusques sur le côté, comme une vraie main (accélération, dépassement,
+# correction) : le relief pas encore chargé qui laisse un bloc noir une fraction de seconde.
+# Chaque coup est filmé image par image.
+graine 4242
+commande /spawn
+commande /time set 10:00
+commande /weather clear
+attendre 5
+regard 0 0
+capture depart
+
+# Sur place : de plus en plus vite, à droite puis à gauche
+rafale 40 1 droite-90
+geste 90 0 0.3
+attendre 0.35
+rafale 40 1 gauche-150
+geste -150 -3 0.28
+attendre 0.4
+rafale 40 1 demi-tour-eclair
+geste 180 2 0.2
+attendre 0.4
+rafale 50 1 aller-retour
+geste -110 0 0.22
+geste 110 0 0.25
+attendre 0.3
+
+# En marchant puis en courant (le relief devant change pendant le coup)
+rafale 70 1 marche-coup
+maintenir avancer 0.6
+maintenir avancer 0.35 geste 120 0
+maintenir avancer 0.5
+rafale 90 1 sprint-coups
+maintenir avancer+sprint 0.8
+maintenir avancer+sprint 0.25 geste -160 5
+maintenir avancer+sprint 0.4
+maintenir avancer+sprint 0.25 geste 160 -5
+attendre 0.3
+
+# Regard vers l'horizon lointain puis coup vers le bas et le côté
+regard 0 15
+attendre 0.5
+rafale 40 1 horizon-coup
+geste 140 -35 0.25
+attendre 0.4
+
+# En troisième personne
+commande /camera 6
+attendre 1
+rafale 50 1 troisieme-coups
+geste 150 0 0.22
+attendre 0.2
+geste -150 0 0.22
+attendre 0.4
+commande /camera 0
+attendre 0.5
+capture fin

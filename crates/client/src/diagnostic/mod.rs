@@ -20,6 +20,7 @@
 //!   saccade, son invalide. Le journal est écrit dans `diagnostics/`.
 
 pub(crate) mod burst;
+pub(crate) mod geste;
 pub(crate) mod parcours;
 pub(crate) mod recorder;
 pub(crate) mod replay;

@@ -10,7 +10,9 @@
 //! regard 0 -10                   # cap et inclinaison du regard, en degrés
 //! maintenir avancer 4            # touches tenues, en secondes
 //! maintenir avancer+sprint 2 tourner 90 0   # en tournant de 90° pendant ce temps
-//! tourner 180 0 2                # tourner de 180° en 2 s
+//! tourner 180 0 2                # tourner de 180° en 2 s, à vitesse constante
+//! geste 120 -5 0.35              # coup de souris humain : 120° en 0,35 s (voir `geste`)
+//! maintenir avancer 2 geste -90 0   # en marchant, un geste pendant ce temps
 //! sauter                         # un appui (aussi : appuyer <touche> [secondes])
 //! appuyer clic_gauche 0.5
 //! molette 3                      # crans (Alt tenu : zoom)
@@ -27,7 +29,7 @@ use std::path::PathBuf;
 
 use winit::keyboard::KeyCode;
 
-use super::{FrameRec, InputEvent};
+use super::{FrameRec, InputEvent, geste};
 use crate::input::{Action, Controls};
 
 /// Durée d'une image d'un parcours
@@ -133,6 +135,12 @@ pub(crate) fn parse(name: &str, text: &str, controls: &Controls) -> Result<Parco
     let mut seed = None;
     // Les entrées d'une étape vont dans l'image qui commence l'étape
     let push = |frames: &mut Vec<FrameRec>, e: InputEvent| frames.last_mut().expect("au moins une image").events.push(e);
+    // Les comptes de souris d'une image, en paquets comme ceux d'une souris à 1000 Hz
+    let push_motion = |frames: &mut Vec<FrameRec>, (dx, dy): (i32, i32)| {
+        for (dx, dy) in geste::packets(dx, dy) {
+            push(frames, InputEvent::Motion { dx: dx as f32, dy: dy as f32 });
+        }
+    };
     let advance = |frames: &mut Vec<FrameRec>, n: usize| {
         for _ in 0..n {
             frames.push(FrameRec { dt: PARCOURS_DT, events: Vec::new(), pose: None });
@@ -172,6 +180,15 @@ pub(crate) fn parse(name: &str, text: &str, controls: &Controls) -> Result<Parco
                     advance(&mut frames, 1);
                 }
             }
+            "geste" => {
+                let yaw = number(rest.first().copied(), "angle").map_err(at)?;
+                let pitch = number(rest.get(1).copied(), "inclinaison").map_err(at)?;
+                let n = frames_for(number(rest.get(2).copied(), "durée").map_err(at)?);
+                for d in geste::motion(yaw, pitch, n, controls, (name, i)) {
+                    push_motion(&mut frames, d);
+                    advance(&mut frames, 1);
+                }
+            }
             "maintenir" | "appuyer" => {
                 let keys: Vec<Press> = rest
                     .first()
@@ -184,21 +201,31 @@ pub(crate) fn parse(name: &str, text: &str, controls: &Controls) -> Result<Parco
                     Some(_) => number(rest.get(1).copied(), "durée").map_err(at)?,
                     None => default_secs,
                 };
-                // `… tourner <cap> <inclinaison>` : en tournant pendant ce temps
+                // `… tourner|geste <cap> <inclinaison>` : en tournant pendant ce temps
                 let turn = match rest.get(2).map(|w| w.to_lowercase()) {
-                    Some(w) if w == "tourner" => {
-                        Some((number(rest.get(3).copied(), "angle").map_err(at)?, number(rest.get(4).copied(), "inclinaison").map_err(at)?))
-                    }
-                    Some(w) => return Err(at(format!("« {w} » inattendu (tourner ?)"))),
+                    Some(w) if w == "tourner" || w == "geste" => Some((
+                        w == "geste",
+                        number(rest.get(3).copied(), "angle").map_err(at)?,
+                        number(rest.get(4).copied(), "inclinaison").map_err(at)?,
+                    )),
+                    Some(w) => return Err(at(format!("« {w} » inattendu (tourner ou geste ?)"))),
                     None => None,
                 };
                 for &k in &keys {
                     push(&mut frames, down(k));
                 }
                 let n = frames_for(secs);
-                for _ in 0..n {
-                    if let Some((yaw, pitch)) = turn {
-                        push(&mut frames, InputEvent::Look { yaw: yaw.to_radians() / n as f32, pitch: pitch.to_radians() / n as f32 });
+                let gesture = match turn {
+                    Some((true, yaw, pitch)) => Some(geste::motion(yaw, pitch, n, controls, (name, i))),
+                    _ => None,
+                };
+                for f in 0..n {
+                    match (turn, &gesture) {
+                        (_, Some(g)) => push_motion(&mut frames, g[f]),
+                        (Some((false, yaw, pitch)), None) => {
+                            push(&mut frames, InputEvent::Look { yaw: yaw.to_radians() / n as f32, pitch: pitch.to_radians() / n as f32 })
+                        }
+                        _ => {}
                     }
                     advance(&mut frames, 1);
                 }
