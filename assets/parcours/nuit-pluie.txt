@@ -1,6 +1,7 @@
 # La nuit sous la pluie : la Lune, les étoiles et les flaques ne doivent pas bouger avec la
 # caméra (règle de la PR 140). La rafale montre si un motif glisse quand le joueur avance.
 graine 4242
+commande /spawn                 # au sol (un lancement direct commence en orbite)
 commande /time set midnight
 commande /weather rain
 attendre 5

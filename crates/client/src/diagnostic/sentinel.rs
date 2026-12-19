@@ -184,7 +184,8 @@ impl Sentinel {
             self.prev = None;
         } else {
             if let Some((prev_eye, prev_pos, prev_fwd, prev_up, prev_mode)) = self.prev {
-                let same_mode = prev_mode == v.view_mode;
+                // La vue satellite est une carte : elle tourne et glisse avec le globe, sans compter
+                let same_mode = prev_mode == v.view_mode && v.view_mode != CameraViewMode::SatelliteOrbit;
                 let rot = angle_deg(prev_fwd, forward).max(angle_deg(prev_up, up));
                 let input = v.look_input.abs().to_degrees();
                 let block = v.block.max(1e-6);
