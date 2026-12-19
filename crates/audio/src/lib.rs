@@ -139,7 +139,17 @@ struct SoundBank {
     void_rifts: Vec<SamplesBuffer>,
 }
 
-fn buffer(samples: Vec<f32>) -> SamplesBuffer {
+/// Un échantillon NaN ou infini contamine tout le mixage : la carte son se tait tant qu'il dure.
+/// Ceux qu'un calcul de synthèse laisserait passer sont remplacés par du silence.
+fn buffer(mut samples: Vec<f32>) -> SamplesBuffer {
+    let mut broken = 0;
+    for s in samples.iter_mut().filter(|s| !s.is_finite()) {
+        *s = 0.0;
+        broken += 1;
+    }
+    if broken > 0 {
+        warn!("{broken} échantillons invalides remplacés par du silence dans un son synthétisé.");
+    }
     SamplesBuffer::new(NonZero::<u16>::MIN, NonZero::new(SAMPLE_RATE).expect("fréquence non nulle"), samples)
 }
 
@@ -587,6 +597,51 @@ mod tests {
         write("pluie", synth::rain_loop(RAIN_LOOP_SECONDS, 1));
         write("tonnerre", synth::thunder(0));
         println!("Sons écrits dans {}", dir.display());
+    }
+
+    /// Un seul NaN dans un son, même joué à volume nul (le murmure tourne en permanence), coupe
+    /// toute la sortie audio le temps qu'il dure
+    #[test]
+    fn test_every_sound_is_finite() {
+        let mut sounds: Vec<(String, Vec<f32>)> = Vec::new();
+        for m in Material::ALL {
+            for seed in 0..VARIANTS as u32 {
+                sounds.push((format!("pas {m:?}"), synth::footstep(m, seed)));
+                sounds.push((format!("casse {m:?}"), synth::block_break(m, seed)));
+                sounds.push((format!("pose {m:?}"), synth::block_place(m, seed)));
+            }
+        }
+        type Maker = fn(u32) -> Vec<f32>;
+        let makers: [(&str, Maker); 14] = [
+            ("saut", synth::jump_whoosh),
+            ("réception", synth::landing_thud),
+            ("blessure", synth::hurt_grunt),
+            ("bouchée", synth::eat_crunch),
+            ("oiseau", synth::bird_song),
+            ("grillons", synth::cricket_chirps),
+            ("tonnerre", synth::thunder),
+            ("élan", synth::skill_swing),
+            ("impact", synth::skill_impact),
+            ("charge", synth::skill_charge),
+            ("tintement", synth::void_chime),
+            ("dalle", synth::void_tile),
+            ("statue", synth::void_select),
+            ("brèche", synth::void_rift),
+        ];
+        for (name, make) in makers {
+            for seed in 0..8 {
+                sounds.push((name.to_string(), make(seed)));
+            }
+        }
+        for seed in 0..4 {
+            sounds.push(("vent".into(), synth::wind_loop(WIND_LOOP_SECONDS, seed)));
+            sounds.push(("pluie".into(), synth::rain_loop(RAIN_LOOP_SECONDS, seed)));
+            sounds.push(("murmure".into(), synth::whisper_loop(WHISPER_LOOP_SECONDS, seed)));
+        }
+        for (name, samples) in sounds {
+            let broken = samples.iter().filter(|s| !s.is_finite()).count();
+            assert_eq!(broken, 0, "{name} : {broken} échantillons NaN ou infinis");
+        }
     }
 
     #[test]
