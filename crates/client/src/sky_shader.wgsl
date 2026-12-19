@@ -340,9 +340,10 @@ fn meteors(ray: vec3<f32>, up: vec3<f32>, px: f32, t: f32) -> vec3<f32> {
 // Un ruban d'aurore vu de dessous : sa trace au sol (repère vers le pôle `x`, de côté `y`) est une
 // courbe en S qui ondule lentement. Rend l'écart à la courbe et la position le long du ruban.
 fn aurora_ribbon(p: vec2<f32>, k: f32, t: f32) -> vec2<f32> {
-    let base = select(select(2.3, 1.25, k > 0.5), 0.55, k > 1.5);
+    // Loin du joueur, vers le pôle : vus de profil, le pied à 25-40° au-dessus de l'horizon
+    let base = select(select(2.8, 2.0, k > 0.5), 1.45, k > 1.5);
     let y = p.y + k * 3.7;
-    let x = base + 0.55 * sin(y * 0.32 + k * 2.1 + t * 0.05) + 0.25 * sin(y * 0.9 - t * 0.09 + k) + 0.35 * (value_noise(vec3<f32>(y * 0.25, t * 0.03, k * 5.0)) - 0.5);
+    let x = base + 0.6 * sin(y * 0.42 + k * 2.1 + t * 0.05) + 0.22 * sin(y * 1.1 - t * 0.09 + k) + 0.35 * (value_noise(vec3<f32>(y * 0.25, t * 0.03, k * 5.0)) - 0.5);
     return vec2<f32>(p.x - x, y);
 }
 
@@ -370,42 +371,43 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
     let flat_dir = vec2<f32>(dot(ray, pole), dot(ray, side));
     let jitter = fract(52.9829189 * fract(dot(pixel, vec2<f32>(0.06711056, 0.00583715))));
     var col = vec3<f32>(0.0);
-    let steps = 48;
-    let height = 2.2;
+    var glow = vec3<f32>(0.0);
+    let steps = 64;
+    let height = 2.0;
     for (var i = 0; i < steps; i = i + 1) {
-        // Hauteur dans le rideau : de son pied (0) à son sommet (1)
+        // Hauteur dans le voile : de son pied (0) à son sommet (1)
         let z = (f32(i) + jitter) / f32(steps);
         let h = 1.0 + z * height;
         let p = flat_dir * (h / max(elev, 0.02));
         for (var k = 0; k < 3; k = k + 1) {
             let r = aurora_ribbon(p, f32(k), t);
-            let width = 0.045;
+            let foot = smoothstep(0.0, 0.01, z);
+            // Couleur : turquoise menthe au pied, bleu-vert, violet, puis le bout rose-mauve
+            var tint = mix(vec3<f32>(0.45, 1.0, 0.82), vec3<f32>(0.12, 0.9, 0.72), smoothstep(0.0, 0.15, z));
+            tint = mix(tint, vec3<f32>(0.5, 0.32, 1.0), smoothstep(0.35, 0.65, z));
+            tint = mix(tint, vec3<f32>(0.95, 0.42, 0.88), smoothstep(0.65, 0.9, z));
+            // Lueur douce autour : le ciel voisin s'éclaire, teinté de violet
+            let near = exp(-(r.x / 0.45) * (r.x / 0.45)) * foot * (1.0 - z);
+            glow += mix(vec3<f32>(0.10, 0.35, 0.35), vec3<f32>(0.30, 0.18, 0.50), z) * near;
+            // Le voile est mince : il brille surtout là où on le voit par la tranche (ses plis),
+            // la lumière s'y accumule le long du regard
+            let width = 0.035;
             let sheet = exp(-(r.x / width) * (r.x / width));
             if (sheet < 0.01) {
                 continue;
             }
-            // Une seule longue bande dont l'opacité varie lentement, des plis fins par-dessus
-            let opacity = 0.3 + 0.7 * value_noise(vec3<f32>(r.y * 1.1 - t * 0.08, f32(k) * 3.0, 1.0));
-            let fold = value_noise(vec3<f32>(r.y * 6.0 - t * 0.3, f32(k) * 3.0, 2.0));
-            let fine = value_noise(vec3<f32>(r.y * 20.0 + t * 0.2, f32(k) * 3.0, 4.0));
-            let rays = opacity * (0.3 + 0.9 * fold * fold + 0.4 * fine * fine);
-            // Le pied très net et le plus vif ; le haut se fond dans le ciel, plus ou moins haut
-            // selon les plis
-            let foot = smoothstep(0.0, 0.012, z);
-            let reach = 0.55 + 0.45 * fold;
-            let fall = exp(-z * 1.3 / reach) * (1.0 - smoothstep(0.6, 1.0, z / reach));
-            // Couleur : vert sapin, plus clair au pied, puis violet et un bout rose
-            var tint = mix(vec3<f32>(0.55, 1.0, 0.75), vec3<f32>(0.08, 0.95, 0.5), smoothstep(0.0, 0.12, z));
-            tint = mix(tint, vec3<f32>(0.55, 0.35, 1.0), smoothstep(0.3, 0.6, z));
-            // Le bout des rideaux rose, plus lumineux pour qu'il se voie
-            tint = mix(tint, vec3<f32>(1.0, 0.35, 0.8) * 1.6, smoothstep(0.55, 0.85, z));
-            // Les rubans plus loin sont plus pâles
-            let far = select(select(0.55, 0.8, k == 1), 1.0, k == 2);
-            let pulse = 0.75 + 0.25 * sin(t * 0.6 + f32(k) * 2.0 + r.y * 0.4);
-            col += tint * sheet * rays * foot * fall * far * pulse;
+            // Éclat qui varie lentement le long du ruban, et des stries fines et douces
+            let opacity = 0.35 + 0.65 * value_noise(vec3<f32>(r.y * 0.9 - t * 0.08, f32(k) * 3.0, 1.0));
+            let fine = value_noise(vec3<f32>(r.y * 24.0 + t * 0.2, f32(k) * 3.0, 4.0));
+            let reach = 0.6 + 0.4 * value_noise(vec3<f32>(r.y * 4.0 - t * 0.2, f32(k) * 3.0, 2.0));
+            let fall = exp(-z * 1.1 / reach) * (1.0 - smoothstep(0.65, 1.0, z / reach));
+            let far = select(select(0.6, 0.8, k == 1), 1.0, k == 2);
+            let pulse = 0.8 + 0.2 * sin(t * 0.6 + f32(k) * 2.0 + r.y * 0.4);
+            col += tint * sheet * opacity * (0.85 + 0.3 * fine) * foot * fall * far * pulse;
         }
     }
-    return col * activity * (6.0 / f32(steps)) * 0.9 * smoothstep(0.0, 0.08, elev);
+    let fade = activity * smoothstep(0.0, 0.08, elev) / f32(steps);
+    return (col * 10.0 + glow * 0.12) * fade;
 }
 
 // Structure représentant la position et la phase de la Lune
@@ -452,7 +454,7 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     let moon_dir = camera.moon.xyz;
     let moon_phase = camera.moon.w;
     let cos_moon = dot(ray_dir, moon_dir);
-    let moon_radius_cos = 0.9988; // ~2.8° de diamètre apparent
+    let moon_radius_cos = 0.9979; // ~3.7° de diamètre apparent
     // Bord du disque lissé sur un pixel : la distance (corde) au centre de la Lune est comparée à
     // son rayon, à l'échelle de l'écart d'un pixel au suivant. Sans cela, le disque tranché net
     // (le ciel n'a pas de MSAA) montrait ses marches d'escalier, surtout bas sur l'horizon où il
@@ -508,13 +510,16 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
         let moon_albedo = (maria_albedo + crater_albedo) * vec3<f32>(0.92, 0.95, 1.0);
 
         let limb_darkening = pow(z_local, 0.25);
-        moon_disk_color = moon_albedo * lunar_illumination * (0.85 + 0.15 * limb_darkening) * 3.0;
+        moon_disk_color = moon_albedo * lunar_illumination * (0.85 + 0.15 * limb_darkening) * 4.2;
     }
 
     // Halo / aura argentée autour de la Lune
     let moon_corona = pow(clamp(cos_moon, 0.0, 1.0), 128.0) * 0.25 * moon_phase;
     let moon_wide_glow = pow(clamp(cos_moon, 0.0, 1.0), 24.0) * 0.06 * moon_phase;
-    let moon_aura = vec3<f32>(0.70, 0.82, 1.0) * (moon_corona + moon_wide_glow);
+    // Halo net : une lueur serrée qui borde le disque et retombe vite
+    let moon_edge = max(moon_dist - moon_radius, 0.0) / moon_radius;
+    let moon_rim = exp(-moon_edge * 3.5) * 0.35 * moon_phase * select(1.0, 0.0, is_moon_disk && moon_cover >= 1.0);
+    let moon_aura = vec3<f32>(0.70, 0.82, 1.0) * (moon_corona + moon_wide_glow + moon_rim);
     let moon_color = (moon_disk_color * moon_cover + moon_aura) * moon_slider;
 
     // 3. Atmosphère : lumière diffusée le long du rayon et transmittance vers l'espace (vue du
