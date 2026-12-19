@@ -735,3 +735,25 @@ fn an_impact_shakes_the_view_then_calms_down() {
     }
     assert_eq!(cam.impact_offset(look, up), Vec3::ZERO);
 }
+
+#[test]
+fn crossing_the_north_pole_keeps_the_view_straight_ahead() {
+    let mut cam = OrbitCamera::default();
+    let radius = cam.base_radius;
+    // Méridien de longitude 1 rad, de 0,05 rad avant le pôle à 0,05 rad après, en regardant le nord
+    let at = |a: f32| Vec3::new(a.sin() * 1f32.cos(), a.cos(), a.sin() * 1f32.sin()) * radius;
+    cam.player_pos = at(0.05);
+    cam.player_yaw = 0.0;
+    let mut previous = cam.look_vectors().1;
+    let steps = 400;
+    for i in 1..=steps {
+        let from_up = cam.player_pos.normalize();
+        cam.player_pos = at(0.05 - 0.1 * i as f32 / steps as f32);
+        cam.carry_heading(from_up, previous);
+        let forward = cam.look_vectors().1;
+        assert!(forward.dot(previous) > 0.99, "le regard a pivoté au pas {i} : {}", forward.dot(previous));
+        previous = forward;
+    }
+    // Passé le pôle, le joueur s'en éloigne : il regarde vers le sud
+    assert!((cam.player_yaw.rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI).abs() < 0.05, "cap {}", cam.player_yaw);
+}
