@@ -43,6 +43,8 @@ impl App {
     /// Les étapes de l'image
     fn frame(&mut self, event_loop: &EventLoopTarget) {
         let (now, dt) = self.tick_clock();
+        // Lecture d'une séquence : la durée de l'image enregistrée, et ses entrées
+        let dt = self.diag_begin_frame(dt, event_loop);
 
         self.drive_benchmark(dt);
         self.replay_hooked_keys();
@@ -53,6 +55,7 @@ impl App {
         }
         self.drive_skill_bench(dt);
         self.update_player(dt);
+        self.diag_after_player();
         self.update_screen_fx(dt);
         self.update_ultimate_camera(dt);
         self.update_weather_and_sky(dt);
@@ -80,11 +83,14 @@ impl App {
         let ui_section = Instant::now();
         let (full_output, maybe_action) = self.update_ui();
         self.apply_skill_requests();
-        self.run_chat();
+        for line in self.run_chat() {
+            self.diag_command(&line);
+        }
         self.cast_skills();
 
         // 2. Traitement des actions déclenchées par les boutons egui et le clavier
         self.pending_actions.extend(maybe_action);
+        self.diag.cut |= !self.pending_actions.is_empty();
         for action in std::mem::take(&mut self.pending_actions) {
             herocraft_common::prof_scope!("frame::ui_action");
             self.apply_action(action, event_loop);
@@ -181,7 +187,9 @@ impl App {
             let vc = void_creator.as_mut().unwrap();
             ui_state.update_void_ui(|ctx| vc.draw_ui(ctx))
         };
-        self.run_chat();
+        for line in self.run_chat() {
+            self.diag_command(&line);
+        }
         self.pending_actions.extend(maybe_action);
         for action in std::mem::take(&mut self.pending_actions) {
             herocraft_common::prof_scope!("frame::ui_action");
@@ -367,8 +375,13 @@ impl App {
 
     /// Touches prises aux autres programmes par le crochet clavier depuis l'image précédente
     fn replay_hooked_keys(&mut self) {
-        let Self { ui_state, cinematics, camera, pending_actions, jump_tap, zoom_modifier_held, .. } = self;
+        let Self { ui_state, cinematics, camera, pending_actions, jump_tap, zoom_modifier_held, diag, .. } = self;
         for hooked in keyboard_hook::drain() {
+            // Pendant une lecture, le joueur ne joue pas ; sinon la touche est enregistrée
+            if diag.replaying() {
+                continue;
+            }
+            diag.recorder.push(crate::diagnostic::InputEvent::Key { code: hooked.key, pressed: hooked.pressed, repeat: hooked.repeat });
             let in_game = !ui_state.in_main_menu
                 && !ui_state.is_settings_open
                 && !ui_state.screen_open()
@@ -481,7 +494,8 @@ impl App {
         if !*launch_announced {
             *launch_announced = true;
             // `--sans-genese` : directement dans le monde ou le menu (scénarios de test)
-            if bench.is_none() && !std::env::args().any(|a| a == "--sans-genese") {
+            // `--replay` et `--parcours` aussi : la lecture commence une fois le joueur en jeu
+            if bench.is_none() && !std::env::args().any(|a| matches!(a.as_str(), "--sans-genese" | "--replay" | "--parcours")) {
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::LAUNCH_EVENT));
             }
         }
@@ -1257,9 +1271,12 @@ impl App {
         }
     }
 
-    /// Chat : message envoyé aux autres (en ligne) ou commande exécutée ici
-    fn run_chat(&mut self) {
+    /// Chat : message envoyé aux autres (en ligne) ou commande exécutée ici. Rend les commandes
+    /// des outils de diagnostic (`/replay`, `/burst`…), exécutées ensuite.
+    fn run_chat(&mut self) -> Vec<String> {
+        let mut diag_lines = Vec::new();
         let Self {
+            diag,
             command_file,
             ui_state,
             camera,
@@ -1398,6 +1415,13 @@ impl App {
             ui_state.chat.info(format!("Saved {}", path.display()));
         }
         for line in ui_state.chat.take_submitted() {
+            if crate::diagnostic::is_command(&line) {
+                diag_lines.push(line);
+                continue;
+            }
+            // Enregistrée pour la séquence (F10) ; une commande peut déplacer la vue d'un coup
+            diag.recorder.push(crate::diagnostic::InputEvent::Chat { line: line.clone() });
+            diag.cut = true;
             // Ordres du banc d'essai des compétences (`/bench`, `/capture`, `/sheet`)
             if let Some(bench) = skill_bench.as_mut()
                 && bench.take_command(&line)
@@ -1478,6 +1502,7 @@ impl App {
         if net.is_none() {
             ui_state.chat.players.clear();
         }
+        diag_lines
     }
 
     /// Compétences qui se chargent, puis compétences lancées (touches de la barre, /cast)
@@ -1577,6 +1602,7 @@ impl App {
             return;
         }
         let record = self.probe.finish(now);
+        self.diag_end_frame(dt, &record);
         let total_ms = record.total().as_secs_f32() * 1000.0;
         if total_ms >= benchmark::HITCH_MS {
             // Au plus un message par seconde : une machine très lente n'inonde pas la console

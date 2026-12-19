@@ -3,6 +3,7 @@
 //! WSL sans PulseAudio…), le jeu tourne normalement en silence.
 
 pub mod events;
+pub mod probe;
 pub mod synth;
 
 use std::num::NonZero;
@@ -224,13 +225,13 @@ impl Audio {
                 let bank = SoundBank::synthesize();
                 let wind = Player::connect_new(device.mixer());
                 wind.set_volume(0.0);
-                wind.append(buffer(synth::wind_loop(WIND_LOOP_SECONDS, 1)).repeat_infinite());
+                wind.append(probe::Probed::new(buffer(synth::wind_loop(WIND_LOOP_SECONDS, 1)).repeat_infinite()));
                 let rain = Player::connect_new(device.mixer());
                 rain.set_volume(0.0);
-                rain.append(buffer(synth::rain_loop(RAIN_LOOP_SECONDS, 1)).repeat_infinite());
+                rain.append(probe::Probed::new(buffer(synth::rain_loop(RAIN_LOOP_SECONDS, 1)).repeat_infinite()));
                 let whisper = Player::connect_new(device.mixer());
                 whisper.set_volume(0.0);
-                whisper.append(buffer(synth::whisper_loop(WHISPER_LOOP_SECONDS, 1)).repeat_infinite());
+                whisper.append(probe::Probed::new(buffer(synth::whisper_loop(WHISPER_LOOP_SECONDS, 1)).repeat_infinite()));
                 info!("Son prêt ({} ms de synthèse).", started.elapsed().as_millis());
                 Some(Output { device, wind, rain, whisper, bank })
             }
@@ -271,7 +272,7 @@ impl Audio {
         let Some(output) = self.output.take() else { return };
         let pitch = 1.0 + pitch_spread * self.rng.next();
         if let Some(sound) = self.pick(choose(&output.bank)) {
-            output.device.mixer().add(sound.clone().speed(pitch).amplify(gain));
+            output.device.mixer().add(probe::Probed::new(sound.clone().speed(pitch).amplify(gain)));
         }
         self.output = Some(output);
     }
@@ -372,7 +373,7 @@ impl Audio {
     /// Volume du murmure de l'éclat, de 0 (muet) à 1 (tout près)
     pub fn set_whisper(&mut self, level: f32, settings: &AudioSettings) {
         if let Some(output) = &self.output {
-            output.whisper.set_volume(level.clamp(0.0, 1.0) * settings.effects_gain() * 0.9);
+            output.whisper.set_volume(probe::volume(level.clamp(0.0, 1.0) * settings.effects_gain() * 0.9));
         }
     }
 
@@ -409,8 +410,8 @@ impl Audio {
         }
         self.rain_level += (rain_target - self.rain_level) * (1.0 - (-dt).exp());
         if let Some(output) = &self.output {
-            output.wind.set_volume(self.wind_level * gain * 0.5);
-            output.rain.set_volume(self.rain_level * gain * 0.55);
+            output.wind.set_volume(probe::volume(self.wind_level * gain * 0.5));
+            output.rain.set_volume(probe::volume(self.rain_level * gain * 0.55));
         }
 
         // Ni oiseaux ni grillons sous l'averse, ni quand l'orage gronde ou que la tempête souffle

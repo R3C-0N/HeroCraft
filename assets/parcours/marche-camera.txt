@@ -1,0 +1,26 @@
+# Marche, sprint, sauts, accroupi, regard vers le bas et va-et-vient de la troisième personne :
+# les tremblements, glissements et à-coups de la caméra en mouvement.
+graine 4242
+commande /time set 10:00
+commande /weather clear
+attendre 4
+regard 0 0
+capture depart
+rafale 60 2 marche
+maintenir avancer 2 tourner 60 0
+maintenir avancer+sprint 2 tourner -90 -20
+sauter
+attendre 0.8
+sauter
+attendre 0.8
+maintenir accroupir 1.5 tourner 0 -60
+regard 0 0
+commande /camera 6
+attendre 1
+rafale 60 2 troisieme-personne
+maintenir avancer 2 tourner 120 0
+maintenir reculer 1.5
+tourner -180 15 2
+commande /camera 0
+attendre 1
+capture fin

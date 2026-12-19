@@ -1,0 +1,13 @@
+# Traversée du pôle nord en marchant droit devant (le demi-tour de la PR 142).
+# Le détecteur saut_camera signale toute rotation que la souris n'explique pas.
+graine 4242
+commande /time set noon
+commande /weather clear
+commande /tp 89.7 0
+attendre 4
+regard 0 -5
+capture depart
+rafale 90 2 traversee
+maintenir avancer+sprint 6
+tourner 360 0 4
+capture arrivee

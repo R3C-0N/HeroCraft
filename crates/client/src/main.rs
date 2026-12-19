@@ -33,6 +33,7 @@ mod collision;
 mod creature_render;
 mod creatures;
 mod debug_run;
+mod diagnostic;
 mod dropped_items;
 mod effects;
 mod equipment_models;
