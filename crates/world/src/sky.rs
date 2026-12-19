@@ -14,7 +14,7 @@ pub fn compute_sun_dir(time: f32) -> Vec3 {
 
 /// Durée d'un jour (20 minutes à vitesse céleste 1) et angle du Soleil au temps 0
 pub const SUN_PERIOD: f32 = 1200.0;
-const SUN_PHASE: f32 = 0.40;
+pub const SUN_PHASE: f32 = 0.40;
 
 /// Le Soleil tourne dans le plan de ces deux axes
 fn sun_plane() -> (Vec3, Vec3) {

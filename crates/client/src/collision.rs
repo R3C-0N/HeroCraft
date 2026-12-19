@@ -87,6 +87,37 @@ impl VoxelCollider {
         (self.geometry.base_radius + top * self.geometry.block_height) as f32
     }
 
+    /// Éblouissement par les lumières alentour (torches, lanternes, feux…), de 0 à 1 : la plus
+    /// forte des lumières à moins de `radius` blocs, qui perd un niveau par bloc comme la lumière
+    /// des blocs. 0 si `eye` ne voit pas le ciel au-dessus de lui (sous un toit, pas d'étoiles à
+    /// pâlir).
+    pub(crate) fn sky_glare(&self, generator: &PlanetWorldGenerator, eye: Vec3, radius: i32) -> f32 {
+        let Some(at) = self.geometry.block_at_point(eye.as_dvec3()) else { return 0.0 };
+        self.with_query(generator, |q| {
+            if q.support_top(at.face, at.x, at.z, WORLD_HEIGHT - 1) > at.y + 1 {
+                return 0.0;
+            }
+            let mut best = 0.0_f32;
+            for dy in -radius / 2..=radius / 2 {
+                for dz in -radius..=radius {
+                    for dx in -radius..=radius {
+                        let pos = BlockPos::new(at.face, at.x + dx, at.y + dy, at.z + dz);
+                        if !pos.is_valid() {
+                            continue;
+                        }
+                        let light = q.block(pos).light();
+                        if light == 0 {
+                            continue;
+                        }
+                        let distance = ((dx * dx + dy * dy + dz * dz) as f32).sqrt();
+                        best = best.max((light as f32 - distance) / 15.0);
+                    }
+                }
+            }
+            best.clamp(0.0, 1.0)
+        })
+    }
+
     /// Rayon du dessus de la colonne entière sous une direction (plus haut bloc porteur du monde)
     pub(crate) fn column_top_radius(&self, generator: &PlanetWorldGenerator, dir: Vec3) -> f32 {
         let Some(pos) = self.geometry.block_at_point(dir.normalize().as_dvec3() * self.geometry.base_radius) else {
@@ -97,11 +128,19 @@ impl VoxelCollider {
     }
 
     /// Rayon du dessus du plus haut bloc porteur de chaque colonne `(x, z)` de la face `face`
-    /// (là où s'arrête la pluie), en une seule lecture du terrain
-    pub(crate) fn support_tops(&self, generator: &PlanetWorldGenerator, face: PlanetFace, columns: &[(i32, i32)]) -> Vec<f32> {
-        let tops: Vec<i32> =
-            self.with_query(generator, |q| columns.iter().map(|&(x, z)| q.support_top(face, x, z, WORLD_HEIGHT - 1)).collect());
-        tops.into_iter().map(|y| self.radius_of_altitude(y)).collect()
+    /// (là où s'arrête la pluie), et si ce dessus est de l'eau, en une seule lecture du terrain
+    pub(crate) fn support_tops(&self, generator: &PlanetWorldGenerator, face: PlanetFace, columns: &[(i32, i32)]) -> Vec<(f32, bool)> {
+        let tops: Vec<(i32, bool)> = self.with_query(generator, |q| {
+            columns
+                .iter()
+                .map(|&(x, z)| {
+                    let top = q.support_top(face, x, z, WORLD_HEIGHT - 1);
+                    let below = BlockPos::new(face, x, top - 1, z);
+                    (top, below.is_valid() && q.block(below).is_liquid())
+                })
+                .collect()
+        });
+        tops.into_iter().map(|(y, water)| (self.radius_of_altitude(y), water)).collect()
     }
 
     /// Rayon du sol pour un point libre (caméra) : s'il est dans un bloc porteur, le dessus de la pile

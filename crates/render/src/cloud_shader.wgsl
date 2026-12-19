@@ -10,7 +10,7 @@
 // - Écriture précise de la profondeur dans le Z-buffer (@builtin(frag_depth))
 // =========================================================================
 
-#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither}
+#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither, weather_veil, pre_storm_tint, aurora_ambient}
 
 // Vitesse angulaire du vent (rad/s) et milieu de la couche au-dessus du rayon de base, en unités du
 // prototype : copies de `CloudMeshGenerator::WIND_SPEED` et `CLOUD_ALTITUDE_MID` (cloud_mesh.rs,
@@ -499,11 +499,15 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let moon_dir = camera.moon.xyz;
     let moon_up = clamp((dot(moon_dir, cam_up) + 0.04) / 0.18, 0.0, 1.0);
     let moon_wrap = clamp(dot(norm_world, rotate_by(moon_dir, -in.flat_rot)) * 0.5 + 0.5, 0.0, 1.0);
-    let moon_light = vec3<f32>(0.62, 0.74, 0.92) * (moon_wrap * 0.20 + 0.04) * camera.moon.w * moon_up * moon_slider;
+    // Liseré d'argent : un nuage devant la Lune s'éclaire à contre-jour
+    let moon_behind = pow(max(dot(ray_dir, moon_dir), 0.0), 10.0) * 0.45;
+    let moon_light = vec3<f32>(0.62, 0.74, 0.92) * (moon_wrap * 0.20 + 0.04 + moon_behind) * camera.moon.w * moon_up * moon_slider;
     let night_ambient = vec3<f32>(0.020, 0.028, 0.055) * night_amb_slider * (0.7 + 0.3 * top);
 
     // Le jour s'éteint de lui-même avec l'atmosphère : la nuit s'y ajoute quand il disparaît
-    var col = (night_ambient + moon_light) * (1.0 - daylight) + day_col;
+    // Les aurores éclairent un peu le dessous des nuages, côté pôle
+    let aurora_light = aurora_ambient(norm_world, up_planet) * night_amb_slider * 1.5;
+    var col = (night_ambient + moon_light + aurora_light) * (1.0 - daylight) + day_col;
 
     // Nuage de pluie ou d'orage : gris sombre, éclairé de l'intérieur par l'éclair
     let dark = in.weather.y;
@@ -522,6 +526,8 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let dist = length(eye - hit_world_pos);
     let screen_dir = rotate_by(ray_dir, in.flat_rot);
     col = apply_aerial_perspective(col, aerial_perspective_screen(camera.camera_pos, screen_dir, clip_pos.xy / clip_pos.w, dist, normalize(camera.light_dir), 10));
+    // Avant l'orage, jaune-vert plombé ; dans le brouillard, le sable ou le blizzard, cachés
+    col = weather_veil(col * pre_storm_tint(), dist);
 
     // 7. Les hautes lumières sont compressées par le tonemapper de la passe de composition
     let final_color = col;

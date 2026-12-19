@@ -10,7 +10,7 @@
 // - Textures des blocs : rapport à leur couleur moyenne, qui module la couleur du sommet
 // =========================================================================
 
-#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light}
+#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint, ground_uv, aurora_ambient}
 #import herocraft::atmosphere::{sun_light_at, sky_light, aerial_perspective_screen, apply_aerial_perspective, frozen_air}
 #import herocraft::shadow::sun_visibility
 
@@ -27,8 +27,9 @@ const EMISSIVE_GLOW: f32 = 0.8;
 // Rang d'une face sans texture (NO_TEXTURE)
 const NO_TEXTURE: u32 = 0xFFFFu;
 // Genre de végétation de chaque couche (block_textures.rs, `foliage_classes`), 2 bits par couche :
-// 0 = autre, 1 = feuillus, 2 = conifères, 3 = herbe. Les saisons les colorent.
-@group(2) @binding(2) var<uniform> foliage: array<vec4<u32>, 64>;
+// 0 = autre, 1 = feuillus, 2 = conifères, 3 = herbe. Les saisons les colorent. Puis, à partir du
+// 256e mot, 1 bit par couche : texture d'une plante (herbes, fleurs, cultures), qui plie au vent.
+@group(2) @binding(2) var<uniform> foliage: array<vec4<u32>, 96>;
 const FOLIAGE_DECIDUOUS: u32 = 1u;
 const FOLIAGE_CONIFER: u32 = 2u;
 const FOLIAGE_GRASS: u32 = 3u;
@@ -40,6 +41,90 @@ fn foliage_class(layer: u32) -> u32 {
     let word = layer / 16u;
     let bits = foliage[word / 4u][word % 4u];
     return (bits >> ((layer % 16u) * 2u)) & 3u;
+}
+
+fn is_plant_layer(layer: u32) -> bool {
+    if (layer >= 4096u) {
+        return false;
+    }
+    let word = 256u + layer / 32u;
+    return ((foliage[word / 4u][word % 4u] >> (layer % 32u)) & 1u) == 1u;
+}
+
+// Le vent fait plier les plantes (le haut seulement) et frémir les feuillages, d'autant plus qu'il
+// forcit : un balancement lent, et des rafales qui passent d'un bloc à l'autre
+fn wind_sway(position: vec3<f32>, layer: u32, v: f32) -> vec3<f32> {
+    let wind = camera.weather_misc.y;
+    if (layer >= 4096u || wind <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let kind = foliage_class(layer);
+    let plant = is_plant_layer(layer);
+    if (!plant && kind != FOLIAGE_DECIDUOUS && kind != FOLIAGE_CONIFER) {
+        return vec3<f32>(0.0);
+    }
+    let block = camera.scales.y;
+    let up = normalize(position);
+    var across = cross(up, vec3<f32>(0.31, 0.12, 0.94));
+    across = across / max(length(across), 1e-4);
+    let along = cross(across, up);
+    let p = position / block;
+    let t = camera.weather_misc.z;
+    let speed = 1.3 + 2.6 * wind;
+    let gust = 0.6 + 0.4 * sin(t * 0.7 + dot(p, vec3<f32>(0.11, 0.07, 0.09)));
+    let wave = sin(t * speed + dot(p, vec3<f32>(0.9, 0.6, 0.75)));
+    let flutter = sin(t * speed * 2.3 + dot(p, vec3<f32>(2.1, 1.7, 2.6)));
+    var amount = 0.0;
+    if (plant) {
+        // Pied fixe, tête qui plie
+        amount = (0.03 + 0.16 * wind) * (1.0 - v);
+    } else {
+        amount = 0.012 + 0.05 * wind;
+    }
+    return (across * (wave * gust + 0.35 * flutter) + along * 0.4 * flutter) * amount * block;
+}
+
+// Ronds de pluie dans une flaque : chaque goutte laisse un train de trois ou quatre anneaux fins et
+// serrés qui s'élargissent ensemble et s'effacent, et les ronds voisins se chevauchent. Les impacts
+// tombent sur des cases d'un demi-bloc, chacune à son rythme, et l'on cherche dans les cases
+// voisines pour que les anneaux débordent librement. Rend la pente de la surface (à ajouter à la
+// normale) et la clarté des crêtes. `uv` en blocs, sur le plan du sol.
+fn rain_ripples(uv: vec2<f32>, t: f32, rain: f32) -> vec3<f32> {
+    var slope = vec2<f32>(0.0);
+    var crest = 0.0;
+    // Pixelisé, sur une grille deux fois plus fine que les textures (32 points par bloc), anneaux
+    // nets d'un point
+    let q = (floor(uv * 32.0) + vec2<f32>(0.5)) / 16.0;
+    let base = floor(q);
+    for (var j = -1; j <= 1; j = j + 1) {
+        for (var i = -1; i <= 1; i = i + 1) {
+            let cell = base + vec2<f32>(f32(i), f32(j));
+            let h = vein_hash(vec3<f32>(cell, 3.0));
+            // Toutes les cases ne reçoivent pas de goutte : d'autant plus qu'il pleut fort
+            if (h > 0.25 + 0.75 * rain) {
+                continue;
+            }
+            let period = 0.7 + 0.8 * h;
+            let beat = t / period + h * 7.13;
+            let phase = fract(beat);
+            let n = floor(beat);
+            let center = cell + vec2<f32>(fract(h * 13.7 + n * 0.318), fract(h * 29.3 + n * 0.571));
+            let d_vec = q - center;
+            let d = length(d_vec);
+            let radius = 0.15 + phase * 1.1;
+            let behind = radius - d;
+            // Le train d'anneaux : un front net, puis quelques anneaux de plus en plus faibles
+            let env = step(-0.03, behind) * (1.0 - smoothstep(0.3, 0.6, behind));
+            let fade = floor((1.0 - phase) * (1.0 - phase) * 3.0 + 0.5) / 3.0 * env;
+            let x = behind * 20.0;
+            let wave = step(0.75, cos(x)) * fade;
+            slope += d_vec / max(d, 1e-3) * sin(x) * fade;
+            crest += max(wave, 0.0);
+            // La goutte qui vient de tomber : un point clair au centre, le temps d'un éclair
+            crest += step(d, 0.07) * step(phase, 0.12) * 1.5;
+        }
+    }
+    return vec3<f32>(slope, min(crest, 1.5));
 }
 
 // Couleurs des saisons : rougeur d'automne et dépouillement d'hiver des feuillus, herbe qui jaunit
@@ -118,7 +203,9 @@ struct VertexOutput {
 fn vs_main(in: VertexInput) -> VertexOutput {
     var out: VertexOutput;
     // Éclairage et ombres dans la vraie géométrie, dessin sur la planète aplatie
-    let flat = flatten_point(in.position);
+    let layer = in.texture & 0xFFFFu;
+    let sway = wind_sway(in.position, layer, f32(in.texture >> 24u) / 16.0);
+    let flat = flatten_point(in.position + sway);
     out.world_pos = in.position;
     out.eye_rel = in.position - camera.camera_pos;
     out.normal = in.normal_alpha.xyz;
@@ -237,8 +324,27 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let blocks_away = length(in.to_eye) / camera.scales.y;
     let local_weather = 1.0 - smoothstep(600.0, 1400.0, blocks_away);
     let facing_up = smoothstep(0.7, 0.9, dot(n_facet, n_sphere));
+    // Sol mouillé : des flaques par endroits, plus sombres et plus brillantes
+    let wet = select(camera.weather.y * facing_up * local_weather * (1.0 - camera.weather.z), 0.0, is_water || is_snow);
+    // Les flaques se forment dans les creux à mesure que le sol se mouille, et grandissent
+    let block_pos = in.world_pos / camera.scales.y;
+    let hollow = vein_noise(block_pos * 0.3);
+    let fill = camera.weather.y;
+    let puddle = smoothstep(0.70 - 0.20 * fill, 0.76 - 0.18 * fill, hollow) * smoothstep(0.15, 0.5, fill);
+    // Avant les flaques, les premières gouttes tachent le sol, un peu plus sombres
+    let ground = ground_uv(in.eye_rel);
+    let drop_cell = floor(ground * 9.0);
+    let drop_h = vein_hash(vec3<f32>(drop_cell, 5.0));
+    // Taches éparses, chacune à sa place et de sa taille, qui se fondent dans le sol tout mouillé
+    let drop_c = vec2<f32>(vein_hash(vec3<f32>(drop_cell, 6.0)), vein_hash(vec3<f32>(drop_cell, 7.0)));
+    let drop_f = fract(ground * 9.0) - (vec2<f32>(0.5) + (drop_c - vec2<f32>(0.5)) * 0.5);
+    let drop_r = 0.12 + 0.16 * drop_c.x;
+    let drop_here = select(0.0, 1.0, drop_h < 0.35 * min(fill * 3.0, 1.0)) * (1.0 - smoothstep(0.5, 0.9, fill));
+    let drop_spot = drop_here * (1.0 - smoothstep(drop_r * 0.7, drop_r, length(drop_f))) * (1.0 - puddle);
     if (!is_water) {
-        base_color *= 1.0 - 0.28 * camera.weather.y * facing_up * local_weather;
+        base_color *= 1.0 - (0.22 + 0.2 * drop_spot) * wet;
+        // Dans la flaque, une pellicule d'eau sombre où le ciel se reflète (plus bas)
+        base_color = mix(base_color, base_color * 0.3, puddle * wet);
         base_color = mix(base_color, vec3<f32>(0.90, 0.93, 0.98), camera.weather.z * facing_up * local_weather);
     }
 
@@ -295,7 +401,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
 
     let starlight_ambient = vec3<f32>(0.32, 0.42, 0.70) * (0.038 * night_amb_slider); // Nuit noire sans lune
     let moonlight_ambient = vec3<f32>(0.48, 0.62, 0.94) * (0.075 * moon_intensity); // Surcroît clair de lune
-    let night_ambient_total = starlight_ambient + moonlight_ambient;
+    // Une aurore forte éclaire un peu le sol de vert
+    let aurora_light = aurora_ambient(n, n_sphere) * night_amb_slider;
+    let night_ambient_total = starlight_ambient + moonlight_ambient + aurora_light;
 
     let ndotl = dot(n, l);
     let direct = max(ndotl, 0.0);
@@ -315,7 +423,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Les faces d'un bloc qui éclaire (1 tout rond, les autres s'arrêtent à 0,96) brillent en plus
     let torch_light = TORCH_COLOR * (in.block_light * in.block_light * TORCH_INTENSITY);
     let emissive = TORCH_COLOR * select(0.0, EMISSIVE_GLOW, in.block_light > 0.98);
-    let total_light = night_ambient_total * night_factor + sun_ambient + sun_color * direct_level + moon_direct_color + flash_light + torch_light + spell_light(in.world_pos, n);
+    // Avant l'orage, la lumière du jour tourne au jaune-vert
+    let storm_tint = pre_storm_tint();
+    let total_light = (night_ambient_total * night_factor + sun_ambient + sun_color * direct_level) * storm_tint + moon_direct_color + flash_light + torch_light + spell_light(in.world_pos, n);
 
     // 5. Reflets spéculaires d'eau et de glace
     var specular_light = vec3<f32>(0.0);
@@ -337,7 +447,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let moon_spec = pow(ndoth_moon, spec_power) * 1.8 * clamp(ndotm * 2.0, 0.0, 1.0) * moon_intensity;
         let moon_spec_color = vec3<f32>(0.75, 0.88, 1.0);
         let night_water_glint = vec3<f32>(0.25, 0.35, 0.60) * (0.04 * night_amb_slider + 0.10 * moon_intensity);
-        let night_water_spec = (moon_spec_color * moon_spec + night_water_glint * fresnel) * night_factor;
+        let night_water_spec = (moon_spec_color * moon_spec + (night_water_glint + aurora_light * 3.0) * fresnel) * night_factor;
 
         let water_spec = sun_color * sun_spec * clamp(ndotl * 2.0, 0.0, 1.0) + sky_reflection * fresnel + night_water_spec;
         specular_light += water_spec;
@@ -346,6 +456,39 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let snow_glint = pow(ndoth, 24.0) * 0.40 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis;
         let snow_moon_glint = pow(max(dot(n, normalize(moon_dir + view_dir)), 0.0), 20.0) * 0.15 * moon_intensity;
         specular_light += sun_color * snow_glint + vec3<f32>(0.92, 0.95, 1.0) * snow_moon_glint;
+    }
+
+    // Sol mouillé : il renvoie le ciel (Fresnel, surtout aux angles rasants) et un éclat du soleil,
+    // fort dans les flaques
+    if (wet > 0.001) {
+        let shine = wet * (0.4 + 0.15 * drop_spot + 0.45 * puddle);
+        // Ronds des gouttes dans les flaques, tant qu'il pleut, près du joueur
+        var n_wet = n_facet;
+        var crest = 0.0;
+        let rain_now = camera.weather_misc.w;
+        if (puddle > 0.01 && rain_now > 0.02 && blocks_away < 60.0) {
+            let up = normalize(camera.camera_pos);
+            var ta = cross(up, vec3<f32>(0.0, 1.0, 0.0));
+            ta = select(normalize(ta), vec3<f32>(1.0, 0.0, 0.0), length(ta) < 1e-3);
+            let tb = cross(up, ta);
+            let r = rain_ripples(ground, camera.weather_misc.z, rain_now);
+            let near = (1.0 - smoothstep(30.0, 60.0, blocks_away)) * puddle;
+            n_wet = normalize(n_facet + (ta * r.x + tb * r.y) * 0.6 * near);
+            crest = r.z * near;
+        }
+        let ndoth_w = max(dot(n_wet, h), 0.0);
+        let ndotv_w = clamp(dot(n_wet, view_dir), 0.0, 1.0);
+        // Les flaques sont des miroirs : elles renvoient le ciel même vues d'en haut
+        let wet_fresnel = pow(1.0 - ndotv_w, 4.0) * 0.7 + mix(0.06, 0.5, puddle) + 1.2 * crest;
+        // Le ciel reflété : sa luminance, à peu près l'éclairement qu'il donne divisé par pi
+        let wet_sky = sky_light(in.world_pos, n_sphere, l) * storm_tint * 0.32;
+        // Sous un ciel couvert, plus de soleil à refléter
+        let wet_sun = pow(ndoth_w, mix(40.0, 160.0, puddle)) * 2.4 * clamp(ndotl * 2.0, 0.0, 1.0) * sun_vis * (1.0 - clamp(camera.weather.x * 2.0, 0.0, 1.0));
+        let wet_flash = vec3<f32>(1.3, 1.4, 1.7) * camera.weather.w * wet_fresnel * 0.8;
+        // La Lune se reflète dans les flaques
+        let wet_moon = pow(max(dot(n_wet, normalize(moon_dir + view_dir)), 0.0), mix(40.0, 200.0, puddle)) * 1.5 * moon_intensity * clamp(ndotm * 2.0, 0.0, 1.0);
+        specular_light += vec3<f32>(0.75, 0.88, 1.0) * wet_moon * shine;
+        specular_light += (wet_sky * wet_fresnel + sun_color * wet_sun + wet_flash) * shine;
     }
 
     // Couleur éclairée de base avec Ambient Occlusion (AO) per-vertex interpolé
@@ -374,6 +517,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let moonlit_fog = vec3<f32>(0.035, 0.050, 0.085) + vec3<f32>(0.05, 0.07, 0.11) * moon_scatter;
     let night_fog = mix(base_night_fog, moonlit_fog, clamp(moon_intensity, 0.0, 1.0));
     lit_rgb += night_fog * haze * night_factor;
+
+    // Brouillard, sable, blizzard : la vue se ferme à quelques dizaines de blocs
+    lit_rgb = weather_veil(lit_rgb, dist);
 
     return vec4<f32>(quantization_dither(lit_rgb, in.clip_position.xy), 1.0);
 }

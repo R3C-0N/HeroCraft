@@ -18,6 +18,8 @@ const ULTIMATE_GIANT_SCALE: f32 = 3.8;
 const SHOCKWAVE_SECS: f32 = 0.45;
 /// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
 const ULTIMATE_TINT: [f32; 3] = [0.32, 0.06, 0.9];
+/// Un éclair plus proche que ça du joueur (en blocs) met le feu là où il tombe, en solo
+const BOLT_FIRE_BLOCKS: f32 = 200.0;
 
 /// Ce que le réticule vise à cette image
 #[derive(Default)]
@@ -597,7 +599,22 @@ impl App {
     /// Météo au joueur (lumière voilée, nuages, pluie ou neige autour de lui), puis ciel, ombres
     /// et atmosphère d'après la caméra
     fn update_weather_and_sky(&mut self, dt: f32) {
-        let Self { camera, ui_state, client_weather, audio, state, column_tops, generator, net, void_creator, .. } = self;
+        let Self {
+            camera,
+            ui_state,
+            client_weather,
+            audio,
+            state,
+            column_tops,
+            generator,
+            net,
+            void_creator,
+            solo_fires,
+            lod_manager,
+            fireflies,
+            glare_in,
+            ..
+        } = self;
         let ground = camera.distance <= camera.base_radius;
         let time_locked_8h = void_creator.as_ref().and_then(|vc| vc.frozen_sun_time);
         if let Some(t_8h) = time_locked_8h {
@@ -607,25 +624,66 @@ impl App {
             herocraft_common::prof_scope!("meteo");
             let weather_dt = if ui_state.is_settings_open || void_creator.is_some() { 0.0 } else { dt };
             client_weather.update(weather_dt, state.simulated_time as f64, camera.player_pos, camera.base_radius, ground);
+            // Ciel de nuit : éblouissement par les lumières alentour (relu deux fois par seconde),
+            // et les lucioles
+            glare_in.0 -= dt;
+            if glare_in.0 <= 0.0 {
+                glare_in.0 = 0.5;
+                glare_in.1 = camera.collider.as_ref().filter(|_| ground).map_or(0.0, |c| c.sky_glare(generator, camera.eye_position(), 12));
+            }
+            client_weather.set_glare(glare_in.1, dt);
+            let sun_height = herocraft_world::sky::compute_sun_dir(state.simulated_time).dot(camera.player_pos.normalize_or_zero());
+            let density = match (ground, client_weather.sample.as_ref()) {
+                (true, Some(sample)) => crate::fireflies::firefly_density(sample, sun_height),
+                _ => 0.0,
+            };
+            fireflies.update(weather_dt, density, camera.collider.as_ref(), generator, camera.player_pos, camera.base_radius);
             for loudness in client_weather.take_thunder() {
                 audio.thunder(loudness, &ui_state.audio_settings);
+            }
+            // Éclair : il tombe sur le plus haut bloc de sa colonne ; tout près, en solo, il y met
+            // le feu (en ligne, le serveur a sa propre foudre)
+            if let Some(bolt) = client_weather.bolt.as_mut().filter(|b| b.ground_radius.is_none()) {
+                let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                let at = geometry.block_at_point(bolt.dir.as_dvec3() * geometry.base_radius);
+                let edits = lod_manager.terrain_edits();
+                let top = at.map(|at| {
+                    if net.is_none() && bolt.distance_blocks < BOLT_FIRE_BLOCKS {
+                        solo_fires.lightning_strike(generator, edits, at.face, at.x, at.z).map_or(at.y, |hit| hit.y + 1)
+                    } else {
+                        herocraft_world::TerrainQuery::new(generator, edits).support_top(
+                            at.face,
+                            at.x,
+                            at.z,
+                            herocraft_world::WORLD_HEIGHT - 1,
+                        )
+                    }
+                });
+                let top =
+                    top.unwrap_or_else(|| ((camera.player_pos.length() as f64 - geometry.base_radius) / geometry.block_height) as i32);
+                bolt.ground_radius = Some((geometry.base_radius + top as f64 * geometry.block_height) as f32);
             }
             state.update_cloud_weather(&client_weather.model);
             let visual = *client_weather.visual();
             let raining = ground && visual.precipitation > 0.01;
-            if let Some(collider) = camera.collider.as_ref().filter(|_| raining)
+            // Pluie, neige, sable qui vole, ou neige au sol : il faut le dessus des colonnes
+            let precipitating = ground && (raining || visual.dust > 0.01 || visual.snow_cover > 0.01);
+            if let Some(collider) = camera.collider.as_ref().filter(|_| precipitating)
                 && let Some(columns) = column_tops.update(dt, collider, generator, camera.player_pos, camera.base_radius)
             {
                 state.set_precipitation_columns(&columns);
             }
             let block = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
-            state.update_precipitation(raining.then_some(precipitation::PrecipFrame {
+            state.update_precipitation(precipitating.then_some(precipitation::PrecipFrame {
                 feet: camera.player_pos,
                 block,
-                intensity: visual.precipitation,
+                intensity: if raining { visual.precipitation } else { 0.0 },
                 snow: visual.snow,
                 wind: visual.wind,
                 time: client_weather.clock,
+                dust: visual.dust,
+                blizzard: visual.blizzard,
+                snow_cover: visual.snow_cover,
             }));
         }
         let visual = *client_weather.visual();

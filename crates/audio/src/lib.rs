@@ -113,6 +113,9 @@ pub struct AmbienceInput {
     pub rain: f32,
     /// Vent de la météo, de 0 (calme) à 1 (tempête)
     pub wind: f32,
+    /// Mauvais temps qui fait taire les bêtes (orage, ou qui approche, blizzard, tempête de sable),
+    /// de 0 à 1
+    pub hush: f32,
 }
 
 /// Sons synthétisés, par matière pour ceux des pas et des blocs
@@ -400,8 +403,9 @@ impl Audio {
             output.rain.set_volume(self.rain_level * gain * 0.55);
         }
 
-        // Ni oiseaux ni grillons sous l'averse
-        let near_ground = input.ground_view && !input.paused && !input.covered && input.height_blocks < 12.0 && input.rain < 0.3;
+        // Ni oiseaux ni grillons sous l'averse, ni quand l'orage gronde ou que la tempête souffle
+        let near_ground =
+            input.ground_view && !input.paused && !input.covered && input.height_blocks < 12.0 && input.rain < 0.3 && input.hush < 0.25;
         if !near_ground {
             return;
         }
@@ -482,8 +486,16 @@ mod tests {
         let muted = AudioSettings { muted: true, ..AudioSettings::default() };
         audio.block_broken(Material::Stone, 0.0, &muted);
         audio.preview(&muted);
-        let input =
-            AmbienceInput { ground_view: true, paused: false, height_blocks: 0.0, covered: false, is_day: true, rain: 0.0, wind: 0.0 };
+        let input = AmbienceInput {
+            ground_view: true,
+            paused: false,
+            height_blocks: 0.0,
+            covered: false,
+            is_day: true,
+            rain: 0.0,
+            wind: 0.0,
+            hush: 0.0,
+        };
         audio.update_ambience(0.016, input, &muted);
     }
 
@@ -517,8 +529,16 @@ mod tests {
         audio.play(|b| &b.crickets, 0.5, 0.0);
         pause(1.5);
         println!("Vent");
-        let input =
-            AmbienceInput { ground_view: true, paused: false, height_blocks: 40.0, covered: false, is_day: true, rain: 0.0, wind: 0.0 };
+        let input = AmbienceInput {
+            ground_view: true,
+            paused: false,
+            height_blocks: 40.0,
+            covered: false,
+            is_day: true,
+            rain: 0.0,
+            wind: 0.0,
+            hush: 0.0,
+        };
         for _ in 0..300 {
             audio.update_ambience(0.016, AmbienceInput { is_day: false, ..input }, &settings);
             pause(0.016);

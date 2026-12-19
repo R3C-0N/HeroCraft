@@ -301,6 +301,7 @@ impl CreatureWorld {
             dead_for: None,
             sleeping: false,
             detour_side,
+            seeking_shelter: 0.0,
             swimming: false,
             sink: 0.0,
             hunting: false,

@@ -30,6 +30,8 @@ use log::{info, warn};
 
 /// Ticks de simulation par seconde
 pub const TICK_RATE: u32 = 60;
+/// Temps moyen entre deux coups de foudre près d'un joueur, sous un orage à pleine force, en secondes
+const LIGHTNING_STRIKE_SECONDS: f32 = 40.0;
 /// Les positions des joueurs sont diffusées tous les N ticks (30 fois par seconde)
 const STATE_BROADCAST_TICKS: u64 = 2;
 /// Ticks entre deux envois des feux en cours
@@ -385,6 +387,11 @@ impl Server {
         }
     }
 
+    /// Tirage de 0 à 1
+    fn unit_random(&mut self) -> f32 {
+        (self.loot_rng.next_u64() >> 40) as f32 / (1u64 << 24) as f32
+    }
+
     pub fn tick(&mut self, dt: f32) {
         self.tick_counter += 1;
         let lines: Vec<String> = self.console.as_ref().map(|c| c.try_iter().collect()).unwrap_or_default();
@@ -469,6 +476,24 @@ impl Server {
                 presences.iter().zip(&ids).min_by(|a, b| a.0.feet.distance_squared(feet).total_cmp(&b.0.feet.distance_squared(feet)));
             if let Some(player) = nearest.and_then(|(_, id)| self.players.get(id)) {
                 player.connection.send(&ServerPacket::Laid { position: feet, item: item.0 });
+            }
+        }
+
+        // Foudre : sous l'orage, elle tombe de temps en temps près des joueurs et met le feu à ce
+        // qu'elle frappe (un arbre, de l'herbe sèche)
+        let geometry = BlockGeometry::new(self.generator.base_radius());
+        for presence in &presences {
+            let storm = self.weather.sample(presence.feet.as_dvec3(), 0.0, self.clock.time).storm;
+            if storm < 0.3 || self.unit_random() >= dt * storm / LIGHTNING_STRIKE_SECONDS {
+                continue;
+            }
+            let up = presence.feet.normalize_or_zero();
+            let (east, north) = herocraft_common::tangent_frame(up);
+            let angle = self.unit_random() * std::f32::consts::TAU;
+            let blocks = 30.0 + 170.0 * self.unit_random();
+            let offset = (east * angle.cos() + north * angle.sin()) * (blocks * geometry.block_height as f32);
+            if let Some(at) = geometry.block_at_point((presence.feet + offset).as_dvec3()) {
+                self.fires.lightning_strike(&self.generator, &self.edits, at.face, at.x, at.z);
             }
         }
 

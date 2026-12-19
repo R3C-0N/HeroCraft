@@ -54,6 +54,16 @@ pub(crate) struct CameraUniform {
     pub frozen_center: [f32; 4],
     /// Lumière des sorts : 4 fois la position et la portée, puis la couleur (`Effects::lights`)
     pub spell_lights: [[f32; 4]; 8],
+    /// Météo, suite (`WeatherVisual::weather_ext_uniform`) : x = brouillard, y = sable,
+    /// z = blizzard, w = orage qui approche
+    pub weather_ext: [f32; 4],
+    /// x = arc-en-ciel, y = vent (feuillages), z = temps réel en secondes (modulo une heure), w = pluie qui tombe (ronds dans les flaques)
+    pub weather_misc: [f32; 4],
+    /// Ciel de nuit (`WeatherVisual::night_sky`) : rotation des étoiles, moment de l'année,
+    /// pluie d'étoiles filantes, numéro de la nuit
+    pub night_sky: [f32; 4],
+    /// x = activité des aurores, y = éblouissement par les lumières alentour
+    pub night_extra: [f32; 4],
 }
 
 /// Part de vue orbitale (0 au sol, 1 en orbite haute), la même pour tout l'écran : l'eau y lisse
@@ -595,6 +605,10 @@ impl State {
             frozen: [0.0; 4],
             frozen_center: [0.0; 4],
             spell_lights: [[0.0; 4]; 8],
+            weather_ext: [0.0; 4],
+            weather_misc: [0.0; 4],
+            night_sky: [0.0; 4],
+            night_extra: [0.0; 4],
         };
 
         let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -968,6 +982,19 @@ impl State {
 
         let k = planet_flattening(eye.length(), camera.base_radius, flatten_strength);
         let block = camera.base_radius * std::f32::consts::FRAC_PI_4 * (2.0 / herocraft_world::FACE_BLOCKS as f32);
+        // Repère du sol autour du joueur, pour les détails fins (ronds de pluie, gouttes) : la
+        // position absolue n'a pas assez de chiffres en f32 pour un dixième de bloc. Le shader part
+        // de la position relative à la caméra, plus celle de la caméra dans ce repère, ramenée sur
+        // une période de 1 024 blocs.
+        let ground_origin = {
+            let e = eye.as_dvec3();
+            let up = e.normalize_or_zero();
+            let ta = up.cross(glam::DVec3::Y);
+            let ta = if ta.length() < 1e-3 { glam::DVec3::X } else { ta.normalize() };
+            let tb = up.cross(ta);
+            let b = block as f64;
+            [(e.dot(ta) / b).rem_euclid(1024.0) as f32, (e.dot(tb) / b).rem_euclid(1024.0) as f32]
+        };
         let sea_radius = camera.base_radius + herocraft_world::SEA_LEVEL_BLOCKS as f32 * block;
         // Rien n'est déplacé à portée de visée, comptée depuis la tête du joueur (la caméra est
         // derrière elle en troisième personne)
@@ -992,12 +1019,16 @@ impl State {
                 self.scene_target.dither_amplitude(),
                 orbit_factor(eye.length(), camera.base_radius, ground_factor),
             ],
-            scales: [herocraft_world::block_scale(camera.base_radius as f64) as f32, block, 0.0, 0.0],
+            scales: [herocraft_world::block_scale(camera.base_radius as f64) as f32, block, ground_origin[0], ground_origin[1]],
             weather: weather.weather_uniform(),
             season: weather.season,
             frozen: [self.frozen, self.frozen_clock, 0.0, 0.0],
             frozen_center: [camera.player_pos.x, camera.player_pos.y, camera.player_pos.z, 0.0],
             spell_lights: self.spell_lights,
+            weather_ext: weather.weather_ext_uniform(),
+            weather_misc: [weather.rainbow, weather.wind, weather.clock % 3600.0, weather.precipitation * (1.0 - weather.snow)],
+            night_sky: weather.night_sky,
+            night_extra: weather.night_extra,
         };
         self.terrain_cull = Some(crate::terrain_cull::TerrainCull::new(view_proj, eye, sea_radius, uniform.flatten, block));
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
@@ -1773,7 +1804,7 @@ mod tests {
 
     #[test]
     fn test_camera_uniform_size_and_alignment() {
-        assert_eq!(std::mem::size_of::<CameraUniform>(), 464);
+        assert_eq!(std::mem::size_of::<CameraUniform>(), 528);
         assert_eq!(std::mem::align_of::<CameraUniform>(), 16);
     }
 
