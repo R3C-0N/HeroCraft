@@ -193,6 +193,9 @@ pub(crate) struct OrbitCamera {
     pub cinematic: Option<CinematicView>,
     /// Point imposé autour duquel le relief se détaille (banc d'essai : l'œil de sa caméra fixe)
     pub lod_focus: Option<Vec3>,
+    /// Coupes voulues de la vue (téléportation, regard tourné d'un coup par une compétence, retour
+    /// au sol depuis l'orbite), comptées pour que les détecteurs ne les prennent pas pour un bug
+    pub view_cuts: u32,
 }
 
 /// Caméra imposée par une cinématique, dans le repère du monde
@@ -274,6 +277,7 @@ impl Default for OrbitCamera {
             death_fall: 0.0,
             cinematic: None,
             lod_focus: None,
+            view_cuts: 0,
         }
     }
 }
@@ -306,6 +310,7 @@ impl OrbitCamera {
     /// Place le joueur directement sur la terre ferme au-dessus de la mer
     pub(crate) fn spawn_on_ground(&mut self, generator: &PlanetWorldGenerator) {
         herocraft_common::prof_scope!("camera::spawn_on_ground");
+        self.view_cuts += 1;
         let candidates = [
             Vec3::new(1.0, 0.2, 0.2).normalize(),
             Vec3::new(-1.0, 0.3, 0.1).normalize(),
@@ -645,11 +650,32 @@ impl OrbitCamera {
             && self.view_mode() != CameraViewMode::SatelliteOrbit
     }
 
+    /// Rien ne devrait faire bouger la vue : aucune touche de déplacement, posé au sol, ni élan ni
+    /// compétence qui porte, aucune secousse, zoom arrivé, accroupissement fini, ni mort ni vol.
+    /// Les détecteurs signalent une vue qui bouge quand même.
+    pub(crate) fn at_rest(&self) -> bool {
+        let settled_crouch = self.crouch_blend == 0.0 || self.crouch_blend == 1.0;
+        !(self.move_forward || self.move_backward || self.move_left || self.move_right || self.jump_requested)
+            && !self.ascend_held
+            && self.is_grounded
+            && !self.is_flying
+            && self.impulse.is_none()
+            && self.carried.is_none()
+            && self.hurt_shake <= 0.0
+            && self.impact_shake < 1e-3
+            && self.fov_punch < 1e-3
+            && !self.is_dead
+            && settled_crouch
+            && (self.distance - self.target_distance).abs() < 1e-4
+            && self.cinematic.is_none()
+    }
+
     /// Synchronise la position au sol du joueur avec la vue orbitale satellite
     pub(crate) fn sync_ground_to_orbit(&mut self, generator: &PlanetWorldGenerator) {
         let dir = self.orbit_direction();
         let ground_radius = self.ground_radius_at(dir, generator);
 
+        self.view_cuts += 1;
         self.player_pos = dir * ground_radius;
         self.vertical_velocity = 0.0;
         self.is_grounded = true;
@@ -673,6 +699,7 @@ impl OrbitCamera {
     pub(crate) fn teleport(&mut self, feet: Vec3, generator: &PlanetWorldGenerator) {
         let ground = self.ground_radius_at(feet.normalize_or_zero(), generator);
         let block = self.block_height();
+        self.view_cuts += 1;
         self.player_pos = feet;
         self.vertical_velocity = 0.0;
         self.jump_requested = false;

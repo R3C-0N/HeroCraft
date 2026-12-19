@@ -6,13 +6,15 @@
 //! - `frame` : l'image, étape par étape (horloge, caméra, météo, visée, réseau, interface, rendu) ;
 //! - `scene` : les créatures, les héros, les effets des compétences et le tutoriel de la vision ;
 //! - `actions` : les actions des boutons de l'interface et des raccourcis (`UiAction`) ;
-//! - `bench` : le banc d'essai des compétences (`skill_bench`) branché sur la partie.
+//! - `bench` : le banc d'essai des compétences (`skill_bench`) branché sur la partie ;
+//! - `diagnose` : l'enregistreur, le lecteur, les rafales et les détecteurs (`diagnostic`).
 //!
 //! Les fonctions d'aide de `main.rs` (sauvegardes, changements de planète ou d'époque, combats,
 //! commandes du chat) restent à la racine de la crate, partagées par ces modules.
 
 mod actions;
 mod bench;
+mod diagnose;
 mod frame;
 mod scene;
 mod window_input;
@@ -65,6 +67,8 @@ pub(crate) struct App {
     fire_visual: crate::fire_render::FireVisual,
     /// Essais en jeu (`/debug`)
     debug: crate::debug_run::DebugRun,
+    /// Enregistreur des entrées, lecteur, rafales et détecteurs (F10, F8, `/replay`, `/detect`)
+    diag: crate::diagnostic::Diagnostics,
     /// Graine demandée par `/planet <graine>` pour la prochaine planète
     next_planet_seed: Option<u64>,
     /// Planète où vivent `solo_creatures` et `solo_fields`
@@ -181,7 +185,10 @@ impl App {
         let bench_requested = benchmark::requested();
         let skill_bench_requested = skill_bench::requested();
         let command_file = std::env::var_os("HEROCRAFT_COMMANDES").map(std::path::PathBuf::from);
-        let direct_start = bench_requested
+        // Séquence ou parcours à rejouer dès le lancement (`--replay`, `--parcours`)
+        let diag_launch = crate::diagnostic::replay::LaunchRequest::from_args(&std::env::args().collect::<Vec<_>>());
+        let direct_start = diag_launch.is_some()
+            || bench_requested
             || skill_bench_requested.is_some()
             || launch.server.is_some()
             || launch.seed.is_some()
@@ -189,6 +196,7 @@ impl App {
         let saved_worlds = (!direct_start).then(saves::list_solo_worlds).unwrap_or_default();
         let current_seed = launch
             .seed
+            .or_else(|| diag_launch.as_ref().and_then(|l| l.seed()))
             .or((bench_requested || skill_bench_requested.is_some()).then_some(benchmark::DEFAULT_SEED))
             .or_else(|| saved_worlds.first().map(|w| w.seed))
             .unwrap_or(benchmark::DEFAULT_SEED);
@@ -344,6 +352,7 @@ impl App {
             solo_fires: if direct_start { solo_fires_of(current_seed) } else { herocraft_world::Fires::new() },
             fire_visual: crate::fire_render::FireVisual::new(),
             debug: crate::debug_run::DebugRun::default(),
+            diag: crate::diagnostic::Diagnostics { launch: diag_launch, ..Default::default() },
             next_planet_seed: None,
             creatures_seed: current_seed,
             creature_animator: creatures::CreatureAnimator::default(),
@@ -415,6 +424,10 @@ impl App {
             herocraft_common::prof_scope!("boucle::evenement_fenetre" => guard);
             guard
         });
+        // Entrées enregistrées (F10), ou avalées pendant une lecture
+        if self.diag_window_event(event) {
+            return;
+        }
         // Transmettre les événements de fenêtre à egui
         self.ui_state.handle_event(event);
 
@@ -491,7 +504,9 @@ impl ApplicationHandler for Launcher {
 
     fn device_event(&mut self, _event_loop: &ActiveEventLoop, _device_id: DeviceId, event: DeviceEvent) {
         // Mouvement brut de la souris : oriente le regard quand le curseur est capturé
-        if let (Some(app), DeviceEvent::MouseMotion { delta }) = (self.app.as_mut(), event) {
+        if let (Some(app), DeviceEvent::MouseMotion { delta }) = (self.app.as_mut(), event)
+            && !app.diag_motion(delta)
+        {
             app.mouse_motion(delta);
         }
     }

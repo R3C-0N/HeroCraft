@@ -483,6 +483,7 @@ impl OrbitCamera {
     pub(crate) fn look_toward(&mut self, look: Vec3) {
         let (up, east, north) = self.local_frame();
         let Some(look) = look.try_normalize() else { return };
+        self.view_cuts += 1;
         let flat = look - up * look.dot(up);
         if flat.length_squared() > 1e-6 {
             self.player_yaw = flat.dot(east).atan2(flat.dot(north));

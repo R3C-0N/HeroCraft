@@ -294,6 +294,12 @@ impl App {
             let with_ui = self.modifiers.contains(ModifiersState::SHIFT);
             let path = crate::capture::path_for(&crate::capture::timestamp_name());
             self.state.capture_requests.push(crate::capture::CaptureRequest { path, with_ui });
+        } else if key_code == KeyCode::F10 && is_pressed && !repeat && !ui_state.chat.open {
+            // Les 10 dernières secondes de jeu écrites dans replays/, pour les revoir (/replay play)
+            self.diag.save_requested = true;
+        } else if key_code == KeyCode::F8 && is_pressed && !repeat && !ui_state.chat.open {
+            // Rafale de captures : planche et GIF au rythme réel
+            self.diag.burst_requested = true;
         } else if key_code == KeyCode::Escape && is_pressed && ui_state.chat.open {
             // Échap referme d'abord le chat
             ui_state.chat.close();
@@ -412,6 +418,8 @@ impl App {
                 let step = input::LOOK_RADIANS_PER_COUNT * controls.mouse_sensitivity;
                 let pitch_sign = if controls.invert_y { 1.0 } else { -1.0 };
                 self.camera.look(delta.0 as f32 * step, delta.1 as f32 * step * pitch_sign);
+                // Ce que la souris demande : les détecteurs n'attendent pas plus de rotation
+                self.diag.look_input += (delta.0.abs() + delta.1.abs()) as f32 * step;
             }
         }
     }

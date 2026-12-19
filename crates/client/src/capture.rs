@@ -33,6 +33,16 @@ pub(crate) struct SheetRequest {
     pub cell_width: u32,
 }
 
+/// Une animation GIF faite d'images déjà demandées, chacune montrée `delays[i]` centièmes de
+/// seconde, réduites à `width` pixels de large
+#[derive(Debug, Clone)]
+pub(crate) struct GifRequest {
+    pub frames: Vec<PathBuf>,
+    pub delays: Vec<u16>,
+    pub out: PathBuf,
+    pub width: u32,
+}
+
 /// Une copie en cours : le tampon où l'image est copiée, et où l'écrire ensuite
 pub(crate) struct PendingCapture {
     buffer: wgpu::Buffer,
@@ -43,9 +53,28 @@ pub(crate) struct PendingCapture {
     path: PathBuf,
 }
 
+/// Travaux envoyés au fil des captures et pas encore finis
+static PENDING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn send(job: Job) {
+    PENDING.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    if writer().lock().unwrap_or_else(|e| e.into_inner()).send(job).is_err() {
+        PENDING.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Attend que le fil des captures ait tout écrit (avant de quitter), au plus `timeout`
+pub(crate) fn wait_idle(timeout: std::time::Duration) {
+    let start = std::time::Instant::now();
+    while PENDING.load(std::sync::atomic::Ordering::SeqCst) > 0 && start.elapsed() < timeout {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
 enum Job {
     Frame { path: PathBuf, width: u32, height: u32, rgb: Vec<u8> },
     Sheet(SheetRequest),
+    Gif(GifRequest),
 }
 
 /// Le fil d'écriture, lancé à la première capture
@@ -60,6 +89,7 @@ fn writer() -> &'static Mutex<Sender<Job>> {
                     let result = match job {
                         Job::Frame { path, width, height, rgb } => write_png(&path, width, height, &rgb).map(|_| path),
                         Job::Sheet(sheet) => write_sheet(&sheet).map(|_| sheet.out),
+                        Job::Gif(gif) => write_gif(&gif).map(|_| gif.out),
                     };
                     match result {
                         Ok(path) => {
@@ -68,6 +98,7 @@ fn writer() -> &'static Mutex<Sender<Job>> {
                         }
                         Err(e) => log::warn!("Capture impossible : {e:#}"),
                     }
+                    PENDING.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                 }
             })
             .expect("fil des captures");
@@ -160,13 +191,43 @@ pub(crate) fn finish(device: &wgpu::Device, pending: Vec<PendingCapture>) {
         drop(data);
         p.buffer.unmap();
         let job = Job::Frame { path: p.path, width: p.width, height: p.height, rgb };
-        let _ = writer().lock().unwrap_or_else(|e| e.into_inner()).send(job);
+        send(job);
     }
 }
 
 /// Assemble une planche, une fois ses images écrites (le fil les traite dans l'ordre)
 pub(crate) fn sheet(request: SheetRequest) {
-    let _ = writer().lock().unwrap_or_else(|e| e.into_inner()).send(Job::Sheet(request));
+    send(Job::Sheet(request));
+}
+
+/// Assemble une animation GIF, une fois ses images écrites
+pub(crate) fn gif(request: GifRequest) {
+    send(Job::Gif(request));
+}
+
+fn write_gif(request: &GifRequest) -> anyhow::Result<()> {
+    anyhow::ensure!(!request.frames.is_empty(), "animation vide");
+    if let Some(dir) = request.out.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let mut encoder: Option<gif::Encoder<std::io::BufWriter<std::fs::File>>> = None;
+    for (i, path) in request.frames.iter().enumerate() {
+        let (w, h, rgb) = read_png(path)?;
+        let (cw, ch, small) = cell(w, h, &rgb, 1.0, request.width);
+        let encoder = match encoder.as_mut() {
+            Some(e) => e,
+            None => {
+                let file = std::io::BufWriter::new(std::fs::File::create(&request.out)?);
+                let mut e = gif::Encoder::new(file, cw as u16, ch as u16, &[])?;
+                e.set_repeat(gif::Repeat::Infinite)?;
+                encoder.insert(e)
+            }
+        };
+        let mut frame = gif::Frame::from_rgb_speed(cw as u16, ch as u16, &small, 10);
+        frame.delay = request.delays.get(i).copied().unwrap_or(4);
+        encoder.write_frame(&frame)?;
+    }
+    Ok(())
 }
 
 fn write_png(path: &Path, width: u32, height: u32, rgb: &[u8]) -> anyhow::Result<()> {
@@ -268,6 +329,26 @@ mod tests {
         let (w, _, out) = cell(4, 2, &rgb, 0.5, 8);
         assert_eq!(w, 2);
         assert_eq!(&out[..6], &[0, 0, 0, 255, 255, 255]);
+    }
+
+    #[test]
+    fn a_gif_keeps_every_frame_and_its_delay() {
+        let dir = std::env::temp_dir().join(format!("herocraft-gif-{}", std::process::id()));
+        let frames: Vec<PathBuf> = (0..3).map(|i| dir.join(format!("f{i}.png"))).collect();
+        for (i, f) in frames.iter().enumerate() {
+            write_png(f, 8, 4, &[(i * 100) as u8; 8 * 4 * 3]).unwrap();
+        }
+        let out = dir.join("anim.gif");
+        write_gif(&GifRequest { frames, delays: vec![3, 12, 3], out: out.clone(), width: 8 }).unwrap();
+        let mut options = gif::DecodeOptions::new();
+        options.set_color_output(gif::ColorOutput::RGBA);
+        let mut decoder = options.read_info(std::fs::File::open(&out).unwrap()).unwrap();
+        let mut delays = Vec::new();
+        while let Some(frame) = decoder.read_next_frame().unwrap() {
+            delays.push(frame.delay);
+        }
+        assert_eq!(delays, vec![3, 12, 3]);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
