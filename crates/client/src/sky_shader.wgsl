@@ -210,7 +210,7 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         }
         let center = normalize((cell + vec3<f32>(0.2) + h.yzx * 0.6) / scale);
         let mag = pow(h.y, 2.0);
-        let bright = select(0.10 + 0.22 * mag, 0.3 + 0.7 * mag, layer == 0);
+        let bright = select(0.06 + 0.13 * mag, 0.18 + 0.42 * mag, layer == 0);
         let cover = star_point(c, center, px, 0.5, 0.0);
         if (cover <= 0.0) {
             continue;
@@ -233,10 +233,11 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
             continue;
         }
         let mag = pow(h.y, 2.0);
-        let spikes = select(0.0, 2.0 + 3.0 * mag, mag > 0.6);
+        // Aigrettes : seulement les toutes plus brillantes
+        let spikes = select(0.0, 2.0 + 3.0 * mag, mag > 0.96);
         let cover = star_point(c, center, px, select(0.5, 1.0, mag > 0.35), spikes);
         let twinkle = 1.0 - (0.2 + 0.45 * low) * (0.5 + 0.5 * sin(t * (2.5 + 5.0 * h.z) + h.x * 900.0));
-        stars += star_tint(h.z) * (1.0 + 3.0 * mag) * cover * twinkle;
+        stars += star_tint(h.z) * (0.6 + 2.0 * mag) * cover * twinkle;
     }
 
     // Constellations et étoile polaire
@@ -250,10 +251,10 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         if (dot(c, dir) < 0.9995) {
             continue;
         }
-        let cover = star_point(c, dir, px, select(0.5, 1.0, s.z > 0.75), select(0.0, 5.0 * s.z, s.z > 0.85));
+        let cover = star_point(c, dir, px, select(0.5, 1.0, s.z > 0.75), select(0.0, 5.0 * s.z, s.z > 0.95 || i == 0u));
         let twinkle = 1.0 - (0.15 + 0.35 * low) * (0.5 + 0.5 * sin(t * 4.0 + f32(i) * 1.7));
         let tint = select(vec3<f32>(1.0, 0.97, 0.92), vec3<f32>(0.82, 0.9, 1.0), i == 0u || (i >= 7u && i <= 13u));
-        stars += tint * (2.0 + 4.0 * s.z) * cover * twinkle * (1.0 - 0.6 * dim);
+        stars += tint * (1.2 + 3.0 * s.z) * cover * twinkle * (1.0 - 0.6 * dim);
     }
 
     // Planètes : un disque net de deux pixels, une lumière fixe
@@ -533,7 +534,9 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     let star_px = max(length(fwidth(ray_dir)), 1e-5);
     let dim = camera.night_extra.y;
     let dark = exp(-sky_luma * 12.0);
-    var night_lights = render_starfield(to_celestial(ray_dir), star_px, low, real_t, dim) * night_amb_slider * dark;
+    // Sous une aurore, le ciel s'éclaire : les étoiles faiblissent un peu
+    let aurora_dim = 1.0 - 0.35 * aurora_strength();
+    var night_lights = render_starfield(to_celestial(ray_dir), star_px, low, real_t, dim) * night_amb_slider * dark * aurora_dim;
     // Étoiles filantes et aurores, vues du sol, la nuit
     let ground_view = camera.lighting_params_ext.w;
     night_lights += meteors(ray_dir, up_n, star_px, real_t) * dark * ground_view * (1.0 - 0.6 * dim);
