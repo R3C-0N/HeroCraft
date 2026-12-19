@@ -133,11 +133,18 @@ impl BlockTextureSet {
         (0..self.layers.len()).map(|i| files.get(i).map_or(Foliage::Other, |f| Foliage::of_texture(f))).collect()
     }
 
-    /// `foliage_classes` tassés pour le shader : 16 couches par mot de 32 bits, `FOLIAGE_WORDS` mots
+    /// `foliage_classes` tassés pour le shader : 16 couches par mot de 32 bits, `FOLIAGE_WORDS` mots ;
+    /// puis `PLANT_WORDS` mots d'un bit par couche : texture d'une plante, qui plie au vent
     pub fn foliage_words(&self) -> Vec<u32> {
-        let mut words = vec![0u32; FOLIAGE_WORDS];
+        let mut words = vec![0u32; FOLIAGE_WORDS + PLANT_WORDS];
         for (i, class) in self.foliage_classes().into_iter().enumerate().take(FOLIAGE_WORDS * 16) {
             words[i / 16] |= (class as u32) << ((i % 16) * 2);
+        }
+        for layer in plant_layers() {
+            let layer = layer as usize;
+            if layer < PLANT_WORDS * 32 && layer < self.layers.len() {
+                words[FOLIAGE_WORDS + layer / 32] |= 1 << (layer % 32);
+            }
         }
         words
     }
@@ -145,6 +152,20 @@ impl BlockTextureSet {
 
 /// Mots du tableau des genres de végétation (shader.wgsl, `foliage` : 64 vec4<u32>, 4 096 couches)
 const FOLIAGE_WORDS: usize = 256;
+/// Mots des plantes, à la suite (shader.wgsl, `is_plant_layer` : 32 vec4<u32>, 4 096 couches)
+const PLANT_WORDS: usize = 128;
+
+/// Couches de texture des plantes (blocs de forme `plant` : herbes, fleurs, cultures)
+fn plant_layers() -> Vec<u16> {
+    let registry = blocks();
+    registry
+        .iter()
+        .map(|sheet| BlockId(sheet.numeric_id))
+        .filter(|block| block.is_plant())
+        .map(|block| registry.face_texture(block, 0))
+        .filter(|&layer| layer != herocraft_common::NO_TEXTURE)
+        .collect()
+}
 
 /// Genre de végétation d'une texture, que les saisons colorent (shader.wgsl, `season_color`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
