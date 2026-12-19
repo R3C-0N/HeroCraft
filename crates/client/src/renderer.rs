@@ -982,16 +982,13 @@ impl State {
 
         let k = planet_flattening(eye.length(), camera.base_radius, flatten_strength);
         let block = camera.base_radius * std::f32::consts::FRAC_PI_4 * (2.0 / herocraft_world::FACE_BLOCKS as f32);
-        // Repère du sol autour du joueur, pour les détails fins (ronds de pluie, gouttes) : la
-        // position absolue n'a pas assez de chiffres en f32 pour un dixième de bloc. Le shader part
-        // de la position relative à la caméra, plus celle de la caméra dans ce repère, ramenée sur
-        // une période de 1 024 blocs.
+        // Repère du sol, pour les détails fins (ronds de pluie, gouttes) : la position absolue n'a
+        // pas assez de chiffres en f32 pour un dixième de bloc. Le shader part de la position
+        // relative à la caméra, plus celle de la caméra sur les mêmes axes fixes, ramenée sur une
+        // période de 1 024 blocs.
         let ground_origin = {
             let e = eye.as_dvec3();
-            let up = e.normalize_or_zero();
-            let ta = up.cross(glam::DVec3::Y);
-            let ta = if ta.length() < 1e-3 { glam::DVec3::X } else { ta.normalize() };
-            let tb = up.cross(ta);
+            let (ta, tb) = ground_axes(e);
             let b = block as f64;
             [(e.dot(ta) / b).rem_euclid(1024.0) as f32, (e.dot(tb) / b).rem_euclid(1024.0) as f32]
         };
@@ -1763,6 +1760,20 @@ impl GrowableMesh {
         queue.write_buffer(&self.positions, 0, bytemuck::cast_slice(&positions));
         queue.write_buffer(&self.attributes, 0, bytemuck::cast_slice(&attributes));
         queue.write_buffer(&self.index_buffer, 0, bytemuck::cast_slice(&mesh.indices));
+    }
+}
+
+/// Axes fixes du sol sous la caméra `eye` : les deux axes du monde les plus couchés (ceux de la
+/// face du cube où elle se trouve). Même choix que `ground_axes` dans common.wgsl. Fixes au monde :
+/// un repère tiré de la position de la caméra tournerait avec elle et ferait glisser les motifs.
+fn ground_axes(eye: glam::DVec3) -> (glam::DVec3, glam::DVec3) {
+    let a = eye.abs();
+    if a.y >= a.x && a.y >= a.z {
+        (glam::DVec3::X, glam::DVec3::Z)
+    } else if a.x >= a.z {
+        (glam::DVec3::Z, glam::DVec3::Y)
+    } else {
+        (glam::DVec3::X, glam::DVec3::Y)
     }
 }
 
