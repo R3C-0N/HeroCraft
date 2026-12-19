@@ -225,7 +225,14 @@ impl Playback {
             let _ = writeln!(out, "Détecteurs : rien à signaler");
         } else {
             let _ = writeln!(out, "Détecteurs : {} signalements", anomalies.len());
-            for a in anomalies {
+            // Les lenteurs (images longues, saccades) en une ligne : elles noieraient les bugs
+            let slow: Vec<&Anomaly> = anomalies.iter().filter(|a| !a.kind.serious()).collect();
+            if let Some(worst) = slow.iter().max_by(|a, b| a.detail.len().cmp(&b.detail.len()).then(a.frame.cmp(&b.frame))) {
+                let mut kinds: Vec<&str> = slow.iter().map(|a| a.kind.name()).collect();
+                kinds.dedup();
+                let _ = writeln!(out, "  lenteurs : {} relevés ({}), par exemple : {}", slow.len(), kinds.join(", "), worst.detail);
+            }
+            for a in anomalies.iter().filter(|a| a.kind.serious()) {
                 let frame = a.frame.saturating_sub(self.sentinel_frame);
                 let _ = writeln!(out, "  image {frame:>5}  {:<16} {}", a.kind.name(), a.detail);
             }

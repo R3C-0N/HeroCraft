@@ -84,7 +84,7 @@ impl Kind {
     }
 
     /// Un signalement qui mérite une séquence (`/detect auto`) : un bug, pas une lenteur
-    fn serious(self) -> bool {
+    pub(crate) fn serious(self) -> bool {
         !matches!(self, Kind::ImageLongue | Kind::Saccade | Kind::SonSature)
     }
 }
@@ -266,7 +266,9 @@ impl Sentinel {
 
     fn report(&mut self, kind: Kind, detail: String) {
         *self.totals.entry(kind).or_default() += 1;
-        if self.last_logged.get(&kind).is_some_and(|&t| self.clock - t < JOURNAL_GAP) {
+        // Les lenteurs reviennent à chaque image sur une machine lente : une par seconde suffit
+        let gap = if kind.serious() || kind == Kind::SonSature { JOURNAL_GAP } else { 1.0 };
+        if self.last_logged.get(&kind).is_some_and(|&t| self.clock - t < gap) {
             *self.suppressed.entry(kind).or_default() += 1;
             return;
         }
@@ -274,7 +276,12 @@ impl Sentinel {
         let skipped = self.suppressed.remove(&kind).unwrap_or(0);
         let detail = if skipped > 0 { format!("{detail} (+{skipped} pareils juste avant)") } else { detail };
         let anomaly = Anomaly { t: self.clock, frame: self.frame, kind, detail };
-        log::warn!("Détecteur {} : {}", kind.name(), anomaly.detail);
+        // Les lenteurs sont déjà signalées par « À-coup » dans la console
+        if kind.serious() {
+            log::warn!("Détecteur {} : {}", kind.name(), anomaly.detail);
+        } else {
+            log::debug!("Détecteur {} : {}", kind.name(), anomaly.detail);
+        }
         self.write(&anomaly);
         if self.chat && self.last_chat.get(&kind).is_none_or(|&t| self.clock - t >= CHAT_GAP) {
             self.last_chat.insert(kind, self.clock);

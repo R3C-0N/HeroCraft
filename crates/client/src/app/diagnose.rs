@@ -92,6 +92,10 @@ impl App {
                 self.diag.cut = true;
             }
             Some(Tick::Play { dt: recorded, events, first }) => {
+                // En mode `poses`, l'heure du ciel est celle de chaque pose enregistrée
+                if self.diag.playback.as_ref().is_some_and(|p| p.mode == Mode::Inputs) {
+                    self.diag.sky_clock = Some((self.state.simulated_time, dt, recorded));
+                }
                 dt = recorded;
                 self.window_focused = true;
                 if first {
@@ -223,6 +227,12 @@ impl App {
             audio: herocraft_audio::probe::take_counts(),
         };
         self.diag.sentinel.check(&view);
+        // Le ciel au temps de la lecture, pas au temps réel (une machine lente le ferait filer)
+        if let Some((before, real, played)) = self.diag.sky_clock.take()
+            && real > 0.0
+        {
+            self.state.simulated_time = before + (self.state.simulated_time - before) * (played / real);
+        }
         let pose = Pose::of(&self.camera, self.state.simulated_time, self.modifiers, self.cursor_captured);
         self.diag.recorder.end_frame(dt, pose);
         if let Some(p) = self.diag.playback.as_mut() {

@@ -111,12 +111,12 @@ pub(crate) fn parcours_path(name: &str) -> Option<PathBuf> {
     if direct.is_file() {
         return Some(direct);
     }
-    herocraft_common::paths::asset_path(&format!("parcours/{name}.txt"))
+    herocraft_common::paths::asset_path(&format!("assets/parcours/{name}.txt"))
 }
 
 /// Les parcours livrés avec le jeu
 pub(crate) fn list() -> Vec<String> {
-    let Some(dir) = herocraft_common::paths::asset_dir("parcours") else { return Vec::new() };
+    let Some(dir) = herocraft_common::paths::asset_dir("assets/parcours") else { return Vec::new() };
     let mut names: Vec<String> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()

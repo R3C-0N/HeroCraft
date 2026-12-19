@@ -62,6 +62,9 @@ pub(crate) struct Diagnostics {
     pub burst_requested: bool,
     /// Lecture finie avec `--quitter-apres` : le jeu quitte une fois les captures écrites
     pub quit_pending: bool,
+    /// Pendant une lecture : heure du ciel au début de l'image, et durées réelle et imposée de
+    /// l'image. Le rendu avance le ciel au temps réel ; il est ramené au temps de la lecture.
+    pub sky_clock: Option<(f32, f32, f32)>,
 }
 
 impl Diagnostics {
