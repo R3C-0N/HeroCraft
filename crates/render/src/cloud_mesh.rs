@@ -258,14 +258,14 @@ impl CloudMeshGenerator {
                     continue;
                 }
 
-                // Repère local tourné d'un angle tiré au hasard : les nuages ne s'alignent plus
-                // tous sur les axes de la face (rangées visibles vers l'horizon)
+                // Repère local tourné d'un quart de tour tiré au hasard : les bords restent sur
+                // les axes de la face (choix de Mat), mais les formes ne se répètent plus
                 let (u_c, v_c) = place;
                 let w = Self::dir(face, u_c, v_c);
                 let du = Self::dir(face, u_c + 1e-3, v_c) - Self::dir(face, u_c - 1e-3, v_c);
                 let u0 = (du - w * du.dot(w)).normalize();
                 let v0 = w.cross(u0).normalize();
-                let turn = (Self::next_rand(&mut rng) % 3600) as f32 / 3600.0 * std::f32::consts::TAU;
+                let turn = (Self::next_rand(&mut rng) % 4) as f32 * std::f32::consts::FRAC_PI_2;
                 let u = (u0 * turn.cos() + v0 * turn.sin()).normalize();
                 let v = w.cross(u).normalize();
                 let cloud_center = w * r_mid;
