@@ -371,7 +371,7 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
     let jitter = fract(52.9829189 * fract(dot(pixel, vec2<f32>(0.06711056, 0.00583715))));
     var col = vec3<f32>(0.0);
     let steps = 48;
-    let height = 1.4;
+    let height = 2.2;
     for (var i = 0; i < steps; i = i + 1) {
         // Hauteur dans le rideau : de son pied (0) à son sommet (1)
         let z = (f32(i) + jitter) / f32(steps);
@@ -388,22 +388,24 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
             let opacity = 0.3 + 0.7 * value_noise(vec3<f32>(r.y * 1.1 - t * 0.08, f32(k) * 3.0, 1.0));
             let fold = value_noise(vec3<f32>(r.y * 6.0 - t * 0.3, f32(k) * 3.0, 2.0));
             let fine = value_noise(vec3<f32>(r.y * 20.0 + t * 0.2, f32(k) * 3.0, 4.0));
-            let rays = opacity * (0.45 + 0.6 * fold * fold + 0.35 * fine * fine);
+            let rays = opacity * (0.3 + 0.9 * fold * fold + 0.4 * fine * fine);
             // Le pied très net et le plus vif ; le haut se fond dans le ciel, plus ou moins haut
             // selon les plis
             let foot = smoothstep(0.0, 0.012, z);
-            let reach = 0.45 + 0.55 * fold;
-            let fall = exp(-z * 2.0 / reach) * (1.0 - smoothstep(0.5, 1.0, z / reach));
-            // Couleur : vert blanchâtre, un peu plus blanc au pied, et une frange violette en haut
-            var tint = mix(vec3<f32>(0.85, 1.0, 0.9), vec3<f32>(0.5, 1.0, 0.68), smoothstep(0.0, 0.15, z));
-            tint = mix(tint, vec3<f32>(0.62, 0.40, 1.0), 0.85 * smoothstep(0.4, 0.8, z));
+            let reach = 0.55 + 0.45 * fold;
+            let fall = exp(-z * 1.3 / reach) * (1.0 - smoothstep(0.6, 1.0, z / reach));
+            // Couleur : vert sapin, plus clair au pied, puis violet et un bout rose
+            var tint = mix(vec3<f32>(0.55, 1.0, 0.75), vec3<f32>(0.08, 0.95, 0.5), smoothstep(0.0, 0.12, z));
+            tint = mix(tint, vec3<f32>(0.55, 0.35, 1.0), smoothstep(0.3, 0.6, z));
+            // Le bout des rideaux rose, plus lumineux pour qu'il se voie
+            tint = mix(tint, vec3<f32>(1.0, 0.35, 0.8) * 1.6, smoothstep(0.55, 0.85, z));
             // Les rubans plus loin sont plus pâles
             let far = select(select(0.55, 0.8, k == 1), 1.0, k == 2);
             let pulse = 0.75 + 0.25 * sin(t * 0.6 + f32(k) * 2.0 + r.y * 0.4);
             col += tint * sheet * rays * foot * fall * far * pulse;
         }
     }
-    return col * activity * (6.0 / f32(steps)) * 1.1 * smoothstep(0.0, 0.08, elev);
+    return col * activity * (6.0 / f32(steps)) * 0.9 * smoothstep(0.0, 0.08, elev);
 }
 
 // Structure représentant la position et la phase de la Lune
