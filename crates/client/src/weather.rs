@@ -513,8 +513,9 @@ pub(crate) struct CloudWeather {
     cursor: usize,
 }
 
-/// Nuages relus par image (environ 2 000 en tout : un tour par seconde à 60 images par seconde)
-const CLOUDS_PER_FRAME: usize = 40;
+/// Nuages relus par image (environ 5 000 en tout sur les trois couches : un tour en moins d'une
+/// seconde à 60 images par seconde)
+const CLOUDS_PER_FRAME: usize = 100;
 
 impl CloudWeather {
     pub(crate) fn new(centers: Vec<Vec3>, ranks: Vec<f32>) -> Self {
