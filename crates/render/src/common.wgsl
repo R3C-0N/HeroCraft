@@ -50,6 +50,8 @@ struct CameraUniform {
     night_sky: vec4<f32>,
     // x = activité des aurores (0 à 1), y = éblouissement par les lumières alentour (0 à 1)
     night_extra: vec4<f32>,
+    // Repère du sol (`ground_uv`) : xyz = sa verticale, fixe dans le monde par paliers
+    ground_frame: vec4<f32>,
 };
 
 @group(0) @binding(0)
@@ -267,13 +269,21 @@ fn pre_storm_tint() -> vec3<f32> {
 // Coordonnées en blocs sur le sol autour du joueur, assez précises pour des détails d'un dixième
 // de bloc (la position absolue en f32 n'y suffit pas) : la position relative à la caméra, plus la
 // caméra dans le même repère (renderer.rs). Ne vaut qu'à quelques centaines de blocs du joueur.
-fn ground_uv(eye_rel: vec3<f32>) -> vec2<f32> {
-    let up = normalize(camera.camera_pos);
+// Axes du repère du sol (renderer.rs, `ground_axes`) : ta, tb, perpendiculaires à sa verticale
+fn ground_axes() -> mat2x3<f32> {
+    let up = camera.ground_frame.xyz;
     var ta = cross(up, vec3<f32>(0.0, 1.0, 0.0));
     ta = select(normalize(ta), vec3<f32>(1.0, 0.0, 0.0), length(ta) < 1e-3);
-    let tb = cross(up, ta);
+    return mat2x3<f32>(ta, cross(up, ta));
+}
+
+// Coordonnées au sol, en blocs, d'un point donné relatif à la caméra : FIXES DANS LE MONDE. Le
+// repère ne dépend pas de la caméra (sauf d'un palier à l'autre, renderer.rs `ground_frame`) ;
+// l'en faire dépendre ferait glisser tout motif avec le joueur.
+fn ground_uv(eye_rel: vec3<f32>) -> vec2<f32> {
+    let axes = ground_axes();
     let block = camera.scales.y;
-    return vec2<f32>(dot(eye_rel, ta), dot(eye_rel, tb)) / block + camera.scales.zw;
+    return vec2<f32>(dot(eye_rel, axes[0]), dot(eye_rel, axes[1])) / block + camera.scales.zw;
 }
 
 // Force des aurores au-dessus du joueur (0 à 1) : leur activité, près des pôles, plus en hiver ;

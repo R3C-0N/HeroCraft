@@ -64,6 +64,40 @@ pub(crate) struct CameraUniform {
     pub night_sky: [f32; 4],
     /// x = activité des aurores, y = éblouissement par les lumières alentour
     pub night_extra: [f32; 4],
+    /// Repère du sol (`ground_uv`) : xyz = sa verticale, fixe dans le monde par paliers
+    /// (`ground_frame`), w inutilisé
+    pub ground_frame: [f32; 4],
+}
+
+/// Paliers de la verticale du repère du sol, par radian : un palier vaut environ 260 blocs
+const GROUND_FRAME_STEPS: f64 = 20.0;
+
+/// Repère du sol autour du joueur, pour les détails fins (ronds de pluie, gouttes) : sa
+/// verticale (`ground_frame`) et la caméra dans ce repère, en blocs modulo 1 024. Le shader
+/// (`ground_uv`) part de la position relative à la caméra, plus celle-ci : la position absolue
+/// n'a pas assez de chiffres en f32 pour un dixième de bloc.
+///
+/// Le repère doit rester FIXE DANS LE MONDE quand la caméra bouge. Tiré de la verticale de la
+/// caméra elle-même, il la suivait : la caméra y était toujours à l'origine, et les ronds de pluie
+/// glissaient avec le joueur (ils semblaient s'accélérer dès qu'on marchait). Sa verticale est donc
+/// celle de la caméra arrondie par paliers : il ne change qu'en passant d'un palier à l'autre.
+fn ground_frame(eye: glam::DVec3, block: f64) -> ([f32; 4], [f32; 2]) {
+    let up = eye.normalize_or_zero();
+    let snapped = (up * GROUND_FRAME_STEPS).round();
+    let anchor = if snapped.length() < 1e-9 { up } else { snapped.normalize() };
+    let anchor = anchor.as_vec3();
+    // Mêmes axes que le shader, à partir de la verticale en f32 qu'il reçoit
+    let (ta, tb) = ground_axes(anchor);
+    let (ta, tb) = (ta.as_dvec3(), tb.as_dvec3());
+    let origin = [(eye.dot(ta) / block).rem_euclid(1024.0) as f32, (eye.dot(tb) / block).rem_euclid(1024.0) as f32];
+    ([anchor.x, anchor.y, anchor.z, 0.0], origin)
+}
+
+/// Axes du repère du sol autour de sa verticale `up` (common.wgsl, `ground_axes`)
+fn ground_axes(up: glam::Vec3) -> (glam::Vec3, glam::Vec3) {
+    let ta = up.cross(glam::Vec3::Y);
+    let ta = if ta.length() < 1e-3 { glam::Vec3::X } else { ta.normalize() };
+    (ta, up.cross(ta))
 }
 
 /// Part de vue orbitale (0 au sol, 1 en orbite haute), la même pour tout l'écran : l'eau y lisse
@@ -609,6 +643,7 @@ impl State {
             weather_misc: [0.0; 4],
             night_sky: [0.0; 4],
             night_extra: [0.0; 4],
+            ground_frame: [0.0, 1.0, 0.0, 0.0],
         };
 
         let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -982,19 +1017,7 @@ impl State {
 
         let k = planet_flattening(eye.length(), camera.base_radius, flatten_strength);
         let block = camera.base_radius * std::f32::consts::FRAC_PI_4 * (2.0 / herocraft_world::FACE_BLOCKS as f32);
-        // Repère du sol autour du joueur, pour les détails fins (ronds de pluie, gouttes) : la
-        // position absolue n'a pas assez de chiffres en f32 pour un dixième de bloc. Le shader part
-        // de la position relative à la caméra, plus celle de la caméra dans ce repère, ramenée sur
-        // une période de 1 024 blocs.
-        let ground_origin = {
-            let e = eye.as_dvec3();
-            let up = e.normalize_or_zero();
-            let ta = up.cross(glam::DVec3::Y);
-            let ta = if ta.length() < 1e-3 { glam::DVec3::X } else { ta.normalize() };
-            let tb = up.cross(ta);
-            let b = block as f64;
-            [(e.dot(ta) / b).rem_euclid(1024.0) as f32, (e.dot(tb) / b).rem_euclid(1024.0) as f32]
-        };
+        let (ground_axis, ground_origin) = ground_frame(eye.as_dvec3(), block as f64);
         let sea_radius = camera.base_radius + herocraft_world::SEA_LEVEL_BLOCKS as f32 * block;
         // Rien n'est déplacé à portée de visée, comptée depuis la tête du joueur (la caméra est
         // derrière elle en troisième personne)
@@ -1029,6 +1052,7 @@ impl State {
             weather_misc: [weather.rainbow, weather.wind, weather.clock % 3600.0, weather.precipitation * (1.0 - weather.snow)],
             night_sky: weather.night_sky,
             night_extra: weather.night_extra,
+            ground_frame: ground_axis,
         };
         self.terrain_cull = Some(crate::terrain_cull::TerrainCull::new(view_proj, eye, sea_radius, uniform.flatten, block));
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
@@ -1804,7 +1828,7 @@ mod tests {
 
     #[test]
     fn test_camera_uniform_size_and_alignment() {
-        assert_eq!(std::mem::size_of::<CameraUniform>(), 528);
+        assert_eq!(std::mem::size_of::<CameraUniform>(), 544);
         assert_eq!(std::mem::align_of::<CameraUniform>(), 16);
     }
 
@@ -1912,6 +1936,34 @@ mod tests {
         assert_eq!(cam.view_mode(), CameraViewMode::ThirdPerson);
         let cloud_vis_tps = calc_vis(&cam);
         assert_eq!(cloud_vis_tps, 1.0, "Les nuages doivent être à 100% visibles au sol en TPS");
+    }
+
+    #[test]
+    fn test_ground_frame_stays_fixed_in_the_world_when_the_camera_moves() {
+        // Un point du sol garde ses coordonnées (`ground_uv`) quand la caméra s'approche : le
+        // repère ne suit pas la caméra (les ronds de pluie glissaient avec le joueur)
+        let block = 0.04_f64;
+        let radius = 210.0_f64;
+        let ground = |eye: glam::DVec3, p: glam::DVec3| {
+            let (axis, origin) = ground_frame(eye, block);
+            let (ta, tb) = ground_axes(glam::Vec3::new(axis[0], axis[1], axis[2]));
+            let rel = (p - eye).as_vec3();
+            let u = (rel.dot(ta) / block as f32 + origin[0]).rem_euclid(1024.0);
+            let v = (rel.dot(tb) / block as f32 + origin[1]).rem_euclid(1024.0);
+            glam::Vec2::new(u, v)
+        };
+        let dir = glam::DVec3::new(0.31, 0.83, -0.46).normalize();
+        let point = dir * radius;
+        let side = dir.cross(glam::DVec3::Y).normalize();
+        let eye = dir * (radius + 2.0 * block) + side * 20.0 * block;
+        let before = ground(eye, point);
+        for step in 1..=10 {
+            let moved = eye - side * (step as f64 * 1.5 * block);
+            let after = ground(moved, point);
+            let d = (after - before).abs();
+            let d = glam::Vec2::new(d.x.min(1024.0 - d.x), d.y.min(1024.0 - d.y));
+            assert!(d.max_element() < 0.02, "pas {step} : {before} puis {after}");
+        }
     }
 
     #[test]
