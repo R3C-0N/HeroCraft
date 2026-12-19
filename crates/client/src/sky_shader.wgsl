@@ -6,7 +6,7 @@
 //   jour, le coucher de soleil et le limbe de la planète en découlent
 // =========================================================================
 
-#import herocraft::common::{camera, HDR_SUN_DISK, quantization_dither, weather_veil_sky, pre_storm_tint}
+#import herocraft::common::{camera, HDR_SUN_DISK, quantization_dither, weather_veil_sky, pre_storm_tint, aurora_strength}
 #import herocraft::atmosphere::{atmosphere, sky_scattering, ray_sphere, view_origin, view_extra, SUN_REFERENCE}
 
 struct SkyVertexOutput {
@@ -353,12 +353,7 @@ fn aurora_ribbon(p: vec2<f32>, k: f32, t: f32) -> vec2<f32> {
 // pour le tramage de la marche.
 fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> {
     let lat = up.y;
-    let polar = smoothstep(0.55, 0.85, abs(lat));
-    // Plus fréquentes en hiver (saisons au nord : `camera.season.y`, au sud : `w`)
-    let winter = select(camera.season.w, camera.season.y, lat > 0.0);
-    // Forcées par `/sky aurora` (activité 2) : visibles partout
-    let forced = step(1.5, camera.night_extra.x);
-    let activity = min(camera.night_extra.x, 1.0) * max(polar, forced) * max(0.55 + 0.45 * winter, forced);
+    let activity = aurora_strength();
     let elev = dot(ray, up);
     if (activity < 0.02 || elev < 0.0) {
         return vec3<f32>(0.0);
@@ -383,15 +378,15 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
             let r = aurora_ribbon(p, f32(k), t);
             let foot = smoothstep(0.0, 0.01, z);
             // Couleur : turquoise menthe au pied, bleu-vert, violet, puis le bout rose-mauve
-            var tint = mix(vec3<f32>(0.45, 1.0, 0.82), vec3<f32>(0.12, 0.9, 0.72), smoothstep(0.0, 0.15, z));
-            tint = mix(tint, vec3<f32>(0.5, 0.32, 1.0), smoothstep(0.35, 0.65, z));
-            tint = mix(tint, vec3<f32>(0.95, 0.42, 0.88), smoothstep(0.65, 0.9, z));
+            var tint = mix(vec3<f32>(0.45, 1.0, 0.82), vec3<f32>(0.12, 0.9, 0.72), smoothstep(0.0, 0.25, z));
+            tint = mix(tint, vec3<f32>(0.5, 0.32, 1.0), smoothstep(0.3, 0.75, z));
+            tint = mix(tint, vec3<f32>(0.95, 0.42, 0.88), smoothstep(0.6, 1.0, z));
             // Lueur douce autour : le ciel voisin s'éclaire, teinté de violet
             let near = exp(-(r.x / 0.45) * (r.x / 0.45)) * foot * (1.0 - z);
             glow += mix(vec3<f32>(0.10, 0.35, 0.35), vec3<f32>(0.30, 0.18, 0.50), z) * near;
             // Le voile est mince : il brille surtout là où on le voit par la tranche (ses plis),
             // la lumière s'y accumule le long du regard
-            let width = 0.035;
+            let width = 0.025;
             let sheet = exp(-(r.x / width) * (r.x / width));
             if (sheet < 0.01) {
                 continue;
@@ -407,7 +402,7 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
         }
     }
     let fade = activity * smoothstep(0.0, 0.08, elev) / f32(steps);
-    return (col * 10.0 + glow * 0.12) * fade;
+    return (col * 3.0 + glow * 0.05) * fade;
 }
 
 // Structure représentant la position et la phase de la Lune

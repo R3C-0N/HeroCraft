@@ -275,3 +275,31 @@ fn ground_uv(eye_rel: vec3<f32>) -> vec2<f32> {
     let block = camera.scales.y;
     return vec2<f32>(dot(eye_rel, ta), dot(eye_rel, tb)) / block + camera.scales.zw;
 }
+
+// Force des aurores au-dessus du joueur (0 à 1) : leur activité, près des pôles, plus en hiver ;
+// forcées partout par `/sky aurora` (activité 2). Un ciel voilé les cache.
+fn aurora_strength() -> f32 {
+    let lat = normalize(camera.camera_pos).y;
+    let polar = smoothstep(0.55, 0.85, abs(lat));
+    let winter = select(camera.season.w, camera.season.y, lat > 0.0);
+    let forced = step(1.5, camera.night_extra.x);
+    let veiled = 1.0 - clamp(camera.weather.x * 1.3, 0.0, 1.0);
+    return min(camera.night_extra.x, 1.0) * max(polar, forced) * max(0.55 + 0.45 * winter, forced) * veiled;
+}
+
+// Lueur des aurores sur le sol, l'eau et les nuages : vert pâle, à peu près l'éclat d'un quartier
+// de lune, qui vient du ciel côté pôle. `n` : la normale, `up` : le zénith au point.
+fn aurora_ambient(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
+    let s = aurora_strength();
+    if (s < 0.01) {
+        return vec3<f32>(0.0);
+    }
+    var pole = vec3<f32>(0.0, select(-1.0, 1.0, normalize(camera.camera_pos).y >= 0.0), 0.0);
+    pole = pole - up * dot(pole, up);
+    pole = select(normalize(pole), vec3<f32>(1.0, 0.0, 0.0), length(pole) < 1e-3);
+    // Le ciel vers le pôle, à 30° au-dessus de l'horizon : les faces tournées vers lui en prennent plus
+    let from_sky = normalize(pole * 0.87 + up * 0.5);
+    let wrap = clamp(dot(n, from_sky) * 0.5 + 0.5, 0.0, 1.0);
+    let pulse = 0.85 + 0.15 * sin(camera.weather_misc.z * 0.35);
+    return vec3<f32>(0.16, 0.42, 0.30) * (0.025 + 0.045 * wrap) * s * pulse;
+}

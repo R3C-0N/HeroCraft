@@ -10,7 +10,7 @@
 // - Textures des blocs : rapport à leur couleur moyenne, qui module la couleur du sommet
 // =========================================================================
 
-#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint, ground_uv}
+#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint, ground_uv, aurora_ambient}
 #import herocraft::atmosphere::{sun_light_at, sky_light, aerial_perspective_screen, apply_aerial_perspective, frozen_air}
 #import herocraft::shadow::sun_visibility
 
@@ -401,7 +401,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
 
     let starlight_ambient = vec3<f32>(0.32, 0.42, 0.70) * (0.038 * night_amb_slider); // Nuit noire sans lune
     let moonlight_ambient = vec3<f32>(0.48, 0.62, 0.94) * (0.075 * moon_intensity); // Surcroît clair de lune
-    let night_ambient_total = starlight_ambient + moonlight_ambient;
+    // Une aurore forte éclaire un peu le sol de vert
+    let aurora_light = aurora_ambient(n, n_sphere) * night_amb_slider;
+    let night_ambient_total = starlight_ambient + moonlight_ambient + aurora_light;
 
     let ndotl = dot(n, l);
     let direct = max(ndotl, 0.0);
@@ -445,7 +447,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let moon_spec = pow(ndoth_moon, spec_power) * 1.8 * clamp(ndotm * 2.0, 0.0, 1.0) * moon_intensity;
         let moon_spec_color = vec3<f32>(0.75, 0.88, 1.0);
         let night_water_glint = vec3<f32>(0.25, 0.35, 0.60) * (0.04 * night_amb_slider + 0.10 * moon_intensity);
-        let night_water_spec = (moon_spec_color * moon_spec + night_water_glint * fresnel) * night_factor;
+        let night_water_spec = (moon_spec_color * moon_spec + (night_water_glint + aurora_light * 3.0) * fresnel) * night_factor;
 
         let water_spec = sun_color * sun_spec * clamp(ndotl * 2.0, 0.0, 1.0) + sky_reflection * fresnel + night_water_spec;
         specular_light += water_spec;

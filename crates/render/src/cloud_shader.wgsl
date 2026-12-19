@@ -10,7 +10,7 @@
 // - Écriture précise de la profondeur dans le Z-buffer (@builtin(frag_depth))
 // =========================================================================
 
-#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither, weather_veil, pre_storm_tint}
+#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither, weather_veil, pre_storm_tint, aurora_ambient}
 
 // Vitesse angulaire du vent (rad/s) et milieu de la couche au-dessus du rayon de base, en unités du
 // prototype : copies de `CloudMeshGenerator::WIND_SPEED` et `CLOUD_ALTITUDE_MID` (cloud_mesh.rs,
@@ -505,7 +505,9 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let night_ambient = vec3<f32>(0.020, 0.028, 0.055) * night_amb_slider * (0.7 + 0.3 * top);
 
     // Le jour s'éteint de lui-même avec l'atmosphère : la nuit s'y ajoute quand il disparaît
-    var col = (night_ambient + moon_light) * (1.0 - daylight) + day_col;
+    // Les aurores éclairent un peu le dessous des nuages, côté pôle
+    let aurora_light = aurora_ambient(norm_world, up_planet) * night_amb_slider * 1.5;
+    var col = (night_ambient + moon_light + aurora_light) * (1.0 - daylight) + day_col;
 
     // Nuage de pluie ou d'orage : gris sombre, éclairé de l'intérieur par l'éclair
     let dark = in.weather.y;
