@@ -340,7 +340,7 @@ fn meteors(ray: vec3<f32>, up: vec3<f32>, px: f32, t: f32) -> vec3<f32> {
 // Un ruban d'aurore vu de dessous : sa trace au sol (repère vers le pôle `x`, de côté `y`) est une
 // courbe en S qui ondule lentement. Rend l'écart à la courbe et la position le long du ruban.
 fn aurora_ribbon(p: vec2<f32>, k: f32, t: f32) -> vec2<f32> {
-    let base = select(select(5.5, 2.6, k > 0.5), 1.1, k > 1.5);
+    let base = select(select(2.3, 1.25, k > 0.5), 0.55, k > 1.5);
     let y = p.y + k * 3.7;
     let x = base + 0.55 * sin(y * 0.32 + k * 2.1 + t * 0.05) + 0.25 * sin(y * 0.9 - t * 0.09 + k) + 0.35 * (value_noise(vec3<f32>(y * 0.25, t * 0.03, k * 5.0)) - 0.5);
     return vec2<f32>(p.x - x, y);
@@ -370,8 +370,8 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
     let flat_dir = vec2<f32>(dot(ray, pole), dot(ray, side));
     let jitter = fract(52.9829189 * fract(dot(pixel, vec2<f32>(0.06711056, 0.00583715))));
     var col = vec3<f32>(0.0);
-    let steps = 40;
-    let height = 2.6;
+    let steps = 48;
+    let height = 1.4;
     for (var i = 0; i < steps; i = i + 1) {
         // Hauteur dans le rideau : de son pied (0) à son sommet (1)
         let z = (f32(i) + jitter) / f32(steps);
@@ -379,31 +379,31 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
         let p = flat_dir * (h / max(elev, 0.02));
         for (var k = 0; k < 3; k = k + 1) {
             let r = aurora_ribbon(p, f32(k), t);
-            let width = 0.07 + 0.05 * z;
+            let width = 0.045;
             let sheet = exp(-(r.x / width) * (r.x / width));
             if (sheet < 0.01) {
                 continue;
             }
-            // Plis verticaux : des rayons serrés qui glissent le long du ruban
-            let fold = value_noise(vec3<f32>(r.y * 9.0 - t * 0.35, f32(k) * 3.0, 1.0));
-            let fine = value_noise(vec3<f32>(r.y * 23.0 + t * 0.2, f32(k) * 3.0, 4.0));
-            let rays = 0.15 + 1.6 * fold * fold * fold + 0.5 * fine * fine;
-            // Le pied net et le plus vif, puis l'éclat qui baisse vers le haut ; le haut des
-            // rayons les plus forts monte plus haut
-            let foot = smoothstep(0.0, 0.03, z);
-            let reach = 0.25 + 0.75 * fold;
-            let fall = exp(-z * 4.0 / reach);
-            // Couleur : blanc-vert au pied, vert, puis violet et rose en haut
-            var tint = mix(vec3<f32>(0.75, 1.0, 0.82), vec3<f32>(0.15, 1.0, 0.42), smoothstep(0.0, 0.12, z));
-            tint = mix(tint, vec3<f32>(0.55, 0.25, 1.0), smoothstep(0.3, 0.65, z));
-            tint = mix(tint, vec3<f32>(1.0, 0.30, 0.55), smoothstep(0.7, 1.0, z));
+            // Une seule longue bande dont l'opacité varie lentement, des plis fins par-dessus
+            let opacity = 0.3 + 0.7 * value_noise(vec3<f32>(r.y * 1.1 - t * 0.08, f32(k) * 3.0, 1.0));
+            let fold = value_noise(vec3<f32>(r.y * 6.0 - t * 0.3, f32(k) * 3.0, 2.0));
+            let fine = value_noise(vec3<f32>(r.y * 20.0 + t * 0.2, f32(k) * 3.0, 4.0));
+            let rays = opacity * (0.45 + 0.6 * fold * fold + 0.35 * fine * fine);
+            // Le pied très net et le plus vif ; le haut se fond dans le ciel, plus ou moins haut
+            // selon les plis
+            let foot = smoothstep(0.0, 0.012, z);
+            let reach = 0.45 + 0.55 * fold;
+            let fall = exp(-z * 2.0 / reach) * (1.0 - smoothstep(0.5, 1.0, z / reach));
+            // Couleur : vert blanchâtre, un peu plus blanc au pied, et une frange violette en haut
+            var tint = mix(vec3<f32>(0.85, 1.0, 0.9), vec3<f32>(0.5, 1.0, 0.68), smoothstep(0.0, 0.15, z));
+            tint = mix(tint, vec3<f32>(0.62, 0.40, 1.0), 0.85 * smoothstep(0.4, 0.8, z));
             // Les rubans plus loin sont plus pâles
             let far = select(select(0.55, 0.8, k == 1), 1.0, k == 2);
             let pulse = 0.75 + 0.25 * sin(t * 0.6 + f32(k) * 2.0 + r.y * 0.4);
-            col += tint * sheet * rays * foot * (0.25 + fall) * far * pulse;
+            col += tint * sheet * rays * foot * fall * far * pulse;
         }
     }
-    return col * activity * (6.0 / f32(steps)) * 0.7 * smoothstep(0.0, 0.08, elev);
+    return col * activity * (6.0 / f32(steps)) * 1.1 * smoothstep(0.0, 0.08, elev);
 }
 
 // Structure représentant la position et la phase de la Lune
