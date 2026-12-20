@@ -16,5 +16,3 @@ if [ "$MODE" = "--essai" ]; then
   exit 0
 fi
 python tools/similarite/similarite.py "$CAP" --nom "$NOM" --note "$NOTE" --dossier "$SUIVI_PC" | grep -E "numero|ressemblance|couleurs|lumiere\""
-cp "$SUIVI_PC/iterations.json" tools/similarite/suivi/iterations.json
-cp -n "$SUIVI_PC"/captures/*.png tools/similarite/suivi/captures/ 2>/dev/null || true
