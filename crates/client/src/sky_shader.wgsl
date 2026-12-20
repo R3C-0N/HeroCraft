@@ -6,7 +6,7 @@
 //   jour, le coucher de soleil et le limbe de la planète en découlent
 // =========================================================================
 
-#import herocraft::common::{camera, HDR_SUN_DISK, quantization_dither, weather_veil_sky, pre_storm_tint, aurora_strength}
+#import herocraft::common::{camera, view_ray, HDR_SUN_DISK, quantization_dither, weather_veil_sky, pre_storm_tint, aurora_strength}
 #import herocraft::atmosphere::{atmosphere, sky_scattering, ray_sphere, view_origin, view_extra, SUN_REFERENCE}
 
 struct SkyVertexOutput {
@@ -441,9 +441,7 @@ fn sun_color_at_ground(up: vec3<f32>, l: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     // Calcul de la direction du rayon dans le repère monde depuis la matrice inverse
-    let world_far_h = camera.inv_view_proj * vec4<f32>(in.ndc.x, in.ndc.y, 1.0, 1.0);
-    let world_far = world_far_h.xyz / world_far_h.w;
-    let ray_dir = normalize(world_far - camera.camera_pos);
+    let ray_dir = view_ray(in.ndc);
 
     let l = normalize(camera.light_dir);
     let cos_sun = dot(ray_dir, l);

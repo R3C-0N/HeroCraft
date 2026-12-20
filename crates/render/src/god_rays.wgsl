@@ -55,18 +55,17 @@ fn view_distance(pixel: vec2<f32>, depth: f32, size: vec2<f32>) -> f32 {
     }
     let uv = pixel / size;
     let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    let world_h = camera.inv_view_proj * vec4<f32>(ndc, depth, 1.0);
-    return min(length(world_h.xyz / world_h.w - camera.camera_pos), SKY_DISTANCE);
+    let rel_h = camera.inv_view_proj * vec4<f32>(ndc, depth, 1.0);
+    return min(length(rel_h.xyz / rel_h.w), SKY_DISTANCE);
 }
 
 // `pixel` : position en pleine résolution, `noise_pixel` : pixel qui choisit le décalage du bruit
 fn god_rays(pixel: vec2<f32>, noise_pixel: vec2<f32>, depth: f32, size: vec2<f32>) -> vec4<f32> {
     let uv = pixel / size;
     let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    let world_h = camera.inv_view_proj * vec4<f32>(ndc, depth, 1.0);
-    let world = world_h.xyz / world_h.w;
+    let rel_h = camera.inv_view_proj * vec4<f32>(ndc, depth, 1.0);
     let origin = camera.camera_pos;
-    let to_surface = world - origin;
+    let to_surface = rel_h.xyz / rel_h.w;
     let dir = normalize(to_surface);
     // Le ciel (profondeur 1) n'a pas de surface : la marche s'arrête à la portée des cartes
     let surface_dist = select(length(to_surface), 1e9, depth >= 1.0);

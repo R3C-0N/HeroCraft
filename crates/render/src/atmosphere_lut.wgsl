@@ -4,7 +4,7 @@
 // Les tables de la caméra (vue du ciel, perspective aérienne) sont recalculées à chaque image.
 // =========================================================================
 
-#import herocraft::common::camera
+#import herocraft::common::{camera, view_ray}
 #import herocraft::atmosphere::{
     atmosphere, sample_medium, ray_sphere, transmittance_params, transmittance_to_top, planet_shadow,
     texel_to_unit, lut_bottom, lut_top, thickness, multiscatter_at, rayleigh_phase, mie_phase,
@@ -217,8 +217,7 @@ fn fs_aerial(in: FullscreenOutput) -> CameraLutOutput {
     let slice = floor(in.position.x / AERIAL_LUT_SIZE.x);
     let uv = vec2<f32>(in.position.x - slice * AERIAL_LUT_SIZE.x, in.position.y) / AERIAL_LUT_SIZE;
     let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    let far_h = camera.inv_view_proj * vec4<f32>(ndc, 1.0, 1.0);
-    let dir = normalize(far_h.xyz / far_h.w - camera.camera_pos);
+    let dir = view_ray(ndc);
     let dist = aerial_slice_distance(camera.camera_pos, slice);
     let s = integrate_scattering_segment(camera.camera_pos, dir, dist, normalize(camera.light_dir), 12, atmosphere.sky.z, false);
     var out: CameraLutOutput;
