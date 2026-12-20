@@ -365,8 +365,8 @@ impl MenuScene {
         let mut lights = [[0.0; 4]; 8];
         // 0 : Feu de camp principal (chaud, vacillant)
         let fire_pos = anchors.campfire + Vec3::Y * (0.85 * b) + ember_shift;
-        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 11.5 * b];
-        lights[1] = [1.45 * flicker, 0.74 * flicker, 0.28 * flicker, 0.0];
+        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 13.0 * b];
+        lights[1] = [1.75 * flicker, 0.9 * flicker, 0.32 * flicker, 0.0];
 
         // 1 : Lanterne de tente / feux secondaires
         let lant = anchors.tent_lantern + Vec3::Y * (0.4 * b);
@@ -540,7 +540,7 @@ impl MenuScene {
             return Vec::new();
         };
         let b = anchors.block;
-        let main = PlacedFire { foot: anchors.campfire, block: b, level: 1.0, size: 0.72, width: 1.0, variant: 0 };
+        let main = PlacedFire { foot: anchors.campfire, block: b, level: 1.0, size: 0.72, width: 1.2, variant: 0 };
         let companions = anchors.companion_fires.iter().enumerate().map(|(i, &foot)| PlacedFire {
             foot,
             block: b,

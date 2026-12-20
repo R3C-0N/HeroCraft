@@ -549,11 +549,11 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
         let moon_albedo = (maria_albedo * mix(1.0, 0.72, maria) - crater_albedo * 1.8 + 0.12) * vec3<f32>(0.90, 0.95, 1.0);
 
         let limb_darkening = pow(z_local, 0.25);
-        moon_disk_color = moon_albedo * lunar_illumination * (0.85 + 0.15 * limb_darkening) * 8.0;
+        moon_disk_color = moon_albedo * lunar_illumination * (0.85 + 0.15 * limb_darkening) * 10.0;
     }
 
     // Halo / aura argentée autour de la Lune
-    let moon_corona = pow(clamp(cos_moon, 0.0, 1.0), 128.0) * 0.45 * moon_phase;
+    let moon_corona = pow(clamp(cos_moon, 0.0, 1.0), 128.0) * 0.6 * moon_phase;
     let moon_wide_glow = pow(clamp(cos_moon, 0.0, 1.0), 24.0) * 0.09 * moon_phase;
     // Halo net : une lueur serrée qui borde le disque et retombe vite
     let moon_edge = max(moon_dist - moon_radius, 0.0) / moon_radius;

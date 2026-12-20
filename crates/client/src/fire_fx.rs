@@ -110,9 +110,9 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
         let along = spiral_point(0, x, time);
         let p = local(vec3(along.x * 2.0, along.y, along.z * 2.0));
         let (pu, pv) = billboard_axes(p, eye, up);
-        let size = (0.35 + 0.5 * x) * b * scale;
+        let size = (0.5 + 0.8 * x) * b * scale;
         let fade = (x * 5.0).min(1.0) * (1.0 - x);
-        out.push(fx(p, pu * size, pv * size, Vec3::new(1.0, 0.82, 0.47), 0.3 * fade, 0.25 + 0.6 * x, 1.2, 0.6, time + i as f32 * 3.0, FX_MIST));
+        out.push(fx(p, pu * size, pv * size, Vec3::new(1.0, 0.82, 0.47), 0.4 * fade, 0.25 + 0.6 * x, 1.2, 0.6, time + i as f32 * 3.0, FX_MIST));
     }
 
     // Fumée : de grandes volutes sombres qui montent, s'élargissent et se rongent

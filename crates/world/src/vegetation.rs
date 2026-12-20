@@ -184,7 +184,7 @@ impl Tree {
         let (trunk, leaf) = blocks;
         let mossy = flora().mossy_pine;
         let (bark, moss_height) = if kind == TreeKind::AncientSpruce && !mossy.is_air() {
-            (mossy, 3 + (mix(seed ^ 0x3055) % 4) as i32)
+            (mossy, height / 2 + (mix(seed ^ 0x3055) % 3) as i32)
         } else {
             (trunk, 0)
         };
@@ -285,7 +285,8 @@ impl Tree {
                 }
             }
             TreeKind::Spruce => {
-                // Pointe au sommet, puis étages alternés large / étroit jusqu'à deux blocs du sol
+                // Pointe au sommet, puis des étages minces séparés par un bloc de tronc nu, de plus en
+                // plus larges vers le bas, jusqu'à deux blocs du sol
                 let t = h - dy;
                 if dy < 2 || t < 0 {
                     false
@@ -294,8 +295,9 @@ impl Tree {
                     match t {
                         0 => trunk,
                         1 | 2 => ax + az <= 1,
-                        _ if wide => ax.max(az) <= 2 && (ax + az < 4 || chance(25)) && (t >= 5 || ax + az <= 3),
-                        _ => ax + az <= 1 || (ax.max(az) <= 1 && chance(50)),
+                        _ if wide && t >= 7 => ax + az <= 2 || (ax.max(az) <= 2 && ax + az <= 3 && chance(30)),
+                        _ if wide => ax + az <= 2 && (ax + az < 2 || chance(70)),
+                        _ => trunk,
                     }
                 }
             }
