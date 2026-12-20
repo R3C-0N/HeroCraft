@@ -487,17 +487,21 @@ impl App {
             ["/reglage", effect, state @ ("on" | "off")] => {
                 let on = *state == "on";
                 let ui = &mut self.ui_state;
-                match *effect {
-                    "bloom" => ui.post_settings.bloom_enabled = on,
-                    "msaa" => ui.video_settings.msaa = on,
-                    "ombres" => ui.shadow_settings.enabled = on,
-                    "ombres_nuages" => ui.shadow_settings.cloud_shadows = on,
-                    "rayons" => ui.atmosphere_settings.god_rays = on,
-                    other => {
-                        return self.ui_state.chat.error(format!("Unknown effect « {other} » (bloom, msaa, ombres, ombres_nuages, rayons)"));
+                let setting = match *effect {
+                    "bloom" => Some(&mut ui.post_settings.bloom_enabled),
+                    "msaa" => Some(&mut ui.video_settings.msaa),
+                    "ombres" => Some(&mut ui.shadow_settings.enabled),
+                    "ombres_nuages" => Some(&mut ui.shadow_settings.cloud_shadows),
+                    "rayons" => Some(&mut ui.atmosphere_settings.god_rays),
+                    _ => None,
+                };
+                match setting {
+                    Some(s) => {
+                        *s = on;
+                        Ok(format!("{effect}: {state}"))
                     }
+                    None => Err(format!("Unknown effect « {effect} » (bloom, msaa, ombres, ombres_nuages, rayons)")),
                 }
-                Ok(format!("{effect}: {state}"))
             }
             _ => Err("Usage: /replay [list|save [name]|play <name> [inputs] [burst N]|stop], /burst [frames] [every] [name] [ui], \
                       /parcours [name], /detect [on|off|chat on|off|auto on|off], \
