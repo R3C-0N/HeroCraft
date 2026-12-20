@@ -795,13 +795,7 @@ const CAMP_PROPS: [(&str, Vec3, f32); 16] = [
 
 /// Ajoute des triangles placés par `place` à un lot
 /// `emission` : éclat propre (matières `_lumiere`), passé au shader dans l'opacité du sommet
-fn add_triangles(
-    out: &mut BatchGroup,
-    color: [f32; 3],
-    emission: f32,
-    triangles: &[[(Vec3, [f32; 2]); 3]],
-    place: &dyn Fn(Vec3) -> Vec3,
-) {
+fn add_triangles(out: &mut BatchGroup, color: [f32; 3], emission: f32, triangles: &[[(Vec3, [f32; 2]); 3]], place: &dyn Fn(Vec3) -> Vec3) {
     let alpha = 1.0 - (emission / 4.0).clamp(0.0, 1.0);
     for tri in triangles {
         let w = tri.map(|(p, _)| place(p));
@@ -889,7 +883,9 @@ fn fox_pose(fox: &Model, t: f32) -> Vec<Mat4> {
         .iter()
         .map(|p| {
             let (shift, turn, scale) = local(&p.name);
-            Mat4::from_translation(p.pivot + shift) * Mat4::from_scale_rotation_translation(scale, turn, Vec3::ZERO) * Mat4::from_translation(-p.pivot)
+            Mat4::from_translation(p.pivot + shift)
+                * Mat4::from_scale_rotation_translation(scale, turn, Vec3::ZERO)
+                * Mat4::from_translation(-p.pivot)
         })
         .collect();
     (0..fox.parts.len())
@@ -1094,7 +1090,12 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     // droite, de vieux sapins des forêts anciennes : tronc 2 × 2, pied moussu couvert de lierre
     let ancient: &[(i32, i32)] = &[(26, 33), (22, 34), (15, 9)];
     let mut forest: Vec<(i32, i32, i32, TreeKind)> =
-        pines.iter().map(|&(tx, tz, h)| if ancient.contains(&(tx, tz)) { (tx, tz, (h + 4).min(17), TreeKind::AncientSpruce) } else { (tx, tz, h, TreeKind::Spruce) }).collect();
+        pines
+            .iter()
+            .map(|&(tx, tz, h)| {
+                if ancient.contains(&(tx, tz)) { (tx, tz, (h + 4).min(17), TreeKind::AncientSpruce) } else { (tx, tz, h, TreeKind::Spruce) }
+            })
+            .collect();
     // La forêt lointaine, au-delà de la ruine, qui se perd dans la brume
     for cz in 0..9 {
         for cx in 0..6 {
@@ -1109,7 +1110,8 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         }
     }
     for (i, &(tx, tz, height, kind)) in forest.iter().enumerate() {
-        let tree = Tree::new(PlanetFace::PosY, tx, tz, GROUND_Y + 1, kind, height, Tree::default_blocks(kind), 0x51ED ^ (i as u64 * 0x9E37));
+        let tree =
+            Tree::new(PlanetFace::PosY, tx, tz, GROUND_Y + 1, kind, height, Tree::default_blocks(kind), 0x51ED ^ (i as u64 * 0x9E37));
         let r = tree.reach();
         for y in GROUND_Y + 1..tree.top().min(DIO_SY as i32) {
             for z in tz - r..=tz + r {

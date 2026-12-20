@@ -38,7 +38,18 @@ pub(crate) fn ease_out(x: f32) -> f32 {
 /// Un effet « de studio » (`KIND_FX`) : tache de bruit rongée par `erosion`, colorée selon son
 /// intensité ; `glow` : part ajoutée à la lumière (1 : lueur, 0 : voile)
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn fx(c: Vec3, u: Vec3, v: Vec3, rgb: Vec3, alpha: f32, erosion: f32, scale: f32, glow: f32, time: f32, mode: f32) -> EffectQuad {
+pub(crate) fn fx(
+    c: Vec3,
+    u: Vec3,
+    v: Vec3,
+    rgb: Vec3,
+    alpha: f32,
+    erosion: f32,
+    scale: f32,
+    glow: f32,
+    time: f32,
+    mode: f32,
+) -> EffectQuad {
     EffectQuad {
         center: [c.x, c.y, c.z, KIND_FX as f32],
         axis_u: u.extend(erosion.clamp(0.0, 1.0)).to_array(),

@@ -183,11 +183,7 @@ impl Tree {
     pub fn new(face: PlanetFace, x: i32, z: i32, ground: i32, kind: TreeKind, height: i32, blocks: (BlockId, BlockId), seed: u64) -> Self {
         let (trunk, leaf) = blocks;
         let mossy = flora().mossy_pine;
-        let (bark, moss_height) = if kind == TreeKind::AncientSpruce && !mossy.is_air() {
-            (mossy, height)
-        } else {
-            (trunk, 0)
-        };
+        let (bark, moss_height) = if kind == TreeKind::AncientSpruce && !mossy.is_air() { (mossy, height) } else { (trunk, 0) };
         Tree { face, x, z, ground, kind, height, leaf, trunk, bark, moss_height, seed }
     }
 
@@ -246,7 +242,15 @@ impl Tree {
         let h = self.height;
         // Le vieux sapin a un tronc de 2 × 2 : les écarts se comptent depuis ce carré
         let (dx, dz) = if self.kind == TreeKind::AncientSpruce {
-            let square = |d: i32| if d > 1 { d - 1 } else if d > 0 { 0 } else { d };
+            let square = |d: i32| {
+                if d > 1 {
+                    d - 1
+                } else if d > 0 {
+                    0
+                } else {
+                    d
+                }
+            };
             (square(dx), square(dz))
         } else {
             (dx, dz)
@@ -258,7 +262,8 @@ impl Tree {
         let (ax, az) = (dx.abs(), dz.abs());
         let d2 = dx * dx + dz * dz;
         // Feuille au hasard (coins du houppier), fixée par l'arbre et la place
-        let chance_at = |p: u32, dy: i32| (mix(self.seed ^ ((dx + 8) as u64) ^ (((dy + 8) as u64) << 8) ^ (((dz + 8) as u64) << 16)) % 100) < p as u64;
+        let chance_at =
+            |p: u32, dy: i32| (mix(self.seed ^ ((dx + 8) as u64) ^ (((dy + 8) as u64) << 8) ^ (((dz + 8) as u64) << 16)) % 100) < p as u64;
         let chance = |p: u32| chance_at(p, dy);
         let leaf = match self.kind {
             TreeKind::Cactus => false,
