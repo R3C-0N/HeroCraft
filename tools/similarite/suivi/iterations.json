@@ -1,0 +1,20 @@
+{
+  "reference": "reference.png",
+  "iterations": [
+    {
+      "numero": 1,
+      "nom": "Aurores et ciel du jeu",
+      "note": "Ciel de nuit du jeu (PR 140/141), sapins du fond abaissés, renard derrière la tente",
+      "date": "2026-12-20T01:07:04",
+      "image": "captures/001-aurores-et-ciel-du-jeu.png",
+      "mesures": {
+        "couleurs": 0.3061284722222222,
+        "lumiere": 0.8929237222346721,
+        "luminosite_ref": 0.16711151599884033,
+        "luminosite": 0.08921021968126297,
+        "dreamsim": 0.16546672582626343,
+        "ressemblance": 0.8345332741737366
+      }
+    }
+  ]
+}

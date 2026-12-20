@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu principal : ressemblance avec la référence</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f17;--panel:#131a26;--line:#253049;--ink:#e6ecf5;--dim:#8d99ad;--acc:#7fd0ff;--gold:#ffd36a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{margin:0;font-size:20px;font-weight:600;flex:1;min-width:240px}
+button,label.btn,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+label.btn input{display:none}
+main{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:16px;padding:16px 20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+h2{margin:0 0 10px;font-size:15px;color:var(--dim);font-weight:600}
+#empty{padding:40px 20px;text-align:center;color:var(--dim)}
+#drop.over{outline:2px dashed var(--acc);outline-offset:-8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+tr.sel-a td{background:#1c2a3f}
+tr.sel-b td{background:#2a2415}
+tr{cursor:pointer}
+.tag{display:inline-block;min-width:18px;padding:0 5px;border-radius:4px;font-size:12px;font-weight:700;text-align:center}
+.a{background:var(--acc);color:#04111d}.b{background:var(--gold);color:#1d1404}
+.up{color:#7be08a}.down{color:#ff8a7a}
+#chart svg{width:100%;height:auto;display:block}
+.view{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;user-select:none}
+.view img,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#clip{position:absolute;inset:0;overflow:hidden}
+#bar{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px #000;pointer-events:none}
+.labels{display:flex;justify-content:space-between;margin:8px 0 4px;gap:8px;flex-wrap:wrap}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{color:var(--dim);font-size:13px;margin-top:6px}
+dl{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;margin:8px 0 0;font-variant-numeric:tabular-nums}
+dt{color:var(--dim)}dd{margin:0;text-align:right}
+</style>
+</head>
+<body>
+<header>
+  <h1>Menu principal : ressemblance avec la référence</h1>
+  <label class="btn">Ouvrir le dossier de suivi<input type="file" id="dir" webkitdirectory multiple></label>
+  <label class="btn">Ouvrir des fichiers<input type="file" id="files" multiple accept=".json,image/*"></label>
+</header>
+<div id="drop">
+  <div id="empty">Ouvre le dossier <code>tools/similarite/suivi</code> (il contient <code>iterations.json</code>, <code>reference.png</code> et <code>captures/</code>), ou glisse ses fichiers ici.</div>
+  <main id="app" hidden>
+    <div>
+      <section>
+        <h2>Ressemblance au fil des itérations</h2>
+        <div id="chart"></div>
+        <p class="note">DreamSim : 0 = identique à la référence. Ressemblance = 1 − distance. Pour repère, une photo sans rapport donne 0,87 de distance.</p>
+      </section>
+      <section style="margin-top:16px">
+        <h2>Itérations : clic = <span class="tag a">A</span>, Maj+clic = <span class="tag b">B</span></h2>
+        <table><thead><tr><th>#</th><th>Nom</th><th>Ress.</th><th>Coul.</th><th>Lum.</th></tr></thead><tbody id="rows"></tbody></table>
+      </section>
+    </div>
+    <section>
+      <div class="modes" role="group" aria-label="Affichage">
+        <button data-m="slide" aria-pressed="true">Rideau</button>
+        <button data-m="side" aria-pressed="false">Côte à côte</button>
+        <button data-m="flip" aria-pressed="false">Alterner (espace)</button>
+        <button data-m="diff" aria-pressed="false">Différence</button>
+        <select id="pickB" aria-label="Image B"></select>
+      </div>
+      <div class="labels"><span><span class="tag a">A</span> <b id="nameA"></b></span><span><span class="tag b">B</span> <b id="nameB"></b></span></div>
+      <div id="stage"></div>
+      <dl id="details"></dl>
+      <p class="note" id="noteA"></p>
+    </section>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let data = null, files = new Map(), urls = new Map(), selA = null, selB = 'ref', mode = 'slide', flipShow = 'A', split = 0.5;
+
+// Fichiers lus par leur chemin relatif au dossier de suivi (ou leur nom seul)
+function addFiles(list) {
+  for (const f of list) {
+    const rel = (f.webkitRelativePath || f.name).split('/');
+    // Retire le dossier racine choisi : « suivi/captures/x.png » -> « captures/x.png »
+    const key = rel.length > 1 && f.webkitRelativePath ? rel.slice(1).join('/') : rel.join('/');
+    files.set(key, f); files.set(f.name, f);
+  }
+  const json = [...files.values()].find(f => f.name.endsWith('.json'));
+  if (json) json.text().then(t => { data = JSON.parse(t); start(); });
+}
+function url(path) {
+  if (!path) return '';
+  if (urls.has(path)) return urls.get(path);
+  const f = files.get(path) || files.get(path.split('/').pop());
+  const u = f ? URL.createObjectURL(f) : path;  // à défaut : chemin relatif à la page
+  urls.set(path, u); return u;
+}
+const its = () => data.iterations;
+const byKey = k => k === 'ref' ? { nom: 'Référence', image: data.reference, mesures: {} } : its().find(i => i.numero === k);
+const pct = x => x == null ? '–' : (x * 100).toFixed(1) + ' %';
+
+function start() {
+  $('empty').hidden = true; $('app').hidden = false;
+  selA = its().length ? its()[its().length - 1].numero : 'ref';
+  $('pickB').innerHTML = '<option value="ref">B : Référence</option>' + its().map(i => `<option value="${i.numero}">B : #${i.numero} ${esc(i.nom)}</option>`).join('');
+  render();
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function render() {
+  // Tableau
+  $('rows').innerHTML = its().map((i, k) => {
+    const prev = its()[k - 1]?.mesures.ressemblance, r = i.mesures.ressemblance;
+    const trend = prev == null || r == null ? '' : r > prev ? ' <span class="up">▲</span>' : r < prev ? ' <span class="down">▼</span>' : '';
+    const cls = i.numero === selA ? 'sel-a' : i.numero === selB ? 'sel-b' : '';
+    return `<tr class="${cls}" data-n="${i.numero}"><td>${i.numero}</td><td>${esc(i.nom)}</td><td>${pct(r)}${trend}</td><td>${pct(i.mesures.couleurs)}</td><td>${pct(i.mesures.lumiere)}</td></tr>`;
+  }).join('');
+  $('pickB').value = String(selB);
+  chart();
+  stage();
+}
+
+function chart() {
+  const pts = its().filter(i => i.mesures.ressemblance != null);
+  const W = 360, H = 160, P = 28;
+  if (!pts.length) { $('chart').innerHTML = '<p class="note">Pas encore de score DreamSim.</p>'; return; }
+  const ys = pts.map(i => i.mesures.ressemblance), lo = Math.max(0, Math.min(...ys) - 0.05), hi = Math.min(1, Math.max(...ys) + 0.05);
+  const x = k => P + (pts.length === 1 ? (W - 2 * P) / 2 : k * (W - 2 * P) / (pts.length - 1));
+  const y = v => H - P + 8 - (v - lo) / (hi - lo || 1) * (H - P - 8 - 10);
+  const path = pts.map((i, k) => `${k ? 'L' : 'M'}${x(k)},${y(i.mesures.ressemblance)}`).join('');
+  $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ressemblance par itération">
+    <line x1="${P}" x2="${W - 8}" y1="${H - P + 8}" y2="${H - P + 8}" stroke="#253049"/>
+    <text x="4" y="${y(hi) + 4}" fill="#8d99ad" font-size="11">${pct(hi)}</text><text x="4" y="${y(lo)}" fill="#8d99ad" font-size="11">${pct(lo)}</text>
+    <path d="${path}" fill="none" stroke="#7fd0ff" stroke-width="2"/>
+    ${pts.map((i, k) => `<circle cx="${x(k)}" cy="${y(i.mesures.ressemblance)}" r="${i.numero === selA ? 6 : 4}" fill="${i.numero === selA ? '#7fd0ff' : '#0b0f17'}" stroke="#7fd0ff" stroke-width="2"><title>#${i.numero} ${esc(i.nom)} : ${pct(i.mesures.ressemblance)}</title></circle>
+      <text x="${x(k)}" y="${H - 4}" fill="#8d99ad" font-size="11" text-anchor="middle">${i.numero}</text>`).join('')}
+  </svg>`;
+}
+
+function stage() {
+  const A = byKey(selA), B = byKey(selB);
+  $('nameA').textContent = selA === 'ref' ? 'Référence' : `#${A.numero} ${A.nom}`;
+  $('nameB').textContent = selB === 'ref' ? 'Référence' : `#${B.numero} ${B.nom}`;
+  const ua = url(A.image), ub = url(B.image);
+  if (mode === 'side') {
+    $('stage').innerHTML = `<div class="side"><div class="view"><img src="${ua}" alt="A"></div><div class="view"><img src="${ub}" alt="B"></div></div>`;
+  } else if (mode === 'flip') {
+    $('stage').innerHTML = `<div class="view" title="Espace ou clic : alterner"><img id="flip" src="${flipShow === 'A' ? ua : ub}" alt="${flipShow}"></div>`;
+    $('stage').firstChild.onclick = () => { flipShow = flipShow === 'A' ? 'B' : 'A'; stage(); };
+  } else if (mode === 'diff') {
+    $('stage').innerHTML = `<div class="view"><canvas id="cv"></canvas></div><p class="note">Clair = pixels qui diffèrent entre A et B.</p>`;
+    diff(ua, ub);
+  } else {
+    $('stage').innerHTML = `<div class="view" id="sv"><img src="${ub}" alt="B"><div id="clip" style="clip-path:inset(0 ${(1 - split) * 100}% 0 0)"><img src="${ua}" alt="A"></div><div id="bar" style="left:${split * 100}%"></div></div><p class="note">Glisse sur l'image : A à gauche, B à droite.</p>`;
+    const sv = $('sv'), move = e => { const r = sv.getBoundingClientRect(); split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); $('clip').style.clipPath = `inset(0 ${(1 - split) * 100}% 0 0)`; $('bar').style.left = split * 100 + '%'; };
+    sv.onpointerdown = e => { sv.setPointerCapture(e.pointerId); move(e); sv.onpointermove = move; };
+    sv.onpointerup = () => sv.onpointermove = null;
+  }
+  const m = A.mesures || {};
+  $('details').innerHTML = selA === 'ref' ? '' : [
+    ['Ressemblance (DreamSim)', pct(m.ressemblance), m.dreamsim != null ? 'distance ' + m.dreamsim.toFixed(3) : ''],
+    ['Couleurs', pct(m.couleurs), 'histogrammes communs'],
+    ['Répartition de la lumière', pct(m.lumiere), 'corrélation 8 × 4'],
+    ['Luminosité', m.luminosite?.toFixed(3) ?? '–', 'référence ' + (m.luminosite_ref?.toFixed(3) ?? '–')],
+  ].map(([a, b, c]) => `<dt>${a}</dt><dd>${b}</dd><dd class="note" style="margin:0">${c}</dd>`).join('');
+  $('noteA').textContent = selA === 'ref' ? '' : [A.note, A.date].filter(Boolean).join(' · ');
+}
+
+function diff(ua, ub) {
+  const a = new Image(), b = new Image(); let n = 0;
+  const go = () => { if (++n < 2) return;
+    const cv = $('cv'); if (!cv) return; const w = cv.width = 960, h = cv.height = 540, c = cv.getContext('2d');
+    c.drawImage(a, 0, 0, w, h); const da = c.getImageData(0, 0, w, h); c.drawImage(b, 0, 0, w, h); const db = c.getImageData(0, 0, w, h);
+    for (let i = 0; i < da.data.length; i += 4) { const d = (Math.abs(da.data[i] - db.data[i]) + Math.abs(da.data[i + 1] - db.data[i + 1]) + Math.abs(da.data[i + 2] - db.data[i + 2])) / 3; const v = Math.min(255, d * 2.5); db.data[i] = v; db.data[i + 1] = v * 0.85; db.data[i + 2] = v * 0.6; }
+    c.putImageData(db, 0, 0); };
+  a.onload = b.onload = go; a.src = ua; b.src = ub;
+}
+
+$('rows').onclick = e => { const tr = e.target.closest('tr'); if (!tr) return; const n = +tr.dataset.n; if (e.shiftKey) selB = n; else selA = n; render(); };
+$('pickB').onchange = e => { selB = e.target.value === 'ref' ? 'ref' : +e.target.value; render(); };
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); stage(); });
+addEventListener('keydown', e => { if (e.code === 'Space' && mode === 'flip' && data) { e.preventDefault(); flipShow = flipShow === 'A' ? 'B' : 'A'; stage(); } });
+$('dir').onchange = e => addFiles(e.target.files);
+$('files').onchange = e => addFiles(e.target.files);
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+// Ouverte depuis un serveur local (python -m http.server dans tools/similarite) : chargement direct
+fetch('suivi/iterations.json').then(r => r.ok ? r.json() : null).then(j => { if (j && !data) { data = j; for (const i of j.iterations) urls.set(i.image, 'suivi/' + i.image); urls.set(j.reference, 'suivi/' + j.reference); start(); } }).catch(() => {});
+</script>
+</body>
+</html>

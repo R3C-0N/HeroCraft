@@ -1024,6 +1024,11 @@ impl UiState {
             if !self.in_main_menu || self.menu_page != MenuPage::Main {
                 self.menu_solo_hovered = false;
             }
+            // `--scene-seule` : la scène du menu sans titre ni boutons (captures comparées à l'image
+            // de référence, `tools/similarite/`)
+            if self.in_main_menu && scene_only() {
+                return;
+            }
             if self.in_main_menu {
                 let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("main_menu_backdrop")));
                 let rect = ctx.content_rect();
@@ -1202,3 +1207,9 @@ mod widgets;
 pub(crate) use crafting_panel::CraftingPanel;
 pub(crate) use hud::WeaponHud;
 pub(in crate::ui) use widgets::*;
+
+/// Menu principal lancé avec `--scene-seule` : la scène seule, sans interface
+fn scene_only() -> bool {
+    static SCENE_ONLY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SCENE_ONLY.get_or_init(|| std::env::args().any(|a| a == "--scene-seule"))
+}
