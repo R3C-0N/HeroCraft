@@ -571,8 +571,8 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
             let t_ring = dot(moon_dir, axis) / denom;
             let p_ring = ray_dir * t_ring - moon_dir;
             let r_ring = length(p_ring) / moon_radius;
-            let band = smoothstep(1.52, 1.58, r_ring) * (1.0 - smoothstep(1.84, 1.90, r_ring));
-            let gap = 1.0 - 0.7 * smoothstep(1.68, 1.72, r_ring) * (1.0 - smoothstep(1.76, 1.80, r_ring));
+            let band = smoothstep(1.42, 1.48, r_ring) * (1.0 - smoothstep(1.66, 1.72, r_ring));
+            let gap = 1.0 - 0.7 * smoothstep(1.55, 1.58, r_ring) * (1.0 - smoothstep(1.61, 1.64, r_ring));
             // Derrière le disque, l'anneau est caché
             let hidden = select(0.0, moon_cover, t_ring > 1.0);
             ring = band * gap * (1.0 - hidden) * t_ring * step(0.0, t_ring);

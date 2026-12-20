@@ -29,7 +29,7 @@ const GROUND_Y: i32 = 4;
 
 /// Temps du ciel au pôle Nord : nuit de pleine lune, la Lune basse à gauche du titre (442 s), ou
 /// fin d'après-midi dorée
-const NIGHT_FULL_MOON_TIME: f32 = 435.0;
+const NIGHT_FULL_MOON_TIME: f32 = 438.0;
 const GOLDEN_HOUR_TIME: f32 = 915.0;
 
 /// Onde violette de la Pierre du héros : toutes les `WAVE_PERIOD` secondes (la première à
@@ -452,7 +452,7 @@ impl MenuScene {
         let parts = fox_pose(fox, t);
         let place = |part: Option<usize>, p: Vec3| {
             let p = part.map_or(p, |i| parts[i].transform_point3(p));
-            local_to_world(FOX_FOOT + turn * p, r, b)
+            local_to_world(FOX_FOOT + turn * (p * FOX_SCALE), r, b)
         };
         let glow = FOX_GLOW * (1.0 + 0.12 * (t * 1.7).sin());
         for g in &fox.groups {
@@ -755,6 +755,9 @@ const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROU
 /// Le renard-esprit, assis sur un bloc moussu derrière la tente, de profil (image de référence)
 const FOX_FOOT: Vec3 = vec3(21.0, GROUND_TOP + 1.0, 17.5);
 const FOX_YAW: f32 = -2.05;
+/// Taille du renard et du héros par rapport à leurs modèles
+const FOX_SCALE: f32 = 0.85;
+const HERO_SCALE: f32 = 0.9;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
 const FOX_HALO: f32 = 0.3;
@@ -763,23 +766,23 @@ const FOX_HALO_RGB: Vec3 = vec3(0.133, 0.722, 1.0);
 const FOX_TINT: Vec3 = vec3(0.431, 0.906, 1.0);
 
 /// Les accessoires du campement : modèle et pied dans le diorama
-const CAMP_PROPS: [(&str, Vec3); 15] = [
-    ("feu-de-camp", FIRE_FOOT),
-    ("cercle-pierres", FIRE_FOOT),
-    ("arbre-geant", vec3(62.0, GROUND_TOP, 21.0)),
-    ("buche", vec3(16.6, GROUND_TOP, 21.85)),
-    ("tente", vec3(18.4, GROUND_TOP, 17.6)),
-    ("lanterne", LANTERN_FOOT),
-    ("coffre", vec3(15.9, GROUND_TOP, 19.6)),
-    ("bouclier", vec3(15.25, GROUND_TOP, 20.1)),
-    ("couchage", vec3(14.45, GROUND_TOP, 20.1)),
-    ("sac", vec3(16.9, GROUND_TOP, 19.1)),
-    ("epee", vec3(15.8, GROUND_TOP, 20.35)),
-    ("marmite", vec3(20.3, GROUND_TOP, 24.35)),
-    ("reserve-de-bois", vec3(21.4, GROUND_TOP, 25.4)),
-    ("champignons-luisants", MUSHROOMS_FOOT),
+const CAMP_PROPS: [(&str, Vec3, f32); 15] = [
+    ("feu-de-camp", FIRE_FOOT, 1.0),
+    ("cercle-pierres", FIRE_FOOT, 1.0),
+    ("arbre-geant", vec3(62.0, GROUND_TOP, 21.0), 1.0),
+    ("buche", vec3(16.6, GROUND_TOP, 21.85), 1.0),
+    ("tente", vec3(18.4, GROUND_TOP, 17.6), 1.0),
+    ("lanterne", LANTERN_FOOT, 1.0),
+    ("coffre", vec3(15.9, GROUND_TOP, 19.6), 1.0),
+    ("bouclier", vec3(15.25, GROUND_TOP, 20.1), 1.0),
+    ("couchage", vec3(14.45, GROUND_TOP, 20.1), 1.0),
+    ("sac", vec3(16.9, GROUND_TOP, 19.1), 1.0),
+    ("epee", vec3(15.8, GROUND_TOP, 20.35), 1.0),
+    ("marmite", vec3(20.3, GROUND_TOP, 24.35), 1.0),
+    ("reserve-de-bois", vec3(21.4, GROUND_TOP, 25.4), 1.0),
+    ("champignons-luisants", MUSHROOMS_FOOT, 1.15),
     // Un second groupe au pied des vieux sapins, à gauche du grand tronc de droite
-    ("champignons-luisants", vec3(23.4, GROUND_TOP, 27.6)),
+    ("champignons-luisants", vec3(22.4, GROUND_TOP, 27.2), 1.3),
 ];
 
 /// Ajoute des triangles placés par `place` à un lot
@@ -928,10 +931,10 @@ fn in_crystal(tri: &[(Vec3, [f32; 2]); 3], crystal: Option<Vec3>) -> bool {
 fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<HeroArm>) {
     let (r, b) = (anchors.base_radius, anchors.block);
     let mut groups = Vec::new();
-    let feet = CAMP_PROPS.iter().copied().chain(COMPANION_FEET.iter().map(|&f| ("feu-de-camp", f)));
-    for (name, foot) in feet {
+    let feet = CAMP_PROPS.iter().copied().chain(COMPANION_FEET.iter().map(|&f| ("feu-de-camp", f, 1.15)));
+    for (name, foot, scale) in feet {
         if let Some(model) = menu_models::model(name) {
-            add_model(&mut groups, model, &|p| local_to_world(foot + p, r, b));
+            add_model(&mut groups, model, &|p| local_to_world(foot + p * scale, r, b));
         }
     }
     // Le héros, modelé assis face au nord : tourné vers le feu
@@ -941,7 +944,8 @@ fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<HeroArm>) {
         let (east, north) = tangent_frame(seat.normalize_or(Vec3::Y));
         let forward = north * anchors.hero_yaw.cos() + east * anchors.hero_yaw.sin();
         let turn = Quat::from_rotation_arc(north, forward);
-        let place = |p: Vec3| seat + turn * (p * b);
+        let hb = b * HERO_SCALE;
+        let place = |p: Vec3| seat + turn * (p * hb);
         let crystal = hero.glow_center();
         let mut moving = Vec::new();
         for g in &hero.groups {
@@ -957,7 +961,7 @@ fn place_models(anchors: &DioramaAnchors) -> (ModelBatch, Option<HeroArm>) {
                 }
             }
         }
-        arm = Some(HeroArm { groups: moving, seat, turn, block: b, crystal });
+        arm = Some(HeroArm { groups: moving, seat, turn, block: hb, crystal });
     }
     (ModelBatch { groups }, arm)
 }
@@ -1075,14 +1079,14 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         // (bas, pour laisser voir le ciel, ses aurores et l'arbre géant au loin)
         (35, 18, 11),
         (37, 21, 9),
-        (38, 26, 10),
-        (36, 30, 11),
+        (38, 26, 8),
+        (36, 30, 8),
         (34, 35, 12),
-        (41, 28, 10),
+        (41, 28, 8),
         (39, 34, 9),
         (31, 24, 8),
         // Le grand sapin à étages qui monte derrière le feu, à droite de la Lune (image de référence)
-        (33, 21, 17),
+        (33, 21, 14),
     ];
     // Les sapins du jeu, posés comme le générateur les pose (`Tree::block`). Au premier plan à
     // droite, de vieux sapins des forêts anciennes : tronc 2 × 2, pied moussu couvert de lierre
