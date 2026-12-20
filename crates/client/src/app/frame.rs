@@ -253,12 +253,15 @@ impl App {
         clear_model.forced = Some(herocraft_common::WeatherKind::Clear);
         self.state.update_cloud_weather(&clear_model);
         self.state.update_precipitation(None);
-        let clear_visual = crate::weather::WeatherVisual::default();
+        // Ciel de nuit du jeu, en grand spectacle : aurores et étoiles filantes forcées
+        let mut clear_visual = crate::weather::WeatherVisual::default();
+        let show = crate::weather::SkyShow { meteors: true, aurora: true };
+        (clear_visual.night_sky, clear_visual.night_extra[0]) = crate::weather::night_sky_uniform(self.state.simulated_time as f64, show);
 
-        // La nuit du menu est d'un noir complet : ni lueur bleutée du ciel ni nuages, la Lune seule
+        // Nuit du menu sans nuages, sous les aurores et la Voie lactée
         let night = self.menu_scene.night_weight();
         let mut lighting = self.ui_state.lighting_settings;
-        lighting.night_ambient *= 1.0 - night * 0.93;
+        lighting.night_ambient *= 1.0 - night * 0.45;
         lighting.moon_intensity *= 1.0 + night * 0.4;
         // L'heure du ciel est fixée par la scène : la Lune ne doit pas avancer entre deux images
         lighting.moon_speed = 0.0;

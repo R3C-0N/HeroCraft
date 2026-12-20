@@ -797,7 +797,7 @@ const FOX_HALO_RGB: Vec3 = vec3(0.498, 0.816, 1.0);
 const CAMP_PROPS: [(&str, Vec3); 14] = [
     ("feu-de-camp", FIRE_FOOT),
     ("cercle-pierres", FIRE_FOOT),
-    ("arbre-geant", vec3(44.0, GROUND_TOP, 13.0)),
+    ("arbre-geant", vec3(62.0, GROUND_TOP, 21.0)),
     ("buche", vec3(16.6, GROUND_TOP, 21.85)),
     ("tente", vec3(18.4, GROUND_TOP, 17.6)),
     ("lanterne", LANTERN_FOOT),
@@ -1091,14 +1091,15 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         (30, 32, 15),
         (28, 37, 14),
         // Anneau du fond (+X), ouvert autour de z = 23..25 pour la Lune et le titre
-        (35, 18, 16),
-        (37, 21, 14),
-        (38, 26, 15),
-        (36, 30, 16),
-        (34, 35, 15),
-        (41, 28, 16),
-        (39, 34, 14),
-        (31, 24, 10), // sapin plus bas pour garder le ciel visible
+        // (bas, pour laisser voir le ciel, ses aurores et l'arbre géant au loin)
+        (35, 18, 11),
+        (37, 21, 9),
+        (38, 26, 10),
+        (36, 30, 11),
+        (34, 35, 12),
+        (41, 28, 10),
+        (39, 34, 9),
+        (31, 24, 8),
     ];
     for &(tx, tz, height) in pines {
         let leaf = if (tx + tz) % 3 == 0 { blk.green_leaf } else { blk.dark_leaf };
