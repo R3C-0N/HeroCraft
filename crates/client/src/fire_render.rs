@@ -102,7 +102,7 @@ const LIGHT_BLOCKS: f32 = 10.0;
 const LIGHT_BLOCKS_PER_FIRE: f32 = 1.5;
 /// Couleur de la lumière des flammes, et sa force pour un feu seul
 const LIGHT_COLOR: [f32; 3] = [1.0, 0.55, 0.22];
-const LIGHT_POWER: f32 = 1.25;
+const LIGHT_POWER: f32 = 1.5;
 
 // Réglages, repris du banc d'essai de l'artefact « Feu Doom en 3D », ramenés au seizième de bloc
 /// Seuil d'affichage : une cellule plus froide ne se voit pas (et la simulation la coupe)
@@ -547,8 +547,8 @@ fn palette() -> [[f32; 3]; 37] {
         (6.0, [60.0, 8.0, 4.0]),
         (14.0, [170.0, 30.0, 8.0]),
         (22.0, [240.0, 100.0, 16.0]),
-        (30.0, [255.0, 200.0, 60.0]),
-        (36.0, [255.0, 250.0, 230.0]),
+        (28.0, [255.0, 205.0, 70.0]),
+        (34.0, [255.0, 245.0, 184.0]),
     ];
     std::array::from_fn(|i| {
         let i = i as f32;

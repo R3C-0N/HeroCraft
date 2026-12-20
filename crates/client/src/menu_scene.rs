@@ -29,7 +29,7 @@ const GROUND_Y: i32 = 4;
 
 /// Temps du ciel au pôle Nord : nuit de pleine lune, la Lune basse à gauche du titre (442 s), ou
 /// fin d'après-midi dorée
-const NIGHT_FULL_MOON_TIME: f32 = 442.0;
+const NIGHT_FULL_MOON_TIME: f32 = 435.0;
 const GOLDEN_HOUR_TIME: f32 = 915.0;
 
 /// Onde violette de la Pierre du héros : toutes les `WAVE_PERIOD` secondes (la première à
@@ -365,8 +365,8 @@ impl MenuScene {
         let mut lights = [[0.0; 4]; 8];
         // 0 : Feu de camp principal (chaud, vacillant)
         let fire_pos = anchors.campfire + Vec3::Y * (0.85 * b) + ember_shift;
-        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 16.0 * b];
-        lights[1] = [1.9 * flicker, 0.95 * flicker, 0.34 * flicker, 0.0];
+        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 11.5 * b];
+        lights[1] = [1.45 * flicker, 0.74 * flicker, 0.28 * flicker, 0.0];
 
         // 1 : Lanterne de tente / feux secondaires
         let lant = anchors.tent_lantern + Vec3::Y * (0.4 * b);
@@ -457,7 +457,7 @@ impl MenuScene {
         let glow = FOX_GLOW * (1.0 + 0.12 * (t * 1.7).sin());
         for g in &fox.groups {
             let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
-            let tint = (Vec3::from(g.color) * Vec3::ONE.lerp(FOX_TINT, 0.6)).to_array();
+            let tint = (Vec3::from(g.color) * Vec3::ONE.lerp(FOX_TINT, 0.8)).to_array();
             add_triangles(&mut out, tint, if g.glow { glow } else { 0.0 }, &g.triangles, &|p| place(g.part, p));
             let texture =
                 g.texture.and_then(|file| menu_models::texture(file).map(|t| state.villager_texture(SheetSource::Fixed(file, t))));
@@ -605,11 +605,11 @@ impl MenuScene {
             // Clignement lent et doux : longue lueur, courte extinction
             let blink = (0.5 + 0.5 * (phase * 1.3).sin()).powf(0.4);
             let alpha = blink;
-            let rgb = if i % 3 != 2 { Vec3::new(2.3, 2.5, 1.9) } else { Vec3::new(0.5, 1.3, 1.8) };
-            let size = 0.05 * b;
+            let rgb = if i % 3 != 2 { Vec3::new(2.4, 2.5, 2.0) } else { Vec3::new(0.5, 1.3, 1.8) };
+            let size = 0.038 * b;
             out.push(fx(p, u * size, v * size, rgb, alpha, 0.0, 1.0, 1.0, t, FX_STAR));
-            let halo = 0.19 * b;
-            out.push(fx(p, u * halo, v * halo, Vec3::new(0.66, 1.0, 0.32), alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
+            let halo = 0.14 * b;
+            out.push(fx(p, u * halo, v * halo, Vec3::new(0.65, 1.0, 0.30), alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
         }
     }
 
@@ -757,8 +757,8 @@ const FOX_FOOT: Vec3 = vec3(21.0, GROUND_TOP + 1.0, 17.5);
 const FOX_YAW: f32 = -2.05;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
-const FOX_HALO: f32 = 0.4;
-const FOX_HALO_RGB: Vec3 = vec3(0.165, 0.722, 1.0);
+const FOX_HALO: f32 = 0.3;
+const FOX_HALO_RGB: Vec3 = vec3(0.133, 0.722, 1.0);
 /// Teinte cyan du renard (#6ee7ff), mêlée à sa texture
 const FOX_TINT: Vec3 = vec3(0.431, 0.906, 1.0);
 
@@ -830,7 +830,7 @@ fn glow_of(name: &str) -> f32 {
         "tente" => 1.5,
         "epee" => 2.0,
         "lanterne" => 1.0,
-        "champignons-luisants" => 1.8,
+        "champignons-luisants" => 2.2,
         "feu-de-camp" => 0.8,
         // La Pierre du héros : sa lumière et ses effets la font déjà briller
         "heros" => 0.0,
@@ -987,7 +987,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
             dio.set(x, top_y - 1, z, BlockId::DIRT);
             dio.set(x, top_y, z, BlockId::GRASS);
 
-            let tone = 0.95 + ((h & 31) as f32 / 31.0) * 0.08;
+            let tone = 0.86 + ((h & 31) as f32 / 31.0) * 0.24;
             let moss = if (x - 21).pow(2) + (z - 21).pow(2) <= 22 { 1.08 } else { 0.96 };
             dio.set_ground_tint(x, z, [0.10 * tone * moss, 0.17 * tone * moss, 0.08 * tone, 1.0]);
         }
@@ -1017,7 +1017,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     for z in fz - 4..=fz + 4 {
         for x in fx - 4..=fx + 4 {
             let d = (x as f32 + 0.5 - fire_local.x).hypot(z as f32 + 0.5 - fire_local.z);
-            if (1.9..2.9).contains(&d) && dio.get(x, GROUND_Y + 1, z).is_air() {
+            if (2.4..3.4).contains(&d) && dio.get(x, GROUND_Y + 1, z).is_air() {
                 dio.set(x, GROUND_Y + 1, z, blk.golden_rune);
             }
         }
@@ -1081,6 +1081,8 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         (41, 28, 10),
         (39, 34, 9),
         (31, 24, 8),
+        // Le grand sapin à étages qui monte derrière le feu, à droite de la Lune (image de référence)
+        (33, 21, 17),
     ];
     // Les sapins du jeu, posés comme le générateur les pose (`Tree::block`). Au premier plan à
     // droite, de vieux sapins des forêts anciennes : tronc 2 × 2, pied moussu couvert de lierre

@@ -94,7 +94,7 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
         for i in 0..SPARKS {
             let x = ((i as f32 + time * 2.2) / SPARKS as f32).fract();
             // Un peu d'écart autour du ruban : un nuage d'étincelles qui le suit
-            let jitter = vec3(rand01(i as u32 * 7 + 1) - 0.5, 0.0, rand01(i as u32 * 7 + 2) - 0.5) * (0.35 * x);
+            let jitter = vec3(rand01(i as u32 * 7 + 1) - 0.5, 0.0, rand01(i as u32 * 7 + 2) - 0.5) * (0.7 * x);
             let p = local(spiral_point(arm, x, time) + jitter);
             let (pu, pv) = billboard_axes(p, eye, up);
             let size = (0.07 - 0.035 * x) * b * scale;
