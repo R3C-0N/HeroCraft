@@ -540,7 +540,7 @@ impl MenuScene {
             return Vec::new();
         };
         let b = anchors.block;
-        let main = PlacedFire { foot: anchors.campfire, block: b, level: 1.0, size: 0.72, width: 0.85, variant: 0 };
+        let main = PlacedFire { foot: anchors.campfire, block: b, level: 1.0, size: 0.72, width: 1.0, variant: 0 };
         let companions = anchors.companion_fires.iter().enumerate().map(|(i, &foot)| PlacedFire {
             foot,
             block: b,
@@ -756,7 +756,7 @@ const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROU
 const FOX_FOOT: Vec3 = vec3(21.0, GROUND_TOP + 1.0, 17.5);
 const FOX_YAW: f32 = -2.05;
 /// Taille du renard et du héros par rapport à leurs modèles
-const FOX_SCALE: f32 = 0.85;
+const FOX_SCALE: f32 = 0.75;
 const HERO_SCALE: f32 = 0.9;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
@@ -766,23 +766,24 @@ const FOX_HALO_RGB: Vec3 = vec3(0.133, 0.722, 1.0);
 const FOX_TINT: Vec3 = vec3(0.431, 0.906, 1.0);
 
 /// Les accessoires du campement : modèle et pied dans le diorama
-const CAMP_PROPS: [(&str, Vec3, f32); 15] = [
+const CAMP_PROPS: [(&str, Vec3, f32); 16] = [
     ("feu-de-camp", FIRE_FOOT, 1.0),
     ("cercle-pierres", FIRE_FOOT, 1.0),
-    ("arbre-geant", vec3(62.0, GROUND_TOP, 21.0), 1.0),
+    ("arbre-geant", vec3(62.0, GROUND_TOP, 27.0), 1.0),
     ("buche", vec3(16.6, GROUND_TOP, 21.85), 1.0),
     ("tente", vec3(18.4, GROUND_TOP, 17.6), 1.0),
     ("lanterne", LANTERN_FOOT, 1.0),
-    ("coffre", vec3(15.9, GROUND_TOP, 19.6), 1.0),
+    ("coffre", vec3(15.9, GROUND_TOP, 19.6), 1.3),
     ("bouclier", vec3(15.25, GROUND_TOP, 20.1), 1.0),
     ("couchage", vec3(14.45, GROUND_TOP, 20.1), 1.0),
     ("sac", vec3(16.9, GROUND_TOP, 19.1), 1.0),
     ("epee", vec3(15.8, GROUND_TOP, 20.35), 1.0),
     ("marmite", vec3(20.3, GROUND_TOP, 24.35), 1.0),
     ("reserve-de-bois", vec3(21.4, GROUND_TOP, 25.4), 1.0),
-    ("champignons-luisants", MUSHROOMS_FOOT, 1.15),
+    ("champignons-luisants", MUSHROOMS_FOOT, 1.3),
     // Un second groupe au pied des vieux sapins, à gauche du grand tronc de droite
-    ("champignons-luisants", vec3(22.4, GROUND_TOP, 27.2), 1.3),
+    ("champignons-luisants", vec3(22.0, GROUND_TOP, 26.6), 1.0),
+    ("champignons-luisants", vec3(22.7, GROUND_TOP, 28.2), 0.9),
 ];
 
 /// Ajoute des triangles placés par `place` à un lot
@@ -1064,12 +1065,14 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     // 7. Forêt de sapins encadrant le fond et le côté droit (en laissant une trouée centrale pour la Lune)
     let pines: &[(i32, i32, i32)] = &[
         // Premier/second plan à gauche
-        (15, 11, 11),
+        (15, 9, 11),
         (16, 15, 10),
         (25, 8, 13),
         (29, 13, 9),
         // Colonne calme à droite (troncs foncés derrière les boutons flottants)
-        (24, 29, 13),
+        (24, 30, 13),
+        // Un tronc plus fin entre les grands troncs de droite
+        (29, 31, 13),
         (26, 33, 14),
         (22, 34, 13),
         (19, 31, 12),
@@ -1086,11 +1089,11 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         (39, 34, 9),
         (31, 24, 8),
         // Le grand sapin à étages qui monte derrière le feu, à droite de la Lune (image de référence)
-        (33, 21, 14),
+        (39, 21, 16),
     ];
     // Les sapins du jeu, posés comme le générateur les pose (`Tree::block`). Au premier plan à
     // droite, de vieux sapins des forêts anciennes : tronc 2 × 2, pied moussu couvert de lierre
-    let ancient: &[(i32, i32)] = &[(24, 29), (26, 33), (22, 34), (15, 11)];
+    let ancient: &[(i32, i32)] = &[(24, 30), (26, 33), (22, 34), (15, 9)];
     let mut forest: Vec<(i32, i32, i32, TreeKind)> =
         pines.iter().map(|&(tx, tz, h)| if ancient.contains(&(tx, tz)) { (tx, tz, (h + 4).min(17), TreeKind::AncientSpruce) } else { (tx, tz, h, TreeKind::Spruce) }).collect();
     // La forêt lointaine, au-delà de la ruine, qui se perd dans la brume
@@ -1133,6 +1136,10 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
                 continue;
             }
             if (x - fx).abs() <= 2 && (z - fz).abs() <= 2 {
+                continue;
+            }
+            // Rien devant les deux feux voisins : on les voit bien
+            if COMPANION_FEET.iter().any(|f| (x - f.x as i32).abs() <= 2 && (z - f.z as i32).abs() <= 2) {
                 continue;
             }
             // Le campement : tente, matériel, bûche du héros et réserve de bois
