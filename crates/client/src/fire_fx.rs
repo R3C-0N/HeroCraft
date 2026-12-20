@@ -104,15 +104,15 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
         }
     }
 
-    // Volute dorée : de la fumée chaude, éclairée par les flammes, qui suit le ruban en plus large
-    for i in 0..10 {
-        let x = ((i as f32 + time * 0.5) / 10.0).fract();
-        let along = spiral_point(0, x, time);
-        let p = local(vec3(along.x * 2.0, along.y, along.z * 2.0));
+    // Traînées dorées : de fines étincelles qui suivent le ruban un peu plus au large
+    for i in 0..30 {
+        let x = ((i as f32 + time * 1.4) / 30.0).fract();
+        let along = spiral_point(0, x, time - 0.35);
+        let p = local(vec3(along.x * 1.5, along.y, along.z * 1.5));
         let (pu, pv) = billboard_axes(p, eye, up);
-        let size = (0.5 + 0.8 * x) * b * scale;
-        let fade = (x * 5.0).min(1.0) * (1.0 - x);
-        out.push(fx(p, pu * size, pv * size, Vec3::new(1.0, 0.82, 0.47), 0.4 * fade, 0.25 + 0.6 * x, 1.2, 0.6, time + i as f32 * 3.0, FX_MIST));
+        let size = 0.04 * b * scale;
+        let fade = (x * 6.0).min(1.0) * (1.0 - x);
+        out.push(fx(p, pu * size, pv * size, Vec3::new(2.2, 1.6, 0.7), 0.7 * fade, 0.0, 1.0, 1.0, time, FX_STAR));
     }
 
     // Fumée : de grandes volutes sombres qui montent, s'élargissent et se rongent
@@ -170,6 +170,25 @@ mod tests {
             if qa.extra[3] == FX_STAR {
                 assert_eq!(qa.center, qb.center);
             }
+        }
+    }
+}
+
+/// Cercle de runes allumé autour d'un feu : un anneau fin et continu posé au sol (rayon `radius`
+/// en blocs), doublé d'un second plus mince à l'intérieur, qui respire doucement
+pub(crate) fn push_rune_ring(center: Vec3, up: Vec3, radius: f32, b: f32, time: f32, out: &mut Vec<EffectQuad>) {
+    let up = up.normalize_or(Vec3::Y);
+    let (east, north) = tangent_frame(up);
+    let breathe = 0.85 + 0.15 * (time * 1.3).sin();
+    for (ring, (r, size, k)) in [(radius, 0.11, 0.55), (radius - 0.28, 0.06, 0.35)].into_iter().enumerate() {
+        let n = (r * 40.0) as usize;
+        for i in 0..n {
+            let a = i as f32 / n as f32 * std::f32::consts::TAU;
+            // Les runes : l'anneau extérieur s'épaissit par endroits
+            let rune = if ring == 0 && (i % 6) < 2 { 1.6 } else { 1.0 };
+            let p = center + (east * a.cos() + north * a.sin()) * (r * b) + up * (0.03 * b);
+            let s = size * rune * b;
+            out.push(fx(p, east * s, north * s, Vec3::new(1.6, 1.25, 0.55), k * breathe, 0.0, 1.0, 1.0, time, FX_GLOW));
         }
     }
 }

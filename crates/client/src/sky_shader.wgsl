@@ -269,7 +269,7 @@ fn render_starfield(c: vec3<f32>, frag: vec2<f32>, low: f32, t: f32, dim: f32) -
     for (var i = 0u; i < CONSTELLATION_STARS; i = i + 1u) {
         let s = constellation_star(i);
         // Ébloui : seules les plus brillantes restent
-        if (s.z < 0.85 && dim > 0.5) {
+        if (s.z < 0.5 && dim > 0.8) {
             continue;
         }
         let dir = celestial_dir(radians(s.x), radians(s.y));
@@ -279,7 +279,7 @@ fn render_starfield(c: vec3<f32>, frag: vec2<f32>, low: f32, t: f32, dim: f32) -
         let cover = star_pixel(frag, dir, select(0, 1, s.z > 0.75), select(0.0, 5.0 * s.z, s.z > 0.95 || i == 0u));
         let twinkle = 1.0 - (0.15 + 0.35 * low) * (0.5 + 0.5 * sin(t * 4.0 + f32(i) * 1.7));
         let tint = select(vec3<f32>(1.0, 0.97, 0.92), vec3<f32>(0.82, 0.9, 1.0), i == 0u || (i >= 7u && i <= 13u));
-        stars += tint * (1.2 + 3.0 * s.z) * cover * twinkle * (1.0 - 0.6 * dim);
+        stars += tint * (1.6 + 3.5 * s.z) * cover * twinkle * (1.0 - 0.25 * dim);
     }
 
     // Planètes : un disque net de deux pixels, une lumière fixe
@@ -417,8 +417,8 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
             // Vu de face, le rideau garde son éclat : des rayons verticaux serrés sur un voile plus
             // large, qui font les draperies
             let face = exp(-(r.x / 0.14) * (r.x / 0.14));
-            let rays = pow(value_noise(vec3<f32>(r.y * 14.0 + t * 0.15, f32(k) * 3.0, 6.0)), 3.0);
-            let sheet = sheet_core + face * (0.9 * rays);
+            let rays = pow(value_noise(vec3<f32>(r.y * 7.0 + t * 0.15, f32(k) * 3.0, 6.0)), 2.0);
+            let sheet = sheet_core + face * (0.75 * rays);
             if (sheet < 0.01) {
                 continue;
             }
@@ -546,7 +546,7 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
         let maria_albedo = mix(0.62, 0.98, maria);
         let crater_noise = value_noise(n_moon * 7.0 + vec3<f32>(3.1, 7.7, 1.3)) * 0.65 + value_noise(n_moon * 17.0) * 0.35;
         let crater_albedo = smoothstep(0.58, 0.78, crater_noise) * 0.12;
-        let moon_albedo = (maria_albedo * mix(1.0, 0.72, maria) - crater_albedo * 1.8 + 0.12) * vec3<f32>(0.90, 0.95, 1.0);
+        let moon_albedo = (maria_albedo * mix(1.0, 0.55, maria) - crater_albedo * 2.6 + 0.16) * vec3<f32>(0.90, 0.95, 1.0);
 
         let limb_darkening = pow(z_local, 0.25);
         moon_disk_color = moon_albedo * lunar_illumination * (0.85 + 0.15 * limb_darkening) * 10.0;

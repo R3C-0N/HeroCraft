@@ -12,7 +12,7 @@ use crate::camera::CinematicView;
 use crate::creature_render::SheetSource;
 use crate::creatures::CreatureFrame;
 use crate::effects::{EffectQuad, FX_GLOW, FX_MIST, FX_STAR, FX_TRAIL};
-use crate::fire_fx::{billboard_axes, ease_out, fx, push_fire_fx, rand01};
+use crate::fire_fx::{billboard_axes, ease_out, fx, push_fire_fx, push_rune_ring, rand01};
 use crate::fire_render::PlacedFire;
 use crate::menu_models::{self, Model};
 use crate::planet_mesh::PlanetVertex;
@@ -365,8 +365,8 @@ impl MenuScene {
         let mut lights = [[0.0; 4]; 8];
         // 0 : Feu de camp principal (chaud, vacillant)
         let fire_pos = anchors.campfire + Vec3::Y * (0.85 * b) + ember_shift;
-        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 13.0 * b];
-        lights[1] = [1.75 * flicker, 0.9 * flicker, 0.32 * flicker, 0.0];
+        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 15.0 * b];
+        lights[1] = [2.1 * flicker, 1.05 * flicker, 0.36 * flicker, 0.0];
 
         // 1 : Lanterne de tente / feux secondaires
         let lant = anchors.tent_lantern + Vec3::Y * (0.4 * b);
@@ -380,8 +380,8 @@ impl MenuScene {
         let touch = self.wave_touch(anchors.glowbells);
         let cyan = Vec3::new(0.16, 0.62, 0.85);
         let violet = Vec3::new(0.62, 0.22, 1.1);
-        let c = cyan.lerp(violet, touch) * glow_pulse * (1.0 + 0.6 * touch);
-        lights[4] = [glow.x, glow.y, glow.z, 5.2 * b];
+        let c = cyan.lerp(violet, touch) * glow_pulse * (1.4 + 0.6 * touch);
+        lights[4] = [glow.x, glow.y, glow.z, 7.0 * b];
         lights[5] = [c.x, c.y, c.z, 0.0];
 
         // 3 : Lueur violette de la Pierre du Néant que tient le héros
@@ -562,6 +562,7 @@ impl MenuScene {
         let b = anchors.block;
 
         push_fire_fx(anchors.campfire, Vec3::Y, b, t, eye, 1.35, out);
+        push_rune_ring(anchors.campfire, Vec3::Y, 1.75, b, t, out);
         for (idx, &pos) in anchors.companion_fires.iter().enumerate() {
             push_fire_fx(pos, Vec3::Y, b, t + idx as f32 * 1.9, eye, 0.72, out);
         }
@@ -708,7 +709,6 @@ struct MenuBlocks {
     dark_leaf: BlockId,
     fern: BlockId,
     glow_shroom: BlockId,
-    golden_rune: BlockId,
     hard_stone_cut: BlockId,
     basalt: BlockId,
     void_rock: BlockId,
@@ -727,7 +727,6 @@ impl MenuBlocks {
             dark_leaf: find("darkLeaf", BlockId::LEAVES),
             fern: find("fern", BlockId::AIR),
             glow_shroom: find("glowShroom", BlockId::AIR),
-            golden_rune: find("runeDoree", BlockId::AIR),
             hard_stone_cut: find("hardStoneCut", BlockId::STONE),
             basalt: find("basalt", BlockId::STONE),
             void_rock: find("voidRock", BlockId::OBSIDIAN),
@@ -760,7 +759,7 @@ const FOX_SCALE: f32 = 0.75;
 const HERO_SCALE: f32 = 0.9;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
-const FOX_HALO: f32 = 0.3;
+const FOX_HALO: f32 = 0.2;
 const FOX_HALO_RGB: Vec3 = vec3(0.133, 0.722, 1.0);
 /// Teinte cyan du renard (#6ee7ff), mêlée à sa texture
 const FOX_TINT: Vec3 = vec3(0.431, 0.906, 1.0);
@@ -1018,15 +1017,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     let lantern_local = LANTERN_FOOT;
     let tent_lantern = dio.local_to_world(lantern_local + Vec3::Y * 0.2, base_radius, GROUND_Y, b);
 
-    // 3 bis. Cercle de runes dorées autour du feu, comme celles des temples en ruine
-    for z in fz - 4..=fz + 4 {
-        for x in fx - 4..=fx + 4 {
-            let d = (x as f32 + 0.5 - fire_local.x).hypot(z as f32 + 0.5 - fire_local.z);
-            if (2.4..3.4).contains(&d) && dio.get(x, GROUND_Y + 1, z).is_air() {
-                dio.set(x, GROUND_Y + 1, z, blk.golden_rune);
-            }
-        }
-    }
+    // 3 bis. Le cercle de runes dorées autour du feu est allumé (`push_rune_ring`)
 
     // 4 bis. Bloc moussu derrière la tente, où le renard-esprit est assis
     dio.set(FOX_FOOT.x as i32, GROUND_Y + 1, FOX_FOOT.z as i32, blk.dark_leaf);
@@ -1070,7 +1061,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         (25, 8, 13),
         (29, 13, 9),
         // Colonne calme à droite (troncs foncés derrière les boutons flottants)
-        (24, 30, 13),
+        (24, 30, 12),
         // Un tronc plus fin entre les grands troncs de droite
         (29, 31, 13),
         (26, 33, 14),
@@ -1093,7 +1084,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     ];
     // Les sapins du jeu, posés comme le générateur les pose (`Tree::block`). Au premier plan à
     // droite, de vieux sapins des forêts anciennes : tronc 2 × 2, pied moussu couvert de lierre
-    let ancient: &[(i32, i32)] = &[(24, 30), (26, 33), (22, 34), (15, 9)];
+    let ancient: &[(i32, i32)] = &[(26, 33), (22, 34), (15, 9)];
     let mut forest: Vec<(i32, i32, i32, TreeKind)> =
         pines.iter().map(|&(tx, tz, h)| if ancient.contains(&(tx, tz)) { (tx, tz, (h + 4).min(17), TreeKind::AncientSpruce) } else { (tx, tz, h, TreeKind::Spruce) }).collect();
     // La forêt lointaine, au-delà de la ruine, qui se perd dans la brume
