@@ -15,6 +15,51 @@
         "dreamsim": 0.16546672582626343,
         "ressemblance": 0.8345332741737366
       }
+    },
+    {
+      "numero": 2,
+      "nom": "Lumière de nuit",
+      "note": "Étalonnage sarcelle/ambre, vignette, brume bleue lointaine (jeu et menu)",
+      "date": "2026-12-20T02:12:53",
+      "image": "captures/002-lumière-de-nuit.png",
+      "mesures": {
+        "couleurs": 0.36667968749999996,
+        "lumiere": 0.9087625877652662,
+        "luminosite_ref": 0.16711151599884033,
+        "luminosite": 0.11634774506092072,
+        "dreamsim": 0.16730499267578125,
+        "ressemblance": 0.8326950073242188
+      }
+    },
+    {
+      "numero": 3,
+      "nom": "Grandes aurores et Lune blanche",
+      "note": "Draperies visibles de face, Lune blanche (Purkinje), vieux sapins et forêt lointaine",
+      "date": "2026-12-20T02:13:01",
+      "image": "captures/003-grandes-aurores-et-lune-blanche.png",
+      "mesures": {
+        "couleurs": 0.3034375,
+        "lumiere": 0.8531749936228697,
+        "luminosite_ref": 0.16711151599884033,
+        "luminosite": 0.12018869072198868,
+        "dreamsim": 0.15641355514526367,
+        "ressemblance": 0.8435864448547363
+      }
+    },
+    {
+      "numero": 4,
+      "nom": "Braises et runes",
+      "note": "Ruban de braises en spirale sur tous les feux, cercle de runes dorées (temples en ruine et menu)",
+      "date": "2026-12-20T02:13:09",
+      "image": "captures/004-braises-et-runes.png",
+      "mesures": {
+        "couleurs": 0.3115494791666667,
+        "lumiere": 0.8607977482287238,
+        "luminosite_ref": 0.16711151599884033,
+        "luminosite": 0.12045395374298096,
+        "dreamsim": 0.14841920137405396,
+        "ressemblance": 0.851580798625946
+      }
     }
   ]
 }
