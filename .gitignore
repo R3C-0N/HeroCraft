@@ -32,3 +32,8 @@ __pycache__/
 
 # Cache des pipelines du pilote graphique
 /cache/
+
+# Suivi de ressemblance : dernière capture et essais non retenus
+tools/similarite/derniere-capture.*
+tools/similarite/essai/
+tools/similarite/herocraft_client.exe

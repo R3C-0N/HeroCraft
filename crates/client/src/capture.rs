@@ -368,3 +368,55 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 }
+
+/// Capture automatique de la scène du menu, pour le suivi de ressemblance
+/// (`tools/similarite`) : `--capture-menu chemin.png [--capture-apres secondes]` prend une
+/// capture sans interface après ce délai (8 s par défaut), puis quitte le jeu.
+pub(crate) mod menu_auto {
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+    use std::sync::atomic::{AtomicU8, Ordering};
+    use std::time::{Duration, Instant};
+
+    fn arg(name: &str) -> Option<String> {
+        let args: Vec<String> = std::env::args().collect();
+        args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+    }
+
+    fn settings() -> &'static Option<(PathBuf, Duration)> {
+        static S: OnceLock<Option<(PathBuf, Duration)>> = OnceLock::new();
+        S.get_or_init(|| {
+            let path = PathBuf::from(arg("--capture-menu")?);
+            let secs = arg("--capture-apres").and_then(|s| s.parse::<f32>().ok()).unwrap_or(8.0);
+            Some((path, Duration::from_secs_f32(secs.max(0.5))))
+        })
+    }
+
+    /// 0 : en attente, 1 : capture demandée, 2+ : images écoulées depuis
+    static STATE: AtomicU8 = AtomicU8::new(0);
+
+    /// À appeler à chaque image du menu : la capture à demander maintenant, s'il y en a une
+    pub(crate) fn due() -> Option<PathBuf> {
+        static START: OnceLock<Instant> = OnceLock::new();
+        let (path, delay) = settings().as_ref()?;
+        let start = *START.get_or_init(Instant::now);
+        if STATE.load(Ordering::SeqCst) == 0 && start.elapsed() >= *delay {
+            STATE.store(1, Ordering::SeqCst);
+            return Some(path.clone());
+        }
+        None
+    }
+
+    /// Vrai quelques images après la capture : le jeu peut quitter
+    pub(crate) fn should_exit() -> bool {
+        let s = STATE.load(Ordering::SeqCst);
+        if s == 0 {
+            return false;
+        }
+        if s < 10 {
+            STATE.store(s + 1, Ordering::SeqCst);
+            return false;
+        }
+        true
+    }
+}

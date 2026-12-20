@@ -294,6 +294,15 @@ impl App {
         self.fire_visual.update_placed(dt, &fires, self.camera.eye_position());
         self.state.update_fires(&mut self.fire_visual);
 
+        // Suivi de ressemblance : capture automatique de la scène (`--capture-menu`)
+        if let Some(path) = crate::capture::menu_auto::due() {
+            self.state.capture_requests.push(crate::capture::CaptureRequest { path, with_ui: false });
+        }
+        if crate::capture::menu_auto::should_exit() {
+            crate::capture::wait_idle(std::time::Duration::from_secs(10));
+            event_loop.exit();
+        }
+
         let ui_section = Instant::now();
         let (full_output, maybe_action) = self.update_ui();
         self.render(full_output, ui_section);
