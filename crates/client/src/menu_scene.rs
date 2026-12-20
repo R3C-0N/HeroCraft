@@ -365,7 +365,7 @@ impl MenuScene {
         let mut lights = [[0.0; 4]; 8];
         // 0 : Feu de camp principal (chaud, vacillant)
         let fire_pos = anchors.campfire + Vec3::Y * (0.85 * b) + ember_shift;
-        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 13.0 * b];
+        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 16.0 * b];
         lights[1] = [1.9 * flicker, 0.95 * flicker, 0.34 * flicker, 0.0];
 
         // 1 : Lanterne de tente / feux secondaires
@@ -605,11 +605,11 @@ impl MenuScene {
             // Clignement lent et doux : longue lueur, courte extinction
             let blink = (0.5 + 0.5 * (phase * 1.3).sin()).powf(0.4);
             let alpha = blink;
-            let rgb = if i % 3 != 2 { Vec3::new(1.75, 1.9, 0.75) } else { Vec3::new(0.5, 1.3, 1.8) };
-            let size = 0.1 * b;
+            let rgb = if i % 3 != 2 { Vec3::new(2.3, 2.5, 1.9) } else { Vec3::new(0.5, 1.3, 1.8) };
+            let size = 0.05 * b;
             out.push(fx(p, u * size, v * size, rgb, alpha, 0.0, 1.0, 1.0, t, FX_STAR));
-            let halo = 0.31 * b;
-            out.push(fx(p, u * halo, v * halo, Vec3::new(0.55, 1.0, 0.35), alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
+            let halo = 0.19 * b;
+            out.push(fx(p, u * halo, v * halo, Vec3::new(0.66, 1.0, 0.32), alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
         }
     }
 
@@ -753,7 +753,7 @@ const RUIN_GLOW: Vec3 = vec3(44.5, GROUND_TOP + 2.5, 21.5);
 const COMPANION_FEET: [Vec3; 2] = [vec3(31.5, GROUND_TOP, 19.5), vec3(33.5, GROUND_TOP, 28.5)];
 
 /// Le renard-esprit, assis sur un bloc moussu derrière la tente, de profil (image de référence)
-const FOX_FOOT: Vec3 = vec3(21.5, GROUND_TOP + 1.0, 17.5);
+const FOX_FOOT: Vec3 = vec3(21.0, GROUND_TOP + 1.0, 17.5);
 const FOX_YAW: f32 = -2.05;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
@@ -779,7 +779,7 @@ const CAMP_PROPS: [(&str, Vec3); 15] = [
     ("reserve-de-bois", vec3(21.4, GROUND_TOP, 25.4)),
     ("champignons-luisants", MUSHROOMS_FOOT),
     // Un second groupe au pied des vieux sapins, à gauche du grand tronc de droite
-    ("champignons-luisants", vec3(23.2, GROUND_TOP, 28.0)),
+    ("champignons-luisants", vec3(23.4, GROUND_TOP, 27.6)),
 ];
 
 /// Ajoute des triangles placés par `place` à un lot
@@ -828,12 +828,12 @@ fn glow_of(name: &str) -> f32 {
     match name {
         "arbre-geant" => 1.6,
         "tente" => 1.5,
-        "epee" => 1.6,
+        "epee" => 2.0,
         "lanterne" => 1.0,
-        "champignons-luisants" => 1.4,
+        "champignons-luisants" => 1.8,
         "feu-de-camp" => 0.8,
         // La Pierre du héros : sa lumière et ses effets la font déjà briller
-        "heros" => 0.15,
+        "heros" => 0.0,
         _ => 0.0,
     }
 }
@@ -987,7 +987,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
             dio.set(x, top_y - 1, z, BlockId::DIRT);
             dio.set(x, top_y, z, BlockId::GRASS);
 
-            let tone = 0.74 + ((h & 31) as f32 / 31.0) * 0.5;
+            let tone = 0.95 + ((h & 31) as f32 / 31.0) * 0.08;
             let moss = if (x - 21).pow(2) + (z - 21).pow(2) <= 22 { 1.08 } else { 0.96 };
             dio.set_ground_tint(x, z, [0.10 * tone * moss, 0.17 * tone * moss, 0.08 * tone, 1.0]);
         }
@@ -1017,7 +1017,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     for z in fz - 4..=fz + 4 {
         for x in fx - 4..=fx + 4 {
             let d = (x as f32 + 0.5 - fire_local.x).hypot(z as f32 + 0.5 - fire_local.z);
-            if (2.4..3.4).contains(&d) && dio.get(x, GROUND_Y + 1, z).is_air() {
+            if (1.9..2.9).contains(&d) && dio.get(x, GROUND_Y + 1, z).is_air() {
                 dio.set(x, GROUND_Y + 1, z, blk.golden_rune);
             }
         }

@@ -98,7 +98,7 @@ const CULL_RADIUS_BLOCKS: f32 = 2.0;
 /// Côté, en blocs, des paquets de feux qui font une seule lumière
 const LIGHT_CLUSTER_BLOCKS: f64 = 6.0;
 /// Portée de la lumière d'un feu seul, et en plus par feu du paquet (racine), en blocs
-const LIGHT_BLOCKS: f32 = 8.5;
+const LIGHT_BLOCKS: f32 = 10.0;
 const LIGHT_BLOCKS_PER_FIRE: f32 = 1.5;
 /// Couleur de la lumière des flammes, et sa force pour un feu seul
 const LIGHT_COLOR: [f32; 3] = [1.0, 0.55, 0.22];

@@ -89,11 +89,13 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
 
     // Ruban de braises : un chapelet serré d'étincelles le long de la spirale, qui monte en
     // continu (chacune glisse le long du ruban) et pâlit vers le haut
-    const SPARKS: usize = 44;
+    const SPARKS: usize = 70;
     for arm in 0..1 {
         for i in 0..SPARKS {
             let x = ((i as f32 + time * 2.2) / SPARKS as f32).fract();
-            let p = local(spiral_point(arm, x, time));
+            // Un peu d'écart autour du ruban : un nuage d'étincelles qui le suit
+            let jitter = vec3(rand01(i as u32 * 7 + 1) - 0.5, 0.0, rand01(i as u32 * 7 + 2) - 0.5) * (0.35 * x);
+            let p = local(spiral_point(arm, x, time) + jitter);
             let (pu, pv) = billboard_axes(p, eye, up);
             let size = (0.07 - 0.035 * x) * b * scale;
             let hot = Vec3::new(2.4, 1.7, 0.7).lerp(Vec3::new(1.8, 0.6, 0.12), x);
@@ -106,11 +108,11 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
     for i in 0..10 {
         let x = ((i as f32 + time * 0.5) / 10.0).fract();
         let along = spiral_point(0, x, time);
-        let p = local(vec3(along.x * 1.6, along.y, along.z * 1.6));
+        let p = local(vec3(along.x * 2.0, along.y, along.z * 2.0));
         let (pu, pv) = billboard_axes(p, eye, up);
         let size = (0.35 + 0.5 * x) * b * scale;
         let fade = (x * 5.0).min(1.0) * (1.0 - x);
-        out.push(fx(p, pu * size, pv * size, Vec3::new(1.0, 0.82, 0.5), 0.35 * fade, 0.25 + 0.6 * x, 1.2, 0.6, time + i as f32 * 3.0, FX_MIST));
+        out.push(fx(p, pu * size, pv * size, Vec3::new(1.0, 0.82, 0.47), 0.3 * fade, 0.25 + 0.6 * x, 1.2, 0.6, time + i as f32 * 3.0, FX_MIST));
     }
 
     // Fumée : de grandes volutes sombres qui montent, s'élargissent et se rongent
