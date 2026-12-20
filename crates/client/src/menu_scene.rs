@@ -365,8 +365,8 @@ impl MenuScene {
         let mut lights = [[0.0; 4]; 8];
         // 0 : Feu de camp principal (chaud, vacillant)
         let fire_pos = anchors.campfire + Vec3::Y * (0.85 * b) + ember_shift;
-        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 11.5 * b];
-        lights[1] = [1.45 * flicker, 0.74 * flicker, 0.28 * flicker, 0.0];
+        lights[0] = [fire_pos.x, fire_pos.y, fire_pos.z, 13.0 * b];
+        lights[1] = [1.9 * flicker, 0.95 * flicker, 0.34 * flicker, 0.0];
 
         // 1 : Lanterne de tente / feux secondaires
         let lant = anchors.tent_lantern + Vec3::Y * (0.4 * b);
@@ -457,7 +457,8 @@ impl MenuScene {
         let glow = FOX_GLOW * (1.0 + 0.12 * (t * 1.7).sin());
         for g in &fox.groups {
             let mut out = BatchGroup { texture: g.texture, vertices: Vec::new(), uvs: Vec::new() };
-            add_triangles(&mut out, g.color, if g.glow { glow } else { 0.0 }, &g.triangles, &|p| place(g.part, p));
+            let tint = (Vec3::from(g.color) * Vec3::ONE.lerp(FOX_TINT, 0.6)).to_array();
+            add_triangles(&mut out, tint, if g.glow { glow } else { 0.0 }, &g.triangles, &|p| place(g.part, p));
             let texture =
                 g.texture.and_then(|file| menu_models::texture(file).map(|t| state.villager_texture(SheetSource::Fixed(file, t))));
             let base = frame.vertices.len() as u32;
@@ -604,11 +605,11 @@ impl MenuScene {
             // Clignement lent et doux : longue lueur, courte extinction
             let blink = (0.5 + 0.5 * (phase * 1.3).sin()).powf(0.4);
             let alpha = blink;
-            let rgb = if i % 3 != 2 { Vec3::new(1.3, 1.6, 0.5) } else { Vec3::new(0.5, 1.3, 1.8) };
-            let size = 0.07 * b;
+            let rgb = if i % 3 != 2 { Vec3::new(1.75, 1.9, 0.75) } else { Vec3::new(0.5, 1.3, 1.8) };
+            let size = 0.1 * b;
             out.push(fx(p, u * size, v * size, rgb, alpha, 0.0, 1.0, 1.0, t, FX_STAR));
-            let halo = 0.22 * b;
-            out.push(fx(p, u * halo, v * halo, rgb * 0.6, alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
+            let halo = 0.31 * b;
+            out.push(fx(p, u * halo, v * halo, Vec3::new(0.55, 1.0, 0.35), alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
         }
     }
 
@@ -757,10 +758,12 @@ const FOX_YAW: f32 = -2.05;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
 const FOX_HALO: f32 = 0.4;
-const FOX_HALO_RGB: Vec3 = vec3(0.498, 0.816, 1.0);
+const FOX_HALO_RGB: Vec3 = vec3(0.165, 0.722, 1.0);
+/// Teinte cyan du renard (#6ee7ff), mêlée à sa texture
+const FOX_TINT: Vec3 = vec3(0.431, 0.906, 1.0);
 
 /// Les accessoires du campement : modèle et pied dans le diorama
-const CAMP_PROPS: [(&str, Vec3); 14] = [
+const CAMP_PROPS: [(&str, Vec3); 15] = [
     ("feu-de-camp", FIRE_FOOT),
     ("cercle-pierres", FIRE_FOOT),
     ("arbre-geant", vec3(62.0, GROUND_TOP, 21.0)),
@@ -775,6 +778,8 @@ const CAMP_PROPS: [(&str, Vec3); 14] = [
     ("marmite", vec3(20.3, GROUND_TOP, 24.35)),
     ("reserve-de-bois", vec3(21.4, GROUND_TOP, 25.4)),
     ("champignons-luisants", MUSHROOMS_FOOT),
+    // Un second groupe au pied des vieux sapins, à gauche du grand tronc de droite
+    ("champignons-luisants", vec3(23.2, GROUND_TOP, 28.0)),
 ];
 
 /// Ajoute des triangles placés par `place` à un lot
@@ -822,12 +827,13 @@ fn add_model(groups: &mut Vec<BatchGroup>, model: &Model, place: &dyn Fn(Vec3) -
 fn glow_of(name: &str) -> f32 {
     match name {
         "arbre-geant" => 1.6,
-        "tente" | "epee" => 1.3,
+        "tente" => 1.5,
+        "epee" => 1.6,
         "lanterne" => 1.0,
-        "champignons-luisants" => 0.9,
+        "champignons-luisants" => 1.4,
         "feu-de-camp" => 0.8,
         // La Pierre du héros : sa lumière et ses effets la font déjà briller
-        "heros" => 0.4,
+        "heros" => 0.15,
         _ => 0.0,
     }
 }
@@ -981,7 +987,7 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
             dio.set(x, top_y - 1, z, BlockId::DIRT);
             dio.set(x, top_y, z, BlockId::GRASS);
 
-            let tone = 0.86 + ((h & 31) as f32 / 31.0) * 0.24;
+            let tone = 0.74 + ((h & 31) as f32 / 31.0) * 0.5;
             let moss = if (x - 21).pow(2) + (z - 21).pow(2) <= 22 { 1.08 } else { 0.96 };
             dio.set_ground_tint(x, z, [0.10 * tone * moss, 0.17 * tone * moss, 0.08 * tone, 1.0]);
         }

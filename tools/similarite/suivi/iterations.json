@@ -60,6 +60,21 @@
         "dreamsim": 0.14841920137405396,
         "ressemblance": 0.851580798625946
       }
+    },
+    {
+      "numero": 5,
+      "nom": "Avis Gemini 1",
+      "note": "12 points de Gemini : ciel plus violet et étoilé, Lune plus petite à anneaux, feu plus lumineux, troncs chauds et lianes, brume bleue, volute dorée, herbe contrastée, renard cyan, champignons, héros, lucioles, tente et épée",
+      "date": "2026-12-20T10:19:31",
+      "image": "captures/005-avis-gemini-1.png",
+      "mesures": {
+        "couleurs": 0.32274739583333334,
+        "lumiere": 0.8780595316419704,
+        "luminosite_ref": 0.16711151599884033,
+        "luminosite": 0.13160990178585052,
+        "dreamsim": 0.16004157066345215,
+        "ressemblance": 0.8399584293365479
+      }
     }
   ]
 }

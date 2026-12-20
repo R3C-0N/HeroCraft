@@ -261,7 +261,7 @@ fn night_mist(color: vec3<f32>, dist: f32) -> vec3<f32> {
     // Rien sous 10 blocs, à moitié vers 60 ; au plus 60 % de voile
     let amount = (1.0 - exp(-max(blocks - 10.0, 0.0) / 70.0)) * 0.6 * night * (1.0 - camera.frozen.x);
     let moon = clamp(camera.lighting_params.x, 0.0, 2.0) * (0.4 + 0.6 * camera.moon.w);
-    let tint = vec3<f32>(0.030, 0.062, 0.085) * (0.6 + 0.4 * moon) * max(camera.lighting_params.z, 0.25);
+    let tint = vec3<f32>(0.022, 0.045, 0.100) * (0.6 + 0.4 * moon) * max(camera.lighting_params.z, 0.25);
     return mix(color, tint, amount);
 }
 

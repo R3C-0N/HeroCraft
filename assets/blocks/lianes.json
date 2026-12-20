@@ -1,0 +1,14 @@
+{
+  "numeric_id": 170,
+  "name": "Lianes",
+  "category": "Flore",
+  "hardness": 1,
+  "color": {"side": "#3c6a32"},
+  "textures": {"side": "textures/Lianes.png"},
+  "shape": "plant",
+  "solid": false,
+  "climbable": true,
+  "replaceable": true,
+  "sound": "grass",
+  "burn": {"seconds": 2.5, "becomes": null}
+}

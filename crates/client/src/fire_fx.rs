@@ -69,7 +69,7 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
     out.push(fx(local(vec3(0.0, 0.35, 0.0)), u * r, v * r * 0.8, Vec3::new(1.5, 0.55, 0.15), 0.35, 0.05, 1.5, 1.0, time, FX_GLOW));
 
     // Braises : chacune sa vie, sa vitesse et sa taille ; jaillit vite, ralentit, refroidit
-    for i in 0..14 {
+    for i in 0..28 {
         let k = i as u32;
         let life = 1.4 + 1.2 * rand01(k * 7 + 1);
         let age = (time + rand01(k * 13 + 3) * 10.0) % life;
@@ -100,6 +100,17 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
             let fade = (x * 8.0).min(1.0) * (1.0 - x).powf(1.3);
             out.push(fx(p, pu * size, pv * size, hot, 0.85 * fade, 0.0, 1.0, 1.0, time, FX_STAR));
         }
+    }
+
+    // Volute dorée : de la fumée chaude, éclairée par les flammes, qui suit le ruban en plus large
+    for i in 0..10 {
+        let x = ((i as f32 + time * 0.5) / 10.0).fract();
+        let along = spiral_point(0, x, time);
+        let p = local(vec3(along.x * 1.6, along.y, along.z * 1.6));
+        let (pu, pv) = billboard_axes(p, eye, up);
+        let size = (0.35 + 0.5 * x) * b * scale;
+        let fade = (x * 5.0).min(1.0) * (1.0 - x);
+        out.push(fx(p, pu * size, pv * size, Vec3::new(1.0, 0.82, 0.5), 0.35 * fade, 0.25 + 0.6 * x, 1.2, 0.6, time + i as f32 * 3.0, FX_MIST));
     }
 
     // Fumée : de grandes volutes sombres qui montent, s'élargissent et se rongent

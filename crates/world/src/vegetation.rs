@@ -49,6 +49,8 @@ struct Flora {
     /// Champignon luisant et fougère, au sous-bois des vieilles forêts de sapins
     glow_shroom: BlockId,
     fern: BlockId,
+    /// Lianes qui pendent des larges étages des vieux sapins
+    vine: BlockId,
     /// Plantes sauvages mûres, par taches d'une même espèce (`WildCrop`)
     wild_crops: [BlockId; WildCrop::COUNT],
 }
@@ -112,6 +114,7 @@ fn flora() -> &'static Flora {
             shrooms: [find("brownShroom"), find("redShroom")],
             glow_shroom: find("glowShroom"),
             fern: find("fern"),
+            vine: find("lianes"),
             wild_crops: [
                 find("bleStade4"),
                 find("carotteStade4"),
@@ -255,7 +258,8 @@ impl Tree {
         let (ax, az) = (dx.abs(), dz.abs());
         let d2 = dx * dx + dz * dz;
         // Feuille au hasard (coins du houppier), fixée par l'arbre et la place
-        let chance = |p: u32| (mix(self.seed ^ ((dx + 8) as u64) ^ (((dy + 8) as u64) << 8) ^ (((dz + 8) as u64) << 16)) % 100) < p as u64;
+        let chance_at = |p: u32, dy: i32| (mix(self.seed ^ ((dx + 8) as u64) ^ (((dy + 8) as u64) << 8) ^ (((dz + 8) as u64) << 16)) % 100) < p as u64;
+        let chance = |p: u32| chance_at(p, dy);
         let leaf = match self.kind {
             TreeKind::Cactus => false,
             TreeKind::Bush => match dy {
@@ -296,19 +300,16 @@ impl Tree {
                 }
             }
             TreeKind::AncientSpruce => {
-                // Comme le sapin, en plus large : étages de 3 blocs de débord, nus sous 5 blocs
-                let t = h - dy;
-                if dy < 5 || t < 0 {
-                    false
+                let crown = |d: i32| ancient_crown(h, d, trunk, ax, az, &|p| chance_at(p, d));
+                if crown(dy) {
+                    true
                 } else {
-                    let wide = t >= 3 && t % 2 == 1;
-                    match t {
-                        0 => trunk,
-                        1 | 2 => ax + az <= 1,
-                        _ if wide && t >= 6 => ax.max(az) <= 3 && (ax + az < 5 || chance(30)),
-                        _ if wide => ax.max(az) <= 2 && (ax + az < 4 || chance(35)),
-                        _ => ax.max(az) <= 1 && (ax + az < 2 || chance(60)),
+                    // Des lianes pendent sous le bord des larges étages
+                    let vine = flora().vine;
+                    if !trunk && ax.max(az) >= 2 && crown(dy + 1) && chance(45) && !vine.is_air() {
+                        return Some((vine, false));
                     }
+                    false
                 }
             }
             TreeKind::Jungle => {
@@ -749,6 +750,23 @@ impl PlanetWorldGenerator {
             _ => return None,
         };
         Some(plant)
+    }
+}
+
+/// Feuillage du vieux sapin à la hauteur `dy` : comme le sapin, en plus large (étages de 3 blocs
+/// de débord), nu sous 5 blocs
+fn ancient_crown(h: i32, dy: i32, trunk: bool, ax: i32, az: i32, chance: &impl Fn(u32) -> bool) -> bool {
+    let t = h - dy;
+    if dy < 5 || t < 0 {
+        return false;
+    }
+    let wide = t >= 3 && t % 2 == 1;
+    match t {
+        0 => trunk,
+        1 | 2 => ax + az <= 1,
+        _ if wide && t >= 6 => ax.max(az) <= 3 && (ax + az < 5 || chance(30)),
+        _ if wide => ax.max(az) <= 2 && (ax + az < 4 || chance(35)),
+        _ => ax.max(az) <= 1 && (ax + az < 2 || chance(60)),
     }
 }
 
