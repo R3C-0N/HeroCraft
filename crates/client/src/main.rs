@@ -37,6 +37,7 @@ mod diagnostic;
 mod dropped_items;
 mod effects;
 mod equipment_models;
+mod fire_fx;
 mod fire_render;
 mod fireflies;
 mod first_person_body;

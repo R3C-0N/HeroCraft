@@ -855,6 +855,12 @@ impl FireVisual {
         self.lights = lights.into_iter().take(4).map(|(_, l)| l).collect();
     }
 
+    /// Les foyers les plus forts près de l'œil (le centre de leurs flammes) et l'horloge des
+    /// flammes : de là montent les braises (`fire_fx`)
+    pub(crate) fn ember_sites(&self) -> (impl Iterator<Item = Vec3> + '_, f32) {
+        (self.lights.iter().map(|l| Vec3::new(l[0][0], l[0][1], l[0][2])), self.time)
+    }
+
     /// Ajoute les lumières des feux aux places libres des lumières des sorts
     pub(crate) fn add_lights(&self, uniform: &mut [[f32; 4]; 8]) {
         let mut fires = self.lights.iter();

@@ -314,7 +314,9 @@ fn aurora_strength() -> f32 {
     let winter = select(camera.season.w, camera.season.y, lat > 0.0);
     let forced = step(1.5, camera.night_extra.x);
     let veiled = 1.0 - clamp(camera.weather.x * 1.3, 0.0, 1.0);
-    return min(camera.night_extra.x, 1.0) * max(polar, forced) * max(0.55 + 0.45 * winter, forced) * veiled;
+    // Jusqu'à 1 les nuits ordinaires, 1,45 une grande aurore, 1,6 forcée
+    let level = select(min(camera.night_extra.x, 1.45), 1.6, forced > 0.5);
+    return level * max(polar, forced) * max(0.55 + 0.45 * winter, forced) * veiled;
 }
 
 // Lueur des aurores sur le sol, l'eau et les nuages : vert pâle, à peu près l'éclat d'un quartier

@@ -3,14 +3,16 @@
 //! (`shader.wgsl`, ciel, nuages 3D, ombres, créatures, particules HDR et tonemapping).
 
 use glam::{EulerRot, Mat4, Quat, Vec3, vec3};
-use herocraft_common::{BlockId, blocks, tangent_frame};
+use herocraft_common::{BlockId, PlanetFace, blocks, tangent_frame};
 use herocraft_meshing::diorama_mesh::VoxelDiorama;
 use herocraft_world::BlockGeometry;
+use herocraft_world::vegetation::{Tree, TreeKind};
 
 use crate::camera::CinematicView;
 use crate::creature_render::SheetSource;
 use crate::creatures::CreatureFrame;
-use crate::effects::{EffectQuad, FX_GLOW, FX_MIST, FX_STAR, FX_TRAIL, KIND_FX};
+use crate::effects::{EffectQuad, FX_GLOW, FX_MIST, FX_STAR, FX_TRAIL};
+use crate::fire_fx::{billboard_axes, ease_out, fx, push_fire_fx, rand01};
 use crate::fire_render::PlacedFire;
 use crate::menu_models::{self, Model};
 use crate::planet_mesh::PlanetVertex;
@@ -19,7 +21,8 @@ use crate::ui::{MenuPage, OptionsTab};
 use crate::void_stones::{StoneSite, push_site_quads};
 
 /// Dimensions du diorama (en blocs) et niveau du sol de la clairière
-const DIO_SX: usize = 48;
+/// La forêt continue loin derrière le feu, jusque dans la brume (x croissants)
+const DIO_SX: usize = 76;
 const DIO_SY: usize = 26;
 const DIO_SZ: usize = 48;
 const GROUND_Y: i32 = 4;
@@ -88,15 +91,6 @@ impl HeroArm {
         let moved = ARM_PIVOT + lift * (c - ARM_PIVOT);
         self.seat + self.turn * ((p - c + moved) * self.block)
     }
-}
-
-/// Valeur pseudo-aléatoire dans [0, 1] tirée d'un entier
-fn rand01(seed: u32) -> f32 {
-    let mut h = seed.wrapping_mul(0x9E37_79B9) ^ 0x85EB_CA6B;
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x2C1B_3C6D);
-    h ^= h >> 12;
-    (h & 0xFFFF) as f32 / 65535.0
 }
 
 #[derive(Clone, Copy)]
@@ -566,9 +560,9 @@ impl MenuScene {
         let t = self.clock;
         let b = anchors.block;
 
-        push_campfire_fx(anchors.campfire, b, t, eye, 1.35, out);
+        push_fire_fx(anchors.campfire, Vec3::Y, b, t, eye, 1.35, out);
         for (idx, &pos) in anchors.companion_fires.iter().enumerate() {
-            push_campfire_fx(pos, b, t + idx as f32 * 1.9, eye, 0.72, out);
+            push_fire_fx(pos, Vec3::Y, b, t + idx as f32 * 1.9, eye, 0.72, out);
         }
         self.push_fireflies(eye, out);
         push_site_quads(&anchors.void_stone, 1, t, eye, b, out);
@@ -710,9 +704,10 @@ fn local_to_world(local: Vec3, base_radius: f32, block: f32) -> Vec3 {
 
 #[derive(Clone, Copy)]
 struct MenuBlocks {
-    pine_log: BlockId,
     dark_leaf: BlockId,
-    green_leaf: BlockId,
+    fern: BlockId,
+    glow_shroom: BlockId,
+    golden_rune: BlockId,
     hard_stone_cut: BlockId,
     basalt: BlockId,
     void_rock: BlockId,
@@ -728,9 +723,10 @@ impl MenuBlocks {
         let reg = blocks();
         let find = |id: &str, fallback: BlockId| reg.find(id).unwrap_or(fallback);
         Self {
-            pine_log: find("pineTrunk", BlockId::WOOD),
             dark_leaf: find("darkLeaf", BlockId::LEAVES),
-            green_leaf: find("greenLeaf", BlockId::LEAVES),
+            fern: find("fern", BlockId::AIR),
+            glow_shroom: find("glowShroom", BlockId::AIR),
+            golden_rune: find("runeDoree", BlockId::AIR),
             hard_stone_cut: find("hardStoneCut", BlockId::STONE),
             basalt: find("basalt", BlockId::STONE),
             void_rock: find("voidRock", BlockId::OBSIDIAN),
@@ -975,10 +971,9 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     for z in 0..DIO_SZ as i32 {
         for x in 0..DIO_SX as i32 {
             let h = hash2(x, z);
-            let edge_dx = (x - 24).abs() as f32 / 22.0;
+            // Talus sur les bords de côté et au fond, derrière la forêt lointaine
             let edge_dz = (z - 24).abs() as f32 / 22.0;
-            let rim = edge_dx.hypot(edge_dz);
-            let hill = if rim > 0.88 && x > 14 { 1 } else { 0 };
+            let hill = if (edge_dz > 0.92 && x > 14) || x > DIO_SX as i32 - 4 { 1 } else { 0 };
             let top_y = GROUND_Y + hill;
             for y in 0..top_y - 1 {
                 dio.set(x, y, z, BlockId::STONE);
@@ -1011,6 +1006,16 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     // 4. Tente à gauche, ouverte vers le feu, et sa lanterne
     let lantern_local = LANTERN_FOOT;
     let tent_lantern = dio.local_to_world(lantern_local + Vec3::Y * 0.2, base_radius, GROUND_Y, b);
+
+    // 3 bis. Cercle de runes dorées autour du feu, comme celles des temples en ruine
+    for z in fz - 4..=fz + 4 {
+        for x in fx - 4..=fx + 4 {
+            let d = (x as f32 + 0.5 - fire_local.x).hypot(z as f32 + 0.5 - fire_local.z);
+            if (2.4..3.4).contains(&d) && dio.get(x, GROUND_Y + 1, z).is_air() {
+                dio.set(x, GROUND_Y + 1, z, blk.golden_rune);
+            }
+        }
+    }
 
     // 4 bis. Bloc moussu derrière la tente, où le renard-esprit est assis
     dio.set(FOX_FOOT.x as i32, GROUND_Y + 1, FOX_FOOT.z as i32, blk.dark_leaf);
@@ -1071,34 +1076,38 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         (39, 34, 9),
         (31, 24, 8),
     ];
-    for &(tx, tz, height) in pines {
-        let leaf = if (tx + tz) % 3 == 0 { blk.green_leaf } else { blk.dark_leaf };
-        let trunk_top = GROUND_Y + height - 2;
-        for y in GROUND_Y + 1..=trunk_top {
-            dio.set(tx, y, tz, blk.pine_log);
+    // Les sapins du jeu, posés comme le générateur les pose (`Tree::block`). Au premier plan à
+    // droite, de vieux sapins des forêts anciennes : tronc 2 × 2, pied moussu couvert de lierre
+    let ancient: &[(i32, i32)] = &[(24, 29), (26, 33), (22, 34), (15, 11)];
+    let mut forest: Vec<(i32, i32, i32, TreeKind)> =
+        pines.iter().map(|&(tx, tz, h)| if ancient.contains(&(tx, tz)) { (tx, tz, (h + 4).min(17), TreeKind::AncientSpruce) } else { (tx, tz, h, TreeKind::Spruce) }).collect();
+    // La forêt lointaine, au-delà de la ruine, qui se perd dans la brume
+    for cz in 0..9 {
+        for cx in 0..6 {
+            let h = hash2(cx * 31 + 11, cz * 17 + 5);
+            let (tx, tz) = (47 + cx * 4 + (h % 3) as i32, 3 + cz * 5 + ((h >> 3) % 3) as i32);
+            if tx >= DIO_SX as i32 - 4 || h.is_multiple_of(7) {
+                continue;
+            }
+            let kind = if h % 5 == 1 { TreeKind::AncientSpruce } else { TreeKind::Spruce };
+            let height = if kind == TreeKind::AncientSpruce { 13 + (h % 4) as i32 } else { 8 + (h % 4) as i32 };
+            forest.push((tx, tz, height, kind));
         }
-        // Couronne haute : laisse les troncs bien lisibles derrière l'interface à droite
-        let crown_start = GROUND_Y + (height / 2).max(6);
-        for y in crown_start..=(GROUND_Y + height + 1).min(DIO_SY as i32 - 2) {
-            let rel = y - crown_start;
-            let rad = if rel == 0 {
-                2
-            } else if rel <= 2 {
-                2 - (rel % 2)
-            } else if y < GROUND_Y + height {
-                1
-            } else {
-                0
-            };
-            for dz in -rad..=rad {
-                for dx in -rad..=rad {
-                    if dx.abs() + dz.abs() <= rad + 1 && dio.get(tx + dx, y, tz + dz).is_air() {
-                        dio.set(tx + dx, y, tz + dz, leaf);
+    }
+    for (i, &(tx, tz, height, kind)) in forest.iter().enumerate() {
+        let tree = Tree::new(PlanetFace::PosY, tx, tz, GROUND_Y + 1, kind, height, Tree::default_blocks(kind), 0x51ED ^ (i as u64 * 0x9E37));
+        let r = tree.reach();
+        for y in GROUND_Y + 1..tree.top().min(DIO_SY as i32) {
+            for z in tz - r..=tz + r {
+                for x in tx - r..=tx + r {
+                    if let Some((block, trunk)) = tree.block(x, y, z)
+                        && (trunk || dio.get(x, y, z).is_air())
+                    {
+                        dio.set(x, y, z, block);
                     }
                 }
             }
         }
-        dio.set(tx, (GROUND_Y + height + 2).min(DIO_SY as i32 - 1), tz, leaf);
     }
 
     // 8. Herbes hautes, champignons et clochettes bleues luisantes en bas à droite
@@ -1106,8 +1115,8 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
     let glow_shrooms = MUSHROOMS_FOOT;
     let glowbells_pos = dio.local_to_world(glow_shrooms, base_radius, GROUND_Y, b);
 
-    for z in 10..=36 {
-        for x in 14..=36 {
+    for z in 2..=46 {
+        for x in 14..=DIO_SX as i32 - 4 {
             if !dio.get(x, GROUND_Y + 1, z).is_air() {
                 continue;
             }
@@ -1119,7 +1128,14 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
                 continue;
             }
             let h = hash2(x * 13 + 7, z * 19 + 3);
-            if h.is_multiple_of(11) {
+            // Au pied des sapins, comme dans les forêts anciennes du jeu : fougères et
+            // champignons luisants
+            let by_trunk = forest.iter().any(|&(tx, tz, _, _)| (x - tx).abs() <= 2 && (z - tz).abs() <= 2);
+            if by_trunk && h.is_multiple_of(13) {
+                dio.set(x, GROUND_Y + 1, z, blk.glow_shroom);
+            } else if (by_trunk && h.is_multiple_of(4)) || h % 29 == 4 {
+                dio.set(x, GROUND_Y + 1, z, blk.fern);
+            } else if h.is_multiple_of(11) {
                 let grass = blk.tall_grass[(h as usize / 11) % blk.tall_grass.len()];
                 dio.set(x, GROUND_Y + 1, z, grass);
             } else if h % 37 == 1 {
@@ -1143,87 +1159,6 @@ fn build_diorama(base_radius: f32) -> (crate::planet_mesh::PlanetMesh, DioramaAn
         void_stone,
     };
     (mesh, anchors)
-}
-
-fn billboard_axes(pos: Vec3, eye: Vec3, up_world: Vec3) -> (Vec3, Vec3) {
-    let to_p = (pos - eye).normalize_or(Vec3::X);
-    let mut v = (up_world - to_p * up_world.dot(to_p)).normalize_or_zero();
-    if v == Vec3::ZERO {
-        v = tangent_frame(up_world).0;
-    }
-    let u = v.cross(to_p).normalize_or_zero();
-    (u, v)
-}
-
-/// Ralentit en fin de course
-fn ease_out(x: f32) -> f32 {
-    1.0 - (1.0 - x.clamp(0.0, 1.0)).powi(3)
-}
-
-/// Un effet « de studio » (`KIND_FX`) : tache de bruit rongée par `erosion`, colorée selon son
-/// intensité ; `glow` : part ajoutée à la lumière (1 : lueur, 0 : voile)
-#[allow(clippy::too_many_arguments)]
-fn fx(c: Vec3, u: Vec3, v: Vec3, rgb: Vec3, alpha: f32, erosion: f32, scale: f32, glow: f32, time: f32, mode: f32) -> EffectQuad {
-    EffectQuad {
-        center: [c.x, c.y, c.z, KIND_FX as f32],
-        axis_u: u.extend(erosion.clamp(0.0, 1.0)).to_array(),
-        axis_v: v.extend(scale).to_array(),
-        color: [rgb.x, rgb.y, rgb.z, alpha.clamp(0.0, 1.0)],
-        extra: [255.0, glow, time, mode],
-    }
-}
-
-/// Le feu : halo chaud au sol, braises qui jaillissent puis ralentissent en refroidissant, fumée
-/// qui se ronge en montant (les flammes sont celles des feux du jeu)
-fn push_campfire_fx(center: Vec3, b: f32, time: f32, eye: Vec3, scale: f32, out: &mut Vec<EffectQuad>) {
-    let (u, v) = billboard_axes(center, eye, Vec3::Y);
-    let breathe = 0.92 + 0.05 * (time * 5.3).sin() + 0.03 * (time * 11.7).sin();
-    let r = 1.6 * b * scale * breathe;
-    let c = center + Vec3::Y * (0.35 * b * scale);
-    out.push(fx(c, u * r, v * r * 0.8, Vec3::new(1.5, 0.55, 0.15), 0.35, 0.05, 1.5, 1.0, time, FX_GLOW));
-
-    // Braises : chacune sa vie, sa vitesse et sa taille ; jaillit vite, ralentit, refroidit
-    for i in 0..14 {
-        let k = i as u32;
-        let life = 1.4 + 1.2 * rand01(k * 7 + 1);
-        let age = (time + rand01(k * 13 + 3) * 10.0) % life;
-        let x = age / life;
-        let seed = ((time + rand01(k * 13 + 3) * 10.0) / life).floor() as u32 ^ k;
-        let a = rand01(seed * 31 + 5) * std::f32::consts::TAU;
-        let spread = 0.15 + 0.5 * rand01(seed * 17 + 9);
-        let rise = (1.2 + 2.6 * rand01(seed * 11 + 2)) * ease_out(x);
-        let wander = (time * 3.0 + i as f32).sin() * 0.15 * x;
-        let p = center + vec3(a.cos() * spread * x + wander, 0.4 + rise, a.sin() * spread * x) * b * scale;
-        let (pu, pv) = billboard_axes(p, eye, Vec3::Y);
-        let size = (0.05 + 0.05 * rand01(seed * 3)) * b * scale * (1.0 - 0.6 * x);
-        let hot = Vec3::new(2.6, 1.6, 0.6).lerp(Vec3::new(1.6, 0.35, 0.08), x);
-        let blink = 0.75 + 0.25 * (time * 23.0 + i as f32 * 1.7).sin();
-        out.push(fx(p, pu * size, pv * size, hot, (1.0 - x).powf(0.5) * blink, 0.0, 1.0, 1.0, time, FX_STAR));
-    }
-
-    // Fumée : de grandes volutes sombres qui montent, s'élargissent et se rongent
-    for i in 0..5 {
-        let life = 6.0;
-        let age = (time + i as f32 * life / 5.0) % life;
-        let x = age / life;
-        let drift = (time * 0.3 + i as f32 * 1.3).sin() * 0.8 * x;
-        let p = center + Vec3::Y * ((1.6 + ease_out(x) * 4.5) * b * scale) + u * (drift * b * scale);
-        let (pu, pv) = billboard_axes(p, eye, Vec3::Y);
-        let size = (0.7 + 1.6 * x) * b * scale;
-        let erosion = 0.15 + 0.85 * x.powf(1.4);
-        out.push(fx(
-            p,
-            pu * size,
-            pv * size,
-            Vec3::new(0.12, 0.12, 0.14),
-            0.55 * (x * 6.0).min(1.0),
-            erosion,
-            1.4,
-            0.0,
-            time + i as f32 * 7.0,
-            FX_MIST,
-        ));
-    }
 }
 
 /// Chapeaux des champignons luisants : décalage (x, z) et hauteur, en blocs

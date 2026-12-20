@@ -1580,6 +1580,23 @@ impl Temple {
         }
     }
 
+    /// Une rune dorée sur l'anneau d'ornement de la mosaïque, une case sur deux, quelques-unes
+    /// effacées (pas sur l'allée ni dans la fente)
+    pub(in crate::structures) fn rune_at(&self, u: i32, v: i32) -> bool {
+        let (_, av) = self.local(self.arena_center().0, self.arena_center().1);
+        let w = v - av;
+        let r = Self::dist(u, w);
+        let m = self.mosaic_radius() as f64;
+        if !(m - 2.5..m - 1.5).contains(&r) || u.abs() <= Self::GATE {
+            return false;
+        }
+        let a = unit(mix(self.seed ^ 0xF1)) * std::f64::consts::PI;
+        if (u as f64 * a.sin() - w as f64 * a.cos()).abs() < 1.2 {
+            return false;
+        }
+        (u + w).rem_euclid(2) == 0 && unit(mix(self.seed ^ 0x2B1 ^ ((u as u64) << 16) ^ (w as u64 & 0xFFFF))) < 0.8
+    }
+
     /// Tambours de colonnes tombés au présent : extrémité (u, v), et s'ils sont couchés le long de
     /// l'axe ; dans l'arène, puis dehors autour de l'enceinte
     pub(in crate::structures) fn drums(&self) -> (Vec<Drum>, Vec<Drum>) {
@@ -1720,6 +1737,10 @@ impl Temple {
             return Some(self.arena_paving(u, v, trim, past, h));
         }
         let level = y - f;
+        // Au présent, un cercle de runes dorées encore lisible sur l'anneau d'ornement de la mosaïque
+        if level == 0 && !past && !ring && !sanct && !sanct_wall && self.rune_at(u, v) {
+            return Some(b().golden_rune);
+        }
         let crown = self.crown(v);
         let broken = |max: i32, salt: u64| -> i32 { (unit(mix(h ^ salt)) * (max + 1) as f64) as i32 };
         // Le tour de l'enceinte

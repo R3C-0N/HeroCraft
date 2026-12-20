@@ -1,0 +1,13 @@
+{
+  "numeric_id": 167,
+  "name": "Champignon luisant",
+  "category": "Flore",
+  "hardness": 1,
+  "color": {"side": "#78dcff"},
+  "textures": {"side": "textures/GlowShroom.png"},
+  "shape": "plant",
+  "solid": false,
+  "light": 7,
+  "sound": "grass",
+  "burn": {"seconds": 2.5, "becomes": null}
+}

@@ -180,9 +180,16 @@ pub(crate) fn night_sky_uniform(time: f64, show: SkyShow) -> ([f32; 4], f32) {
     // Une nuit sur trente, une averse d'étoiles filantes imprévue
     let outburst = if hash(1.0) > 0.967 { 0.6 } else { 0.0 };
     let shower = if show.meteors { 1.0 } else { shower.max(outburst) };
-    // Aurores : faibles la plupart des nuits, fortes certaines
-    // Forcées (`/sky aurora`) : 2, vues à toutes les latitudes
-    let aurora = if show.aurora { 2.0 } else { 0.25 + 0.75 * ((hash(2.0) - 0.55) / 0.4).clamp(0.0, 1.0) };
+    // Aurores : faibles la plupart des nuits, fortes certaines, et une nuit sur quinze une grande
+    // aurore (1,45) qui embrase le ciel des pôles
+    // Forcées (`/sky aurora`) : 2, une grande aurore vue à toutes les latitudes
+    let aurora = if show.aurora {
+        2.0
+    } else if hash(3.0) > 0.933 {
+        1.45
+    } else {
+        0.25 + 0.75 * ((hash(2.0) - 0.55) / 0.4).clamp(0.0, 1.0)
+    };
     ([angle as f32, phase as f32, shower as f32, night.rem_euclid(997.0) as f32], aurora as f32)
 }
 

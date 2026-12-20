@@ -276,7 +276,9 @@ fn night_grade(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
     if k > 0.0 {
         let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
         let shadows = 1.0 - smoothstep(0.0, 0.35, l);
-        let highlights = smoothstep(0.25, 0.9, l);
+        // L'ambre seulement sur les lumières déjà chaudes (feu, lanternes) : la Lune reste blanche
+        let warm = smoothstep(0.0, 0.25, (c.r - c.b) / max(l, 1e-4));
+        let highlights = smoothstep(0.25, 0.9, l) * warm;
         let teal = vec3<f32>(0.55, 1.08, 1.12);
         let amber = vec3<f32>(1.12, 0.98, 0.80);
         var graded = c * mix(vec3<f32>(1.0), teal, shadows) * mix(vec3<f32>(1.0), amber, highlights);
