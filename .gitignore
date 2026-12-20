@@ -37,3 +37,6 @@ __pycache__/
 tools/similarite/derniere-capture.*
 tools/similarite/essai/
 tools/similarite/herocraft_client.exe
+
+# Worktrees des agents
+.work/
