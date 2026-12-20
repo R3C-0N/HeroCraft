@@ -483,8 +483,25 @@ impl App {
                 self.diag.sentinel.auto = words[2] == "on";
                 Ok(self.diag.sentinel.status())
             }
+            // Un effet coupé ou remis pour la suite de la partie : trouver lequel cause un défaut
+            ["/reglage", effect, state @ ("on" | "off")] => {
+                let on = *state == "on";
+                let ui = &mut self.ui_state;
+                match *effect {
+                    "bloom" => ui.post_settings.bloom_enabled = on,
+                    "msaa" => ui.video_settings.msaa = on,
+                    "ombres" => ui.shadow_settings.enabled = on,
+                    "ombres_nuages" => ui.shadow_settings.cloud_shadows = on,
+                    "rayons" => ui.atmosphere_settings.god_rays = on,
+                    other => {
+                        return self.ui_state.chat.error(format!("Unknown effect « {other} » (bloom, msaa, ombres, ombres_nuages, rayons)"));
+                    }
+                }
+                Ok(format!("{effect}: {state}"))
+            }
             _ => Err("Usage: /replay [list|save [name]|play <name> [inputs] [burst N]|stop], /burst [frames] [every] [name] [ui], \
-                      /parcours [name], /detect [on|off|chat on|off|auto on|off]"
+                      /parcours [name], /detect [on|off|chat on|off|auto on|off], \
+                      /reglage <bloom|msaa|ombres|ombres_nuages|rayons> <on|off>"
                 .into()),
         };
         match result {
