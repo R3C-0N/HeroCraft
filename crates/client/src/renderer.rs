@@ -134,6 +134,8 @@ pub(crate) struct State {
     pub frozen: f32,
     /// Secondes depuis que le temps s'est figé (l'ondulation du Néant)
     frozen_clock: f32,
+    /// Nuit au joueur (0 de jour, 1 en pleine nuit) : étalonnage de nuit du post-traitement
+    night: f32,
     #[allow(dead_code)]
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
@@ -790,6 +792,7 @@ impl State {
             time_frozen: false,
             frozen: 0.0,
             frozen_clock: 0.0,
+            night: 0.0,
             last_uniform_time: std::time::Instant::now(),
             gpu_timer,
             render_timings: RenderTimings::default(),
@@ -1016,6 +1019,8 @@ impl State {
             [(k - 1.0) * sea_radius, k, flatten_start, flatten_start + FLATTEN_BLEND_BLOCKS * block]
         };
 
+        let sun_up = sun_dir.dot(eye.normalize_or_zero());
+        self.night = ((0.05 - sun_up) / 0.2).clamp(0.0, 1.0);
         let uniform = CameraUniform {
             view_proj: view_proj.to_cols_array_2d(),
             inv_view_proj: inv_view_proj.to_cols_array_2d(),
@@ -1082,7 +1087,7 @@ impl State {
     pub(crate) fn update_post(&mut self, settings: &PostSettings, overcast: f32) {
         self.bloom_enabled = settings.bloom_enabled && settings.bloom_intensity > 0.0;
         let aspect = self.config.width as f32 / self.config.height.max(1) as f32;
-        self.post.update(&self.queue, settings, overcast, [self.frozen, self.frozen_clock, aspect], self.screen_fx);
+        self.post.update(&self.queue, settings, overcast, [self.frozen, self.frozen_clock, aspect], self.screen_fx, self.night);
     }
 
     /// Synchronise les buffers GPU avec les feuilles LOD affichées : seuls les nouveaux maillages

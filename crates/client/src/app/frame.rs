@@ -258,11 +258,9 @@ impl App {
         let show = crate::weather::SkyShow { meteors: true, aurora: true };
         (clear_visual.night_sky, clear_visual.night_extra[0]) = crate::weather::night_sky_uniform(self.state.simulated_time as f64, show);
 
-        // Nuit du menu sans nuages, sous les aurores et la Voie lactée
+        // Nuit du menu sans nuages, sous les aurores et la Voie lactée, éclairée comme en jeu
         let night = self.menu_scene.night_weight();
         let mut lighting = self.ui_state.lighting_settings;
-        lighting.night_ambient *= 1.0 - night * 0.45;
-        lighting.moon_intensity *= 1.0 + night * 0.4;
         // L'heure du ciel est fixée par la scène : la Lune ne doit pas avancer entre deux images
         lighting.moon_speed = 0.0;
         let mut clouds = self.ui_state.cloud_settings;

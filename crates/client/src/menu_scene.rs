@@ -592,7 +592,6 @@ impl MenuScene {
         let pulse = 1.0 + 0.12 * (t * 1.7).sin();
         out.push(fx(paws, east * (0.55 * b), north * (0.55 * b), FOX_HALO_RGB, 0.35 * pulse, 0.0, 1.5, 1.0, t, FX_GLOW));
         if self.night_weight() > 0.3 {
-            self.push_moon_veil(out);
             self.push_falling_star(out);
         }
     }
@@ -616,35 +615,6 @@ impl MenuScene {
             out.push(fx(p, u * size, v * size, rgb, alpha, 0.0, 1.0, 1.0, t, FX_STAR));
             let halo = 0.22 * b;
             out.push(fx(p, u * halo, v * halo, rgb * 0.6, alpha * 0.5, 0.0, 1.0, 1.0, t, FX_GLOW));
-        }
-    }
-
-    /// Un voile de nuage fin qui passe lentement devant la Lune
-    fn push_moon_veil(&self, out: &mut Vec<EffectQuad>) {
-        let (Some((eye, ..)), Some(anchors)) = (self.camera, self.anchors.as_ref()) else { return };
-        let b = anchors.block;
-        let sun = crate::renderer::compute_sun_dir(self.smooth_sky_time);
-        let (moon, _) = crate::renderer::compute_moon_data(self.smooth_sky_time, sun);
-        let centre = eye + moon * (150.0 * b);
-        let side = moon.cross(Vec3::Y).normalize_or(Vec3::X);
-        let up = side.cross(moon).normalize_or(Vec3::Y);
-        for i in 0..3 {
-            let s = ((self.clock * 0.006 + i as f32 * 0.33).fract() - 0.5) * 2.0;
-            let p = centre + side * (s * 26.0 * b) + up * ((i as f32 - 1.0) * 2.0 * b);
-            let size = (9.0 + 3.0 * i as f32) * b;
-            let erosion = 0.3 + 0.6 * s.abs().powf(1.5);
-            out.push(fx(
-                p,
-                side * size * 1.5,
-                up * size * 0.5,
-                Vec3::new(0.3, 0.32, 0.42),
-                0.8,
-                erosion,
-                1.3,
-                0.1,
-                self.clock + i as f32 * 11.0,
-                FX_MIST,
-            ));
         }
     }
 

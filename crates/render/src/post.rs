@@ -70,6 +70,8 @@ struct PostUniform {
     wave: [f32; 4],
     /// Mise en scène d'un gros coup : ombre sur le monde, image d'impact, séparation des couleurs
     drama: [f32; 4],
+    /// Étalonnage de nuit : part (réglage × nuit), vignettage
+    grade: [f32; 4],
 }
 
 /// Effets d'écran des compétences, appliqués après le tonemapper
@@ -168,6 +170,7 @@ impl PostProcess {
                 speed: [0.0; 4],
                 wave: [0.0; 4],
                 drama: [0.0; 4],
+                grade: [0.0; 4],
             }]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -389,7 +392,8 @@ impl PostProcess {
 
     /// `overcast` : ciel voilé par la météo (0 à 1), qui ternit les couleurs de toute l'image
     /// `frozen` : temps figé de la vision (part de l'effet, horloge en secondes, largeur / hauteur)
-    pub fn update(&self, queue: &wgpu::Queue, settings: &PostSettings, overcast: f32, frozen: [f32; 3], fx: ScreenFx) {
+    /// `night` : nuit au joueur (0 à 1), qui dose l'étalonnage de nuit
+    pub fn update(&self, queue: &wgpu::Queue, settings: &PostSettings, overcast: f32, frozen: [f32; 3], fx: ScreenFx, night: f32) {
         let bloom = if settings.bloom_enabled { settings.bloom_intensity } else { 0.0 };
         let uniform = PostUniform {
             params: [2f32.powf(settings.exposure_ev), bloom, settings.bloom_threshold, settings.bloom_knee],
@@ -400,6 +404,7 @@ impl PostProcess {
             speed: [fx.speed_lines.clamp(0.0, 1.0), fx.clock, frozen[2], fx.bars.clamp(0.0, 1.0)],
             wave: [fx.wave[0], fx.wave[1], fx.wave[2], fx.wave[3].clamp(0.0, 1.0)],
             drama: [fx.darken.clamp(0.0, 1.0), fx.impact_frame.clamp(0.0, 1.0), fx.aberration.clamp(0.0, 1.0), 0.0],
+            grade: [settings.night_grade.clamp(0.0, 1.0) * night.clamp(0.0, 1.0), settings.vignette.clamp(0.0, 1.0), 0.0, 0.0],
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(&[uniform]));
     }

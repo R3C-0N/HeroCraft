@@ -248,6 +248,23 @@ fn weather_veil(color: vec3<f32>, dist: f32) -> vec3<f32> {
     return mix(color, weather_veil_color(), amount);
 }
 
+// Brume de nuit : un voile bleu-sarcelle, clair sous la Lune, qui monte avec la distance et
+// détache les plans (les arbres proches restent nets, les rangées lointaines s'y effacent). Rien
+// de jour. `dist` en unités du monde.
+fn night_mist(color: vec3<f32>, dist: f32) -> vec3<f32> {
+    let sun_up = dot(normalize(camera.camera_pos), normalize(camera.light_dir));
+    let night = 1.0 - sky_factors(sun_up).daylight;
+    if (night < 1e-3) {
+        return color;
+    }
+    let blocks = dist / camera.scales.y;
+    // Rien sous 10 blocs, à moitié vers 60 ; au plus 60 % de voile
+    let amount = (1.0 - exp(-max(blocks - 10.0, 0.0) / 70.0)) * 0.6 * night * (1.0 - camera.frozen.x);
+    let moon = clamp(camera.lighting_params.x, 0.0, 2.0) * (0.4 + 0.6 * camera.moon.w);
+    let tint = vec3<f32>(0.030, 0.062, 0.085) * (0.6 + 0.4 * moon) * max(camera.lighting_params.z, 0.25);
+    return mix(color, tint, amount);
+}
+
 // Le ciel dans le voile : entièrement caché à l'horizon, un peu moins au zénith
 fn weather_veil_sky(color: vec3<f32>, up_dot: f32) -> vec3<f32> {
     let w = camera.weather_ext;

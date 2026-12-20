@@ -234,6 +234,10 @@ pub struct PostSettings {
     pub bloom_intensity: f32, // Part du halo ajoutée à l'image [0.0 .. 1.0]
     pub bloom_threshold: f32, // Luminance HDR à partir de laquelle un pixel diffuse [0.0 .. 8.0]
     pub bloom_knee: f32,      // Largeur de la transition douce autour du seuil [0.0 .. 3.0]
+    /// Étalonnage de nuit : ombres sarcelle, lumières chaudes [0.0 .. 1.0]
+    pub night_grade: f32,
+    /// Bords de l'image doucement assombris [0.0 .. 1.0]
+    pub vignette: f32,
 }
 
 impl Default for PostSettings {
@@ -245,6 +249,8 @@ impl Default for PostSettings {
             bloom_intensity: 0.25,
             bloom_threshold: 6.0,
             bloom_knee: 2.0,
+            night_grade: 0.7,
+            vignette: 0.35,
         }
     }
 }
