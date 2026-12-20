@@ -184,7 +184,7 @@ impl Tree {
         let (trunk, leaf) = blocks;
         let mossy = flora().mossy_pine;
         let (bark, moss_height) = if kind == TreeKind::AncientSpruce && !mossy.is_air() {
-            (mossy, height / 2 + (mix(seed ^ 0x3055) % 3) as i32)
+            (mossy, height)
         } else {
             (trunk, 0)
         };
@@ -949,10 +949,10 @@ mod tests {
                     match tree.kind {
                         TreeKind::AncientSpruce => {
                             ancient += 1;
-                            // Tronc de 2 × 2, moussu en bas, nu au-dessus
+                            // Tronc de 2 × 2, moussu sur toute sa hauteur
                             for (dx, dz) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
                                 assert_eq!(tree.block(tree.x + dx, tree.ground, tree.z + dz), Some((f.mossy_pine, true)));
-                                assert_eq!(tree.block(tree.x + dx, tree.ground + tree.height - 1, tree.z + dz), Some((f.pine, true)));
+                                assert_eq!(tree.block(tree.x + dx, tree.ground + tree.height - 1, tree.z + dz), Some((f.mossy_pine, true)));
                             }
                             mossy_seen = true;
                             for (x, z) in (-6..8).flat_map(|dx| (-6..8).map(move |dz| (tree.x + dx, tree.z + dz))) {

@@ -369,7 +369,7 @@ fn aurora_ribbon(p: vec2<f32>, k: f32, t: f32) -> vec2<f32> {
     // Loin du joueur, vers le pôle : vus de profil, le pied à 15-28° au-dessus de l'horizon
     let base = select(select(3.6, 2.6, k > 0.5), 1.9, k > 1.5);
     let y = p.y + k * 3.7;
-    let x = base + 0.6 * sin(y * 0.42 + k * 2.1 + t * 0.05) + 0.22 * sin(y * 1.1 - t * 0.09 + k) + 0.35 * (value_noise(vec3<f32>(y * 0.25, t * 0.03, k * 5.0)) - 0.5);
+    let x = base + 0.85 * sin(y * 0.42 + k * 2.1 + t * 0.05) + 0.22 * sin(y * 1.1 - t * 0.09 + k) + 0.35 * (value_noise(vec3<f32>(y * 0.25, t * 0.03, k * 5.0)) - 0.5);
     return vec2<f32>(p.x - x, y);
 }
 
@@ -405,7 +405,7 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
             let foot = smoothstep(0.0, 0.01, z);
             // Couleur : turquoise menthe au pied, bleu-vert, violet, puis le bout rose-mauve
             var tint = mix(vec3<f32>(0.45, 1.0, 0.82), vec3<f32>(0.12, 0.9, 0.72), smoothstep(0.0, 0.25, z));
-            tint = mix(tint, vec3<f32>(0.72, 0.30, 1.0), smoothstep(0.06, 0.32, z));
+            tint = mix(tint, vec3<f32>(0.78, 0.25, 1.0), smoothstep(0.06, 0.32, z));
             tint = mix(tint, vec3<f32>(0.95, 0.40, 0.92), smoothstep(0.5, 0.95, z));
             // Lueur douce autour : le ciel voisin s'éclaire, teinté de violet
             let near = exp(-(r.x / 0.45) * (r.x / 0.45)) * foot * (1.0 - z);
@@ -433,7 +433,7 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
         }
     }
     let fade = activity * smoothstep(0.0, 0.08, elev) / f32(steps);
-    return (col * 3.0 + glow * 0.01) * fade;
+    return (col * 4.5 + glow * 0.01) * fade;
 }
 
 // Structure représentant la position et la phase de la Lune

@@ -54,7 +54,7 @@ pub(crate) fn fx(c: Vec3, u: Vec3, v: Vec3, rgb: Vec3, alpha: f32, erosion: f32,
 pub(crate) fn spiral_point(arm: usize, x: f32, time: f32) -> Vec3 {
     let turn = time * 0.9 + arm as f32 * std::f32::consts::PI + x * 9.5;
     let radius = 0.18 + 0.55 * x;
-    vec3(turn.cos() * radius, 1.0 + 4.2 * x, turn.sin() * radius)
+    vec3(turn.cos() * radius, 1.0 + 5.5 * x, turn.sin() * radius)
 }
 
 /// Les effets d'un feu posé en `center` (le pied des flammes), de verticale `up`. `b` : taille
@@ -110,9 +110,9 @@ pub(crate) fn push_fire_fx(center: Vec3, up: Vec3, b: f32, time: f32, eye: Vec3,
         let along = spiral_point(0, x, time - 0.35);
         let p = local(vec3(along.x * 1.5, along.y, along.z * 1.5));
         let (pu, pv) = billboard_axes(p, eye, up);
-        let size = 0.04 * b * scale;
+        let size = 0.055 * b * scale;
         let fade = (x * 6.0).min(1.0) * (1.0 - x);
-        out.push(fx(p, pu * size, pv * size, Vec3::new(2.2, 1.6, 0.7), 0.7 * fade, 0.0, 1.0, 1.0, time, FX_STAR));
+        out.push(fx(p, pu * size, pv * size, Vec3::new(2.8, 2.0, 0.8), 0.85 * fade, 0.0, 1.0, 1.0, time, FX_STAR));
     }
 
     // Fumée : de grandes volutes sombres qui montent, s'élargissent et se rongent

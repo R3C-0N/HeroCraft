@@ -571,6 +571,14 @@ impl MenuScene {
         let touches: Vec<f32> =
             MUSHROOM_CAPS.iter().map(|(dx, dz, _)| self.wave_touch(anchors.glowbells + vec3(*dx, 0.0, *dz) * b)).collect();
         push_mushroom_glow(anchors.glowbells, b, t, eye, &touches, out);
+        // Leur lueur bleue sur l'herbe, sous chaque groupe
+        for &(name, foot, scale) in &CAMP_PROPS {
+            if name == "champignons-luisants" {
+                let c = local_to_world(foot + Vec3::Y * 0.03, anchors.base_radius, b);
+                let r = 1.3 * scale * b * (0.92 + 0.08 * (t * 1.3).sin());
+                out.push(fx(c, Vec3::X * r, Vec3::Z * r, Vec3::new(0.12, 0.55, 0.9), 0.5, 0.0, 1.5, 1.0, t, FX_GLOW));
+            }
+        }
         if let Some(c) = self.crystal() {
             let swell = 0.7 + 0.35 * self.breath() + 0.5 * self.raise + 2.0 * self.flash;
             push_crystal_glow(c, b, t, eye, swell, out);
@@ -759,7 +767,7 @@ const FOX_SCALE: f32 = 0.75;
 const HERO_SCALE: f32 = 0.9;
 /// Éclat du renard, et force et couleur (#7fd0ff) de son halo
 const FOX_GLOW: f32 = 1.4;
-const FOX_HALO: f32 = 0.2;
+const FOX_HALO: f32 = 0.12;
 const FOX_HALO_RGB: Vec3 = vec3(0.133, 0.722, 1.0);
 /// Teinte cyan du renard (#6ee7ff), mêlée à sa texture
 const FOX_TINT: Vec3 = vec3(0.431, 0.906, 1.0);
@@ -768,7 +776,7 @@ const FOX_TINT: Vec3 = vec3(0.431, 0.906, 1.0);
 const CAMP_PROPS: [(&str, Vec3, f32); 16] = [
     ("feu-de-camp", FIRE_FOOT, 1.0),
     ("cercle-pierres", FIRE_FOOT, 1.0),
-    ("arbre-geant", vec3(62.0, GROUND_TOP, 27.0), 1.0),
+    ("arbre-geant", vec3(62.0, GROUND_TOP, 27.0), 1.1),
     ("buche", vec3(16.6, GROUND_TOP, 21.85), 1.0),
     ("tente", vec3(18.4, GROUND_TOP, 17.6), 1.0),
     ("lanterne", LANTERN_FOOT, 1.0),
