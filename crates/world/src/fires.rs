@@ -267,6 +267,37 @@ impl Fires {
         self.generated.entry(coord).or_insert_with(|| Arc::new(generator.generate_chunk(&coord))).get_voxel(x, y, z)
     }
 
+    /// Rien au-dessus du bloc, sur `OPEN_SKY_BLOCKS` blocs : la pluie l'atteint
+    fn open_sky(&mut self, generator: &PlanetWorldGenerator, edits: &TerrainEdits, pos: BlockPos) -> bool {
+        (1..=OPEN_SKY_BLOCKS).all(|dy| {
+            let above = self.block(generator, edits, BlockPos { y: pos.y + dy, ..pos });
+            above.is_air() || above.is_plant()
+        })
+    }
+
+    /// La foudre tombe sur la colonne (`face`, `x`, `z`) : le plus haut bloc qu'elle frappe prend
+    /// feu s'il brûle (un arbre, de l'herbe), sinon un petit feu y brûle un instant. Rend le bloc
+    /// frappé.
+    pub fn lightning_strike(
+        &mut self,
+        generator: &PlanetWorldGenerator,
+        edits: &TerrainEdits,
+        face: herocraft_common::PlanetFace,
+        x: i32,
+        z: i32,
+    ) -> Option<BlockPos> {
+        let top = crate::edits::TerrainQuery::new(generator, edits).support_top(face, x, z, crate::edits::WORLD_HEIGHT - 1);
+        let hit = BlockPos { face, x, y: top - 1, z };
+        if !hit.is_valid() {
+            return None;
+        }
+        // Une plante au-dessus du sol (herbe haute, fleur) brûle d'abord
+        let over = BlockPos { y: top, ..hit };
+        let target = if self.block(generator, edits, over).burn().is_some() { over } else { hit };
+        self.ignite(generator, edits, target, Some(BlockPos { y: target.y + 1, ..target }));
+        Some(target)
+    }
+
     /// Tirage pseudo-aléatoire de 0 à 1 (xorshift)
     fn random(&mut self) -> f32 {
         self.seed ^= self.seed << 13;
@@ -435,7 +466,7 @@ impl Fires {
             self.fires.remove(pos);
         }
         // Le temps qu'il fait, par parcelle : la pluie freine et consume, la saison attise ou calme
-        let mut patches: HashMap<(u8, i32, i32, i32), (f32, f32)> = HashMap::new();
+        let mut patches: HashMap<(u8, i32, i32, i32), WeatherFactors> = HashMap::new();
         let mut catches = Vec::new();
         for (pos, fire) in visits {
             // Le bloc a été cassé ou remplacé (ou celui qui portait un feu posé) : le feu s'éteint
@@ -450,15 +481,20 @@ impl Fires {
                 self.fires.remove(&pos);
                 continue;
             }
-            let (spread_factor, burn_factor) = match weather {
+            let (spread_factor, burn_factor, rain) = match weather {
                 Some((model, time)) => {
                     let s = WEATHER_PATCH_BLOCKS;
                     let key = (pos.face as u8, pos.x.div_euclid(s), pos.z.div_euclid(s), pos.y.div_euclid(s));
                     *patches.entry(key).or_insert_with(|| weather_factors(model, time, pos))
                 }
-                None => (1.0, 1.0),
+                None => (1.0, 1.0, 0.0),
             };
             let dt = fire.pending;
+            // Une bonne averse éteint les feux à ciel ouvert ; sous un toit, ils brûlent encore
+            if rain > RAIN_DOUSE_MIN && self.random() < rain * RAIN_DOUSE * dt && self.open_sky(generator, edits, pos) {
+                self.fires.remove(&pos);
+                continue;
+            }
             if let Some(f) = self.fires.get_mut(&pos) {
                 // Sous la pluie, le feu se consume plus vite
                 f.age += dt * (burn_factor - 1.0);
@@ -532,7 +568,10 @@ fn direction(pos: BlockPos) -> glam::DVec3 {
 
 /// Ce que le temps qu'il fait en `pos` change aux feux : facteur de la propagation, et de la vitesse
 /// à laquelle ils se consument
-fn weather_factors(model: &WeatherModel, time: f64, pos: BlockPos) -> (f32, f32) {
+/// Effet du temps sur un feu : propagation, combustion, pluie qui le frappe
+type WeatherFactors = (f32, f32, f32);
+
+fn weather_factors(model: &WeatherModel, time: f64, pos: BlockPos) -> WeatherFactors {
     let w = model.sample(direction(pos), pos.y as f64 - SEA_LEVEL_BLOCKS, time);
     let season = match w.season {
         Season::Summer => 1.0 + (SUMMER_FACTOR - 1.0) * w.season_strength,
@@ -542,8 +581,15 @@ fn weather_factors(model: &WeatherModel, time: f64, pos: BlockPos) -> (f32, f32)
     let wet = if w.snow { w.precipitation * 0.5 } else { w.precipitation };
     let spread = season * (1.0 + (RAIN_SPREAD - 1.0) * wet.clamp(0.0, 1.0));
     let burn = 1.0 + (RAIN_BURN - 1.0) * wet.clamp(0.0, 1.0);
-    (spread, burn)
+    (spread, burn, if w.snow { 0.0 } else { w.precipitation })
 }
+
+/// Pluie (force de 0 à 1) à partir de laquelle elle éteint les feux à ciel ouvert
+const RAIN_DOUSE_MIN: f32 = 0.3;
+/// Chance par seconde, à pleine averse, qu'un feu à ciel ouvert s'éteigne
+const RAIN_DOUSE: f32 = 0.12;
+/// Hauteur libre au-dessus d'un feu pour que la pluie l'atteigne, en blocs
+const OPEN_SKY_BLOCKS: i32 = 12;
 
 /// Tranche d'un feu, tirée de sa position
 fn slot_of(pos: BlockPos) -> u32 {
@@ -645,6 +691,39 @@ mod tests {
         assert_eq!(again.states()[0].faces, fires.states()[0].faces);
         assert!((again.fires[&pos].age - 1.0).abs() < 1e-4);
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// La foudre met le feu au plus haut bloc de la colonne ; la pluie éteint un feu à ciel ouvert,
+    /// pas celui qui brûle sous un toit
+    #[test]
+    fn lightning_lights_fires_and_rain_puts_out_those_in_the_open() {
+        use herocraft_common::PlanetFace;
+        let generator = generator();
+        let edits = TerrainEdits::new(None);
+        let plank = herocraft_common::blocks().find("plank").unwrap();
+        let stone = herocraft_common::blocks().find("stone").unwrap();
+        // Une planche tout en haut du monde : c'est elle que frappe la foudre
+        let top = BlockPos::new(PlanetFace::PosZ, 900, crate::edits::WORLD_HEIGHT - 20, 900);
+        edits.set_block(&generator, top, plank);
+        let mut fires = Fires::new();
+        assert_eq!(fires.lightning_strike(&generator, &edits, top.face, top.x, top.z), Some(top));
+        assert!(fires.fires.contains_key(&top));
+
+        // Sous l'averse, la planche à découvert s'éteint bien avant d'être consumée ; sous un toit de
+        // pierre, la pluie ne l'atteint pas
+        let life = fires.fires[&top].life;
+        let sheltered = BlockPos { x: top.x + 40, ..top };
+        edits.set_block(&generator, BlockPos { y: sheltered.y + 3, ..sheltered }, stone);
+        assert!(fires.open_sky(&generator, &edits, top));
+        assert!(!fires.open_sky(&generator, &edits, sheltered));
+        let mut model = WeatherModel::new(3);
+        model.forced = Some(crate::WeatherKind::Storm);
+        let mut elapsed = 0.0;
+        while fires.fires.contains_key(&top) && elapsed < life {
+            fires.tick(0.05, &generator, &edits, Some((&model, 1000.0)));
+            elapsed += 0.05;
+        }
+        assert!(elapsed < life * 0.5, "la pluie n'éteint pas le feu à découvert ({elapsed} s sur {life} s)");
     }
 
     #[test]

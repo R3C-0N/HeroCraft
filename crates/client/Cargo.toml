@@ -36,6 +36,8 @@ egui-wgpu = { workspace = true }
 naga = { workspace = true }
 naga_oil = { workspace = true }
 png = { workspace = true }
+# Rafales de captures (`/burst`) : une animation GIF qui garde le rythme réel des images
+gif = "0.14"
 base64 = { workspace = true }
 
 # Crochet clavier : les touches du jeu passent avant PowerToys et les autres programmes

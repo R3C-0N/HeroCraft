@@ -127,6 +127,13 @@ impl Path {
     }
 }
 
+/// Portée de la recherche d'un abri sous l'orage, en blocs
+const SHELTER_RANGE_BLOCKS: i32 = 12;
+/// Temps qu'une bête passe au plus à chercher un abri avant de se coucher où elle est, en secondes
+const SHELTER_SEARCH_SECONDS: f32 = 12.0;
+/// Hauteur libre sous un abri, au-dessus des pieds, en blocs
+const SHELTER_HEADROOM_BLOCKS: f32 = 1.5;
+
 /// Déplacement d'une créature sur le terrain
 pub(in crate::creatures) struct Walker<'q, 'a> {
     pub(in crate::creatures) geometry: BlockGeometry,
@@ -152,9 +159,51 @@ impl Walker<'_, '_> {
         let altitude = self.altitude(p) as f64 - crate::generator::SEA_LEVEL_BLOCKS;
         let sample = model.sample(p.as_dvec3(), altitude, *time);
         let hibernating = species.hibernation && sample.season == crate::weather::Season::Winter && sample.season_strength > 0.3;
-        let sheltering =
-            species.activity != herocraft_common::Activity::Always && (sample.storm > 0.3 || (sample.precipitation > 0.8 && !sample.snow));
-        hibernating || sheltering
+        hibernating || self.storm_shelters(p, species)
+    }
+
+    /// Le mauvais temps fait s'abriter la bête : l'orage, une forte averse, un blizzard ou une
+    /// tempête de sable (sauf les espèces toujours éveillées)
+    pub(in crate::creatures) fn storm_shelters(&self, p: Vec3, species: &CreatureSpecies) -> bool {
+        let Some((model, time)) = self.climate else { return false };
+        if species.activity == herocraft_common::Activity::Always {
+            return false;
+        }
+        let altitude = self.altitude(p) as f64 - crate::generator::SEA_LEVEL_BLOCKS;
+        let sample = model.sample(p.as_dvec3(), altitude, *time);
+        sample.storm > 0.3 || (sample.precipitation > 0.8 && !sample.snow) || sample.blizzard > 0.3 || sample.dust > 0.4
+    }
+
+    /// Quelque chose couvre la colonne de `p` au-dessus des pieds (feuillage, toit, surplomb)
+    pub(in crate::creatures) fn covered(&mut self, p: Vec3, altitude: f32) -> bool {
+        let Some(column) = self.geometry.block_at_point(p.as_dvec3()) else { return false };
+        let top = self.query.support_top(column.face, column.x, column.z, WORLD_HEIGHT - 1);
+        top as f32 > altitude + SHELTER_HEADROOM_BLOCKS
+    }
+
+    /// Cap vers l'abri le plus proche (sous un arbre, un toit) quand la bête est à découvert ;
+    /// `None` si elle est déjà à l'abri ou qu'il n'y en a pas à sa portée
+    pub(in crate::creatures) fn shelter_yaw(&mut self, from: Vec3, height: f32) -> Option<f32> {
+        let altitude = self.altitude(from);
+        if self.covered(from, altitude) {
+            return None;
+        }
+        let up = from.normalize_or_zero();
+        let (east, north) = tangent_frame(up);
+        let block = self.block();
+        for r in (2..=SHELTER_RANGE_BLOCKS).step_by(2) {
+            for i in 0..SHORE_DIRECTIONS {
+                let yaw = i as f32 * TAU / SHORE_DIRECTIONS as f32;
+                let p = from + (north * yaw.cos() + east * yaw.sin()) * r as f32 * block;
+                if !matches!(self.footing(p, altitude, height), Some((_, Footing::Dry))) {
+                    continue;
+                }
+                if self.covered(p, altitude) {
+                    return Some(yaw);
+                }
+            }
+        }
+        None
     }
 
     /// Altitude du sol sous `p` pour des pieds à `altitude` : dessus du plus haut bloc porteur qui ne
@@ -524,7 +573,23 @@ impl Walker<'_, '_> {
                     && !self.weather_keeps_asleep(c.position, species);
                 // Au repos, elle emboîte volontiers le pas des voisines qui marchent
                 let follow = herd.heading.filter(|_| awake && !c.sleeping && !c.walking && rng.gen_bool(HERD_FOLLOW_CHANCE));
-                if !awake {
+                // Surprise par le mauvais temps à découvert, elle gagne d'abord un abri tout proche
+                let shelter =
+                    if !awake && !c.sleeping && c.seeking_shelter < SHELTER_SEARCH_SECONDS && self.storm_shelters(c.position, species) {
+                        self.shelter_yaw(c.position, species.body.height)
+                    } else {
+                        None
+                    };
+                if awake {
+                    c.seeking_shelter = 0.0;
+                }
+                if let Some(yaw) = shelter {
+                    c.walking = true;
+                    c.pause = None;
+                    c.target_yaw = yaw;
+                    c.timer = rng.gen_range(1.5..3.0);
+                    c.seeking_shelter += c.timer;
+                } else if !awake {
                     c.sleeping = true;
                     c.walking = false;
                     // Couchée : l'animation `sommeil` de sa fiche, si elle en a une

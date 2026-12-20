@@ -375,7 +375,9 @@ pub(crate) fn whisper_loop(seconds: f32, seed: u32) -> Vec<f32> {
         }
         let (start, length, (a, b)) = syllables[current];
         let local = ((t - start) / length).clamp(0.0, 1.0);
-        let env = if t < start { 0.0 } else { (local * std::f32::consts::PI).sin().powf(0.6) };
+        // `sin(π)` vaut un poil moins que 0 en flottant : sans `max`, `powf` donne NaN à la fin de
+        // chaque syllabe, et un seul NaN dans le mixage coupe tout le son
+        let env = if t < start { 0.0 } else { (local * std::f32::consts::PI).sin().max(0.0).powf(0.6) };
         let noise = rng.next();
         let voice = f1.process(noise, a, 6.0) * 0.8 + f2.process(noise, b, 8.0) * 0.5 + (noise - air.low(noise, 4000.0)) * 0.15;
         // Bourdon : quinte un peu fausse, qui respire lentement (périodes ramenées à la boucle)

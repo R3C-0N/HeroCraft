@@ -33,10 +33,12 @@ mod collision;
 mod creature_render;
 mod creatures;
 mod debug_run;
+mod diagnostic;
 mod dropped_items;
 mod effects;
 mod equipment_models;
 mod fire_render;
+mod fireflies;
 mod first_person_body;
 mod first_person_sway;
 mod gestures;
@@ -204,6 +206,7 @@ fn update_sound(
         is_day: state.sun_dir().dot(up) > -0.05,
         rain: weather.precipitation * (1.0 - weather.snow),
         wind: weather.wind,
+        hush: weather.storm.max(weather.pre_storm).max(weather.blizzard).max(weather.dust),
     };
     audio.update_ambience(dt, input, settings);
 }
@@ -1383,6 +1386,9 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
                 herocraft_common::WeatherKind::Rain => "Rain",
                 herocraft_common::WeatherKind::Storm => "Thunderstorm",
                 herocraft_common::WeatherKind::Snow => "Snow",
+                herocraft_common::WeatherKind::Fog => "Fog",
+                herocraft_common::WeatherKind::Sandstorm => "Sandstorm",
+                herocraft_common::WeatherKind::Blizzard => "Blizzard",
             };
             one(format!("{what}, {}°C, wind {:.0}%{forced}", celsius(sample.temperature), sample.wind * 100.0))
         }
@@ -1395,6 +1401,20 @@ fn run_command(command: commands::Command, game: &mut Game) -> Result<Vec<ChatRe
             one(match forced {
                 Some(kind) => format!("Weather forced to {}{everyone}", kind.command_word()),
                 None => format!("Natural weather is back{everyone}"),
+            })
+        }
+        Command::Sky(show) => {
+            use herocraft_ui::commands::SkyShowCommand;
+            let shows = &mut game.weather.sky_show;
+            match show {
+                SkyShowCommand::Meteors => shows.meteors = true,
+                SkyShowCommand::Aurora => shows.aurora = true,
+                SkyShowCommand::Auto => *shows = Default::default(),
+            }
+            one(match show {
+                SkyShowCommand::Meteors => "Meteor shower tonight (/sky auto to stop)".to_string(),
+                SkyShowCommand::Aurora => "Auroras tonight (/sky auto to stop)".to_string(),
+                SkyShowCommand::Auto => "The night sky decides again".to_string(),
             })
         }
         Command::Season(None) => {

@@ -18,6 +18,8 @@ const ULTIMATE_GIANT_SCALE: f32 = 3.8;
 const SHOCKWAVE_SECS: f32 = 0.45;
 /// Teinte des bords de l'écran pendant une ultime : l'Étherium, violet
 const ULTIMATE_TINT: [f32; 3] = [0.32, 0.06, 0.9];
+/// Un éclair plus proche que ça du joueur (en blocs) met le feu là où il tombe, en solo
+const BOLT_FIRE_BLOCKS: f32 = 200.0;
 
 /// Ce que le réticule vise à cette image
 #[derive(Default)]
@@ -41,6 +43,8 @@ impl App {
     /// Les étapes de l'image
     fn frame(&mut self, event_loop: &EventLoopTarget) {
         let (now, dt) = self.tick_clock();
+        // Lecture d'une séquence : la durée de l'image enregistrée, et ses entrées
+        let dt = self.diag_begin_frame(dt, event_loop);
 
         self.drive_benchmark(dt);
         self.replay_hooked_keys();
@@ -58,6 +62,7 @@ impl App {
         self.state.set_menu_diorama_mode(false);
         self.drive_skill_bench(dt);
         self.update_player(dt);
+        self.diag_after_player();
         self.update_screen_fx(dt);
         self.update_ultimate_camera(dt);
         self.update_weather_and_sky(dt);
@@ -85,11 +90,14 @@ impl App {
         let ui_section = Instant::now();
         let (full_output, maybe_action) = self.update_ui();
         self.apply_skill_requests();
-        self.run_chat();
+        for line in self.run_chat() {
+            self.diag_command(&line);
+        }
         self.cast_skills();
 
         // 2. Traitement des actions déclenchées par les boutons egui et le clavier
         self.pending_actions.extend(maybe_action);
+        self.diag.cut |= !self.pending_actions.is_empty();
         for action in std::mem::take(&mut self.pending_actions) {
             herocraft_common::prof_scope!("frame::ui_action");
             self.apply_action(action, event_loop);
@@ -186,7 +194,9 @@ impl App {
             let vc = void_creator.as_mut().unwrap();
             ui_state.update_void_ui(|ctx| vc.draw_ui(ctx))
         };
-        self.run_chat();
+        for line in self.run_chat() {
+            self.diag_command(&line);
+        }
         self.pending_actions.extend(maybe_action);
         for action in std::mem::take(&mut self.pending_actions) {
             herocraft_common::prof_scope!("frame::ui_action");
@@ -472,8 +482,13 @@ impl App {
 
     /// Touches prises aux autres programmes par le crochet clavier depuis l'image précédente
     fn replay_hooked_keys(&mut self) {
-        let Self { ui_state, cinematics, camera, pending_actions, jump_tap, zoom_modifier_held, .. } = self;
+        let Self { ui_state, cinematics, camera, pending_actions, jump_tap, zoom_modifier_held, diag, .. } = self;
         for hooked in keyboard_hook::drain() {
+            // Pendant une lecture, le joueur ne joue pas ; sinon la touche est enregistrée
+            if diag.replaying() {
+                continue;
+            }
+            diag.recorder.push(crate::diagnostic::InputEvent::Key { code: hooked.key, pressed: hooked.pressed, repeat: hooked.repeat });
             let in_game = !ui_state.in_main_menu
                 && !ui_state.is_settings_open
                 && !ui_state.screen_open()
@@ -586,7 +601,8 @@ impl App {
         if !*launch_announced {
             *launch_announced = true;
             // `--sans-genese` : directement dans le monde ou le menu (scénarios de test)
-            if bench.is_none() && !std::env::args().any(|a| a == "--sans-genese") {
+            // `--replay` et `--parcours` aussi : la lecture commence une fois le joueur en jeu
+            if bench.is_none() && !std::env::args().any(|a| matches!(a.as_str(), "--sans-genese" | "--replay" | "--parcours")) {
                 cinematics.notify(&herocraft_common::cinematics::GameEvent::new(cinematic::LAUNCH_EVENT));
             }
         }
@@ -707,7 +723,22 @@ impl App {
     /// Météo au joueur (lumière voilée, nuages, pluie ou neige autour de lui), puis ciel, ombres
     /// et atmosphère d'après la caméra
     fn update_weather_and_sky(&mut self, dt: f32) {
-        let Self { camera, ui_state, client_weather, audio, state, column_tops, generator, net, void_creator, .. } = self;
+        let Self {
+            camera,
+            ui_state,
+            client_weather,
+            audio,
+            state,
+            column_tops,
+            generator,
+            net,
+            void_creator,
+            solo_fires,
+            lod_manager,
+            fireflies,
+            glare_in,
+            ..
+        } = self;
         let ground = camera.distance <= camera.base_radius;
         let time_locked_8h = void_creator.as_ref().and_then(|vc| vc.frozen_sun_time);
         if let Some(t_8h) = time_locked_8h {
@@ -717,25 +748,66 @@ impl App {
             herocraft_common::prof_scope!("meteo");
             let weather_dt = if ui_state.is_settings_open || void_creator.is_some() { 0.0 } else { dt };
             client_weather.update(weather_dt, state.simulated_time as f64, camera.player_pos, camera.base_radius, ground);
+            // Ciel de nuit : éblouissement par les lumières alentour (relu deux fois par seconde),
+            // et les lucioles
+            glare_in.0 -= dt;
+            if glare_in.0 <= 0.0 {
+                glare_in.0 = 0.5;
+                glare_in.1 = camera.collider.as_ref().filter(|_| ground).map_or(0.0, |c| c.sky_glare(generator, camera.eye_position(), 12));
+            }
+            client_weather.set_glare(glare_in.1, dt);
+            let sun_height = herocraft_world::sky::compute_sun_dir(state.simulated_time).dot(camera.player_pos.normalize_or_zero());
+            let density = match (ground, client_weather.sample.as_ref()) {
+                (true, Some(sample)) => crate::fireflies::firefly_density(sample, sun_height),
+                _ => 0.0,
+            };
+            fireflies.update(weather_dt, density, camera.collider.as_ref(), generator, camera.player_pos, camera.base_radius);
             for loudness in client_weather.take_thunder() {
                 audio.thunder(loudness, &ui_state.audio_settings);
+            }
+            // Éclair : il tombe sur le plus haut bloc de sa colonne ; tout près, en solo, il y met
+            // le feu (en ligne, le serveur a sa propre foudre)
+            if let Some(bolt) = client_weather.bolt.as_mut().filter(|b| b.ground_radius.is_none()) {
+                let geometry = herocraft_world::BlockGeometry::new(camera.base_radius as f64);
+                let at = geometry.block_at_point(bolt.dir.as_dvec3() * geometry.base_radius);
+                let edits = lod_manager.terrain_edits();
+                let top = at.map(|at| {
+                    if net.is_none() && bolt.distance_blocks < BOLT_FIRE_BLOCKS {
+                        solo_fires.lightning_strike(generator, edits, at.face, at.x, at.z).map_or(at.y, |hit| hit.y + 1)
+                    } else {
+                        herocraft_world::TerrainQuery::new(generator, edits).support_top(
+                            at.face,
+                            at.x,
+                            at.z,
+                            herocraft_world::WORLD_HEIGHT - 1,
+                        )
+                    }
+                });
+                let top =
+                    top.unwrap_or_else(|| ((camera.player_pos.length() as f64 - geometry.base_radius) / geometry.block_height) as i32);
+                bolt.ground_radius = Some((geometry.base_radius + top as f64 * geometry.block_height) as f32);
             }
             state.update_cloud_weather(&client_weather.model);
             let visual = *client_weather.visual();
             let raining = ground && visual.precipitation > 0.01;
-            if let Some(collider) = camera.collider.as_ref().filter(|_| raining)
+            // Pluie, neige, sable qui vole, ou neige au sol : il faut le dessus des colonnes
+            let precipitating = ground && (raining || visual.dust > 0.01 || visual.snow_cover > 0.01);
+            if let Some(collider) = camera.collider.as_ref().filter(|_| precipitating)
                 && let Some(columns) = column_tops.update(dt, collider, generator, camera.player_pos, camera.base_radius)
             {
                 state.set_precipitation_columns(&columns);
             }
             let block = herocraft_world::BlockGeometry::new(camera.base_radius as f64).block_height as f32;
-            state.update_precipitation(raining.then_some(precipitation::PrecipFrame {
+            state.update_precipitation(precipitating.then_some(precipitation::PrecipFrame {
                 feet: camera.player_pos,
                 block,
-                intensity: visual.precipitation,
+                intensity: if raining { visual.precipitation } else { 0.0 },
                 snow: visual.snow,
                 wind: visual.wind,
                 time: client_weather.clock,
+                dust: visual.dust,
+                blizzard: visual.blizzard,
+                snow_cover: visual.snow_cover,
             }));
         }
         let visual = *client_weather.visual();
@@ -1312,9 +1384,12 @@ impl App {
         }
     }
 
-    /// Chat : message envoyé aux autres (en ligne) ou commande exécutée ici
-    fn run_chat(&mut self) {
+    /// Chat : message envoyé aux autres (en ligne) ou commande exécutée ici. Rend les commandes
+    /// des outils de diagnostic (`/replay`, `/burst`…), exécutées ensuite.
+    fn run_chat(&mut self) -> Vec<String> {
+        let mut diag_lines = Vec::new();
         let Self {
+            diag,
             command_file,
             ui_state,
             camera,
@@ -1453,6 +1528,13 @@ impl App {
             ui_state.chat.info(format!("Saved {}", path.display()));
         }
         for line in ui_state.chat.take_submitted() {
+            if crate::diagnostic::is_command(&line) {
+                diag_lines.push(line);
+                continue;
+            }
+            // Enregistrée pour la séquence (F10) ; une commande peut déplacer la vue d'un coup
+            diag.recorder.push(crate::diagnostic::InputEvent::Chat { line: line.clone() });
+            diag.cut = true;
             // Ordres du banc d'essai des compétences (`/bench`, `/capture`, `/sheet`)
             if let Some(bench) = skill_bench.as_mut()
                 && bench.take_command(&line)
@@ -1533,6 +1615,7 @@ impl App {
         if net.is_none() {
             ui_state.chat.players.clear();
         }
+        diag_lines
     }
 
     /// Compétences qui se chargent, puis compétences lancées (touches de la barre, /cast)
@@ -1633,6 +1716,7 @@ impl App {
             return;
         }
         let record = self.probe.finish(now);
+        self.diag_end_frame(dt, &record);
         let total_ms = record.total().as_secs_f32() * 1000.0;
         if total_ms >= benchmark::HITCH_MS {
             // Au plus un message par seconde : une machine très lente n'inonde pas la console

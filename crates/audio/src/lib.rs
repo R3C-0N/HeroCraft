@@ -3,6 +3,7 @@
 //! WSL sans PulseAudio…), le jeu tourne normalement en silence.
 
 pub mod events;
+pub mod probe;
 pub mod synth;
 
 use std::num::NonZero;
@@ -115,6 +116,9 @@ pub struct AmbienceInput {
     pub rain: f32,
     /// Vent de la météo, de 0 (calme) à 1 (tempête)
     pub wind: f32,
+    /// Mauvais temps qui fait taire les bêtes (orage, ou qui approche, blizzard, tempête de sable),
+    /// de 0 à 1
+    pub hush: f32,
 }
 
 /// Sons synthétisés, par matière pour ceux des pas et des blocs
@@ -140,7 +144,17 @@ struct SoundBank {
     rumbles: Vec<SamplesBuffer>,
 }
 
-fn buffer(samples: Vec<f32>) -> SamplesBuffer {
+/// Un échantillon NaN ou infini contamine tout le mixage : la carte son se tait tant qu'il dure.
+/// Ceux qu'un calcul de synthèse laisserait passer sont remplacés par du silence.
+fn buffer(mut samples: Vec<f32>) -> SamplesBuffer {
+    let mut broken = 0;
+    for s in samples.iter_mut().filter(|s| !s.is_finite()) {
+        *s = 0.0;
+        broken += 1;
+    }
+    if broken > 0 {
+        warn!("{broken} échantillons invalides remplacés par du silence dans un son synthétisé.");
+    }
     SamplesBuffer::new(NonZero::<u16>::MIN, NonZero::new(SAMPLE_RATE).expect("fréquence non nulle"), samples)
 }
 
@@ -219,16 +233,16 @@ impl Audio {
                 let bank = SoundBank::synthesize();
                 let wind = Player::connect_new(device.mixer());
                 wind.set_volume(0.0);
-                wind.append(buffer(synth::wind_loop(WIND_LOOP_SECONDS, 1)).repeat_infinite());
+                wind.append(probe::Probed::new(buffer(synth::wind_loop(WIND_LOOP_SECONDS, 1)).repeat_infinite()));
                 let rain = Player::connect_new(device.mixer());
                 rain.set_volume(0.0);
-                rain.append(buffer(synth::rain_loop(RAIN_LOOP_SECONDS, 1)).repeat_infinite());
+                rain.append(probe::Probed::new(buffer(synth::rain_loop(RAIN_LOOP_SECONDS, 1)).repeat_infinite()));
                 let whisper = Player::connect_new(device.mixer());
                 whisper.set_volume(0.0);
-                whisper.append(buffer(synth::whisper_loop(WHISPER_LOOP_SECONDS, 1)).repeat_infinite());
+                whisper.append(probe::Probed::new(buffer(synth::whisper_loop(WHISPER_LOOP_SECONDS, 1)).repeat_infinite()));
                 let campfire = Player::connect_new(device.mixer());
                 campfire.set_volume(0.0);
-                campfire.append(buffer(synth::campfire_loop(CAMPFIRE_LOOP_SECONDS, 1)).repeat_infinite());
+                campfire.append(probe::Probed::new(buffer(synth::campfire_loop(CAMPFIRE_LOOP_SECONDS, 1)).repeat_infinite()));
                 info!("Son prêt ({} ms de synthèse).", started.elapsed().as_millis());
                 Some(Output { device, wind, rain, whisper, campfire, bank })
             }
@@ -269,7 +283,7 @@ impl Audio {
         let Some(output) = self.output.take() else { return };
         let pitch = 1.0 + pitch_spread * self.rng.next();
         if let Some(sound) = self.pick(choose(&output.bank)) {
-            output.device.mixer().add(sound.clone().speed(pitch).amplify(gain));
+            output.device.mixer().add(probe::Probed::new(sound.clone().speed(pitch).amplify(gain)));
         }
         self.output = Some(output);
     }
@@ -370,7 +384,7 @@ impl Audio {
     /// Volume du murmure de l'éclat, de 0 (muet) à 1 (tout près)
     pub fn set_whisper(&mut self, level: f32, settings: &AudioSettings) {
         if let Some(output) = &self.output {
-            output.whisper.set_volume(level.clamp(0.0, 1.0) * settings.effects_gain() * 0.9);
+            output.whisper.set_volume(probe::volume(level.clamp(0.0, 1.0) * settings.effects_gain() * 0.9));
         }
     }
 
@@ -430,12 +444,13 @@ impl Audio {
         }
         self.rain_level += (rain_target - self.rain_level) * (1.0 - (-dt).exp());
         if let Some(output) = &self.output {
-            output.wind.set_volume(self.wind_level * gain * 0.5);
-            output.rain.set_volume(self.rain_level * gain * 0.55);
+            output.wind.set_volume(probe::volume(self.wind_level * gain * 0.5));
+            output.rain.set_volume(probe::volume(self.rain_level * gain * 0.55));
         }
 
-        // Ni oiseaux ni grillons sous l'averse
-        let near_ground = input.ground_view && !input.paused && !input.covered && input.height_blocks < 12.0 && input.rain < 0.3;
+        // Ni oiseaux ni grillons sous l'averse, ni quand l'orage gronde ou que la tempête souffle
+        let near_ground =
+            input.ground_view && !input.paused && !input.covered && input.height_blocks < 12.0 && input.rain < 0.3 && input.hush < 0.25;
         if !near_ground {
             return;
         }
@@ -516,8 +531,16 @@ mod tests {
         let muted = AudioSettings { muted: true, ..AudioSettings::default() };
         audio.block_broken(Material::Stone, 0.0, &muted);
         audio.preview(&muted);
-        let input =
-            AmbienceInput { ground_view: true, paused: false, height_blocks: 0.0, covered: false, is_day: true, rain: 0.0, wind: 0.0 };
+        let input = AmbienceInput {
+            ground_view: true,
+            paused: false,
+            height_blocks: 0.0,
+            covered: false,
+            is_day: true,
+            rain: 0.0,
+            wind: 0.0,
+            hush: 0.0,
+        };
         audio.update_ambience(0.016, input, &muted);
     }
 
@@ -551,8 +574,16 @@ mod tests {
         audio.play(|b| &b.crickets, 0.5, 0.0);
         pause(1.5);
         println!("Vent");
-        let input =
-            AmbienceInput { ground_view: true, paused: false, height_blocks: 40.0, covered: false, is_day: true, rain: 0.0, wind: 0.0 };
+        let input = AmbienceInput {
+            ground_view: true,
+            paused: false,
+            height_blocks: 40.0,
+            covered: false,
+            is_day: true,
+            rain: 0.0,
+            wind: 0.0,
+            hush: 0.0,
+        };
         for _ in 0..300 {
             audio.update_ambience(0.016, AmbienceInput { is_day: false, ..input }, &settings);
             pause(0.016);
@@ -601,6 +632,51 @@ mod tests {
         write("pluie", synth::rain_loop(RAIN_LOOP_SECONDS, 1));
         write("tonnerre", synth::thunder(0));
         println!("Sons écrits dans {}", dir.display());
+    }
+
+    /// Un seul NaN dans un son, même joué à volume nul (le murmure tourne en permanence), coupe
+    /// toute la sortie audio le temps qu'il dure
+    #[test]
+    fn test_every_sound_is_finite() {
+        let mut sounds: Vec<(String, Vec<f32>)> = Vec::new();
+        for m in Material::ALL {
+            for seed in 0..VARIANTS as u32 {
+                sounds.push((format!("pas {m:?}"), synth::footstep(m, seed)));
+                sounds.push((format!("casse {m:?}"), synth::block_break(m, seed)));
+                sounds.push((format!("pose {m:?}"), synth::block_place(m, seed)));
+            }
+        }
+        type Maker = fn(u32) -> Vec<f32>;
+        let makers: [(&str, Maker); 14] = [
+            ("saut", synth::jump_whoosh),
+            ("réception", synth::landing_thud),
+            ("blessure", synth::hurt_grunt),
+            ("bouchée", synth::eat_crunch),
+            ("oiseau", synth::bird_song),
+            ("grillons", synth::cricket_chirps),
+            ("tonnerre", synth::thunder),
+            ("élan", synth::skill_swing),
+            ("impact", synth::skill_impact),
+            ("charge", synth::skill_charge),
+            ("tintement", synth::void_chime),
+            ("dalle", synth::void_tile),
+            ("statue", synth::void_select),
+            ("brèche", synth::void_rift),
+        ];
+        for (name, make) in makers {
+            for seed in 0..8 {
+                sounds.push((name.to_string(), make(seed)));
+            }
+        }
+        for seed in 0..4 {
+            sounds.push(("vent".into(), synth::wind_loop(WIND_LOOP_SECONDS, seed)));
+            sounds.push(("pluie".into(), synth::rain_loop(RAIN_LOOP_SECONDS, seed)));
+            sounds.push(("murmure".into(), synth::whisper_loop(WHISPER_LOOP_SECONDS, seed)));
+        }
+        for (name, samples) in sounds {
+            let broken = samples.iter().filter(|s| !s.is_finite()).count();
+            assert_eq!(broken, 0, "{name} : {broken} échantillons NaN ou infinis");
+        }
     }
 
     #[test]

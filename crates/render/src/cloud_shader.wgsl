@@ -10,13 +10,14 @@
 // - Écriture précise de la profondeur dans le Z-buffer (@builtin(frag_depth))
 // =========================================================================
 
-#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither}
+#import herocraft::common::{camera, sky_factors, flatten_point, rotate_by, quantization_dither, weather_veil, pre_storm_tint, aurora_ambient}
 
-// Vitesse angulaire du vent (rad/s) et milieu de la couche au-dessus du rayon de base, en unités du
-// prototype : copies de `CloudMeshGenerator::WIND_SPEED` et `CLOUD_ALTITUDE_MID` (cloud_mesh.rs,
-// vérifiées par un test)
+// Vitesse angulaire du vent (rad/s) : copie de `CloudMeshGenerator::WIND_SPEED` (cloud_mesh.rs,
+// vérifiée par un test)
 const WIND_SPEED: f32 = 0.0003;
-const CLOUD_LAYER_MID: f32 = 15.0;
+// Rayon de courbure de la dalle du nuage en cours : celui de son centre, puisque les couches sont
+// à des altitudes différentes (fixé au début de chaque fragment)
+var<private> cloud_curv_r: f32;
 #import herocraft::atmosphere::{sun_light_at, sky_light, aerial_perspective_screen, apply_aerial_perspective}
 
 struct VertexInput {
@@ -247,7 +248,7 @@ fn sd_cloud_3d_nb(p: vec3<f32>, nb: u32, cell: f32, half_depth: f32, r: f32) -> 
     let rh = clamp(max(r * 1.3, 0.35), 0.0, 0.48 * cell);
     let d_core = sd_mask_2d_nb(p.xy, nb, cell, rh) + r;
     // Dalle courbée pour suivre la sphère (les grands nuages ne remontent plus aux bords)
-    let curv_r = camera.planet_radius + CLOUD_LAYER_MID * camera.scales.x;
+    let curv_r = cloud_curv_r;
     let z = p.z + dot(p.xy, p.xy) / (2.0 * curv_r);
     let d_z = abs(z) - (half_depth - r);
     let w = max(vec2<f32>(d_core, d_z), vec2<f32>(0.0));
@@ -280,7 +281,7 @@ fn get_cloud_normal(p: vec3<f32>, m: vec4<u32>, cell: f32, half_depth: f32, r: f
     let g_core = vec3<f32>(gx, gy, 0.0) / (2.0 * eps);
     let d_core = sd_mask_2d_nb(p.xy, nb0, cell, rh) + r;
 
-    let curv_r = camera.planet_radius + CLOUD_LAYER_MID * camera.scales.x;
+    let curv_r = cloud_curv_r;
     let z = p.z + dot(p.xy, p.xy) / (2.0 * curv_r);
     let d_z = abs(z) - (half_depth - r);
     let g_z = select(-1.0, 1.0, z >= 0.0) * vec3<f32>(p.xy / curv_r, 1.0);
@@ -301,6 +302,7 @@ struct FragmentOutput {
 
 @fragment
 fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
+    cloud_curv_r = length(in.cloud_center);
     // Multiplicateur de densité / visibilité des nuages (0.0 en vue satellite)
     let cloud_slider = camera.lighting_params_ext.z;
     if (cloud_slider < 0.01 || weather_fade_out(in.weather.x, in.clip_position.xy)) {
@@ -499,11 +501,15 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let moon_dir = camera.moon.xyz;
     let moon_up = clamp((dot(moon_dir, cam_up) + 0.04) / 0.18, 0.0, 1.0);
     let moon_wrap = clamp(dot(norm_world, rotate_by(moon_dir, -in.flat_rot)) * 0.5 + 0.5, 0.0, 1.0);
-    let moon_light = vec3<f32>(0.62, 0.74, 0.92) * (moon_wrap * 0.20 + 0.04) * camera.moon.w * moon_up * moon_slider;
+    // Liseré d'argent : un nuage devant la Lune s'éclaire à contre-jour
+    let moon_behind = pow(max(dot(ray_dir, moon_dir), 0.0), 10.0) * 0.45;
+    let moon_light = vec3<f32>(0.62, 0.74, 0.92) * (moon_wrap * 0.20 + 0.04 + moon_behind) * camera.moon.w * moon_up * moon_slider;
     let night_ambient = vec3<f32>(0.020, 0.028, 0.055) * night_amb_slider * (0.7 + 0.3 * top);
 
     // Le jour s'éteint de lui-même avec l'atmosphère : la nuit s'y ajoute quand il disparaît
-    var col = (night_ambient + moon_light) * (1.0 - daylight) + day_col;
+    // Les aurores éclairent un peu le dessous des nuages, côté pôle
+    let aurora_light = aurora_ambient(norm_world, up_planet) * night_amb_slider * 1.5;
+    var col = (night_ambient + moon_light + aurora_light) * (1.0 - daylight) + day_col;
 
     // Nuage de pluie ou d'orage : gris sombre, éclairé de l'intérieur par l'éclair
     let dark = in.weather.y;
@@ -522,6 +528,8 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let dist = length(eye - hit_world_pos);
     let screen_dir = rotate_by(ray_dir, in.flat_rot);
     col = apply_aerial_perspective(col, aerial_perspective_screen(camera.camera_pos, screen_dir, clip_pos.xy / clip_pos.w, dist, normalize(camera.light_dir), 10));
+    // Avant l'orage, jaune-vert plombé ; dans le brouillard, le sable ou le blizzard, cachés
+    col = weather_veil(col * pre_storm_tint(), dist);
 
     // 7. Les hautes lumières sont compressées par le tonemapper de la passe de composition
     let final_color = col;
@@ -537,6 +545,7 @@ fn fs_cloud(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
 // la lumière. Un impact écrit l'opacité du nuage dans la carte d'ombre (mélange par maximum).
 @fragment
 fn fs_cloud_shadow(in: VertexOutput, @builtin(front_facing) is_front: bool) -> @location(0) vec4<f32> {
+    cloud_curv_r = length(in.cloud_center);
     let cloud_slider = camera.lighting_params_ext.z;
     if (cloud_slider < 0.01 || !is_front || weather_fade_out(in.weather.x, in.clip_position.xy)) {
         discard;

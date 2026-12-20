@@ -25,7 +25,8 @@ struct CameraUniform {
     // orbitale (0 au sol, 1 en orbite haute)
     screen: vec4<f32>,
     // x : échelle des dimensions mesurées en blocs (rayon / 25 sur le prototype de 1 024 blocs par
-    // face, 2 aujourd'hui), y : taille d'un bloc en unités du monde
+    // face, 2 aujourd'hui), y : taille d'un bloc en unités du monde, zw : la caméra dans le repère
+    // du sol autour du joueur, en blocs modulo 1 024 (`ground_uv`)
     scales: vec4<f32>,
     // Météo au joueur : x = ciel voilé, y = sol mouillé, z = neige tombée sur le dessus des
     // blocs, w = éclair (weather.rs, `WeatherVisual`)
@@ -40,6 +41,15 @@ struct CameraUniform {
     // Lumière des sorts (effects.rs, `Effects::lights`) : 4 lumières, chacune sa position et sa
     // portée (xyz, w ; portée 0 : éteinte) puis sa couleur déjà multipliée par sa force (rgb)
     spell_lights: array<vec4<f32>, 8>,
+    // Météo, suite : x = brouillard, y = sable, z = blizzard, w = orage qui approche (0 à 1)
+    weather_ext: vec4<f32>,
+    // x = arc-en-ciel (0 à 1), y = vent (0 à 1, feuillages), z = temps réel en secondes, w = pluie qui tombe (0 à 1)
+    weather_misc: vec4<f32>,
+    // Ciel de nuit : x = rotation des étoiles (radians), y = moment de l'année, z = pluie
+    // d'étoiles filantes (0 à 1), w = numéro de la nuit
+    night_sky: vec4<f32>,
+    // x = activité des aurores (0 à 1), y = éblouissement par les lumières alentour (0 à 1)
+    night_extra: vec4<f32>,
 };
 
 @group(0) @binding(0)
@@ -205,4 +215,104 @@ fn spell_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     }
     // Jamais assez pour délaver ce qu'elle éclaire
     return min(sum, vec3<f32>(1.2));
+}
+
+// --- Météo : brouillard, sable, blizzard, orage qui approche ---
+
+// Clarté de l'air voilé autour du joueur : grise sous un ciel couvert, sombre la nuit, blanche à
+// l'éclair
+fn weather_veil_light() -> f32 {
+    let sun_up = dot(normalize(camera.camera_pos), normalize(camera.light_dir));
+    let daylight = sky_factors(sun_up).daylight;
+    let day = 0.85 * (1.0 - 0.45 * camera.weather.x);
+    return mix(0.02 * camera.lighting_params.z, day, daylight) + 1.2 * camera.weather.w;
+}
+
+// Couleur du voile : laiteuse (brouillard), ocre (sable), blanc bleuté (blizzard)
+fn weather_veil_color() -> vec3<f32> {
+    let w = camera.weather_ext;
+    let total = w.x + w.y + w.z;
+    let tint = (w.x * vec3<f32>(0.80, 0.83, 0.86) + w.y * vec3<f32>(0.80, 0.50, 0.24) + w.z * vec3<f32>(0.86, 0.89, 0.95)) / max(total, 1e-4);
+    return tint * weather_veil_light();
+}
+
+// Brouillard, sable et blizzard : la surface à `dist` (unités du monde) de l'œil se fond dans le
+// voile, à quelques dizaines de blocs au plus fort
+fn weather_veil(color: vec3<f32>, dist: f32) -> vec3<f32> {
+    let w = camera.weather_ext;
+    let density = w.x / 30.0 + w.y / 26.0 + w.z / 40.0;
+    if (density < 1e-5) {
+        return color;
+    }
+    let amount = 1.0 - exp(-(dist / camera.scales.y) * density);
+    return mix(color, weather_veil_color(), amount);
+}
+
+// Le ciel dans le voile : entièrement caché à l'horizon, un peu moins au zénith
+fn weather_veil_sky(color: vec3<f32>, up_dot: f32) -> vec3<f32> {
+    let w = camera.weather_ext;
+    let strength = clamp(max(max(w.x, w.y), w.z) * 1.15, 0.0, 1.0);
+    if (strength < 1e-4) {
+        return color;
+    }
+    let amount = strength * mix(1.0, 0.8, clamp(up_dot, 0.0, 1.0));
+    return mix(color, weather_veil_color(), amount);
+}
+
+// Lumière d'avant l'orage : jaune-vert sombre, sous un ciel plombé
+fn pre_storm_tint() -> vec3<f32> {
+    return mix(vec3<f32>(1.0), vec3<f32>(0.86, 0.96, 0.52), camera.weather_ext.w * 0.85);
+}
+
+// Axes fixes du sol pour `ground_uv` : les deux axes du monde les plus couchés sous le joueur
+// (ceux de la face du cube où il se trouve). Ils ne dépendent pas de la position exacte de la
+// caméra : un repère qui tournerait avec elle ferait glisser les motifs du sol quand on bouge.
+// Même choix côté CPU (renderer.rs, `ground_axes`).
+fn ground_axes() -> mat2x3<f32> {
+    let a = abs(camera.camera_pos);
+    if (a.y >= a.x && a.y >= a.z) {
+        return mat2x3<f32>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0));
+    }
+    if (a.x >= a.z) {
+        return mat2x3<f32>(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 0.0));
+    }
+    return mat2x3<f32>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0));
+}
+
+// Coordonnées en blocs sur le sol, fixées au monde et assez précises pour des détails d'un
+// dixième de bloc (la position absolue en f32 n'y suffit pas) : la position relative à la caméra
+// sur des axes fixes, plus la caméra sur ces mêmes axes, calculée en f64 et ramenée sur une période
+// de 1 024 blocs (renderer.rs). Ne vaut qu'à quelques centaines de blocs du joueur.
+fn ground_uv(eye_rel: vec3<f32>) -> vec2<f32> {
+    let axes = ground_axes();
+    let block = camera.scales.y;
+    return vec2<f32>(dot(eye_rel, axes[0]), dot(eye_rel, axes[1])) / block + camera.scales.zw;
+}
+
+// Force des aurores au-dessus du joueur (0 à 1) : leur activité, près des pôles, plus en hiver ;
+// forcées partout par `/sky aurora` (activité 2). Un ciel voilé les cache.
+fn aurora_strength() -> f32 {
+    let lat = normalize(camera.camera_pos).y;
+    let polar = smoothstep(0.55, 0.85, abs(lat));
+    let winter = select(camera.season.w, camera.season.y, lat > 0.0);
+    let forced = step(1.5, camera.night_extra.x);
+    let veiled = 1.0 - clamp(camera.weather.x * 1.3, 0.0, 1.0);
+    return min(camera.night_extra.x, 1.0) * max(polar, forced) * max(0.55 + 0.45 * winter, forced) * veiled;
+}
+
+// Lueur des aurores sur le sol, l'eau et les nuages : vert pâle, à peu près l'éclat d'un quartier
+// de lune, qui vient du ciel côté pôle. `n` : la normale, `up` : le zénith au point.
+fn aurora_ambient(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
+    let s = aurora_strength();
+    if (s < 0.01) {
+        return vec3<f32>(0.0);
+    }
+    var pole = vec3<f32>(0.0, select(-1.0, 1.0, normalize(camera.camera_pos).y >= 0.0), 0.0);
+    pole = pole - up * dot(pole, up);
+    pole = select(normalize(pole), vec3<f32>(1.0, 0.0, 0.0), length(pole) < 1e-3);
+    // Le ciel vers le pôle, à 30° au-dessus de l'horizon : les faces tournées vers lui en prennent plus
+    let from_sky = normalize(pole * 0.87 + up * 0.5);
+    let wrap = clamp(dot(n, from_sky) * 0.5 + 0.5, 0.0, 1.0);
+    let pulse = 0.85 + 0.15 * sin(camera.weather_misc.z * 0.35);
+    return vec3<f32>(0.16, 0.42, 0.30) * (0.025 + 0.045 * wrap) * s * pulse;
 }

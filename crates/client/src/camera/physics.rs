@@ -4,6 +4,7 @@ impl OrbitCamera {
     /// Mise à jour physique du joueur et de la caméra (déplacement ZQSD, gravité sphérique, détection de relief)
     pub(crate) fn update(&mut self, dt: f32, generator: &PlanetWorldGenerator) {
         herocraft_common::prof_scope!("camera::update");
+        let (start_up, start_forward) = (self.player_pos.normalize_or_zero(), self.look_vectors().1);
         // 0. Transition fluide et sans à-coups de la distance de zoom (sans téléportation)
         if self.distance > self.base_radius && self.target_distance <= self.base_radius {
             self.sync_ground_to_orbit(generator);
@@ -292,6 +293,10 @@ impl OrbitCamera {
             self.fall_peak = Some(peak.max(current_radius));
         }
 
+        // Le regard suit le joueur sur la sphère sans tourner : le cap est mesuré depuis le nord, qui
+        // pivote d'un demi-tour au passage d'un pôle, il faut donc le recalculer après chaque pas
+        self.carry_heading(start_up, start_forward);
+
         // En mode sol, garder l'orbite alignée pour un dézoom fluide
         if self.view_mode() != CameraViewMode::SatelliteOrbit {
             self.sync_orbit_to_ground();
@@ -458,10 +463,27 @@ impl OrbitCamera {
         true
     }
 
+    /// Garde la direction du regard d'avant le déplacement (`forward`, prise sous `from_up`) en la
+    /// faisant glisser jusqu'à la position actuelle, sans rotation autour de la verticale. Sans ça,
+    /// le cap (compté depuis le nord) resterait le même et le joueur ferait demi-tour en franchissant
+    /// un pôle, ou pivoterait d'un coup en entrant dans la calotte où le nord est fixé.
+    pub(in crate::camera) fn carry_heading(&mut self, from_up: Vec3, forward: Vec3) {
+        let (up, east, north) = self.local_frame();
+        if from_up == Vec3::ZERO || from_up.dot(up) < 0.0 || (up - from_up).length_squared() < 1e-14 {
+            return;
+        }
+        let carried = glam::Quat::from_rotation_arc(from_up, up) * forward;
+        let flat = carried - up * carried.dot(up);
+        if flat.length_squared() > 1e-8 {
+            self.player_yaw = flat.dot(east).atan2(flat.dot(north));
+        }
+    }
+
     /// Tourne le regard vers la direction `look` (repère du monde)
     pub(crate) fn look_toward(&mut self, look: Vec3) {
         let (up, east, north) = self.local_frame();
         let Some(look) = look.try_normalize() else { return };
+        self.view_cuts += 1;
         let flat = look - up * look.dot(up);
         if flat.length_squared() > 1e-6 {
             self.player_yaw = flat.dot(east).atan2(flat.dot(north));

@@ -1057,7 +1057,7 @@ fn surface(
 }
 
 /// Un ruban le long d'un chemin, tourné vers l'œil : `width(k)` et `alpha(k)` pour le segment k
-fn ribbon(
+pub(crate) fn ribbon(
     out: &mut Vec<EffectQuad>,
     path: &[Vec3],
     eye: Vec3,
