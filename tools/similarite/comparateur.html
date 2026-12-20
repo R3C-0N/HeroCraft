@@ -88,8 +88,14 @@ function addFiles(list) {
     const key = rel.length > 1 && f.webkitRelativePath ? rel.slice(1).join('/') : rel.join('/');
     files.set(key, f); files.set(f.name, f);
   }
-  const json = [...files.values()].find(f => f.name.endsWith('.json'));
-  if (json) json.text().then(t => { data = JSON.parse(t); start(); });
+  const json = [...files.values()].find(f => f.name === 'iterations.json') || [...files.values()].find(f => f.name.endsWith('.json'));
+  if (!json) return status("Pas de fichier iterations.json dans ce qui a été ouvert.");
+  json.text().then(t => {
+    let j = null;
+    try { j = JSON.parse(t); } catch (e) { return status(`${json.name} n'est pas un JSON lisible : ${e.message}`); }
+    if (!j || !Array.isArray(j.iterations)) return status(`${json.name} ne contient pas de liste « iterations ».`);
+    data = j; start();
+  });
 }
 function url(path) {
   if (!path) return '';
@@ -98,7 +104,8 @@ function url(path) {
   const u = f ? URL.createObjectURL(f) : path;  // à défaut : chemin relatif à la page
   urls.set(path, u); return u;
 }
-const its = () => data.iterations;
+const its = () => data?.iterations ?? [];
+const status = msg => { $('empty').hidden = false; $('empty').textContent = msg; };
 const byKey = k => k === 'ref' ? { nom: 'Référence', image: data.reference, mesures: {} } : its().find(i => i.numero === k);
 const pct = x => x == null ? '–' : (x * 100).toFixed(1) + ' %';
 
@@ -111,6 +118,7 @@ function start() {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function render() {
+  if (!data) return;
   // Tableau
   $('rows').innerHTML = its().map((i, k) => {
     const prev = its()[k - 1]?.mesures.ressemblance, r = i.mesures.ressemblance;
@@ -189,8 +197,9 @@ const drop = $('drop');
 drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+addEventListener('error', e => status('Erreur : ' + e.message));
 // Ouverte depuis un serveur local (python -m http.server dans tools/similarite) : chargement direct
-fetch('suivi/iterations.json').then(r => r.ok ? r.json() : null).then(j => { if (j && !data) { data = j; for (const i of j.iterations) urls.set(i.image, 'suivi/' + i.image); urls.set(j.reference, 'suivi/' + j.reference); start(); } }).catch(() => {});
+fetch('suivi/iterations.json').then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.iterations) && !data) { data = j; for (const i of j.iterations) urls.set(i.image, 'suivi/' + i.image); urls.set(j.reference, 'suivi/' + j.reference); start(); } }).catch(() => {});
 </script>
 </body>
 </html>
