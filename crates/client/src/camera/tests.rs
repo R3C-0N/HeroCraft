@@ -757,3 +757,26 @@ fn crossing_the_north_pole_keeps_the_view_straight_ahead() {
     // Passé le pôle, le joueur s'en éloigne : il regarde vers le sud
     assert!((cam.player_yaw.rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI).abs() < 0.05, "cap {}", cam.player_yaw);
 }
+
+/// Les directions de l'écran (ciel, perspective aérienne : `view_ray` dans common.wgsl) se lisent
+/// dans l'inverse de la vue l'œil à l'origine, sans le plan lointain : à chaque cap, les coins de
+/// l'écran donnent la direction exacte du monde (les cases noires aux coups de souris venaient
+/// d'une direction fausse aux bords de l'écran)
+#[test]
+fn screen_directions_stay_exact_whatever_the_heading() {
+    let (mut cam, _) = ground_test_camera();
+    for step in 0..360 {
+        cam.player_yaw = (step as f32).to_radians();
+        cam.player_pitch = ((step % 60) as f32 - 30.0).to_radians();
+        let world = cam.build_view_projection_matrix().as_dmat4();
+        let inv = cam.build_view_rotation_projection_matrix().as_dmat4().inverse().as_mat4();
+        let eye = cam.eye_position().as_dvec3();
+        for (x, y) in [(-1.0, 1.0), (1.0, 1.0), (-1.0, -1.0), (1.0, -1.0), (0.0, 0.0)] {
+            let dir = (inv * glam::Vec4::new(x, y, 0.0, 1.0)).truncate().normalize();
+            // Le point du monde à 1000 unités dans cette direction retombe sur le même pixel
+            let p = world * (eye + dir.as_dvec3() * 1000.0).extend(1.0);
+            let (px, py) = (p.x / p.w, p.y / p.w);
+            assert!(p.w > 0.0 && (px - x as f64).abs() < 1e-3 && (py - y as f64).abs() < 1e-3, "cap {step}° : ({x}, {y}) -> ({px}, {py})");
+        }
+    }
+}

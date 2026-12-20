@@ -274,16 +274,29 @@ fn pre_storm_tint() -> vec3<f32> {
     return mix(vec3<f32>(1.0), vec3<f32>(0.86, 0.96, 0.52), camera.weather_ext.w * 0.85);
 }
 
-// Coordonnées en blocs sur le sol autour du joueur, assez précises pour des détails d'un dixième
-// de bloc (la position absolue en f32 n'y suffit pas) : la position relative à la caméra, plus la
-// caméra dans le même repère (renderer.rs). Ne vaut qu'à quelques centaines de blocs du joueur.
+// Axes fixes du sol pour `ground_uv` : les deux axes du monde les plus couchés sous le joueur
+// (ceux de la face du cube où il se trouve). Ils ne dépendent pas de la position exacte de la
+// caméra : un repère qui tournerait avec elle ferait glisser les motifs du sol quand on bouge.
+// Même choix côté CPU (renderer.rs, `ground_axes`).
+fn ground_axes() -> mat2x3<f32> {
+    let a = abs(camera.camera_pos);
+    if (a.y >= a.x && a.y >= a.z) {
+        return mat2x3<f32>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0));
+    }
+    if (a.x >= a.z) {
+        return mat2x3<f32>(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 0.0));
+    }
+    return mat2x3<f32>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0));
+}
+
+// Coordonnées en blocs sur le sol, fixées au monde et assez précises pour des détails d'un
+// dixième de bloc (la position absolue en f32 n'y suffit pas) : la position relative à la caméra
+// sur des axes fixes, plus la caméra sur ces mêmes axes, calculée en f64 et ramenée sur une période
+// de 1 024 blocs (renderer.rs). Ne vaut qu'à quelques centaines de blocs du joueur.
 fn ground_uv(eye_rel: vec3<f32>) -> vec2<f32> {
-    let up = normalize(camera.camera_pos);
-    var ta = cross(up, vec3<f32>(0.0, 1.0, 0.0));
-    ta = select(normalize(ta), vec3<f32>(1.0, 0.0, 0.0), length(ta) < 1e-3);
-    let tb = cross(up, ta);
+    let axes = ground_axes();
     let block = camera.scales.y;
-    return vec2<f32>(dot(eye_rel, ta), dot(eye_rel, tb)) / block + camera.scales.zw;
+    return vec2<f32>(dot(eye_rel, axes[0]), dot(eye_rel, axes[1])) / block + camera.scales.zw;
 }
 
 // Force des aurores au-dessus du joueur (0 à 1) : leur activité, près des pôles, plus en hiver ;

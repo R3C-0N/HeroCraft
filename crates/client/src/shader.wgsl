@@ -10,7 +10,7 @@
 // - Textures des blocs : rapport à leur couleur moyenne, qui module la couleur du sommet
 // =========================================================================
 
-#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint, ground_uv, aurora_ambient}
+#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint, ground_uv, ground_axes, aurora_ambient}
 #import herocraft::atmosphere::{sun_light_at, sky_light, aerial_perspective_screen, apply_aerial_perspective, frozen_air}
 #import herocraft::shadow::sun_visibility
 
@@ -467,10 +467,10 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         var crest = 0.0;
         let rain_now = camera.weather_misc.w;
         if (puddle > 0.01 && rain_now > 0.02 && blocks_away < 60.0) {
-            let up = normalize(camera.camera_pos);
-            var ta = cross(up, vec3<f32>(0.0, 1.0, 0.0));
-            ta = select(normalize(ta), vec3<f32>(1.0, 0.0, 0.0), length(ta) < 1e-3);
-            let tb = cross(up, ta);
+            // Mêmes axes fixes que `ground` : les pentes des ronds suivent le sol
+            let axes = ground_axes();
+            let ta = axes[0];
+            let tb = axes[1];
             let r = rain_ripples(ground, camera.weather_misc.z, rain_now);
             let near = (1.0 - smoothstep(30.0, 60.0, blocks_away)) * puddle;
             n_wet = normalize(n_facet + (ta * r.x + tb * r.y) * 0.6 * near);

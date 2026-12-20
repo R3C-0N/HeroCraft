@@ -6,7 +6,7 @@
 //   jour, le coucher de soleil et le limbe de la planète en découlent
 // =========================================================================
 
-#import herocraft::common::{camera, view_ray, HDR_SUN_DISK, quantization_dither, weather_veil_sky, pre_storm_tint, aurora_strength}
+#import herocraft::common::{camera, HDR_SUN_DISK, quantization_dither, weather_veil_sky, pre_storm_tint, aurora_strength}
 #import herocraft::atmosphere::{atmosphere, sky_scattering, ray_sphere, view_origin, view_extra, SUN_REFERENCE}
 
 struct SkyVertexOutput {
@@ -110,19 +110,38 @@ fn star_tint(t: f32) -> vec3<f32> {
     return mix(white, blue, (t - 0.45) / 0.55);
 }
 
-// Un point net de la taille de `radius` pixels (au moins un), centré sur `center`, avec des
-// aigrettes en croix pour les plus brillants (`spikes`, longueur en pixels). Rend sa couverture.
-fn star_point(c: vec3<f32>, center: vec3<f32>, px: f32, radius: f32, spikes: f32) -> f32 {
-    let off = (c - center) / px;
-    var e1 = cross(center, vec3<f32>(0.0, 0.0, 1.0));
-    e1 = select(normalize(e1), vec3<f32>(1.0, 0.0, 0.0), length(e1) < 1e-4);
-    let e2 = cross(center, e1);
-    let x = abs(dot(off, e1));
-    let y = abs(dot(off, e2));
-    // Point carré, comme un pixel : pas d'étoile floue
-    var cover = step(max(x, y), radius);
+// Repère des étoiles vers le monde (l'inverse de `to_celestial`)
+fn from_celestial(c: vec3<f32>) -> vec3<f32> {
+    let a = camera.night_sky.x;
+    let co = cos(a);
+    let si = sin(a);
+    let local = vec3<f32>(co * c.x - si * c.y, si * c.x + co * c.y, c.z);
+    let b = sky_basis();
+    return b[0] * local.x + b[1] * local.y + b[2] * local.z;
+}
+
+// Une étoile posée sur la grille des pixels de l'écran : sa direction (repère des étoiles) est
+// projetée à l'infini, puis calée au centre d'un pixel. Ainsi chaque étoile est faite de pixels
+// pleins, sans trous ni bords grignotés. `frag` : le pixel dessiné ; `size` : 0 un pixel, 1 une
+// croix de cinq, 2 un carré de trois ; `spikes` : longueur des aigrettes en pixels (0 : aucune).
+fn star_pixel(frag: vec2<f32>, center: vec3<f32>, size: i32, spikes: f32) -> f32 {
+    let clip = camera.view_proj * vec4<f32>(from_celestial(center), 0.0);
+    if (clip.w <= 1e-6) {
+        return 0.0;
+    }
+    let ndc = clip.xy / clip.w;
+    let screen = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) / camera.screen.xy;
+    let d = abs(frag - (floor(screen) + 0.5));
+    var cover = 0.0;
+    if (size == 0) {
+        cover = step(max(d.x, d.y), 0.25);
+    } else if (size == 1) {
+        cover = step(d.x + d.y, 1.25);
+    } else {
+        cover = step(max(d.x, d.y), 1.25);
+    }
     if (spikes > 0.0) {
-        let arm = step(min(x, y), 0.5) * (1.0 - smoothstep(0.0, spikes, max(x, y)));
+        let arm = step(min(d.x, d.y), 0.25) * (1.0 - smoothstep(0.0, spikes, max(d.x, d.y)));
         cover = max(cover, arm * 0.55);
     }
     return cover;
@@ -197,7 +216,7 @@ fn planet_dir(i: u32, days: f32) -> vec3<f32> {
 
 // Étoiles, Voie lactée, constellations et planètes vers `c` (repère des étoiles). `px` : angle d'un
 // pixel, `low` : 1 près de l'horizon (scintillement plus fort), `t` : temps réel en secondes.
-fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f32> {
+fn render_starfield(c: vec3<f32>, frag: vec2<f32>, low: f32, t: f32, dim: f32) -> vec3<f32> {
     var stars = vec3<f32>(0.0);
     let mw = milky_way_density(c);
 
@@ -217,7 +236,7 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         let center = normalize((cell + vec3<f32>(0.2) + h.yzx * 0.6) / scale);
         let mag = pow(h.y, 2.0);
         let bright = select(0.035 + 0.09 * mag, 0.12 + 0.35 * mag, layer == 0);
-        let cover = star_point(c, center, px, 0.5, 0.0);
+        let cover = star_pixel(frag, center, 0, 0.0);
         if (cover <= 0.0) {
             continue;
         }
@@ -241,7 +260,7 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         let mag = pow(h.y, 2.0);
         // Aigrettes : seulement les toutes plus brillantes
         let spikes = select(0.0, 2.0 + 3.0 * mag, mag > 0.96);
-        let cover = star_point(c, center, px, select(0.5, 1.0, mag > 0.35), spikes);
+        let cover = star_pixel(frag, center, select(0, 1, mag > 0.35), spikes);
         let twinkle = 1.0 - (0.2 + 0.45 * low) * (0.5 + 0.5 * sin(t * (2.5 + 5.0 * h.z) + h.x * 900.0));
         stars += star_tint(h.z) * (0.6 + 2.0 * mag) * cover * twinkle;
     }
@@ -257,7 +276,7 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         if (dot(c, dir) < 0.9995) {
             continue;
         }
-        let cover = star_point(c, dir, px, select(0.5, 1.0, s.z > 0.75), select(0.0, 5.0 * s.z, s.z > 0.95 || i == 0u));
+        let cover = star_pixel(frag, dir, select(0, 1, s.z > 0.75), select(0.0, 5.0 * s.z, s.z > 0.95 || i == 0u));
         let twinkle = 1.0 - (0.15 + 0.35 * low) * (0.5 + 0.5 * sin(t * 4.0 + f32(i) * 1.7));
         let tint = select(vec3<f32>(1.0, 0.97, 0.92), vec3<f32>(0.82, 0.9, 1.0), i == 0u || (i >= 7u && i <= 13u));
         stars += tint * (1.2 + 3.0 * s.z) * cover * twinkle * (1.0 - 0.6 * dim);
@@ -270,7 +289,7 @@ fn render_starfield(c: vec3<f32>, px: f32, low: f32, t: f32, dim: f32) -> vec3<f
         if (dot(c, dir) < 0.9995) {
             continue;
         }
-        let cover = star_point(c, dir, px, select(1.0, 1.5, i == 0u), 0.0);
+        let cover = star_pixel(frag, dir, select(1, 2, i == 0u), 0.0);
         let tint = select(select(vec3<f32>(1.0, 0.93, 0.78), vec3<f32>(1.0, 0.58, 0.40), i == 1u), vec3<f32>(1.0, 0.98, 0.9), i == 0u);
         stars += tint * select(4.0, 9.0, i == 0u) * cover;
     }
@@ -438,10 +457,25 @@ fn sun_color_at_ground(up: vec3<f32>, l: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(1.0, 0.92, 0.80) * smoothstep(-0.02, 0.15, h);
 }
 
+// Rayon vers le pixel `ndc`, sans passer par la position de la caméra : une direction `d` (w = 0)
+// se projette en `A d`, où A ne contient que la rotation de la vue et la perspective. Le pixel
+// fixe deux plans, (ligne x - ndc.x ligne w) · d = 0 et (ligne y - ndc.y ligne w) · d = 0 : `d` est
+// leur intersection, du côté où w est positif (devant la caméra).
+fn sky_ray(ndc: vec2<f32>) -> vec3<f32> {
+    let m = camera.view_proj;
+    let rx = vec3<f32>(m[0].x, m[1].x, m[2].x);
+    let ry = vec3<f32>(m[0].y, m[1].y, m[2].y);
+    let rw = vec3<f32>(m[0].w, m[1].w, m[2].w);
+    let d = normalize(cross(rx - ndc.x * rw, ry - ndc.y * rw));
+    return select(-d, d, dot(rw, d) > 0.0);
+}
+
 @fragment
 fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
-    // Calcul de la direction du rayon dans le repère monde depuis la matrice inverse
-    let ray_dir = view_ray(in.ndc);
+    // Direction du rayon tirée de la seule rotation de la vue : la matrice inverse, qui porte la
+    // position de la caméra (des centaines de milliers d'unités), perdait des chiffres et faisait
+    // trembler les étoiles quand on bougeait.
+    let ray_dir = sky_ray(in.ndc);
 
     let l = normalize(camera.light_dir);
     let cos_sun = dot(ray_dir, l);
@@ -542,12 +576,16 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     let aurora_dim = 1.0 - 0.35 * aurora_strength();
     // Près de l'horizon, l'air épais les éteint et les rougit ; l'ensemble un peu plus doux
     let extinction = mix(vec3<f32>(0.30, 0.20, 0.13), vec3<f32>(1.0), smoothstep(0.0, 0.4, elev)) * 0.7;
-    var night_lights = render_starfield(to_celestial(ray_dir), star_px, low, real_t, dim) * extinction * night_amb_slider * dark * aurora_dim;
+    var night_lights = render_starfield(to_celestial(ray_dir), in.clip_pos.xy, low, real_t, dim) * extinction * night_amb_slider * dark * aurora_dim;
     // Étoiles filantes et aurores, vues du sol, la nuit
     let ground_view = camera.lighting_params_ext.w;
     night_lights += meteors(ray_dir, up_n, star_px, real_t) * dark * ground_view * (1.0 - 0.6 * dim);
     night_lights += aurora(ray_dir, up_n, real_t, in.clip_pos.xy) * dark * ground_view * night_amb_slider;
-    let visible_stars = night_lights * (1.0 - moon_cover);
+    // De jour, vu du sol, plus rien : le ciel bleu sombre du zénith ne suffisait pas à les noyer.
+    // Elles pâlissent quand le Soleil approche de l'horizon et ont disparu quand il est levé.
+    let sun_up = dot(l, up_n);
+    let night_only = mix(1.0, 1.0 - smoothstep(-0.12, 0.02, sun_up), ground_view);
+    let visible_stars = night_lights * (1.0 - moon_cover) * night_only;
 
     // 5. Lueur nocturne de l'air (bleu nuit), proportionnelle à l'épaisseur d'air traversée
     let air_path = clamp((1.0 - scattering.transmittance.b) * 2.5, 0.0, 1.0);
