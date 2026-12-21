@@ -1,0 +1,10 @@
+# HeroCraft : lanterne
+newmtl lanterne
+Kd 1 1 1
+map_Kd lanterne.png
+
+newmtl lanterne_lumiere
+Kd 1 1 1
+Ke 1 1 1
+map_Kd lanterne.png
+map_Ke lanterne.png

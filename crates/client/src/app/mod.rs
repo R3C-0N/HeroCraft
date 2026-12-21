@@ -164,6 +164,8 @@ pub(crate) struct App {
     void_sites: void_stones::VoidStoneSites,
     /// Créateur de personnage jouable dans le Néant
     void_creator: Option<void_creator::VoidCreator>,
+    /// Diorama 3D préconstruit des menus (campement au pôle Nord)
+    menu_scene: menu_scene::MenuScene,
     classic_creator: bool,
     game_start: Instant,
     last_autosave: Instant,
@@ -222,14 +224,16 @@ impl App {
         let mut lod_manager = PlanetLodManager::new(base_radius, current_seed);
         camera.set_terrain(terrain_edits.clone());
         lod_manager.set_terrain_edits(terrain_edits);
-        lod_manager.update(camera.lod_eye(), &generator, 0.0, None);
-        let visible_meshes = lod_manager.visible_meshes();
-        info!(
-            "QuadTree initialisé : {} sommets, {} polygones ({} feuilles actives).",
-            visible_meshes.iter().map(|(_, m)| m.vertices.len()).sum::<usize>(),
-            visible_meshes.iter().map(|(_, m)| m.indices.len()).sum::<usize>() / 3,
-            lod_manager.current_leaves.len()
-        );
+        if direct_start {
+            lod_manager.update(camera.lod_eye(), &generator, 0.0, None);
+            let visible_meshes = lod_manager.visible_meshes();
+            info!(
+                "QuadTree initialisé : {} sommets, {} polygones ({} feuilles actives).",
+                visible_meshes.iter().map(|(_, m)| m.vertices.len()).sum::<usize>(),
+                visible_meshes.iter().map(|(_, m)| m.indices.len()).sum::<usize>() / 3,
+                lod_manager.current_leaves.len()
+            );
+        }
 
         // Initialisation de l'interface graphique (HUD avec boutons interactifs et menu paramètres)
         let mut ui_state = UiState::new(current_seed);
@@ -277,7 +281,13 @@ impl App {
         ui_state.adapt_to_gpu(state.integrated_gpu());
         state.set_creature_textures(&creature_textures);
         state.set_creature_models(&creature_models);
-        state.sync_lod_meshes(&lod_manager);
+        let mut menu_scene = menu_scene::MenuScene::default();
+        if direct_start {
+            state.sync_lod_meshes(&lod_manager);
+        } else {
+            menu_scene.ensure_uploaded(&mut state, base_radius);
+            state.set_menu_diorama_mode(true);
+        }
 
         let bench = bench_requested.then(|| benchmark::Benchmark::new(&camera, current_seed));
         let skill_bench = skill_bench_requested.map(|start| {
@@ -407,6 +417,7 @@ impl App {
             command_file,
             void_sites: void_stones::VoidStoneSites::new(),
             void_creator: None,
+            menu_scene,
             classic_creator,
             game_start: Instant::now(),
             last_autosave: Instant::now(),

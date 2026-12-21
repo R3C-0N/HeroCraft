@@ -1,0 +1,10 @@
+# HeroCraft : feu de camp
+newmtl feu-de-camp
+Kd 1 1 1
+map_Kd feu-de-camp.png
+
+newmtl feu-de-camp_lumiere
+Kd 1 1 1
+Ke 1 1 1
+map_Kd feu-de-camp.png
+map_Ke feu-de-camp.png

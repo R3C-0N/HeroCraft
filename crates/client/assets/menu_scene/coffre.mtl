@@ -1,0 +1,4 @@
+# HeroCraft : coffre
+newmtl coffre
+Kd 1 1 1
+map_Kd coffre.png

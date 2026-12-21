@@ -1,0 +1,12 @@
+{
+  "numeric_id": 168,
+  "name": "Fougère",
+  "category": "Flore",
+  "hardness": 1,
+  "color": {"side": "#3a7630"},
+  "textures": {"side": "textures/Fern.png"},
+  "shape": "plant",
+  "solid": false,
+  "sound": "grass",
+  "burn": {"seconds": 2.5, "becomes": null}
+}

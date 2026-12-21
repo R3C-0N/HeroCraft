@@ -32,6 +32,8 @@ struct Flora {
     oak: BlockId,
     birch: BlockId,
     pine: BlockId,
+    /// Tronc de pin couvert de mousse et de lierre, au pied des vieux sapins
+    mossy_pine: BlockId,
     cactus: BlockId,
     green_leaf: BlockId,
     light_leaf: BlockId,
@@ -44,6 +46,11 @@ struct Flora {
     /// Fleurs des régions froides et des alpages
     cold_flowers: [BlockId; 2],
     shrooms: [BlockId; 2],
+    /// Champignon luisant et fougère, au sous-bois des vieilles forêts de sapins
+    glow_shroom: BlockId,
+    fern: BlockId,
+    /// Lianes qui pendent des larges étages des vieux sapins
+    vine: BlockId,
     /// Plantes sauvages mûres, par taches d'une même espèce (`WildCrop`)
     wild_crops: [BlockId; WildCrop::COUNT],
 }
@@ -94,6 +101,7 @@ fn flora() -> &'static Flora {
             oak: find("oakTrunk"),
             birch: find("birchTrunk"),
             pine: find("pineTrunk"),
+            mossy_pine: find("mossyPineTrunk"),
             cactus: find("cactus"),
             green_leaf: find("greenLeaf"),
             light_leaf: find("lightLeaf"),
@@ -104,6 +112,9 @@ fn flora() -> &'static Flora {
             meadow_flowers: [find("dandelion"), find("yellowFlower"), find("redFlower"), find("tulip"), find("redClover")],
             cold_flowers: [find("iris"), find("lavender")],
             shrooms: [find("brownShroom"), find("redShroom")],
+            glow_shroom: find("glowShroom"),
+            fern: find("fern"),
+            vine: find("lianes"),
             wild_crops: [
                 find("bleStade4"),
                 find("carotteStade4"),
@@ -129,6 +140,9 @@ pub enum TreeKind {
     Autumn,
     /// Sapin : tronc élancé, étages de branches en cône
     Spruce,
+    /// Vieux sapin des forêts anciennes de la taïga : tronc de 2 × 2 blocs, très haut, larges
+    /// étages, le pied couvert de mousse et de lierre
+    AncientSpruce,
     /// Arbre de la jungle : très haut, large couronne
     Jungle,
     /// Acacia de la savane : couronne plate et large
@@ -156,18 +170,46 @@ pub struct Tree {
     leaf: BlockId,
     /// Tronc (ou cactus)
     trunk: BlockId,
+    /// Bas du tronc, jusqu'à `moss_height` (le tronc moussu des vieux sapins, sinon `trunk`)
+    bark: BlockId,
+    moss_height: i32,
     /// Aléa propre à l'arbre (feuilles manquantes aux coins)
     seed: u64,
 }
 
 impl Tree {
+    /// Un arbre de cette essence, de ce tronc et de ce feuillage (`blocks` : tronc, feuillage),
+    /// tel que le générateur le pose : le vieux sapin prend un pied moussu
+    pub fn new(face: PlanetFace, x: i32, z: i32, ground: i32, kind: TreeKind, height: i32, blocks: (BlockId, BlockId), seed: u64) -> Self {
+        let (trunk, leaf) = blocks;
+        let mossy = flora().mossy_pine;
+        let (bark, moss_height) = if kind == TreeKind::AncientSpruce && !mossy.is_air() { (mossy, height) } else { (trunk, 0) };
+        Tree { face, x, z, ground, kind, height, leaf, trunk, bark, moss_height, seed }
+    }
+
+    /// Le tronc et le feuillage de cette essence, tels que le générateur les choisit (hors
+    /// toundra)
+    pub fn default_blocks(kind: TreeKind) -> (BlockId, BlockId) {
+        let f = flora();
+        match kind {
+            TreeKind::Oak | TreeKind::Jungle => (f.oak, f.green_leaf),
+            TreeKind::Autumn => (f.oak, f.red_leaf),
+            TreeKind::Birch => (f.birch, f.light_leaf),
+            TreeKind::Spruce | TreeKind::AncientSpruce => (f.pine, f.dark_leaf),
+            TreeKind::Acacia => (f.oak, f.light_leaf),
+            TreeKind::Palm => (f.birch, f.green_leaf),
+            TreeKind::Bush => (BlockId::AIR, f.green_leaf),
+            TreeKind::Cactus => (f.cactus, BlockId::AIR),
+        }
+    }
+
     /// Débord horizontal autour du tronc
     pub fn reach(&self) -> i32 {
         match self.kind {
             TreeKind::Cactus => 0,
             TreeKind::Bush | TreeKind::Birch => 1,
             TreeKind::Oak | TreeKind::Autumn | TreeKind::Spruce => 2,
-            TreeKind::Jungle | TreeKind::Acacia | TreeKind::Palm => 3,
+            TreeKind::Jungle | TreeKind::Acacia | TreeKind::Palm | TreeKind::AncientSpruce => 3,
         }
     }
 
@@ -177,7 +219,7 @@ impl Tree {
             + match self.kind {
                 TreeKind::Cactus => self.height,
                 TreeKind::Bush => 2,
-                TreeKind::Spruce => self.height + 1,
+                TreeKind::Spruce | TreeKind::AncientSpruce => self.height + 1,
                 TreeKind::Oak | TreeKind::Autumn | TreeKind::Birch => self.height + 1,
                 TreeKind::Jungle | TreeKind::Acacia | TreeKind::Palm => self.height + 2,
             }
@@ -198,14 +240,31 @@ impl Tree {
             return None;
         }
         let h = self.height;
+        // Le vieux sapin a un tronc de 2 × 2 : les écarts se comptent depuis ce carré
+        let (dx, dz) = if self.kind == TreeKind::AncientSpruce {
+            let square = |d: i32| {
+                if d > 1 {
+                    d - 1
+                } else if d > 0 {
+                    0
+                } else {
+                    d
+                }
+            };
+            (square(dx), square(dz))
+        } else {
+            (dx, dz)
+        };
         let trunk = dx == 0 && dz == 0;
         if trunk && dy < h {
-            return Some((self.trunk, true));
+            return Some((if dy < self.moss_height { self.bark } else { self.trunk }, true));
         }
         let (ax, az) = (dx.abs(), dz.abs());
         let d2 = dx * dx + dz * dz;
         // Feuille au hasard (coins du houppier), fixée par l'arbre et la place
-        let chance = |p: u32| (mix(self.seed ^ ((dx + 8) as u64) ^ (((dy + 8) as u64) << 8) ^ (((dz + 8) as u64) << 16)) % 100) < p as u64;
+        let chance_at =
+            |p: u32, dy: i32| (mix(self.seed ^ ((dx + 8) as u64) ^ (((dy + 8) as u64) << 8) ^ (((dz + 8) as u64) << 16)) % 100) < p as u64;
+        let chance = |p: u32| chance_at(p, dy);
         let leaf = match self.kind {
             TreeKind::Cactus => false,
             TreeKind::Bush => match dy {
@@ -231,7 +290,8 @@ impl Tree {
                 }
             }
             TreeKind::Spruce => {
-                // Pointe au sommet, puis étages alternés large / étroit jusqu'à deux blocs du sol
+                // Pointe au sommet, puis des étages minces séparés par un bloc de tronc nu, de plus en
+                // plus larges vers le bas, jusqu'à deux blocs du sol
                 let t = h - dy;
                 if dy < 2 || t < 0 {
                     false
@@ -240,9 +300,23 @@ impl Tree {
                     match t {
                         0 => trunk,
                         1 | 2 => ax + az <= 1,
-                        _ if wide => ax.max(az) <= 2 && (ax + az < 4 || chance(25)) && (t >= 5 || ax + az <= 3),
-                        _ => ax + az <= 1 || (ax.max(az) <= 1 && chance(50)),
+                        _ if wide && t >= 7 => ax + az <= 2 || (ax.max(az) <= 2 && ax + az <= 3 && chance(30)),
+                        _ if wide => ax + az <= 2 && (ax + az < 2 || chance(70)),
+                        _ => trunk,
                     }
+                }
+            }
+            TreeKind::AncientSpruce => {
+                let crown = |d: i32| ancient_crown(h, d, trunk, ax, az, &|p| chance_at(p, d));
+                if crown(dy) {
+                    true
+                } else {
+                    // Des lianes pendent sous le bord des larges étages
+                    let vine = flora().vine;
+                    if !trunk && ax.max(az) >= 2 && crown(dy + 1) && chance(45) && !vine.is_air() {
+                        return Some((vine, false));
+                    }
+                    false
                 }
             }
             TreeKind::Jungle => {
@@ -406,7 +480,17 @@ impl PlanetWorldGenerator {
                     TreeKind::Jungle
                 },
             ),
-            BiomeType::Taiga => (0.80, if pick < 0.10 { TreeKind::Bush } else { TreeKind::Spruce }),
+            BiomeType::Taiga => {
+                // Par endroits une forêt ancienne : de vieux sapins géants parmi les autres
+                let kind = if pick < 0.10 {
+                    TreeKind::Bush
+                } else if old_growth(seed, face, x, z) && pick > 0.55 {
+                    TreeKind::AncientSpruce
+                } else {
+                    TreeKind::Spruce
+                };
+                (0.80, kind)
+            }
             BiomeType::Tundra => (0.07, if pick < 0.45 { TreeKind::Bush } else { TreeKind::Spruce }),
             BiomeType::Mountains => (0.22, if pick < 0.2 { TreeKind::Bush } else { TreeKind::Spruce }),
             BiomeType::Plains => {
@@ -444,6 +528,7 @@ impl PlanetWorldGenerator {
             TreeKind::Birch => (span(5, 7), f.birch, f.light_leaf),
             TreeKind::Spruce if column.biome == BiomeType::Tundra => (span(4, 6), f.pine, f.dark_leaf),
             TreeKind::Spruce => (span(7, 11), f.pine, f.dark_leaf),
+            TreeKind::AncientSpruce => (span(13, 17), f.pine, f.dark_leaf),
             TreeKind::Jungle => (span(9, 13), f.oak, f.green_leaf),
             TreeKind::Acacia => (span(4, 6), f.oak, f.light_leaf),
             TreeKind::Palm => (span(5, 7), f.birch, f.green_leaf),
@@ -457,7 +542,7 @@ impl PlanetWorldGenerator {
             }
             TreeKind::Cactus => (span(1, 3), f.cactus, BlockId::AIR),
         };
-        let tree = Tree { face, x, z, ground: column_ground(&column), kind, height, leaf, trunk, seed: mix(h ^ 0x7333) };
+        let tree = Tree::new(face, x, z, column_ground(&column), kind, height, (trunk, leaf), mix(h ^ 0x7333));
         if (tree.trunk.is_air() && kind != TreeKind::Bush) || (tree.leaf.is_air() && kind != TreeKind::Cactus) {
             return None;
         }
@@ -636,9 +721,18 @@ impl PlanetWorldGenerator {
                 r if r < 0.26 => grass([1, 4, 5]),
                 _ => return None,
             },
+            // Sous les vieux sapins, des fougères et des champignons qui luisent la nuit
+            BiomeType::Taiga if old_growth(seed, face, x, z) => match roll {
+                r if r < 0.012 => f.glow_shroom,
+                r if r < 0.02 => shroom(),
+                r if r < 0.14 => f.fern,
+                r if r < 0.20 => grass([5, 3, 1]),
+                _ => return None,
+            },
             BiomeType::Taiga => match roll {
                 r if r < 0.025 => shroom(),
-                r if r < 0.10 => grass([5, 3, 1]),
+                r if r < 0.05 => f.fern,
+                r if r < 0.12 => grass([5, 3, 1]),
                 _ => return None,
             },
             BiomeType::Tundra => match roll {
@@ -664,6 +758,28 @@ impl PlanetWorldGenerator {
         };
         Some(plant)
     }
+}
+
+/// Feuillage du vieux sapin à la hauteur `dy` : comme le sapin, en plus large (étages de 3 blocs
+/// de débord), nu sous 5 blocs
+fn ancient_crown(h: i32, dy: i32, trunk: bool, ax: i32, az: i32, chance: &impl Fn(u32) -> bool) -> bool {
+    let t = h - dy;
+    if dy < 5 || t < 0 {
+        return false;
+    }
+    let wide = t >= 3 && t % 2 == 1;
+    match t {
+        0 => trunk,
+        1 | 2 => ax + az <= 1,
+        _ if wide && t >= 6 => ax.max(az) <= 3 && (ax + az < 5 || chance(30)),
+        _ if wide => ax.max(az) <= 2 && (ax + az < 4 || chance(35)),
+        _ => ax.max(az) <= 1 && (ax + az < 2 || chance(60)),
+    }
+}
+
+/// La colonne est dans une forêt ancienne de la taïga (une tache sur cinq environ)
+fn old_growth(seed: u64, face: PlanetFace, x: i32, z: i32) -> bool {
+    patch(seed, face, x, z, 56, 0x01D6) > 0.66
 }
 
 /// Cases d'arbre dont un arbre peut toucher les colonnes `range`
@@ -822,6 +938,52 @@ mod tests {
         assert!(kinds.len() >= 2, "plusieurs espèces : {kinds:?}");
     }
 
+    /// Les forêts anciennes de la taïga ont leurs vieux sapins au pied moussu, et des fougères et
+    /// des champignons luisants au sol
+    #[test]
+    fn old_growth_taiga_has_ancient_spruces_ferns_and_glow_shrooms() {
+        let generator = generator();
+        let f = flora();
+        assert!(!f.mossy_pine.is_air() && !f.glow_shroom.is_air() && !f.fern.is_air(), "fiches des nouveaux blocs");
+        let (mut ancient, mut spruce, mut ferns, mut glow) = (0, 0, 0, 0);
+        let mut mossy_seen = false;
+        for face in [PlanetFace::PosX, PlanetFace::NegX, PlanetFace::PosZ, PlanetFace::NegZ, PlanetFace::PosY, PlanetFace::NegY] {
+            for cz in (10..330).step_by(2) {
+                for cx in (10..330).step_by(2) {
+                    let Some(tree) = generator.tree_in_cell(face, cx, cz) else { continue };
+                    match tree.kind {
+                        TreeKind::AncientSpruce => {
+                            ancient += 1;
+                            // Tronc de 2 × 2, moussu sur toute sa hauteur
+                            for (dx, dz) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                                assert_eq!(tree.block(tree.x + dx, tree.ground, tree.z + dz), Some((f.mossy_pine, true)));
+                                assert_eq!(tree.block(tree.x + dx, tree.ground + tree.height - 1, tree.z + dz), Some((f.mossy_pine, true)));
+                            }
+                            mossy_seen = true;
+                            for (x, z) in (-6..8).flat_map(|dx| (-6..8).map(move |dz| (tree.x + dx, tree.z + dz))) {
+                                let column = generator.sample_block_column(face, x, z);
+                                match generator.ground_plant(&column, face, x, z) {
+                                    Some(p) if p == f.fern => ferns += 1,
+                                    Some(p) if p == f.glow_shroom => glow += 1,
+                                    _ => {}
+                                }
+                            }
+                        }
+                        TreeKind::Spruce => spruce += 1,
+                        _ => {}
+                    }
+                }
+            }
+            if ancient >= 12 {
+                break;
+            }
+        }
+        println!("{ancient} vieux sapins, {spruce} sapins, {ferns} fougères et {glow} champignons luisants autour");
+        assert!(ancient >= 3 && mossy_seen, "vieux sapins : {ancient}");
+        assert!(spruce > ancient * 2, "les vieux sapins restent rares : {ancient} pour {spruce}");
+        assert!(ferns > 0 && glow > 0, "sous-bois : {ferns} fougères, {glow} champignons luisants");
+    }
+
     #[test]
     fn trees_stay_on_their_face_and_off_water() {
         let generator = generator();
@@ -844,6 +1006,7 @@ mod tests {
             TreeKind::Birch,
             TreeKind::Autumn,
             TreeKind::Spruce,
+            TreeKind::AncientSpruce,
             TreeKind::Jungle,
             TreeKind::Acacia,
             TreeKind::Palm,
@@ -851,7 +1014,8 @@ mod tests {
             TreeKind::Cactus,
         ] {
             let f = flora();
-            let tree = Tree { face: PlanetFace::PosX, x: 0, z: 0, ground: 120, kind, height: 6, leaf: f.green_leaf, trunk: f.oak, seed: 7 };
+            let height = if kind == TreeKind::AncientSpruce { 15 } else { 6 };
+            let tree = Tree::new(PlanetFace::PosX, 0, 0, 120, kind, height, (f.oak, f.green_leaf), 7);
             let r = tree.reach();
             let mut leaves = 0;
             let mut highest = 0;

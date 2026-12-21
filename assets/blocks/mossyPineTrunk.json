@@ -1,0 +1,10 @@
+{
+  "numeric_id": 166,
+  "name": "Tronc de pin moussu",
+  "category": "Arbres",
+  "hardness": 10,
+  "color": {"top": "#ad8158", "side": "#5f6f3e"},
+  "textures": {"top": "textures/PineTrunkTopBottom.png", "side": "textures/MossyPineTrunkSides.png", "bottom": "textures/PineTrunkTopBottom.png"},
+  "sound": "wood",
+  "burn": {"seconds": 35, "becomes": null}
+}

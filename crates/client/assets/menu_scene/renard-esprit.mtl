@@ -1,0 +1,10 @@
+# HeroCraft : renard-esprit
+newmtl renard-esprit
+Kd 1 1 1
+map_Kd renard-esprit.png
+
+newmtl renard-esprit_lumiere
+Kd 1 1 1
+Ke 1 1 1
+map_Kd renard-esprit.png
+map_Ke renard-esprit.png

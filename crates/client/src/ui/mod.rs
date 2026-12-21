@@ -14,6 +14,7 @@ use crate::ui_skin::{ButtonKind, SkinButton};
 use herocraft_common::SkillWheel;
 use herocraft_common::hero::Legend;
 use herocraft_common::{Hunger, ItemId, Recipe, StationAt, blocks, crafting, items};
+use herocraft_ui::rpg_style;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum VoidPhaseTarget {
@@ -166,6 +167,10 @@ pub(crate) struct SingleplayerUi {
     pub confirm_delete: Option<u64>,
     pub delete_seed: Option<u64>,
     pub notice: Option<String>,
+    /// Vrai quand le panneau de détail affiche « Éveiller un monde » (création)
+    pub creating_new: bool,
+    /// Graine sélectionnée dans l'inspecteur de droite (`None` -> première partie)
+    pub focused_seed: Option<u64>,
 }
 
 impl SingleplayerUi {
@@ -266,6 +271,7 @@ impl OptionsTab {
         OptionsTab::Audio,
     ];
 
+    #[cfg(test)]
     pub(crate) fn icon(self) -> &'static str {
         match self {
             OptionsTab::Display => "🖥",
@@ -317,9 +323,6 @@ const HURT_FLASH_SECS: f32 = 0.9;
 const LOW_HP_FRACTION: f32 = 0.3;
 /// Jauge de satiété d'un ventre rassasié, couleur de croûte de pain
 const SATIETY_COLOR: egui::Color32 = egui::Color32::from_rgb(200, 135, 50);
-/// En dessous de cette largeur, les onglets des options passent au-dessus du contenu
-const OPTIONS_SIDEBAR_MIN_WIDTH: f32 = 560.0;
-const OPTIONS_SIDEBAR_WIDTH: f32 = 150.0;
 
 /// Échanges ouverts avec un habitant ou un voyageur
 pub(crate) struct TradeScreen {
@@ -348,6 +351,10 @@ pub(crate) struct UiState {
     pub is_settings_open: bool,
     /// Vrai tant que le joueur est sur l'écran titre / menu principal (avant d'entrer dans une partie)
     pub in_main_menu: bool,
+    /// Le bouton « Solo » de l'accueil est survolé (la scène y répond)
+    pub menu_solo_hovered: bool,
+    /// Heure egui où le titre de l'accueil a commencé à s'allumer
+    pub(crate) title_lit_at: Option<f64>,
     pub menu_page: MenuPage,
     pub options_tab: OptionsTab,
     pub video_settings: VideoSettings,
@@ -466,6 +473,8 @@ impl UiState {
             hitch: None,
             is_settings_open: false,
             in_main_menu: false,
+            menu_solo_hovered: false,
+            title_lit_at: None,
             menu_page: MenuPage::Main,
             options_tab: OptionsTab::Display,
             video_settings: VideoSettings::default(),
@@ -624,6 +633,17 @@ impl UiState {
 
     pub(crate) fn set_scale_factor(&mut self, factor: f32) {
         self.scale_factor = factor.max(0.1_f32);
+    }
+
+    /// Points egui par pixel : l'échelle de l'OS, agrandie sur les menus pour qu'ils
+    /// gardent leurs proportions de 1280×720 quand la fenêtre grandit (plein écran).
+    pub(crate) fn ui_ppp(&self) -> f32 {
+        let sf = self.scale_factor.max(0.1_f32);
+        if !(self.in_main_menu || self.is_settings_open) {
+            return sf;
+        }
+        let zoom = (self.screen_width / (1280.0_f32 * sf)).min(self.screen_height / (720.0_f32 * sf));
+        sf * zoom.clamp(1.0_f32, 4.0_f32)
     }
 
     pub(crate) fn set_screen_size(&mut self, width: f32, height: f32) {
@@ -865,7 +885,7 @@ impl UiState {
     /// Transmet les événements de fenêtre Winit à egui
     pub(crate) fn handle_event(&mut self, event: &WindowEvent) {
         herocraft_common::prof_scope!("ui::handle_event");
-        let ppp = self.scale_factor.max(0.1_f32);
+        let ppp = self.ui_ppp();
 
         // Souris capturée par le jeu : le curseur est caché et ne doit rien survoler ni cliquer
         if self.pointer_captured {
@@ -947,7 +967,7 @@ impl UiState {
     pub(crate) fn update_void_ui(&mut self, mut draw_overlay: impl FnMut(&egui::Context)) -> (egui::FullOutput, Option<UiAction>) {
         herocraft_common::prof_scope!("ui::update_void_ui");
         let mut raw_input = std::mem::take(&mut self.raw_input);
-        let ppp = self.scale_factor.max(0.1_f32);
+        let ppp = self.ui_ppp();
         raw_input.screen_rect =
             Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.screen_width / ppp, self.screen_height / ppp)));
         self.ctx.set_pixels_per_point(ppp);
@@ -979,7 +999,7 @@ impl UiState {
     pub(crate) fn update_ui(&mut self, is_ground: bool) -> (egui::FullOutput, Option<UiAction>) {
         herocraft_common::prof_scope!("ui::update_ui");
         let mut raw_input = std::mem::take(&mut self.raw_input);
-        let ppp = self.scale_factor.max(0.1_f32);
+        let ppp = self.ui_ppp();
         let logical_width = self.screen_width / ppp;
         let logical_height = self.screen_height / ppp;
 
@@ -996,13 +1016,49 @@ impl UiState {
                 crate::cinematic::draw(ctx, overlay);
                 return;
             }
-            // Menu principal : voile léger devant la planète qui tourne, puis panneau centré
+            // Menu principal : léger dégradé à droite derrière les boutons flottants sur l'accueil,
+            // ou voile doux derrière les codex des sous-pages
+            if !self.in_main_menu {
+                self.title_lit_at = None;
+            }
+            if !self.in_main_menu || self.menu_page != MenuPage::Main {
+                self.menu_solo_hovered = false;
+            }
+            // `--scene-seule` : la scène du menu sans titre ni boutons (captures comparées à l'image
+            // de référence, `tools/similarite/`)
+            if self.in_main_menu && scene_only() {
+                return;
+            }
             if self.in_main_menu {
-                ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("main_menu_backdrop"))).rect_filled(
-                    ctx.content_rect(),
-                    0.0_f32,
-                    egui::Color32::from_black_alpha(115),
-                );
+                let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("main_menu_backdrop")));
+                let rect = ctx.content_rect();
+                if self.menu_page == MenuPage::Main {
+                    let mut mesh = egui::Mesh::default();
+                    let fade_start = rect.left() + rect.width() * 0.42;
+                    let right_shade = egui::Color32::from_rgba_unmultiplied(5, 8, 15, 76);
+                    let transparent = egui::Color32::TRANSPARENT;
+                    let base = mesh.vertices.len() as u32;
+                    mesh.colored_vertex(egui::pos2(fade_start, rect.top()), transparent);
+                    mesh.colored_vertex(egui::pos2(rect.right(), rect.top()), right_shade);
+                    mesh.colored_vertex(egui::pos2(rect.right(), rect.bottom()), right_shade);
+                    mesh.colored_vertex(egui::pos2(fade_start, rect.bottom()), transparent);
+                    mesh.add_triangle(base, base + 1, base + 2);
+                    mesh.add_triangle(base, base + 2, base + 3);
+
+                    // Léger dégradé doux en coin bas-gauche pour la lisibilité du numéro de version
+                    let v_top = (rect.bottom() - 78.0_f32).max(rect.top());
+                    let v_right = (rect.left() + 280.0_f32).min(rect.right());
+                    let v_shade = egui::Color32::from_rgba_unmultiplied(4, 6, 12, 92);
+                    let base2 = mesh.vertices.len() as u32;
+                    mesh.colored_vertex(egui::pos2(rect.left(), rect.bottom()), v_shade);
+                    mesh.colored_vertex(egui::pos2(rect.left(), v_top), transparent);
+                    mesh.colored_vertex(egui::pos2(v_right, rect.bottom()), transparent);
+                    mesh.add_triangle(base2, base2 + 1, base2 + 2);
+
+                    painter.add(egui::Shape::mesh(mesh));
+                } else {
+                    painter.rect_filled(rect, 0.0_f32, egui::Color32::from_black_alpha(92));
+                }
                 self.draw_pause_menu(ctx, &mut action);
                 return;
             }
@@ -1151,3 +1207,9 @@ mod widgets;
 pub(crate) use crafting_panel::CraftingPanel;
 pub(crate) use hud::WeaponHud;
 pub(in crate::ui) use widgets::*;
+
+/// Menu principal lancé avec `--scene-seule` : la scène seule, sans interface
+fn scene_only() -> bool {
+    static SCENE_ONLY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SCENE_ONLY.get_or_init(|| std::env::args().any(|a| a == "--scene-seule"))
+}

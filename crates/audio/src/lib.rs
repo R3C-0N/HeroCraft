@@ -25,6 +25,8 @@ const VARIANTS: usize = 4;
 const WIND_LOOP_SECONDS: f32 = 12.0;
 /// Durée de la boucle du murmure de l'éclat, en secondes
 const WHISPER_LOOP_SECONDS: f32 = 9.0;
+/// Durée de la boucle du feu de camp du menu
+const CAMPFIRE_LOOP_SECONDS: f32 = 10.0;
 /// Durée de la boucle de pluie
 const RAIN_LOOP_SECONDS: f32 = 8.0;
 /// Au-delà, un bloc changé par un autre joueur ne s'entend plus (en blocs)
@@ -138,6 +140,8 @@ struct SoundBank {
     void_tiles: Vec<SamplesBuffer>,
     void_selects: Vec<SamplesBuffer>,
     void_rifts: Vec<SamplesBuffer>,
+    owls: Vec<SamplesBuffer>,
+    rumbles: Vec<SamplesBuffer>,
 }
 
 /// Un échantillon NaN ou infini contamine tout le mixage : la carte son se tait tant qu'il dure.
@@ -182,6 +186,8 @@ impl SoundBank {
             void_tiles: variants(synth::void_tile),
             void_selects: variants(synth::void_select),
             void_rifts: variants(synth::void_rift),
+            owls: variants(synth::owl_hoot),
+            rumbles: variants(synth::void_rumble),
         }
     }
 }
@@ -197,6 +203,8 @@ struct Output {
     rain: Player,
     /// Murmure de l'éclat du tutoriel de la vision, muet ailleurs
     whisper: Player,
+    /// Feu de camp du menu, muet ailleurs
+    campfire: Player,
     bank: SoundBank,
 }
 
@@ -232,8 +240,11 @@ impl Audio {
                 let whisper = Player::connect_new(device.mixer());
                 whisper.set_volume(0.0);
                 whisper.append(probe::Probed::new(buffer(synth::whisper_loop(WHISPER_LOOP_SECONDS, 1)).repeat_infinite()));
+                let campfire = Player::connect_new(device.mixer());
+                campfire.set_volume(0.0);
+                campfire.append(probe::Probed::new(buffer(synth::campfire_loop(CAMPFIRE_LOOP_SECONDS, 1)).repeat_infinite()));
                 info!("Son prêt ({} ms de synthèse).", started.elapsed().as_millis());
-                Some(Output { device, wind, rain, whisper, bank })
+                Some(Output { device, wind, rain, whisper, campfire, bank })
             }
             Err(e) => {
                 warn!("Aucune sortie audio ({}) : le jeu continue sans le son.", e);
@@ -375,6 +386,29 @@ impl Audio {
         if let Some(output) = &self.output {
             output.whisper.set_volume(probe::volume(level.clamp(0.0, 1.0) * settings.effects_gain() * 0.9));
         }
+    }
+
+    /// Volume du feu de camp du menu, de 0 (muet, hors du menu) à 1
+    pub fn set_campfire(&mut self, level: f32, settings: &AudioSettings) {
+        if let Some(output) = &self.output {
+            output.campfire.set_volume(level.clamp(0.0, 1.0) * settings.ambience_gain() * 0.6);
+        }
+    }
+
+    /// Hulotte au loin, dans les bois du menu
+    pub fn owl(&mut self, settings: &AudioSettings) {
+        self.play(|b| &b.owls, settings.ambience_gain() * 0.35, 0.05);
+    }
+
+    /// Grillons de la nuit, hors de la partie (menu)
+    pub fn crickets(&mut self, settings: &AudioSettings) {
+        let loudness = 0.4 + 0.6 * self.rng.unit();
+        self.play(|b| &b.crickets, settings.ambience_gain() * 0.2 * loudness, 0.05);
+    }
+
+    /// Grondement sourd quand la Pierre du Néant du héros pulse (menu)
+    pub fn void_rumble(&mut self, settings: &AudioSettings) {
+        self.play(|b| &b.rumbles, settings.effects_gain() * 0.7, 0.03);
     }
 
     /// Son d'essai joué en réglant les volumes

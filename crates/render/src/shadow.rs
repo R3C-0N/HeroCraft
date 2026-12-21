@@ -598,14 +598,16 @@ impl Shadows {
     }
 
     /// Encode les passes depuis le soleil. `terrain` : pour chaque cascade redessinée, les morceaux
-    /// du relief qui la touchent (`touches`), tirés de `pool` ; `moving` : ce qui bouge seul
-    /// (créatures), dans la cascade proche seulement, la seule redessinée à chaque image.
+    /// du relief qui la touchent (`touches`), tirés de `pool` ; `extra_static` : scène statique
+    /// hors `pool` (diorama des menus) ; `moving` : ce qui bouge seul (créatures), dans la cascade
+    /// proche seulement, la seule redessinée à chaque image.
     pub fn encode<'a>(
         &self,
         encoder: &mut wgpu::CommandEncoder,
         camera_bind_group: &wgpu::BindGroup,
         pool: &crate::terrain_pool::TerrainPool,
         terrain: &[Option<crate::terrain_pool::PreparedDraws>],
+        extra_static: Option<Caster<'a>>,
         moving: Option<Caster<'a>>,
         clouds: Option<(&wgpu::Buffer, &wgpu::Buffer, &wgpu::Buffer, u32)>,
         timestamps: Option<(&wgpu::QuerySet, u32, u32)>,
@@ -643,6 +645,15 @@ impl Shadows {
                 // Le relief : les morceaux qui touchent la cascade, tirés des tampons partagés
                 if let Some(Some(draws)) = terrain.get(i) {
                     pool.draw(&mut render_pass, draws, false);
+                }
+                if let Some(caster) = extra_static {
+                    let d = caster.center - pass.center;
+                    let reach = pass.extent + caster.radius;
+                    if d.dot(right).abs() <= reach && d.dot(up).abs() <= reach {
+                        render_pass.set_vertex_buffer(0, caster.positions.slice(..));
+                        render_pass.set_index_buffer(caster.indices.slice(..), caster.index_format);
+                        render_pass.draw_indexed(0..caster.num_indices, 0, 0..1);
+                    }
                 }
                 if let Some(caster) = moving.filter(|_| i == 0) {
                     // Test dans le plan de la lumière : la profondeur couvre déjà tout le volume

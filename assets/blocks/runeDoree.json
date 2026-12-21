@@ -1,0 +1,15 @@
+{
+  "numeric_id": 169,
+  "name": "Rune dorée",
+  "description": "Une rune gravée dans le sol, qui luit d'un or pâle.",
+  "category": "Divers",
+  "hardness": 2,
+  "color": {"top": "#ffcd5a", "side": "#ffcd5a"},
+  "textures": {"top": "textures/RuneDoree.png", "side": "textures/RuneDoree.png", "bottom": "textures/RuneDoree.png"},
+  "shape": {"boxes": [[0, 0, 0, 16, 1, 16]]},
+  "solid": false,
+  "opaque": false,
+  "light": 5,
+  "sound": "stone",
+  "drop": null
+}

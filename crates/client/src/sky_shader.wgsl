@@ -227,9 +227,9 @@ fn render_starfield(c: vec3<f32>, frag: vec2<f32>, low: f32, t: f32, dim: f32) -
         let p = c * scale;
         let cell = floor(p);
         let h = hash33(cell + vec3<f32>(f32(layer) * 101.0 + 7.0));
-        var chance = select(0.011 + 0.06 * min(mw, 1.0), 0.02, layer == 0);
+        var chance = select(0.022 + 0.06 * min(mw, 1.0), 0.04, layer == 0);
         // Ciel pâli par les lumières : les faibles disparaissent
-        chance *= 1.0 - dim * select(1.0, 0.9, layer == 0);
+        chance *= 1.0 - 0.4 * dim * select(1.0, 0.9, layer == 0);
         if (h.x > chance) {
             continue;
         }
@@ -250,7 +250,7 @@ fn render_starfield(c: vec3<f32>, frag: vec2<f32>, low: f32, t: f32, dim: f32) -
     for (var i = 0; i < 27; i = i + 1) {
         let cell = base_b + vec3<f32>(f32(i % 3) - 1.0, f32((i / 3) % 3) - 1.0, f32(i / 9) - 1.0);
         let h = hash33(cell + vec3<f32>(311.0));
-        if (h.x > 0.016 * (1.0 - 0.85 * dim)) {
+        if (h.x > 0.022 * (1.0 - 0.85 * dim)) {
             continue;
         }
         let center = normalize((cell + vec3<f32>(0.2) + h.yzx * 0.6) / scale_b);
@@ -269,7 +269,7 @@ fn render_starfield(c: vec3<f32>, frag: vec2<f32>, low: f32, t: f32, dim: f32) -
     for (var i = 0u; i < CONSTELLATION_STARS; i = i + 1u) {
         let s = constellation_star(i);
         // Ébloui : seules les plus brillantes restent
-        if (s.z < 0.85 && dim > 0.5) {
+        if (s.z < 0.5 && dim > 0.8) {
             continue;
         }
         let dir = celestial_dir(radians(s.x), radians(s.y));
@@ -279,7 +279,7 @@ fn render_starfield(c: vec3<f32>, frag: vec2<f32>, low: f32, t: f32, dim: f32) -
         let cover = star_pixel(frag, dir, select(0, 1, s.z > 0.75), select(0.0, 5.0 * s.z, s.z > 0.95 || i == 0u));
         let twinkle = 1.0 - (0.15 + 0.35 * low) * (0.5 + 0.5 * sin(t * 4.0 + f32(i) * 1.7));
         let tint = select(vec3<f32>(1.0, 0.97, 0.92), vec3<f32>(0.82, 0.9, 1.0), i == 0u || (i >= 7u && i <= 13u));
-        stars += tint * (1.2 + 3.0 * s.z) * cover * twinkle * (1.0 - 0.6 * dim);
+        stars += tint * (1.6 + 3.5 * s.z) * cover * twinkle * (1.0 - 0.25 * dim);
     }
 
     // Planètes : un disque net de deux pixels, une lumière fixe
@@ -366,10 +366,10 @@ fn meteors(ray: vec3<f32>, up: vec3<f32>, px: f32, t: f32) -> vec3<f32> {
 // Un ruban d'aurore vu de dessous : sa trace au sol (repère vers le pôle `x`, de côté `y`) est une
 // courbe en S qui ondule lentement. Rend l'écart à la courbe et la position le long du ruban.
 fn aurora_ribbon(p: vec2<f32>, k: f32, t: f32) -> vec2<f32> {
-    // Loin du joueur, vers le pôle : vus de profil, le pied à 25-40° au-dessus de l'horizon
-    let base = select(select(2.8, 2.0, k > 0.5), 1.45, k > 1.5);
+    // Loin du joueur, vers le pôle : vus de profil, le pied à 15-28° au-dessus de l'horizon
+    let base = select(select(3.6, 2.6, k > 0.5), 1.9, k > 1.5);
     let y = p.y + k * 3.7;
-    let x = base + 0.6 * sin(y * 0.42 + k * 2.1 + t * 0.05) + 0.22 * sin(y * 1.1 - t * 0.09 + k) + 0.35 * (value_noise(vec3<f32>(y * 0.25, t * 0.03, k * 5.0)) - 0.5);
+    let x = base + 0.85 * sin(y * 0.42 + k * 2.1 + t * 0.05) + 0.22 * sin(y * 1.1 - t * 0.09 + k) + 0.35 * (value_noise(vec3<f32>(y * 0.25, t * 0.03, k * 5.0)) - 0.5);
     return vec2<f32>(p.x - x, y);
 }
 
@@ -405,15 +405,20 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
             let foot = smoothstep(0.0, 0.01, z);
             // Couleur : turquoise menthe au pied, bleu-vert, violet, puis le bout rose-mauve
             var tint = mix(vec3<f32>(0.45, 1.0, 0.82), vec3<f32>(0.12, 0.9, 0.72), smoothstep(0.0, 0.25, z));
-            tint = mix(tint, vec3<f32>(0.5, 0.32, 1.0), smoothstep(0.3, 0.75, z));
-            tint = mix(tint, vec3<f32>(0.95, 0.42, 0.88), smoothstep(0.6, 1.0, z));
+            tint = mix(tint, vec3<f32>(0.78, 0.25, 1.0), smoothstep(0.06, 0.32, z));
+            tint = mix(tint, vec3<f32>(0.95, 0.40, 0.92), smoothstep(0.5, 0.95, z));
             // Lueur douce autour : le ciel voisin s'éclaire, teinté de violet
             let near = exp(-(r.x / 0.45) * (r.x / 0.45)) * foot * (1.0 - z);
-            glow += mix(vec3<f32>(0.10, 0.35, 0.35), vec3<f32>(0.30, 0.18, 0.50), z) * near;
+            glow += mix(vec3<f32>(0.08, 0.30, 0.26), vec3<f32>(0.32, 0.14, 0.55), smoothstep(0.0, 0.5, z)) * near;
             // Le voile est mince : il brille surtout là où on le voit par la tranche (ses plis),
             // la lumière s'y accumule le long du regard
             let width = 0.025;
-            let sheet = exp(-(r.x / width) * (r.x / width));
+            let sheet_core = exp(-(r.x / width) * (r.x / width));
+            // Vu de face, le rideau garde son éclat : des rayons verticaux serrés sur un voile plus
+            // large, qui font les draperies
+            let face = exp(-(r.x / 0.14) * (r.x / 0.14));
+            let rays = pow(value_noise(vec3<f32>(r.y * 7.0 + t * 0.15, f32(k) * 3.0, 6.0)), 2.0);
+            let sheet = sheet_core + face * (0.75 * rays);
             if (sheet < 0.01) {
                 continue;
             }
@@ -428,7 +433,7 @@ fn aurora(ray: vec3<f32>, up: vec3<f32>, t: f32, pixel: vec2<f32>) -> vec3<f32> 
         }
     }
     let fade = activity * smoothstep(0.0, 0.08, elev) / f32(steps);
-    return (col * 3.0 + glow * 0.05) * fade;
+    return (col * 4.5 + glow * 0.01) * fade;
 }
 
 // Structure représentant la position et la phase de la Lune
@@ -488,7 +493,7 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     let moon_dir = camera.moon.xyz;
     let moon_phase = camera.moon.w;
     let cos_moon = dot(ray_dir, moon_dir);
-    let moon_radius_cos = 0.9979; // ~3.7° de diamètre apparent
+    let moon_radius_cos = 0.99848; // rayon apparent ~3,2°
     // Bord du disque lissé sur un pixel : la distance (corde) au centre de la Lune est comparée à
     // son rayon, à l'échelle de l'écart d'un pixel au suivant. Sans cela, le disque tranché net
     // (le ciel n'a pas de MSAA) montrait ses marches d'escalier, surtout bas sur l'horizon où il
@@ -541,20 +546,40 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
         let maria_albedo = mix(0.62, 0.98, maria);
         let crater_noise = value_noise(n_moon * 7.0 + vec3<f32>(3.1, 7.7, 1.3)) * 0.65 + value_noise(n_moon * 17.0) * 0.35;
         let crater_albedo = smoothstep(0.58, 0.78, crater_noise) * 0.12;
-        let moon_albedo = (maria_albedo + crater_albedo) * vec3<f32>(0.92, 0.95, 1.0);
+        let moon_albedo = (maria_albedo * mix(1.0, 0.55, maria) - crater_albedo * 2.6 + 0.16) * vec3<f32>(0.90, 0.95, 1.0);
 
         let limb_darkening = pow(z_local, 0.25);
-        moon_disk_color = moon_albedo * lunar_illumination * (0.85 + 0.15 * limb_darkening) * 4.2;
+        moon_disk_color = moon_albedo * lunar_illumination * (0.85 + 0.15 * limb_darkening) * 10.0;
     }
 
     // Halo / aura argentée autour de la Lune
-    let moon_corona = pow(clamp(cos_moon, 0.0, 1.0), 128.0) * 0.25 * moon_phase;
-    let moon_wide_glow = pow(clamp(cos_moon, 0.0, 1.0), 24.0) * 0.06 * moon_phase;
+    let moon_corona = pow(clamp(cos_moon, 0.0, 1.0), 128.0) * 0.6 * moon_phase;
+    let moon_wide_glow = pow(clamp(cos_moon, 0.0, 1.0), 24.0) * 0.09 * moon_phase;
     // Halo net : une lueur serrée qui borde le disque et retombe vite
     let moon_edge = max(moon_dist - moon_radius, 0.0) / moon_radius;
     let moon_rim = exp(-moon_edge * 3.5) * 0.35 * moon_phase * select(1.0, 0.0, is_moon_disk && moon_cover >= 1.0);
-    let moon_aura = vec3<f32>(0.70, 0.82, 1.0) * (moon_corona + moon_wide_glow + moon_rim);
-    let moon_color = (moon_disk_color * moon_cover + moon_aura) * moon_slider;
+    let moon_aura = vec3<f32>(0.54, 0.78, 1.0) * (moon_corona + moon_wide_glow + moon_rim);
+    // Anneaux de la Lune : un disque mince autour d'elle, incliné d'une vingtaine de degrés sur la
+    // ligne de visée, fixé dans le ciel (son axe ne dépend que de la direction de la Lune)
+    var ring = 0.0;
+    {
+        var north = vec3<f32>(0.0, 1.0, 0.0) - moon_dir * moon_dir.y;
+        north = select(normalize(north), vec3<f32>(1.0, 0.0, 0.0), length(north) < 1e-3);
+        let axis = normalize(moon_dir * 0.34 + north * 0.94);
+        let denom = dot(ray_dir, axis);
+        if (abs(denom) > 1e-4) {
+            let t_ring = dot(moon_dir, axis) / denom;
+            let p_ring = ray_dir * t_ring - moon_dir;
+            let r_ring = length(p_ring) / moon_radius;
+            let band = smoothstep(1.42, 1.48, r_ring) * (1.0 - smoothstep(1.66, 1.72, r_ring));
+            let gap = 1.0 - 0.7 * smoothstep(1.55, 1.58, r_ring) * (1.0 - smoothstep(1.61, 1.64, r_ring));
+            // Derrière le disque, l'anneau est caché
+            let hidden = select(0.0, moon_cover, t_ring > 1.0);
+            ring = band * gap * (1.0 - hidden) * t_ring * step(0.0, t_ring);
+        }
+    }
+    let moon_ring = vec3<f32>(0.83, 0.91, 1.0) * ring * 0.5 * moon_phase;
+    let moon_color = (moon_disk_color * moon_cover + moon_aura + moon_ring) * moon_slider;
 
     // 3. Atmosphère : lumière diffusée le long du rayon et transmittance vers l'espace (vue du
     // ciel précalculée pour la caméra dans l'atmosphère, marche depuis l'orbite)
@@ -589,7 +614,7 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
 
     // 5. Lueur nocturne de l'air (bleu nuit), proportionnelle à l'épaisseur d'air traversée
     let air_path = clamp((1.0 - scattering.transmittance.b) * 2.5, 0.0, 1.0);
-    let night_glow = vec3<f32>(0.008, 0.012, 0.024) * night_amb_slider * air_path;
+    let night_glow = vec3<f32>(0.006, 0.010, 0.030) * night_amb_slider * air_path;
 
     // 6. Ciel voilé (météo, vue du sol seulement) : le bleu tourne au gris, le soleil, la Lune et
     // les étoiles disparaissent derrière les nuages ; l'éclair illumine tout le ciel
@@ -607,7 +632,10 @@ fn fs_sky(in: SkyVertexOutput) -> @location(0) vec4<f32> {
     // Ébloui par une lumière proche : l'œil ne s'habitue plus au noir, le ciel paraît un peu
     // moins noir
     let light_haze = vec3<f32>(0.020, 0.024, 0.034) * dim * dark;
-    var sky = inscatter * pre_storm_tint() + night_glow + (sun_color + moon_color + visible_stars) * behind * veil + flash + halo + light_haze;
+    // La nuit, l'œil voit en bleu (effet Purkinje) : la Lune paraît blanche, à peine jaunie par
+    // l'air épais
+    let moon_through = pow(max(behind, vec3<f32>(0.0)), vec3<f32>(0.35));
+    var sky = inscatter * pre_storm_tint() + night_glow + (sun_color * behind + moon_color * moon_through + visible_stars * behind) * veil + flash + halo + light_haze;
 
     // 7. Arc-en-ciel, dos au soleil, après l'averse : l'arc principal à 42° du point opposé au
     // soleil (rouge dehors, violet dedans), un second plus pâle à 51°, couleurs inversées, et le

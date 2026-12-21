@@ -76,13 +76,21 @@ const DEFAULT_LAYER_SECONDS: f32 = 0.5;
 /// Secondes de trajet dont un sillage se souvient au plus
 const TRAIL_MEMORY: f32 = 0.6;
 pub(crate) const KIND_SPRITE: u32 = 0;
-const KIND_RING: u32 = 1;
+pub(crate) const KIND_RING: u32 = 1;
 const KIND_ARC: u32 = 2;
-const KIND_BEAM: u32 = 4;
+pub(crate) const KIND_BEAM: u32 = 4;
 const KIND_DISC: u32 = 5;
 /// Fenêtre sur le néant (le cœur d'une Pierre du Néant posée) : un losange qui montre un ciel
 /// noir étoilé, fixe dans le monde (`void_stones`)
 pub(crate) const KIND_VOID: u32 = 6;
+/// Effet « de studio » (`effects.wgsl`) : tache de bruit qui défile, rongée par un seuil, colorée
+/// selon son intensité. axis_u.w : érosion (0 à 1), axis_v.w : échelle du bruit, extra.z : temps
+/// de l'effet, extra.w : mode (`FX_*`)
+pub(crate) const KIND_FX: u32 = 8;
+pub(crate) const FX_MIST: f32 = 1.0;
+pub(crate) const FX_GLOW: f32 = 2.0;
+pub(crate) const FX_STAR: f32 = 3.0;
+pub(crate) const FX_TRAIL: f32 = 4.0;
 /// Facette d'une forme en volume (dôme, sphère, colonne, spirale, éclair, cube)
 const KIND_SURFACE: u32 = 7;
 /// Facette d'énergie : transparente de face, vive sur les bords

@@ -50,9 +50,16 @@ impl App {
         self.replay_hooked_keys();
         self.update_screens_and_cursor();
         self.update_cinematics(dt);
+        // Le feu de camp ne s'entend qu'au menu (qui le rallume à chaque image)
+        self.audio.set_campfire(0.0, &self.ui_state.audio_settings);
         if self.frame_void_creator(now, dt, event_loop) {
             return;
         }
+        if self.menu_scene_active() {
+            self.frame_menu_scene(now, dt, event_loop);
+            return;
+        }
+        self.state.set_menu_diorama_mode(false);
         self.drive_skill_bench(dt);
         self.update_player(dt);
         self.diag_after_player();
@@ -199,6 +206,116 @@ impl App {
         self.limit_fps();
         self.finish_frame(now, dt, 0, event_loop);
         true
+    }
+
+    /// Vrai quand l'écran d'accueil/menus utilise la scène 3D préconstruite du campement
+    fn menu_scene_active(&self) -> bool {
+        self.ui_state.in_main_menu
+            && !self.cinematics.is_playing()
+            && self.bench.is_none()
+            && self.skill_bench.is_none()
+            && self.void_creator.is_none()
+    }
+
+    /// Une image de la scène 3D préconstruite des menus : réutilise les vrais shaders du jeu sans
+    /// mailler la planète complète, et rend avant toute action quittant le menu (évite une image de
+    /// transition avec `lod_manager` encore vide).
+    fn frame_menu_scene(&mut self, now: Instant, dt: f32, event_loop: &EventLoopTarget) {
+        herocraft_common::prof_scope!("frame_menu_scene");
+        self.menu_scene.ensure_uploaded(&mut self.state, self.camera.base_radius);
+        self.state.set_menu_diorama_mode(true);
+        self.state.screen_fx = herocraft_render::post::ScreenFx::default();
+
+        let w = self.ui_state.screen_width.max(1.0);
+        let h = self.ui_state.screen_height.max(1.0);
+        let cursor_norm = if self.ui_state.pointer_pos == egui::Pos2::ZERO {
+            [0.0, 0.0]
+        } else {
+            [(self.ui_state.pointer_pos.x / w) * 2.0 - 1.0, (self.ui_state.pointer_pos.y / h) * 2.0 - 1.0]
+        };
+
+        if let Some((view, hero_seat, sky_time, lights)) = self.menu_scene.update(
+            dt,
+            self.ui_state.menu_page,
+            self.ui_state.options_tab,
+            cursor_norm,
+            w / h,
+            self.ui_state.menu_solo_hovered,
+        ) {
+            self.camera.cinematic = Some(view);
+            self.camera.player_pos = hero_seat;
+            self.camera.effective_distance = 0.0;
+            self.state.simulated_time = sky_time;
+            self.state.spell_lights = lights;
+        }
+
+        let mut clear_model = herocraft_world::WeatherModel::new(self.ui_state.current_seed);
+        clear_model.forced = Some(herocraft_common::WeatherKind::Clear);
+        self.state.update_cloud_weather(&clear_model);
+        self.state.update_precipitation(None);
+        // Ciel de nuit du jeu, en grand spectacle : aurores et étoiles filantes forcées
+        let mut clear_visual = crate::weather::WeatherVisual::default();
+        let show = crate::weather::SkyShow { meteors: true, aurora: true };
+        (clear_visual.night_sky, clear_visual.night_extra[0]) = crate::weather::night_sky_uniform(self.state.simulated_time as f64, show);
+
+        // Nuit du menu sans nuages, sous les aurores et la Voie lactée, éclairée comme en jeu
+        let night = self.menu_scene.night_weight();
+        let mut lighting = self.ui_state.lighting_settings;
+        // L'heure du ciel est fixée par la scène : la Lune ne doit pas avancer entre deux images
+        lighting.moon_speed = 0.0;
+        let mut clouds = self.ui_state.cloud_settings;
+        clouds.density *= 1.0 - night;
+        self.state.update_camera(&self.camera, &lighting, &clouds, 0.0, &clear_visual);
+        self.state.update_post(&self.ui_state.post_settings, 0.0);
+        self.state.set_msaa(self.ui_state.video_settings.msaa);
+        self.state.update_shadows(&self.camera, &self.ui_state.shadow_settings);
+        self.state.update_atmosphere(&self.camera, &self.ui_state.atmosphere_settings, &lighting);
+
+        self.state.begin_villagers();
+        let creature_frame = self.menu_scene.push_models(&mut self.state);
+        let creature_vertices = creature_frame.vertices.len() + creature_frame.skinned_vertices as usize;
+        self.state.set_creature_frame(&creature_frame);
+
+        self.menu_scene.push_effects(self.camera.eye_position(), &mut self.effect_quads);
+        self.state.update_effects(&self.effect_quads);
+        // Sons de la scène : feu de camp, hulotte, grillons, grondement de la Pierre
+        self.audio.set_campfire(1.0, &self.ui_state.audio_settings);
+        for sound in self.menu_scene.take_sounds() {
+            let settings = &self.ui_state.audio_settings;
+            match sound {
+                crate::menu_scene::MenuSound::Owl => self.audio.owl(settings),
+                crate::menu_scene::MenuSound::Crickets => self.audio.crickets(settings),
+                crate::menu_scene::MenuSound::Rumble => self.audio.void_rumble(settings),
+            }
+        }
+
+        // Feux de camp : les flammes des feux du jeu
+        let fires = self.menu_scene.placed_fires();
+        self.fire_visual.update_placed(dt, &fires, self.camera.eye_position());
+        self.state.update_fires(&mut self.fire_visual);
+
+        // Suivi de ressemblance : capture automatique de la scène (`--capture-menu`)
+        if let Some(path) = crate::capture::menu_auto::due() {
+            self.state.capture_requests.push(crate::capture::CaptureRequest { path, with_ui: false });
+        }
+        if crate::capture::menu_auto::should_exit() {
+            crate::capture::wait_idle(std::time::Duration::from_secs(10));
+            event_loop.exit();
+        }
+
+        let ui_section = Instant::now();
+        let (full_output, maybe_action) = self.update_ui();
+        self.render(full_output, ui_section);
+
+        self.pending_actions.extend(maybe_action);
+        for action in std::mem::take(&mut self.pending_actions) {
+            herocraft_common::prof_scope!("frame::ui_action");
+            self.apply_action(action, event_loop);
+        }
+        let _ = self.poll_pending_join();
+        self.update_lan_browser(now);
+        self.limit_fps();
+        self.finish_frame(now, dt, creature_vertices, event_loop);
     }
 
     /// Temps écoulé depuis l'image précédente, et compteur FPS
@@ -515,6 +632,7 @@ impl App {
             }
         }
         if was_playing && !cinematics.is_playing() && ui_state.in_main_menu {
+            camera.cinematic = None;
             camera.reset();
             camera.auto_rotate = true;
         }
@@ -523,6 +641,8 @@ impl App {
         let (card_uniform, card_instances) = cinematics.cards(camera, state.card_layers());
         state.update_cards(&card_uniform, &card_instances);
         if cinematics.is_playing() && !was_playing {
+            state.set_menu_diorama_mode(false);
+            state.spell_lights = [[0.0; 4]; 8];
             ui_state.set_inventory_open(false);
             ui_state.set_skills_open(false);
             ui_state.set_map_open(false);
@@ -1063,7 +1183,10 @@ impl App {
                 }
                 ui_state.in_main_menu = false;
                 ui_state.set_settings_open(false);
+                camera.cinematic = None;
                 camera.auto_rotate = false;
+                state.set_menu_diorama_mode(false);
+                state.spell_lights = [[0.0; 4]; 8];
                 ui_state.multiplayer.notice = None;
                 block_interaction.invalidate();
                 let mut client = world.client;
@@ -1549,13 +1672,14 @@ impl App {
     /// Tessellation egui, puis rendu WGPU (3D + egui pass)
     fn render(&mut self, mut full_output: egui::FullOutput, ui_section: Instant) {
         let Self { ui_state, state, probe, .. } = self;
+        let full_output_ppp = full_output.pixels_per_point;
         let paint_jobs = {
             herocraft_common::prof_scope!("frame::egui_tessellate");
-            ui_state.ctx.tessellate(full_output.shapes, ui_state.scale_factor)
+            ui_state.ctx.tessellate(full_output.shapes, full_output_ppp)
         };
         probe.section("interface", ui_section);
         let screen_descriptor =
-            egui_wgpu::ScreenDescriptor { size_in_pixels: [state.size.width, state.size.height], pixels_per_point: ui_state.scale_factor };
+            egui_wgpu::ScreenDescriptor { size_in_pixels: [state.size.width, state.size.height], pixels_per_point: full_output_ppp };
 
         match state.render(&paint_jobs, &screen_descriptor, &full_output.textures_delta) {
             Ok(_) => {}

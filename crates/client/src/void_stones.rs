@@ -183,6 +183,11 @@ impl VoidStoneSites {
     }
 }
 
+/// Pousse la fenêtre du néant et les poussières d'une Pierre isolée (diorama des menus)
+pub(crate) fn push_site_quads(site: &StoneSite, seed: u32, time: f32, eye: Vec3, block: f32, out: &mut Vec<EffectQuad>) {
+    push_stone(site, seed, time, eye, block, 0.0, out);
+}
+
 fn hash(n: u32) -> f32 {
     let mut x = n.wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
     x = ((x >> ((x >> 28) + 4)) ^ x).wrapping_mul(277_803_737);

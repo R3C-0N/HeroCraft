@@ -10,7 +10,7 @@
 // - Textures des blocs : rapport à leur couleur moyenne, qui module la couleur du sommet
 // =========================================================================
 
-#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint, ground_uv, ground_axes, aurora_ambient}
+#import herocraft::common::{camera, flatten_point, rotate_by, screen_ndc, quantization_dither, void_veins, spell_light, vein_noise, vein_hash, weather_veil, pre_storm_tint, ground_uv, ground_axes, aurora_ambient, night_mist}
 #import herocraft::atmosphere::{sun_light_at, sky_light, aerial_perspective_screen, apply_aerial_perspective, frozen_air}
 #import herocraft::shadow::sun_visibility
 
@@ -517,6 +517,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let moonlit_fog = vec3<f32>(0.035, 0.050, 0.085) + vec3<f32>(0.05, 0.07, 0.11) * moon_scatter;
     let night_fog = mix(base_night_fog, moonlit_fog, clamp(moon_intensity, 0.0, 1.0));
     lit_rgb += night_fog * haze * night_factor;
+    lit_rgb = night_mist(lit_rgb, dist);
 
     // Brouillard, sable, blizzard : la vue se ferme à quelques dizaines de blocs
     lit_rgb = weather_veil(lit_rgb, dist);

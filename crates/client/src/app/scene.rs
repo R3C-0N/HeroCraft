@@ -56,8 +56,8 @@ impl App {
         let hero_anchors = self.push_heroes(&mut frame, anim_dt, block);
         self.update_skill_effects(anim_dt, block, hero_anchors);
         self.update_void_sites_and_tutorial(anim_dt, block);
+        self.update_fires(dt, block);
         self.state.update_effects(&self.effect_quads);
-        self.update_fires(dt);
         self.state.set_creature_frame(&frame);
         let creature_vertices = frame.vertices.len() + frame.skinned_vertices as usize;
         self.probe.section("créatures : animation et maillage", section);
@@ -65,7 +65,7 @@ impl App {
     }
 
     /// Les flammes des feux proches : ceux de la partie solo, ou ceux que montre le serveur
-    fn update_fires(&mut self, dt: f32) {
+    fn update_fires(&mut self, dt: f32, block: f32) {
         let fires = match self.net.as_ref() {
             Some(client) => client.fires().to_vec(),
             None => self.solo_fires.states(),
@@ -79,6 +79,13 @@ impl App {
         self.fire_visual.update(dt, &fires, &geometry, self.camera.eye_position(), view_proj);
         self.debug.fire_visual += start.elapsed();
         self.fire_visual.add_lights(&mut self.state.spell_lights);
+        // Braises, rubans de braises et fumée au-dessus des foyers les plus proches, comme au feu
+        // de camp du menu
+        let eye = self.camera.eye_position();
+        let (sites, time) = self.fire_visual.ember_sites();
+        for (k, site) in sites.enumerate() {
+            crate::fire_fx::push_fire_fx(site, site, block, time + k as f32 * 1.9, eye, 1.0, &mut self.effect_quads);
+        }
         self.state.update_fires(&mut self.fire_visual);
     }
 

@@ -140,7 +140,7 @@ impl Fireflies {
             let view = (eye - pos).normalize_or(f.up);
             let u = f.up.cross(view).normalize_or(f.east);
             let v = view.cross(u).normalize_or(f.up);
-            for (size, strength) in [(0.04, 4.0), (0.16, 0.3)] {
+            for (size, strength) in [(0.025, 5.0), (0.1, 0.3)] {
                 let half = size * block;
                 out.push(EffectQuad {
                     center: [pos.x, pos.y, pos.z, KIND_SPRITE as f32],

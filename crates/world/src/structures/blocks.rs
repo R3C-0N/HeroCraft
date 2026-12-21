@@ -59,6 +59,8 @@ pub mod block {
         pub bronze_trim: BlockId,
         pub silver_trim: BlockId,
         pub gilding: BlockId,
+        /// Runes dorées gravées au sol, en cercle autour de la mosaïque des temples en ruine
+        pub golden_rune: BlockId,
         pub iron_trim: BlockId,
         pub cut_crystal: BlockId,
         // Sols et matériaux des villages des races sans ville
@@ -118,6 +120,7 @@ pub mod block {
                 bronze_trim: find("ornementBronze"),
                 silver_trim: find("ornementMithril"),
                 gilding: find("ornementOr"),
+                golden_rune: find("runeDoree"),
                 iron_trim: find("ornementFer"),
                 cut_crystal: find("cristalTaille"),
                 peat: find("peat"),

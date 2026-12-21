@@ -258,6 +258,23 @@ fn weather_veil(color: vec3<f32>, dist: f32) -> vec3<f32> {
     return mix(color, weather_veil_color(), amount);
 }
 
+// Brume de nuit : un voile bleu-sarcelle, clair sous la Lune, qui monte avec la distance et
+// détache les plans (les arbres proches restent nets, les rangées lointaines s'y effacent). Rien
+// de jour. `dist` en unités du monde.
+fn night_mist(color: vec3<f32>, dist: f32) -> vec3<f32> {
+    let sun_up = dot(normalize(camera.camera_pos), normalize(camera.light_dir));
+    let night = 1.0 - sky_factors(sun_up).daylight;
+    if (night < 1e-3) {
+        return color;
+    }
+    let blocks = dist / camera.scales.y;
+    // Rien sous 10 blocs, à moitié vers 60 ; au plus 60 % de voile
+    let amount = (1.0 - exp(-max(blocks - 10.0, 0.0) / 70.0)) * 0.6 * night * (1.0 - camera.frozen.x);
+    let moon = clamp(camera.lighting_params.x, 0.0, 2.0) * (0.4 + 0.6 * camera.moon.w);
+    let tint = vec3<f32>(0.030, 0.062, 0.085) * (0.6 + 0.4 * moon) * max(camera.lighting_params.z, 0.25);
+    return mix(color, tint, amount);
+}
+
 // Le ciel dans le voile : entièrement caché à l'horizon, un peu moins au zénith
 fn weather_veil_sky(color: vec3<f32>, up_dot: f32) -> vec3<f32> {
     let w = camera.weather_ext;
@@ -307,7 +324,9 @@ fn aurora_strength() -> f32 {
     let winter = select(camera.season.w, camera.season.y, lat > 0.0);
     let forced = step(1.5, camera.night_extra.x);
     let veiled = 1.0 - clamp(camera.weather.x * 1.3, 0.0, 1.0);
-    return min(camera.night_extra.x, 1.0) * max(polar, forced) * max(0.55 + 0.45 * winter, forced) * veiled;
+    // Jusqu'à 1 les nuits ordinaires, 1,45 une grande aurore, 1,6 forcée
+    let level = select(min(camera.night_extra.x, 1.45), 1.6, forced > 0.5);
+    return level * max(polar, forced) * max(0.55 + 0.45 * winter, forced) * veiled;
 }
 
 // Lueur des aurores sur le sol, l'eau et les nuages : vert pâle, à peu près l'éclat d'un quartier

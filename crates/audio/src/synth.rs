@@ -647,6 +647,98 @@ pub(crate) fn void_rift(seed: u32) -> Vec<f32> {
     normalize(out, 0.72)
 }
 
+/// Feu de camp, en boucle : un souffle grave qui ronfle, des craquements secs du bois et, de
+/// temps en temps, une bûche qui claque
+pub(crate) fn campfire_loop(seconds: f32, seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0xF1E5);
+    let n = samples(seconds);
+    let fade = samples(0.5).min(n / 4);
+    let total = n + fade;
+    let mut raw = vec![0.0; total];
+    let mut low = OnePole::new();
+    let mut low2 = OnePole::new();
+    // Le ronflement : du bruit grave qui respire lentement
+    for (i, s) in raw.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let breath = 0.7 + 0.3 * (t * TAU * 0.37).sin() * (t * TAU * 0.13 + 1.0).sin();
+        *s = low2.low(low.low(rng.next(), 260.0), 400.0) * 2.2 * breath;
+    }
+    // Craquements : de courtes salves de bruit aigu, et quelques claquements plus forts
+    let mut at = 0.0_f32;
+    while at < seconds + 0.5 {
+        at += 0.03 + 0.22 * rng.unit() * rng.unit() * 3.0;
+        let big = rng.unit() < 0.06;
+        let start = samples(at);
+        let length = if big { 0.09 } else { 0.012 + 0.03 * rng.unit() };
+        let centre = if big { 900.0 + 700.0 * rng.unit() } else { 1800.0 + 3200.0 * rng.unit() };
+        let gain = if big { 1.0 } else { 0.25 + 0.45 * rng.unit() };
+        let mut band = BandPass::new();
+        for k in 0..samples(length) {
+            let Some(s) = raw.get_mut(start + k) else { break };
+            let t = k as f32 / SAMPLE_RATE as f32;
+            let decay = if big { 0.02 } else { 0.004 };
+            *s += band.process(rng.next(), centre, 1.4) * envelope(t, 0.0005, decay) * gain * 3.0;
+        }
+    }
+    let mut out = raw[..n].to_vec();
+    for i in 0..fade {
+        let k = i as f32 / fade as f32;
+        out[i] = out[i] * k + raw[n + i] * (1.0 - k);
+    }
+    normalize(out, 0.55)
+}
+
+/// Hulotte au loin : un « hou » long, un silence, puis un trémolo de « hou-hou-hou »
+pub(crate) fn owl_hoot(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0x0E71);
+    let f0 = 390.0 + 50.0 * rng.unit();
+    // (début, durée, hauteur relative) de chaque note
+    let notes = [(0.0, 0.55, 1.0), (1.15, 0.16, 0.92), (1.36, 0.16, 0.95), (1.57, 0.5, 0.9)];
+    let length = 2.3;
+    let mut out = vec![0.0; samples(length)];
+    let mut air = OnePole::new();
+    for (start, dur, pitch) in notes {
+        let mut phase = 0.0_f32;
+        for k in 0..samples(dur) {
+            let t = k as f32 / SAMPLE_RATE as f32;
+            let x = t / dur;
+            // Monte un peu puis retombe, avec un léger vibrato
+            let f = f0 * pitch * (1.0 + 0.06 * (x * std::f32::consts::PI).sin() - 0.08 * x) * (1.0 + 0.01 * (t * TAU * 6.0).sin());
+            phase += TAU * f / SAMPLE_RATE as f32;
+            let env = (x * std::f32::consts::PI).sin().powf(0.7);
+            let tone = phase.sin() + 0.18 * (phase * 2.0).sin();
+            let breath = air.low(rng.next(), 900.0) * 0.25;
+            if let Some(s) = out.get_mut(samples(start) + k) {
+                *s += (tone + breath) * env;
+            }
+        }
+    }
+    fade_tail(&mut out, 0.05);
+    normalize(out, 0.42)
+}
+
+/// Grondement sourd du Néant quand la Pierre du héros pulse : une onde grave qui enfle, bat
+/// et retombe, avec un voile de bruit très bas
+pub(crate) fn void_rumble(seed: u32) -> Vec<f32> {
+    let mut rng = Noise::new(seed ^ 0x6A0B);
+    let length = 3.2;
+    let mut out = vec![0.0; samples(length)];
+    let mut low = OnePole::new();
+    let mut low2 = OnePole::new();
+    let f = 46.0 + 8.0 * rng.unit();
+    for (i, s) in out.iter_mut().enumerate() {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let x = t / length;
+        let swell = (x * std::f32::consts::PI).sin().powf(1.5);
+        let beat = 0.75 + 0.25 * (t * TAU * 1.7).sin();
+        let tone = (TAU * f * t).sin() + 0.6 * (TAU * f * 1.012 * t).sin() + 0.25 * (TAU * f * 2.0 * t).sin();
+        let floor = low2.low(low.low(rng.next(), 90.0), 120.0) * 6.0;
+        *s = (tone * beat + floor) * swell;
+    }
+    fade_tail(&mut out, 0.2);
+    normalize(out, 0.7)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -679,6 +771,9 @@ mod tests {
         check(&void_tile(1), "dalle du néant");
         check(&void_select(1), "choix de voie");
         check(&void_rift(1), "traversée de la brèche");
+        check(&campfire_loop(3.0, 1), "feu de camp");
+        check(&owl_hoot(1), "hulotte");
+        check(&void_rumble(1), "grondement du néant");
     }
 
     #[test]

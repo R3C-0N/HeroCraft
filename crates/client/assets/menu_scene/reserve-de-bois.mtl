@@ -1,0 +1,4 @@
+# HeroCraft : réserve de bois
+newmtl reserve-de-bois
+Kd 1 1 1
+map_Kd reserve-de-bois.png

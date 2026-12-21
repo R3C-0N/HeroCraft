@@ -24,6 +24,8 @@ struct PostUniform {
     // Mise en scène d'un gros coup : x = monde assombri, y = image d'impact, z = couleurs
     // séparées et flou radial
     drama: vec4<f32>,
+    // x : étalonnage de nuit (déjà dosé par la nuit), y : vignettage
+    grade: vec4<f32>,
 };
 
 @group(0) @binding(0) var src_tex: texture_2d<f32>;
@@ -266,6 +268,34 @@ fn time_frozen(c: vec3<f32>, uv: vec2<f32>, pixel: vec2<f32>) -> vec3<f32> {
 
 /// Effets d'écran des compétences : bords teintés d'une ultime, lignes de vitesse, éclat d'un
 /// gros coup (dans cet ordre, l'éclat par-dessus tout)
+/// Étalonnage de nuit, comme un film : ombres tirées vers le sarcelle, lumières (feux, braises)
+/// vers l'orangé, saturation un peu relevée ; puis bords doucement assombris
+fn night_grade(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
+    var c = c_in;
+    let k = post.grade.x;
+    if k > 0.0 {
+        let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let shadows = 1.0 - smoothstep(0.0, 0.35, l);
+        // L'ambre seulement sur les lumières déjà chaudes (feu, lanternes) : la Lune reste blanche
+        let warm = smoothstep(0.0, 0.25, (c.r - c.b) / max(l, 1e-4));
+        let highlights = smoothstep(0.25, 0.9, l) * warm;
+        let teal = vec3<f32>(0.55, 1.08, 1.12);
+        let amber = vec3<f32>(1.12, 0.98, 0.80);
+        var graded = c * mix(vec3<f32>(1.0), teal, shadows) * mix(vec3<f32>(1.0), amber, highlights);
+        // Les noirs se relèvent un peu dans le sarcelle : la nuit reste lisible
+        graded += vec3<f32>(0.001, 0.004, 0.005) * shadows;
+        let gl = dot(graded, vec3<f32>(0.2126, 0.7152, 0.0722));
+        graded = gl + 1.15 * (graded - gl);
+        c = mix(c, max(graded, vec3<f32>(0.0)), k);
+    }
+    if post.grade.y > 0.0 {
+        let p = (uv - 0.5) * vec2<f32>(post.speed.z, 1.0);
+        let r = length(p);
+        c *= 1.0 - post.grade.y * smoothstep(0.45, 1.05, r);
+    }
+    return c;
+}
+
 fn skill_screen_fx(c_in: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
     var c = c_in;
     let p = (uv - 0.5) * vec2<f32>(post.speed.z, 1.0);
@@ -387,6 +417,7 @@ fn fs_composite(in: FullscreenOutput) -> @location(0) vec4<f32> {
         let ink = mix(vec3<f32>(0.02, 0.01, 0.03), vec3<f32>(1.0, 0.98, 0.94), paper);
         mapped = mix(mapped, ink, post.drama.y);
     }
+    mapped = night_grade(mapped, in.uv);
     mapped = skill_screen_fx(mapped, in.uv);
 
     // Tramage d'un demi-pas de quantification, appliqué dans l'espace encodé
