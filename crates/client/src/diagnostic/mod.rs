@@ -20,6 +20,7 @@
 //!   saccade, son invalide. Le journal est écrit dans `diagnostics/`.
 
 pub(crate) mod burst;
+pub(crate) mod geste;
 pub(crate) mod parcours;
 pub(crate) mod recorder;
 pub(crate) mod replay;
@@ -76,7 +77,7 @@ impl Diagnostics {
 /// Les commandes du chat de ces outils
 pub(crate) fn is_command(line: &str) -> bool {
     let word = line.split_whitespace().next().unwrap_or("");
-    matches!(word, "/replay" | "/burst" | "/rafale" | "/parcours" | "/detect")
+    matches!(word, "/replay" | "/burst" | "/rafale" | "/parcours" | "/detect" | "/reglage")
 }
 
 /// Une entrée du joueur, telle que la boucle du jeu la reçoit

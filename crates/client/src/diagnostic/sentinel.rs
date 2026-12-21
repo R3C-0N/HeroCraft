@@ -7,6 +7,8 @@
 //! - `vue_sans_entree` : rien ne devrait bouger (aucune touche, au sol, aucune secousse) et la vue
 //!   bouge quand même, trois images de suite (tremblement, dérive, bras de caméra qui oscille) ;
 //! - `oeil_dans_bloc` : l'œil de la caméra est entré dans un bloc plein ;
+//! - `plan_proche_dans_bloc` : un coin du plan de coupe proche est dans un bloc plein (l'écran
+//!   montre l'intérieur du relief, un coin noir), signalé à chaque image où il y entre ;
 //! - `nan` : une valeur NaN ou infinie dans la caméra ;
 //! - `image_longue` (plus de 50 ms) et `saccade` (2,5 fois la durée habituelle) ;
 //! - `son_invalide`, `son_sature`, `volume_invalide` : ce qu'a vu la sonde du son.
@@ -59,6 +61,7 @@ pub(crate) enum Kind {
     Teleportation,
     VueSansEntree,
     OeilDansBloc,
+    PlanProcheDansBloc,
     Nan,
     ImageLongue,
     Saccade,
@@ -74,6 +77,7 @@ impl Kind {
             Kind::Teleportation => "teleportation",
             Kind::VueSansEntree => "vue_sans_entree",
             Kind::OeilDansBloc => "oeil_dans_bloc",
+            Kind::PlanProcheDansBloc => "plan_proche_dans_bloc",
             Kind::Nan => "nan",
             Kind::ImageLongue => "image_longue",
             Kind::Saccade => "saccade",
@@ -117,6 +121,9 @@ pub(crate) struct FrameView {
     /// Rien ne devrait faire bouger la vue (`OrbitCamera::at_rest`)
     pub at_rest: bool,
     pub eye_in_block: bool,
+    /// Coins du plan de coupe proche dans un bloc plein (bits : haut gauche, haut droit, bas
+    /// gauche, bas droit)
+    pub near_in_block: u8,
     /// Hauteur d'un bloc, en unités du monde
     pub block: f32,
     pub view_mode: CameraViewMode,
@@ -130,6 +137,7 @@ pub(crate) struct Sentinel {
     prev: Option<(Vec3, Vec3, Vec3, Vec3, CameraViewMode)>,
     rest_frames: u32,
     eye_was_in_block: bool,
+    near_was_in_block: u8,
     pacing: VecDeque<f32>,
     recent: VecDeque<Anomaly>,
     last_logged: BTreeMap<Kind, f32>,
@@ -228,6 +236,15 @@ impl Sentinel {
             self.report(Kind::OeilDansBloc, format!("l'œil de la caméra est dans un bloc plein ({})", mode_name(v.view_mode)));
         }
         self.eye_was_in_block = v.eye_in_block;
+        if v.near_in_block & !self.near_was_in_block != 0 && !v.eye_in_block {
+            const CORNERS: [&str; 4] = ["haut gauche", "haut droit", "bas gauche", "bas droit"];
+            let corners: Vec<&str> = (0..4).filter(|i| v.near_in_block & (1 << i) != 0).map(|i| CORNERS[i]).collect();
+            self.report(
+                Kind::PlanProcheDansBloc,
+                format!("le plan proche de la caméra entre dans un bloc plein, coin {} ({})", corners.join(", "), mode_name(v.view_mode)),
+            );
+        }
+        self.near_was_in_block = v.near_in_block;
 
         // Rythme des images
         let median = {
@@ -380,6 +397,7 @@ mod tests {
             expected_cut: false,
             at_rest: false,
             eye_in_block: false,
+            near_in_block: 0,
             block: 1.0,
             view_mode: CameraViewMode::FirstPerson,
             audio: Default::default(),
@@ -413,6 +431,18 @@ mod tests {
         v.expected_cut = true;
         s.check(&v);
         assert_eq!(s.totals.get(&Kind::SautCamera), Some(&1));
+    }
+
+    #[test]
+    fn the_near_plane_entering_a_block_is_reported_once_per_entry() {
+        let mut s = quiet();
+        s.check(&view(Vec3::ZERO, 0.0));
+        let mut v = view(Vec3::ZERO, 0.0);
+        v.near_in_block = 0b0100;
+        s.check(&v);
+        s.check(&v);
+        assert_eq!(s.totals.get(&Kind::PlanProcheDansBloc), Some(&1));
+        assert!(s.recent(10.0).iter().any(|a| a.detail.contains("bas gauche")));
     }
 
     #[test]

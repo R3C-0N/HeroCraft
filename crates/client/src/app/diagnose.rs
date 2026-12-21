@@ -210,6 +210,22 @@ impl App {
             && view_mode != crate::camera::CameraViewMode::SatelliteOrbit
             && self.camera.cinematic.is_none()
             && self.camera.collider.as_ref().is_some_and(|c| c.any_solid(&self.generator, &[eye]));
+        let view_proj = self.camera.build_view_projection_matrix();
+        // Les quatre coins du plan de coupe proche (profondeur 0 de wgpu), un à un
+        let near_in_block = if !elsewhere
+            && view_mode == crate::camera::CameraViewMode::FirstPerson
+            && self.camera.cinematic.is_none()
+            && let Some(c) = self.camera.collider.as_ref()
+        {
+            let inv = view_proj.as_dmat4().inverse();
+            [(-1.0, 1.0), (1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)].iter().enumerate().fold(0u8, |bits, (i, &(x, y))| {
+                let p = inv * glam::DVec4::new(x, y, 0.0, 1.0);
+                let corner = (p.truncate() / p.w).as_vec3();
+                if c.any_solid(&self.generator, &[corner]) { bits | 1 << i } else { bits }
+            })
+        } else {
+            0
+        };
         let frame_ms = record.total().as_secs_f32() * 1000.0;
         let view = diagnostic::sentinel::FrameView {
             dt,
@@ -217,11 +233,12 @@ impl App {
             slowest: if frame_ms >= 25.0 { record.describe() } else { String::new() },
             eye,
             player_pos: self.camera.player_pos,
-            view_proj: self.camera.build_view_projection_matrix(),
+            view_proj,
             look_input: std::mem::take(&mut self.diag.look_input),
             expected_cut,
             at_rest: self.camera.at_rest() && !ui.is_settings_open,
             eye_in_block,
+            near_in_block,
             block,
             view_mode,
             audio: herocraft_audio::probe::take_counts(),
@@ -483,8 +500,29 @@ impl App {
                 self.diag.sentinel.auto = words[2] == "on";
                 Ok(self.diag.sentinel.status())
             }
+            // Un effet coupé ou remis pour la suite de la partie : trouver lequel cause un défaut
+            ["/reglage", effect, state @ ("on" | "off")] => {
+                let on = *state == "on";
+                let ui = &mut self.ui_state;
+                let setting = match *effect {
+                    "bloom" => Some(&mut ui.post_settings.bloom_enabled),
+                    "msaa" => Some(&mut ui.video_settings.msaa),
+                    "ombres" => Some(&mut ui.shadow_settings.enabled),
+                    "ombres_nuages" => Some(&mut ui.shadow_settings.cloud_shadows),
+                    "rayons" => Some(&mut ui.atmosphere_settings.god_rays),
+                    _ => None,
+                };
+                match setting {
+                    Some(s) => {
+                        *s = on;
+                        Ok(format!("{effect}: {state}"))
+                    }
+                    None => Err(format!("Unknown effect « {effect} » (bloom, msaa, ombres, ombres_nuages, rayons)")),
+                }
+            }
             _ => Err("Usage: /replay [list|save [name]|play <name> [inputs] [burst N]|stop], /burst [frames] [every] [name] [ui], \
-                      /parcours [name], /detect [on|off|chat on|off|auto on|off]"
+                      /parcours [name], /detect [on|off|chat on|off|auto on|off], \
+                      /reglage <bloom|msaa|ombres|ombres_nuages|rayons> <on|off>"
                 .into()),
         };
         match result {

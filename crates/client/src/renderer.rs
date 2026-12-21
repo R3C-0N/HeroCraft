@@ -20,6 +20,8 @@ use crate::ui::{AtmosphereSettings, CloudSettings, LightingSettings, PostSetting
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct CameraUniform {
     pub view_proj: [[f32; 4]; 4],
+    /// Inverse de la vue l'œil à l'origine (`build_view_rotation_projection_matrix`) : un point
+    /// de l'écran donne une direction, ou une position relative à `camera_pos`
     pub inv_view_proj: [[f32; 4]; 4],
     pub camera_pos: [f32; 3],
     pub planet_radius: f32,
@@ -954,7 +956,8 @@ impl State {
         self.simulated_time += dt * lighting.moon_speed * self.time_scale();
 
         let view_proj = camera.build_view_projection_matrix();
-        let inv_view_proj = view_proj.inverse();
+        // En f64 : la projection a un plan proche à 0,01 et lointain à des milliers d'unités
+        let inv_view_proj = camera.build_view_rotation_projection_matrix().as_dmat4().inverse().as_mat4();
         let eye = camera.eye_position();
         let sun_dir = compute_sun_dir(self.simulated_time);
         let (moon_dir, moon_phase) = compute_moon_data(self.simulated_time, sun_dir);

@@ -14,10 +14,22 @@ impl OrbitCamera {
 
     /// Matrice View-Projection avec FOV adaptatif selon le mode (FPS immersif -> Satellite téléobjectif)
     pub(crate) fn build_view_projection_matrix(&self) -> Mat4 {
+        let v = self.view_setup();
+        Mat4::perspective_rh(v.fov, self.aspect, v.near, self.z_far) * Mat4::look_at_rh(v.eye, v.target, v.up)
+    }
+
+    /// La même vue, l'œil à l'origine : sans la position de l'œil (~330 unités du centre de la
+    /// planète), son inverse donne la direction de chaque point de l'écran sans perte de précision
+    pub(crate) fn build_view_rotation_projection_matrix(&self) -> Mat4 {
+        let v = self.view_setup();
+        Mat4::perspective_rh(v.fov, self.aspect, v.near, self.z_far) * Mat4::look_at_rh(Vec3::ZERO, v.target - v.eye, v.up)
+    }
+
+    /// Œil, point visé, haut, champ de vision (avec son effet) et plan proche de la vue
+    fn view_setup(&self) -> ViewSetup {
         if let Some(c) = self.cinematic {
             let shake = self.impact_offset((c.target - c.eye).normalize_or_zero(), c.up);
-            let view = Mat4::look_at_rh(c.eye + shake, c.target + shake * 0.5, c.up);
-            return Mat4::perspective_rh(c.fov * self.fov_factor(), self.aspect, 0.01, self.z_far) * view;
+            return ViewSetup { eye: c.eye + shake, target: c.target + shake * 0.5, up: c.up, fov: c.fov * self.fov_factor(), near: 0.01 };
         }
         let eye = self.effective_eye;
         let (up, _, _, look_dir) = self.look_vectors();
@@ -48,9 +60,7 @@ impl OrbitCamera {
 
         // Secousse d'un coup porté : l'œil tremble plus que le point visé
         let shake = if self.effective_distance <= self.base_radius { self.impact_offset(look_dir, up) } else { Vec3::ZERO };
-        let view = Mat4::look_at_rh(eye + shake, target + shake * 0.5, cam_up);
-        let proj = Mat4::perspective_rh(fov * self.fov_factor(), self.aspect, z_near, self.z_far);
-        proj * view
+        ViewSetup { eye: eye + shake, target: target + shake * 0.5, up: cam_up, fov: fov * self.fov_factor(), near: z_near }
     }
 
     /// Réinitialise la caméra en vue satellite avec transition fluide
@@ -72,4 +82,14 @@ impl OrbitCamera {
         let head = self.player_pos + up * 0.065 * scale;
         Some((self.effective_eye, look_dir, (self.effective_eye - head).length()))
     }
+}
+
+/// Ce qui fait une vue de la caméra (`OrbitCamera::view_setup`)
+struct ViewSetup {
+    eye: Vec3,
+    target: Vec3,
+    up: Vec3,
+    /// Champ de vision vertical, en radians
+    fov: f32,
+    near: f32,
 }

@@ -7,6 +7,8 @@
 
 struct CameraUniform {
     view_proj: mat4x4<f32>,
+    // Inverse de la vue l'œil à l'origine : direction d'un point de l'écran (`view_ray`), ou
+    // position relative à camera_pos
     inv_view_proj: mat4x4<f32>,
     camera_pos: vec3<f32>,
     planet_radius: f32,
@@ -59,6 +61,14 @@ var<uniform> camera: CameraUniform;
 fn screen_ndc(pixel: vec2<f32>) -> vec2<f32> {
     let uv = pixel * camera.screen.xy;
     return vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+}
+
+// Direction du monde vue au point `ndc` de l'écran. Les coordonnées xyz de l'inverse d'une
+// perspective ne dépendent pas de la profondeur : pas de division par w, qui au plan lointain
+// (1 / z_far, des milliers de fois plus petit que 1 / z_near) n'est que du bruit d'arrondi et
+// changeait parfois de signe (cases noires de la perspective aérienne aux coups de souris)
+fn view_ray(ndc: vec2<f32>) -> vec3<f32> {
+    return normalize((camera.inv_view_proj * vec4<f32>(ndc, 0.0, 1.0)).xyz);
 }
 
 // Tramage avant l'écriture dans la cible HDR : en Rg11b10Ufloat, la mantisse n'a que 6 bits (5
